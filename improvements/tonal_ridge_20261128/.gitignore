@@ -1,0 +1,9 @@
+__pycache__/
+cache*/
+features*/
+*.log
+*.part
+legacy/*/
+*/predictions/
+*/misses/
+review_clips/
