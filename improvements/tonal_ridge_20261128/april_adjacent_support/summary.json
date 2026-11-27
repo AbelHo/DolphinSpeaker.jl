@@ -1,0 +1,265 @@
+{
+  "candidates_by_duration": {
+    "D1_080426": {
+      "<=0.20 s": {
+        "total": 2752514,
+        "no_original_phase": 0,
+        "no_adjacent_phase": 0
+      },
+      "0.20\u20130.50 s": {
+        "total": 592544,
+        "no_original_phase": 0,
+        "no_adjacent_phase": 0
+      },
+      "0.50\u20130.75 s": {
+        "total": 12525,
+        "no_original_phase": 2274,
+        "no_adjacent_phase": 0
+      },
+      "0.75\u20131.00 s": {
+        "total": 696,
+        "no_original_phase": 696,
+        "no_adjacent_phase": 0
+      },
+      ">1.00 s": {
+        "total": 95,
+        "no_original_phase": 95,
+        "no_adjacent_phase": 0
+      }
+    },
+    "D1_120426": {
+      "<=0.20 s": {
+        "total": 2603507,
+        "no_original_phase": 0,
+        "no_adjacent_phase": 0
+      },
+      "0.20\u20130.50 s": {
+        "total": 418107,
+        "no_original_phase": 0,
+        "no_adjacent_phase": 0
+      },
+      "0.50\u20130.75 s": {
+        "total": 7396,
+        "no_original_phase": 1397,
+        "no_adjacent_phase": 0
+      },
+      "0.75\u20131.00 s": {
+        "total": 442,
+        "no_original_phase": 442,
+        "no_adjacent_phase": 0
+      },
+      ">1.00 s": {
+        "total": 79,
+        "no_original_phase": 79,
+        "no_adjacent_phase": 0
+      }
+    }
+  },
+  "best_physical_candidate_by_type": {
+    "D1_080426": {
+      "whistle": {
+        "reference_events": 27,
+        "with_physical_proposal": 24,
+        "no_original_phase": 1,
+        "no_adjacent_phase": 0
+      },
+      "whistle / 0.20\u20130.50 s": {
+        "reference_events": 15,
+        "with_physical_proposal": 15,
+        "no_original_phase": 0,
+        "no_adjacent_phase": 0
+      },
+      "nonfaint": {
+        "reference_events": 496,
+        "with_physical_proposal": 469,
+        "no_original_phase": 39,
+        "no_adjacent_phase": 0
+      },
+      "whistle / 0.50\u20130.75 s": {
+        "reference_events": 1,
+        "with_physical_proposal": 1,
+        "no_original_phase": 0,
+        "no_adjacent_phase": 0
+      },
+      "whistle / <=0.20 s": {
+        "reference_events": 10,
+        "with_physical_proposal": 7,
+        "no_original_phase": 0,
+        "no_adjacent_phase": 0
+      },
+      "trill": {
+        "reference_events": 135,
+        "with_physical_proposal": 127,
+        "no_original_phase": 39,
+        "no_adjacent_phase": 0
+      },
+      "trill / >1.00 s": {
+        "reference_events": 27,
+        "with_physical_proposal": 23,
+        "no_original_phase": 19,
+        "no_adjacent_phase": 0
+      },
+      "whistle / >1.00 s": {
+        "reference_events": 1,
+        "with_physical_proposal": 1,
+        "no_original_phase": 1,
+        "no_adjacent_phase": 0
+      },
+      "mixed": {
+        "reference_events": 2
+      },
+      "mixed / 0.20\u20130.50 s": {
+        "reference_events": 2
+      },
+      "trill / 0.20\u20130.50 s": {
+        "reference_events": 44,
+        "with_physical_proposal": 42,
+        "no_original_phase": 1,
+        "no_adjacent_phase": 0
+      },
+      "trill / 0.50\u20130.75 s": {
+        "reference_events": 25,
+        "with_physical_proposal": 25,
+        "no_original_phase": 4,
+        "no_adjacent_phase": 0
+      },
+      "chirp": {
+        "reference_events": 391,
+        "with_physical_proposal": 369,
+        "no_original_phase": 0,
+        "no_adjacent_phase": 0
+      },
+      "chirp / <=0.20 s": {
+        "reference_events": 382,
+        "with_physical_proposal": 361,
+        "no_original_phase": 0,
+        "no_adjacent_phase": 0
+      },
+      "faint": {
+        "reference_events": 59,
+        "with_physical_proposal": 51,
+        "no_original_phase": 1,
+        "no_adjacent_phase": 0
+      },
+      "trill / 0.75\u20131.00 s": {
+        "reference_events": 21,
+        "with_physical_proposal": 21,
+        "no_original_phase": 15,
+        "no_adjacent_phase": 0
+      },
+      "trill / <=0.20 s": {
+        "reference_events": 18,
+        "with_physical_proposal": 16,
+        "no_original_phase": 0,
+        "no_adjacent_phase": 0
+      },
+      "chirp / 0.20\u20130.50 s": {
+        "reference_events": 9,
+        "with_physical_proposal": 8,
+        "no_original_phase": 0,
+        "no_adjacent_phase": 0
+      }
+    },
+    "D1_120426": {
+      "trill": {
+        "reference_events": 105,
+        "with_physical_proposal": 99,
+        "no_original_phase": 37,
+        "no_adjacent_phase": 0
+      },
+      "trill / 0.20\u20130.50 s": {
+        "reference_events": 32,
+        "with_physical_proposal": 32,
+        "no_original_phase": 1,
+        "no_adjacent_phase": 0
+      },
+      "nonfaint": {
+        "reference_events": 507,
+        "with_physical_proposal": 483,
+        "no_original_phase": 37,
+        "no_adjacent_phase": 0
+      },
+      "trill / 0.50\u20130.75 s": {
+        "reference_events": 16,
+        "with_physical_proposal": 15,
+        "no_original_phase": 5,
+        "no_adjacent_phase": 0
+      },
+      "whistle": {
+        "reference_events": 7,
+        "with_physical_proposal": 7,
+        "no_original_phase": 0,
+        "no_adjacent_phase": 0
+      },
+      "whistle / <=0.20 s": {
+        "reference_events": 3,
+        "with_physical_proposal": 3,
+        "no_original_phase": 0,
+        "no_adjacent_phase": 0
+      },
+      "whistle / 0.50\u20130.75 s": {
+        "reference_events": 1,
+        "with_physical_proposal": 1,
+        "no_original_phase": 0,
+        "no_adjacent_phase": 0
+      },
+      "whistle / 0.20\u20130.50 s": {
+        "reference_events": 3,
+        "with_physical_proposal": 3,
+        "no_original_phase": 0,
+        "no_adjacent_phase": 0
+      },
+      "trill / <=0.20 s": {
+        "reference_events": 12,
+        "with_physical_proposal": 12,
+        "no_original_phase": 0,
+        "no_adjacent_phase": 0
+      },
+      "trill / >1.00 s": {
+        "reference_events": 39,
+        "with_physical_proposal": 34,
+        "no_original_phase": 27,
+        "no_adjacent_phase": 0
+      },
+      "trill / 0.75\u20131.00 s": {
+        "reference_events": 6,
+        "with_physical_proposal": 6,
+        "no_original_phase": 4,
+        "no_adjacent_phase": 0
+      },
+      "faint": {
+        "reference_events": 48,
+        "with_physical_proposal": 40,
+        "no_original_phase": 1,
+        "no_adjacent_phase": 0
+      },
+      "chirp": {
+        "reference_events": 443,
+        "with_physical_proposal": 417,
+        "no_original_phase": 1,
+        "no_adjacent_phase": 0
+      },
+      "chirp / 0.20\u20130.50 s": {
+        "reference_events": 18,
+        "with_physical_proposal": 17,
+        "no_original_phase": 0,
+        "no_adjacent_phase": 0
+      },
+      "chirp / <=0.20 s": {
+        "reference_events": 422,
+        "with_physical_proposal": 399,
+        "no_original_phase": 0,
+        "no_adjacent_phase": 0
+      },
+      "chirp / >1.00 s": {
+        "reference_events": 2,
+        "with_physical_proposal": 1,
+        "no_original_phase": 1,
+        "no_adjacent_phase": 0
+      },
+      "chirp / 0.75\u20131.00 s": {
+        "reference_events": 1
+      }
+    }
+  }
+}
