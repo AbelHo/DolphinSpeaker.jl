@@ -1,0 +1,2536 @@
+{
+  "folder": "D1_180626",
+  "policy_version": 1,
+  "table": "/media/spin/anas2/data/marecet/Acoustics-Abel/Hydromoth - PAM/DRC - dugong/D1_180626/20260618_080058.Table.1.selections.txt",
+  "files": {
+    "20260618_080058.flac": {
+      "seconds": 2942.0,
+      "frames": 141216000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 194445744,
+      "format": "FLAC"
+    },
+    "20260618_090000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 206926282,
+      "format": "FLAC"
+    },
+    "20260618_100000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 207419383,
+      "format": "FLAC"
+    },
+    "20260618_110000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 211351698,
+      "format": "FLAC"
+    },
+    "20260618_120000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 211709120,
+      "format": "FLAC"
+    },
+    "20260618_130000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 212978366,
+      "format": "FLAC"
+    },
+    "20260618_140000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 211848124,
+      "format": "FLAC"
+    },
+    "20260618_150000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 212860157,
+      "format": "FLAC"
+    },
+    "20260618_160000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 210043558,
+      "format": "FLAC"
+    },
+    "20260618_170000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 208191180,
+      "format": "FLAC"
+    },
+    "20260618_180000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 208251491,
+      "format": "FLAC"
+    },
+    "20260618_190000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 206553823,
+      "format": "FLAC"
+    },
+    "20260618_200000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 204985297,
+      "format": "FLAC"
+    },
+    "20260618_210000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 203110044,
+      "format": "FLAC"
+    },
+    "20260618_220000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 202896690,
+      "format": "FLAC"
+    },
+    "20260618_230000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 203651950,
+      "format": "FLAC"
+    },
+    "20260619_000000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 204906550,
+      "format": "FLAC"
+    },
+    "20260619_010000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 204515363,
+      "format": "FLAC"
+    },
+    "20260619_020000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 202913578,
+      "format": "FLAC"
+    },
+    "20260619_030000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 201475822,
+      "format": "FLAC"
+    },
+    "20260619_040000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 198923640,
+      "format": "FLAC"
+    },
+    "20260619_050000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 195508728,
+      "format": "FLAC"
+    },
+    "20260619_060000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 191373436,
+      "format": "FLAC"
+    },
+    "20260619_070000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 187694249,
+      "format": "FLAC"
+    },
+    "20260619_080000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 197494505,
+      "format": "FLAC"
+    },
+    "20260619_090000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 200584258,
+      "format": "FLAC"
+    },
+    "20260619_100000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 205617880,
+      "format": "FLAC"
+    },
+    "20260619_110000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 208113968,
+      "format": "FLAC"
+    },
+    "20260619_120000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 209494025,
+      "format": "FLAC"
+    },
+    "20260619_130000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 211989001,
+      "format": "FLAC"
+    },
+    "20260619_140000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 213583387,
+      "format": "FLAC"
+    },
+    "20260619_150000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 212473875,
+      "format": "FLAC"
+    },
+    "20260619_160000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 212042100,
+      "format": "FLAC"
+    },
+    "20260619_170000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 210838022,
+      "format": "FLAC"
+    },
+    "20260619_180000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 209948403,
+      "format": "FLAC"
+    },
+    "20260619_190000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 208280155,
+      "format": "FLAC"
+    },
+    "20260619_200000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 205607143,
+      "format": "FLAC"
+    },
+    "20260619_210000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 203014809,
+      "format": "FLAC"
+    },
+    "20260619_220000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 203035828,
+      "format": "FLAC"
+    },
+    "20260619_230000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 203028144,
+      "format": "FLAC"
+    },
+    "20260620_000000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 204120941,
+      "format": "FLAC"
+    },
+    "20260620_010000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 217654763,
+      "format": "FLAC"
+    },
+    "20260620_020000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 205198134,
+      "format": "FLAC"
+    },
+    "20260620_030000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 205133194,
+      "format": "FLAC"
+    },
+    "20260620_040000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 205444794,
+      "format": "FLAC"
+    },
+    "20260620_050000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 201513636,
+      "format": "FLAC"
+    },
+    "20260620_060000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 199289412,
+      "format": "FLAC"
+    },
+    "20260620_070000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 193710319,
+      "format": "FLAC"
+    },
+    "20260620_080000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 198217801,
+      "format": "FLAC"
+    },
+    "20260620_090000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 196179439,
+      "format": "FLAC"
+    },
+    "20260620_100000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 205120411,
+      "format": "FLAC"
+    },
+    "20260620_110000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 208179111,
+      "format": "FLAC"
+    },
+    "20260620_120000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 207990048,
+      "format": "FLAC"
+    },
+    "20260620_130000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 212110224,
+      "format": "FLAC"
+    },
+    "20260620_140000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 211773727,
+      "format": "FLAC"
+    },
+    "20260620_150000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 211827523,
+      "format": "FLAC"
+    },
+    "20260620_160000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 212749841,
+      "format": "FLAC"
+    },
+    "20260620_170000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 213215085,
+      "format": "FLAC"
+    },
+    "20260620_180000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 209886477,
+      "format": "FLAC"
+    },
+    "20260620_190000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 208084794,
+      "format": "FLAC"
+    },
+    "20260620_200000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 204972433,
+      "format": "FLAC"
+    },
+    "20260620_210000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 202006012,
+      "format": "FLAC"
+    },
+    "20260620_220000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 202131816,
+      "format": "FLAC"
+    },
+    "20260620_230000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 203288470,
+      "format": "FLAC"
+    },
+    "20260621_000000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 203898842,
+      "format": "FLAC"
+    },
+    "20260621_010000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 204282487,
+      "format": "FLAC"
+    },
+    "20260621_020000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 205017415,
+      "format": "FLAC"
+    },
+    "20260621_030000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 204786027,
+      "format": "FLAC"
+    },
+    "20260621_040000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 208689701,
+      "format": "FLAC"
+    },
+    "20260621_050000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 205260183,
+      "format": "FLAC"
+    },
+    "20260621_060000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 207824946,
+      "format": "FLAC"
+    },
+    "20260621_070000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 201076628,
+      "format": "FLAC"
+    },
+    "20260621_080000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 205263274,
+      "format": "FLAC"
+    },
+    "20260621_090000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 197005083,
+      "format": "FLAC"
+    },
+    "20260621_100000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 196668649,
+      "format": "FLAC"
+    },
+    "20260621_110000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 203351803,
+      "format": "FLAC"
+    },
+    "20260621_120000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 205543767,
+      "format": "FLAC"
+    },
+    "20260621_130000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 206755009,
+      "format": "FLAC"
+    },
+    "20260621_140000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 209259926,
+      "format": "FLAC"
+    },
+    "20260621_150000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 212476223,
+      "format": "FLAC"
+    },
+    "20260621_160000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 212948995,
+      "format": "FLAC"
+    },
+    "20260621_170000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 214609120,
+      "format": "FLAC"
+    },
+    "20260621_180000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 216523260,
+      "format": "FLAC"
+    },
+    "20260621_190000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 202864139,
+      "format": "FLAC"
+    },
+    "20260621_200000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 199388246,
+      "format": "FLAC"
+    },
+    "20260621_210000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 198862056,
+      "format": "FLAC"
+    },
+    "20260621_220000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 197683815,
+      "format": "FLAC"
+    },
+    "20260621_230000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 198408146,
+      "format": "FLAC"
+    },
+    "20260622_000000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 200112860,
+      "format": "FLAC"
+    },
+    "20260622_010000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 201203323,
+      "format": "FLAC"
+    },
+    "20260622_020000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 201860650,
+      "format": "FLAC"
+    },
+    "20260622_030000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 202434320,
+      "format": "FLAC"
+    },
+    "20260622_040000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 201823505,
+      "format": "FLAC"
+    },
+    "20260622_050000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 201199158,
+      "format": "FLAC"
+    },
+    "20260622_060000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 202334579,
+      "format": "FLAC"
+    },
+    "20260622_070000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 202453265,
+      "format": "FLAC"
+    },
+    "20260622_080000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 199839253,
+      "format": "FLAC"
+    },
+    "20260622_090000.flac": {
+      "seconds": 3000.0,
+      "frames": 144000000,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 198667800,
+      "format": "FLAC"
+    },
+    "20260622_100000.flac": {
+      "seconds": 1869.8189166666666,
+      "frames": 89751308,
+      "sample_rate": 48000,
+      "channels": 1,
+      "bytes": 126130509,
+      "format": "FLAC"
+    }
+  },
+  "files_without_rows": [
+    "20260618_120000.flac",
+    "20260618_140000.flac",
+    "20260618_160000.flac",
+    "20260618_170000.flac",
+    "20260618_190000.flac",
+    "20260618_200000.flac",
+    "20260618_210000.flac",
+    "20260618_220000.flac",
+    "20260619_000000.flac",
+    "20260619_010000.flac",
+    "20260619_030000.flac",
+    "20260619_050000.flac",
+    "20260619_060000.flac",
+    "20260619_070000.flac",
+    "20260619_090000.flac",
+    "20260619_120000.flac",
+    "20260619_170000.flac",
+    "20260619_190000.flac",
+    "20260619_200000.flac",
+    "20260620_000000.flac",
+    "20260620_020000.flac",
+    "20260620_050000.flac",
+    "20260620_060000.flac",
+    "20260620_070000.flac",
+    "20260620_120000.flac",
+    "20260620_140000.flac",
+    "20260620_180000.flac",
+    "20260620_190000.flac",
+    "20260620_200000.flac",
+    "20260620_210000.flac",
+    "20260621_000000.flac",
+    "20260621_010000.flac",
+    "20260621_030000.flac",
+    "20260621_100000.flac",
+    "20260621_110000.flac",
+    "20260621_130000.flac",
+    "20260621_140000.flac",
+    "20260621_160000.flac",
+    "20260621_170000.flac",
+    "20260621_190000.flac",
+    "20260621_200000.flac",
+    "20260621_220000.flac",
+    "20260621_230000.flac",
+    "20260622_010000.flac",
+    "20260622_020000.flac",
+    "20260622_030000.flac",
+    "20260622_040000.flac",
+    "20260622_050000.flac",
+    "20260622_060000.flac",
+    "20260622_080000.flac"
+  ],
+  "inventory_counts": {
+    ".flac": 99
+  },
+  "total_hours": 82.16994969907408,
+  "raven_rows": 280,
+  "raven_rows_by_file": {
+    "20260618_080058.flac": 1,
+    "20260618_090000.flac": 2,
+    "20260618_100000.flac": 1,
+    "20260618_110000.flac": 5,
+    "20260618_130000.flac": 4,
+    "20260618_150000.flac": 2,
+    "20260618_180000.flac": 1,
+    "20260618_230000.flac": 2,
+    "20260619_020000.flac": 74,
+    "20260619_040000.flac": 1,
+    "20260619_080000.flac": 4,
+    "20260619_100000.flac": 2,
+    "20260619_110000.flac": 3,
+    "20260619_130000.flac": 2,
+    "20260619_140000.flac": 3,
+    "20260619_150000.flac": 2,
+    "20260619_160000.flac": 2,
+    "20260619_180000.flac": 2,
+    "20260619_210000.flac": 34,
+    "20260619_220000.flac": 4,
+    "20260619_230000.flac": 1,
+    "20260620_010000.flac": 4,
+    "20260620_030000.flac": 1,
+    "20260620_040000.flac": 1,
+    "20260620_080000.flac": 4,
+    "20260620_090000.flac": 1,
+    "20260620_100000.flac": 1,
+    "20260620_110000.flac": 1,
+    "20260620_130000.flac": 3,
+    "20260620_150000.flac": 9,
+    "20260620_160000.flac": 1,
+    "20260620_170000.flac": 1,
+    "20260620_220000.flac": 16,
+    "20260620_230000.flac": 44,
+    "20260621_020000.flac": 10,
+    "20260621_040000.flac": 4,
+    "20260621_050000.flac": 1,
+    "20260621_060000.flac": 4,
+    "20260621_070000.flac": 3,
+    "20260621_080000.flac": 7,
+    "20260621_090000.flac": 3,
+    "20260621_120000.flac": 1,
+    "20260621_150000.flac": 1,
+    "20260621_180000.flac": 1,
+    "20260621_210000.flac": 1,
+    "20260622_000000.flac": 1,
+    "20260622_070000.flac": 1,
+    "20260622_090000.flac": 2,
+    "20260622_100000.flac": 1
+  },
+  "notes": {
+    "Boat": 76,
+    "": 1,
+    "weird cut off missing data perhaps?": 1,
+    "Again weird cut off": 1,
+    "Trill": 56,
+    "Checkpoint": 8,
+    "Chirp": 116,
+    "Faint chirp": 5,
+    "chirp": 1,
+    "Faint trill": 4,
+    "Faint whistle": 2,
+    "Brust pulse": 1,
+    "trill": 3,
+    "Chirp with one harmonics": 1,
+    "Harmonics": 1,
+    "Dolphin bp": 2,
+    "Complete": 1
+  },
+  "issues": [
+    {
+      "selection": "1",
+      "file": "20260618_080058.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1207.4616,
+      "end": 1207.4616
+    },
+    {
+      "selection": "2",
+      "file": "20260618_090000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 324.4904,
+      "end": 324.4904
+    },
+    {
+      "selection": "3",
+      "file": "20260618_090000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1148.5648,
+      "end": 1148.5648
+    },
+    {
+      "selection": "4",
+      "file": "20260618_100000.flac",
+      "note": "",
+      "policy": "ambiguous",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1.9509,
+      "end": 1.9509
+    },
+    {
+      "selection": "5",
+      "file": "20260618_110000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1398.7107,
+      "end": 1398.7107
+    },
+    {
+      "selection": "6",
+      "file": "20260618_110000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2622.4146,
+      "end": 2622.4146
+    },
+    {
+      "selection": "7",
+      "file": "20260618_110000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2852.6154,
+      "end": 2852.6154
+    },
+    {
+      "selection": "8",
+      "file": "20260618_110000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2982.0859,
+      "end": 2982.0859
+    },
+    {
+      "selection": "9",
+      "file": "20260618_110000.flac",
+      "note": "weird cut off missing data perhaps?",
+      "policy": "ambiguous",
+      "faint": false,
+      "issue": "unresolved cross-file continuation",
+      "remaining_s": 0.45789770800138285
+    },
+    {
+      "selection": "9",
+      "file": "20260618_110000.flac",
+      "note": "weird cut off missing data perhaps?",
+      "policy": "ambiguous",
+      "faint": false,
+      "issue": "cross-file row",
+      "continuations": [],
+      "start": 2999.5406,
+      "end": 3000.4578977080014
+    },
+    {
+      "selection": "10",
+      "file": "20260618_130000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 150.5265,
+      "end": 150.5265
+    },
+    {
+      "selection": "11",
+      "file": "20260618_130000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 996.5157,
+      "end": 996.5157
+    },
+    {
+      "selection": "12",
+      "file": "20260618_130000.flac",
+      "note": "Again weird cut off",
+      "policy": "ambiguous",
+      "faint": false,
+      "issue": "unresolved cross-file continuation",
+      "remaining_s": 0.4962272929988103
+    },
+    {
+      "selection": "12",
+      "file": "20260618_130000.flac",
+      "note": "Again weird cut off",
+      "policy": "ambiguous",
+      "faint": false,
+      "issue": "cross-file row",
+      "continuations": [],
+      "start": 2999.7595,
+      "end": 3000.496227292999
+    },
+    {
+      "selection": "14",
+      "file": "20260618_150000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 288.6638,
+      "end": 288.6638
+    },
+    {
+      "selection": "16",
+      "file": "20260618_180000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1809.3022,
+      "end": 1809.3022
+    },
+    {
+      "selection": "17",
+      "file": "20260618_230000.flac",
+      "note": "Checkpoint",
+      "policy": "checkpoint",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2496.4326,
+      "end": 2496.4326
+    },
+    {
+      "selection": "18",
+      "file": "20260618_230000.flac",
+      "note": "Checkpoint",
+      "policy": "checkpoint",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2489.8563,
+      "end": 2489.8563
+    },
+    {
+      "selection": "96",
+      "file": "20260619_020000.flac",
+      "note": "Checkpoint",
+      "policy": "checkpoint",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2556.0249,
+      "end": 2556.0249
+    },
+    {
+      "selection": "97",
+      "file": "20260619_040000.flac",
+      "note": "Checkpoint",
+      "policy": "checkpoint",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2926.2389,
+      "end": 2926.2389
+    },
+    {
+      "selection": "98",
+      "file": "20260619_080000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 228.894,
+      "end": 228.894
+    },
+    {
+      "selection": "99",
+      "file": "20260619_080000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1258.4968,
+      "end": 1258.4968
+    },
+    {
+      "selection": "100",
+      "file": "20260619_080000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1743.298,
+      "end": 1743.298
+    },
+    {
+      "selection": "101",
+      "file": "20260619_080000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2379.8415,
+      "end": 2379.8415
+    },
+    {
+      "selection": "102",
+      "file": "20260619_100000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1221.9224,
+      "end": 1221.9224
+    },
+    {
+      "selection": "103",
+      "file": "20260619_100000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1809.198,
+      "end": 1809.198
+    },
+    {
+      "selection": "104",
+      "file": "20260619_110000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 731.6876,
+      "end": 731.6876
+    },
+    {
+      "selection": "105",
+      "file": "20260619_110000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2307.0755,
+      "end": 2307.0755
+    },
+    {
+      "selection": "106",
+      "file": "20260619_110000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2984.4166,
+      "end": 2984.4166
+    },
+    {
+      "selection": "107",
+      "file": "20260619_130000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1974.666,
+      "end": 1974.666
+    },
+    {
+      "selection": "108",
+      "file": "20260619_130000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2399.8762,
+      "end": 2399.8762
+    },
+    {
+      "selection": "109",
+      "file": "20260619_140000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 381.5451,
+      "end": 381.5451
+    },
+    {
+      "selection": "110",
+      "file": "20260619_140000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1073.5336,
+      "end": 1073.5336
+    },
+    {
+      "selection": "111",
+      "file": "20260619_140000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1886.9131,
+      "end": 1886.9131
+    },
+    {
+      "selection": "112",
+      "file": "20260619_150000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 507.3327,
+      "end": 507.3327
+    },
+    {
+      "selection": "113",
+      "file": "20260619_150000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 902.8669,
+      "end": 902.8669
+    },
+    {
+      "selection": "114",
+      "file": "20260619_160000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 285.2526,
+      "end": 285.2526
+    },
+    {
+      "selection": "115",
+      "file": "20260619_160000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 563.8993,
+      "end": 563.8993
+    },
+    {
+      "selection": "116",
+      "file": "20260619_180000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 157.0748,
+      "end": 157.0748
+    },
+    {
+      "selection": "117",
+      "file": "20260619_180000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 327.1864,
+      "end": 327.1864
+    },
+    {
+      "selection": "119",
+      "file": "20260619_210000.flac",
+      "note": "Checkpoint",
+      "policy": "checkpoint",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 125.5105,
+      "end": 125.5105
+    },
+    {
+      "selection": "156",
+      "file": "20260619_230000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 99.222,
+      "end": 99.222
+    },
+    {
+      "selection": "157",
+      "file": "20260620_010000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 164.9796,
+      "end": 164.9796
+    },
+    {
+      "selection": "158",
+      "file": "20260620_010000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 704.9579,
+      "end": 704.9579
+    },
+    {
+      "selection": "159",
+      "file": "20260620_010000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1046.9579,
+      "end": 1046.9579
+    },
+    {
+      "selection": "160",
+      "file": "20260620_010000.flac",
+      "note": "Checkpoint",
+      "policy": "checkpoint",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2008.0878,
+      "end": 2008.0878
+    },
+    {
+      "selection": "162",
+      "file": "20260620_030000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2050.9629,
+      "end": 2050.9629
+    },
+    {
+      "selection": "163",
+      "file": "20260620_040000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2287.93,
+      "end": 2287.93
+    },
+    {
+      "selection": "164",
+      "file": "20260620_080000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 0.158,
+      "end": 0.158
+    },
+    {
+      "selection": "165",
+      "file": "20260620_080000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 806.4374,
+      "end": 806.4374
+    },
+    {
+      "selection": "167",
+      "file": "20260620_080000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1616.3686,
+      "end": 1616.3686
+    },
+    {
+      "selection": "168",
+      "file": "20260620_080000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1878.7935,
+      "end": 1878.7935
+    },
+    {
+      "selection": "169",
+      "file": "20260620_090000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2473.631,
+      "end": 2473.631
+    },
+    {
+      "selection": "170",
+      "file": "20260620_100000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2509.4023,
+      "end": 2509.4023
+    },
+    {
+      "selection": "171",
+      "file": "20260620_110000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1592.5814,
+      "end": 1592.5814
+    },
+    {
+      "selection": "172",
+      "file": "20260620_130000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1353.5405,
+      "end": 1353.5405
+    },
+    {
+      "selection": "173",
+      "file": "20260620_130000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1788.7291,
+      "end": 1788.7291
+    },
+    {
+      "selection": "174",
+      "file": "20260620_130000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2562.7291,
+      "end": 2562.7291
+    },
+    {
+      "selection": "186",
+      "file": "20260620_160000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1773.6064,
+      "end": 1773.6064
+    },
+    {
+      "selection": "187",
+      "file": "20260620_170000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1265.791,
+      "end": 1265.791
+    },
+    {
+      "selection": "259",
+      "file": "20260621_040000.flac",
+      "note": "Checkpoint",
+      "policy": "checkpoint",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 888.9969,
+      "end": 888.9969
+    },
+    {
+      "selection": "260",
+      "file": "20260621_040000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1972.1095,
+      "end": 1972.1095
+    },
+    {
+      "selection": "261",
+      "file": "20260621_040000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2303.9864,
+      "end": 2303.9864
+    },
+    {
+      "selection": "262",
+      "file": "20260621_040000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2851.0078,
+      "end": 2851.0078
+    },
+    {
+      "selection": "263",
+      "file": "20260621_050000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1524.8775,
+      "end": 1524.8775
+    },
+    {
+      "selection": "264",
+      "file": "20260621_060000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 339.7866,
+      "end": 339.7866
+    },
+    {
+      "selection": "265",
+      "file": "20260621_060000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1207.044,
+      "end": 1207.044
+    },
+    {
+      "selection": "266",
+      "file": "20260621_060000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2229.4066,
+      "end": 2229.4066
+    },
+    {
+      "selection": "267",
+      "file": "20260621_060000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2880.6857,
+      "end": 2880.6857
+    },
+    {
+      "selection": "270",
+      "file": "20260621_070000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2829.3125,
+      "end": 2829.3125
+    },
+    {
+      "selection": "271",
+      "file": "20260621_070000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2991.5731,
+      "end": 2991.5731
+    },
+    {
+      "selection": "272",
+      "file": "20260621_080000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 210.8666,
+      "end": 210.8666
+    },
+    {
+      "selection": "273",
+      "file": "20260621_080000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 444.8232,
+      "end": 444.8232
+    },
+    {
+      "selection": "275",
+      "file": "20260621_080000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1916.6466,
+      "end": 1916.6466
+    },
+    {
+      "selection": "276",
+      "file": "20260621_080000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1989.175,
+      "end": 1989.175
+    },
+    {
+      "selection": "277",
+      "file": "20260621_080000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2565.1496,
+      "end": 2565.1496
+    },
+    {
+      "selection": "278",
+      "file": "20260621_080000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2622.9137,
+      "end": 2622.9137
+    },
+    {
+      "selection": "279",
+      "file": "20260621_090000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1278.8558,
+      "end": 1278.8558
+    },
+    {
+      "selection": "282",
+      "file": "20260621_120000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 198.6929,
+      "end": 198.6929
+    },
+    {
+      "selection": "283",
+      "file": "20260621_150000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2520.6386,
+      "end": 2520.6386
+    },
+    {
+      "selection": "284",
+      "file": "20260621_180000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1650.3556,
+      "end": 1650.3556
+    },
+    {
+      "selection": "285",
+      "file": "20260621_210000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 72.7001,
+      "end": 72.7001
+    },
+    {
+      "selection": "286",
+      "file": "20260622_000000.flac",
+      "note": "Checkpoint",
+      "policy": "checkpoint",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2034.8021,
+      "end": 2034.8021
+    },
+    {
+      "selection": "287",
+      "file": "20260622_070000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2019.6969,
+      "end": 2019.6969
+    },
+    {
+      "selection": "288",
+      "file": "20260622_090000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 1509.252,
+      "end": 1509.252
+    },
+    {
+      "selection": "289",
+      "file": "20260622_090000.flac",
+      "note": "Boat",
+      "policy": "boat",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2625.5319,
+      "end": 2625.5319
+    },
+    {
+      "selection": "290",
+      "file": "20260622_100000.flac",
+      "note": "Complete",
+      "policy": "checkpoint",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 496.0012,
+      "end": 496.0012
+    }
+  ],
+  "harmonics": [
+    {
+      "file": "20260620_230000.flac",
+      "selection": "226",
+      "start": 1620.2267,
+      "end": 1620.3352775200044,
+      "low": 7350.885,
+      "high": 10617.946,
+      "kind": "harmonic",
+      "faint": false,
+      "note": "Harmonics",
+      "associated_source_rows": [
+        "224"
+      ]
+    }
+  ],
+  "drawn_interval_counts": {
+    "ambiguous": 5,
+    "boat": 3,
+    "trill": 63,
+    "chirp": 123,
+    "whistle": 2,
+    "harmonic": 1
+  },
+  "interval_positive_events": 188,
+  "point_markers": [
+    {
+      "file": "20260618_080058.flac",
+      "selection": "1",
+      "offset": 1207.4616,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260618_090000.flac",
+      "selection": "2",
+      "offset": 324.4904,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260618_090000.flac",
+      "selection": "3",
+      "offset": 1148.5648,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260618_100000.flac",
+      "selection": "4",
+      "offset": 1.9509,
+      "kind": "ambiguous",
+      "note": ""
+    },
+    {
+      "file": "20260618_110000.flac",
+      "selection": "5",
+      "offset": 1398.7107,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260618_110000.flac",
+      "selection": "6",
+      "offset": 2622.4146,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260618_110000.flac",
+      "selection": "7",
+      "offset": 2852.6154,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260618_110000.flac",
+      "selection": "8",
+      "offset": 2982.0859,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260618_130000.flac",
+      "selection": "10",
+      "offset": 150.5265,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260618_130000.flac",
+      "selection": "11",
+      "offset": 996.5157,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260618_150000.flac",
+      "selection": "14",
+      "offset": 288.6638,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260618_180000.flac",
+      "selection": "16",
+      "offset": 1809.3022,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260618_230000.flac",
+      "selection": "17",
+      "offset": 2496.4326,
+      "kind": "checkpoint",
+      "note": "Checkpoint"
+    },
+    {
+      "file": "20260618_230000.flac",
+      "selection": "18",
+      "offset": 2489.8563,
+      "kind": "checkpoint",
+      "note": "Checkpoint"
+    },
+    {
+      "file": "20260619_020000.flac",
+      "selection": "96",
+      "offset": 2556.0249,
+      "kind": "checkpoint",
+      "note": "Checkpoint"
+    },
+    {
+      "file": "20260619_040000.flac",
+      "selection": "97",
+      "offset": 2926.2389,
+      "kind": "checkpoint",
+      "note": "Checkpoint"
+    },
+    {
+      "file": "20260619_080000.flac",
+      "selection": "98",
+      "offset": 228.894,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_080000.flac",
+      "selection": "99",
+      "offset": 1258.4968,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_080000.flac",
+      "selection": "100",
+      "offset": 1743.298,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_080000.flac",
+      "selection": "101",
+      "offset": 2379.8415,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_100000.flac",
+      "selection": "102",
+      "offset": 1221.9224,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_100000.flac",
+      "selection": "103",
+      "offset": 1809.198,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_110000.flac",
+      "selection": "104",
+      "offset": 731.6876,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_110000.flac",
+      "selection": "105",
+      "offset": 2307.0755,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_110000.flac",
+      "selection": "106",
+      "offset": 2984.4166,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_130000.flac",
+      "selection": "107",
+      "offset": 1974.666,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_130000.flac",
+      "selection": "108",
+      "offset": 2399.8762,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_140000.flac",
+      "selection": "109",
+      "offset": 381.5451,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_140000.flac",
+      "selection": "110",
+      "offset": 1073.5336,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_140000.flac",
+      "selection": "111",
+      "offset": 1886.9131,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_150000.flac",
+      "selection": "112",
+      "offset": 507.3327,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_150000.flac",
+      "selection": "113",
+      "offset": 902.8669,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_160000.flac",
+      "selection": "114",
+      "offset": 285.2526,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_160000.flac",
+      "selection": "115",
+      "offset": 563.8993,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_180000.flac",
+      "selection": "116",
+      "offset": 157.0748,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_180000.flac",
+      "selection": "117",
+      "offset": 327.1864,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260619_210000.flac",
+      "selection": "119",
+      "offset": 125.5105,
+      "kind": "checkpoint",
+      "note": "Checkpoint"
+    },
+    {
+      "file": "20260619_230000.flac",
+      "selection": "156",
+      "offset": 99.222,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260620_010000.flac",
+      "selection": "157",
+      "offset": 164.9796,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260620_010000.flac",
+      "selection": "158",
+      "offset": 704.9579,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260620_010000.flac",
+      "selection": "159",
+      "offset": 1046.9579,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260620_010000.flac",
+      "selection": "160",
+      "offset": 2008.0878,
+      "kind": "checkpoint",
+      "note": "Checkpoint"
+    },
+    {
+      "file": "20260620_030000.flac",
+      "selection": "162",
+      "offset": 2050.9629,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260620_040000.flac",
+      "selection": "163",
+      "offset": 2287.93,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260620_080000.flac",
+      "selection": "164",
+      "offset": 0.158,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260620_080000.flac",
+      "selection": "165",
+      "offset": 806.4374,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260620_080000.flac",
+      "selection": "167",
+      "offset": 1616.3686,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260620_080000.flac",
+      "selection": "168",
+      "offset": 1878.7935,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260620_090000.flac",
+      "selection": "169",
+      "offset": 2473.631,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260620_100000.flac",
+      "selection": "170",
+      "offset": 2509.4023,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260620_110000.flac",
+      "selection": "171",
+      "offset": 1592.5814,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260620_130000.flac",
+      "selection": "172",
+      "offset": 1353.5405,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260620_130000.flac",
+      "selection": "173",
+      "offset": 1788.7291,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260620_130000.flac",
+      "selection": "174",
+      "offset": 2562.7291,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260620_160000.flac",
+      "selection": "186",
+      "offset": 1773.6064,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260620_170000.flac",
+      "selection": "187",
+      "offset": 1265.791,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_040000.flac",
+      "selection": "259",
+      "offset": 888.9969,
+      "kind": "checkpoint",
+      "note": "Checkpoint"
+    },
+    {
+      "file": "20260621_040000.flac",
+      "selection": "260",
+      "offset": 1972.1095,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_040000.flac",
+      "selection": "261",
+      "offset": 2303.9864,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_040000.flac",
+      "selection": "262",
+      "offset": 2851.0078,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_050000.flac",
+      "selection": "263",
+      "offset": 1524.8775,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_060000.flac",
+      "selection": "264",
+      "offset": 339.7866,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_060000.flac",
+      "selection": "265",
+      "offset": 1207.044,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_060000.flac",
+      "selection": "266",
+      "offset": 2229.4066,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_060000.flac",
+      "selection": "267",
+      "offset": 2880.6857,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_070000.flac",
+      "selection": "270",
+      "offset": 2829.3125,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_070000.flac",
+      "selection": "271",
+      "offset": 2991.5731,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_080000.flac",
+      "selection": "272",
+      "offset": 210.8666,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_080000.flac",
+      "selection": "273",
+      "offset": 444.8232,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_080000.flac",
+      "selection": "275",
+      "offset": 1916.6466,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_080000.flac",
+      "selection": "276",
+      "offset": 1989.175,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_080000.flac",
+      "selection": "277",
+      "offset": 2565.1496,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_080000.flac",
+      "selection": "278",
+      "offset": 2622.9137,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_090000.flac",
+      "selection": "279",
+      "offset": 1278.8558,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_120000.flac",
+      "selection": "282",
+      "offset": 198.6929,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_150000.flac",
+      "selection": "283",
+      "offset": 2520.6386,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_180000.flac",
+      "selection": "284",
+      "offset": 1650.3556,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260621_210000.flac",
+      "selection": "285",
+      "offset": 72.7001,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260622_000000.flac",
+      "selection": "286",
+      "offset": 2034.8021,
+      "kind": "checkpoint",
+      "note": "Checkpoint"
+    },
+    {
+      "file": "20260622_070000.flac",
+      "selection": "287",
+      "offset": 2019.6969,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260622_090000.flac",
+      "selection": "288",
+      "offset": 1509.252,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260622_090000.flac",
+      "selection": "289",
+      "offset": 2625.5319,
+      "kind": "boat",
+      "note": "Boat"
+    },
+    {
+      "file": "20260622_100000.flac",
+      "selection": "290",
+      "offset": 496.0012,
+      "kind": "checkpoint",
+      "note": "Complete"
+    }
+  ],
+  "point_count_by_type": {
+    "boat": 73,
+    "ambiguous": 1,
+    "checkpoint": 9
+  },
+  "note_mapping": {
+    "Boat": {
+      "kind": "boat",
+      "faint": false
+    },
+    "": {
+      "kind": "ambiguous",
+      "faint": false
+    },
+    "weird cut off missing data perhaps?": {
+      "kind": "ambiguous",
+      "faint": false
+    },
+    "Again weird cut off": {
+      "kind": "ambiguous",
+      "faint": false
+    },
+    "Trill": {
+      "kind": "trill",
+      "faint": false
+    },
+    "Checkpoint": {
+      "kind": "checkpoint",
+      "faint": false
+    },
+    "Chirp": {
+      "kind": "chirp",
+      "faint": false
+    },
+    "Faint chirp": {
+      "kind": "chirp",
+      "faint": true
+    },
+    "chirp": {
+      "kind": "chirp",
+      "faint": false
+    },
+    "Faint trill": {
+      "kind": "trill",
+      "faint": true
+    },
+    "Faint whistle": {
+      "kind": "whistle",
+      "faint": true
+    },
+    "Brust pulse": {
+      "kind": "ambiguous",
+      "faint": false
+    },
+    "trill": {
+      "kind": "trill",
+      "faint": false
+    },
+    "Chirp with one harmonics": {
+      "kind": "chirp",
+      "faint": false
+    },
+    "Harmonics": {
+      "kind": "harmonic",
+      "faint": false
+    },
+    "Dolphin bp": {
+      "kind": "ambiguous",
+      "faint": false
+    },
+    "Complete": {
+      "kind": "checkpoint",
+      "faint": false
+    }
+  },
+  "files_without_rows_count": 50,
+  "usable_raven_files": 49,
+  "distinct_begin_files": 49,
+  "empty_audio_files": [],
+  "implied_origins_s": {
+    "20260618_080058.flac": 5.375499995352584e-05,
+    "20260618_090000.flac": 2942.0000205025,
+    "20260618_100000.flac": 5941.999980680001,
+    "20260618_110000.flac": 8942.00001682,
+    "20260618_130000.flac": 14942.000009370498,
+    "20260618_150000.flac": 20942.000002061002,
+    "20260618_180000.flac": 29942.000057166,
+    "20260618_230000.flac": 44942.000001123495,
+    "20260619_020000.flac": 53941.999998123996,
+    "20260619_040000.flac": 59941.999956388005,
+    "20260619_080000.flac": 71941.999999513,
+    "20260619_100000.flac": 77941.9999529645,
+    "20260619_110000.flac": 80941.999985302,
+    "20260619_130000.flac": 86941.999987876,
+    "20260619_140000.flac": 89942.000020582,
+    "20260619_150000.flac": 92942.00000245,
+    "20260619_160000.flac": 95941.9999864015,
+    "20260619_180000.flac": 101941.99999012749,
+    "20260619_210000.flac": 110942.00000368149,
+    "20260619_220000.flac": 113941.9999936095,
+    "20260619_230000.flac": 116942.000051397,
+    "20260620_010000.flac": 122941.999953851,
+    "20260620_030000.flac": 128942.000001477,
+    "20260620_040000.flac": 131941.999969421,
+    "20260620_080000.flac": 143941.999999233,
+    "20260620_090000.flac": 146942.000005048,
+    "20260620_100000.flac": 149941.999974656,
+    "20260620_110000.flac": 152942.00003277202,
+    "20260620_130000.flac": 158941.99999403302,
+    "20260620_150000.flac": 164942.00002411898,
+    "20260620_160000.flac": 167941.99999831,
+    "20260620_170000.flac": 170941.99999051102,
+    "20260620_220000.flac": 185942.000008496,
+    "20260620_230000.flac": 188942.0000036155,
+    "20260621_020000.flac": 197941.99998118047,
+    "20260621_040000.flac": 203941.999997458,
+    "20260621_050000.flac": 206941.99998331,
+    "20260621_060000.flac": 209941.999995382,
+    "20260621_070000.flac": 212942.000021406,
+    "20260621_080000.flac": 215941.999989881,
+    "20260621_090000.flac": 218941.999967806,
+    "20260621_120000.flac": 227942.000001526,
+    "20260621_150000.flac": 236942.000012766,
+    "20260621_180000.flac": 245941.99999361398,
+    "20260621_210000.flac": 254942.00004002702,
+    "20260622_000000.flac": 263941.99995492306,
+    "20260622_070000.flac": 284942.00002946,
+    "20260622_090000.flac": 290941.9999923365,
+    "20260622_100000.flac": 293941.999992718
+  }
+}

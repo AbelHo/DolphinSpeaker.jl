@@ -1,0 +1,5 @@
+# Final June unmatched sample
+
+The June review operating point was evaluated before the sample was drawn. There are six stable-hash draws from each score-half stratum in files with any Raven rows and files with zero Raven rows. Eight additional excerpts are missed events. The spectrogram panels display time boundaries and neutral IDs. [Sample](sample.csv)
+
+Eight of 24 unmatched candidates contained clear tonal structure, including one of 12 from files with zero Raven rows. Five were uncertain. Several clear tonal structures spanned far beyond the candidate interval, consistent with fragmentation or unrelated longer tonal sources. Species and source could not be confirmed. Misses included several-second trills, steep downward chirps, weak whistle-like tones and a higher-frequency chirp entirely above the frozen passband. Every unmatched event remains in the raw metrics. The sample is a single-reviewer visual diagnostic and neither estimates exhaustive recording coverage nor establishes species-specific precision. [Judgments](judgments.csv)

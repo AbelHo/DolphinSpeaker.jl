@@ -79,3 +79,18 @@ python run_job.py adjacent_phase_4ms_scan.log python phase_adjacent.py D1_080426
 python run_job.py adjacent_phase_fit.log python fit_adjacent.py fit train_adjacent D1_080426 D1_120426 --cache cache_adjacent_4ms --features features_adjacent --modes ridge_plus_path,context_plus_path --workers 8
 python run_job.py adjacent_phase_compare.log python compare_adjacent.py april_adjacent_comparison
 ```
+
+## Final June test
+
+This is the independent test for the two-April training branch. The profile and both thresholds are fixed before any test access.
+
+```bash
+D3='/media/spin/anas2/data/marecet/Acoustics-Abel/Hydromoth - PAM/DRC - dugong/D1_180626'
+python run_job.py final_d180626.log python replay_april.py frozen_april D1_180626 final_d180626 --workers 8
+python run_job.py audit_d3.log python audio_compat.py coverage_audit.py D1_180626 audit_D1_180626.json
+python run_job.py legacy/d3.log python audio_compat.py legacy_reference.py "$D3" legacy/D1_180626 --workers 5
+python run_job.py legacy/score_d3.log python audio_compat.py baseline_score.py D1_180626 legacy/D1_180626 legacy/D1_180626_metrics.json
+python inventory_integrity.py
+python run_job.py d3_diagnostics.log python audio_compat.py validation_diagnostics.py D1_180626 final_d180626 d3_diagnostics.json --audit audit_D1_180626.json
+python run_job.py review_d3.log env MPLCONFIGDIR=/tmp/dolphin-tonal-mpl python make_review.py final_d180626/review review_d3
+```
