@@ -70,3 +70,12 @@ python run_job.py d2_excess.log python audio_compat.py excess_audit.py D1_120426
 ```
 
 Plot the blocked comparison with `MPLCONFIGDIR=/tmp/dolphin-tonal-mpl python plot_april.py`.
+
+## Adjacent-frame phase test on the two April folders
+
+```bash
+python run_job.py phase_synthetic.log python check_phase_adjacent.py
+python run_job.py adjacent_phase_4ms_scan.log python phase_adjacent.py D1_080426 D1_120426 --workers 8
+python run_job.py adjacent_phase_fit.log python fit_adjacent.py fit train_adjacent D1_080426 D1_120426 --cache cache_adjacent_4ms --features features_adjacent --modes ridge_plus_path,context_plus_path --workers 8
+python run_job.py adjacent_phase_compare.log python compare_adjacent.py april_adjacent_comparison
+```

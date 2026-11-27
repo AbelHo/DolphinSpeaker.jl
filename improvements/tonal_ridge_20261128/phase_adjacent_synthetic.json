@@ -1,0 +1,17 @@
+{
+  "frequency_hz": 2450,
+  "duration_s": 1,
+  "fs": 48000,
+  "tone": {
+    "phase_original_valid_fraction": 0.0,
+    "phase_adjacent_valid_fraction": 1.0,
+    "phase_adjacent_mean": 0.9990644454956055,
+    "phase_adjacent_coherent_fraction": 1.0
+  },
+  "silence": {
+    "phase_original_valid_fraction": 0.0,
+    "phase_adjacent_valid_fraction": 0.0,
+    "phase_adjacent_mean": 0.0,
+    "phase_adjacent_coherent_fraction": 0.0
+  }
+}
