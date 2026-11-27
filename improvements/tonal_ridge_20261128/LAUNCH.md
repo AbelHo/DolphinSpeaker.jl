@@ -33,3 +33,20 @@ The research interpreter has Python, NumPy, SciPy, Numba, SoundFile, scikit-lear
 python run_job.py freeze_v1.log python freeze.py frozen_v1 train_v1 train_common train_chirp
 python run_job.py frozen_v1_d1_replay.log python replay_frozen.py frozen_v1 D1_080426 frozen_v1_d1_replay --workers 7
 ```
+
+## First independent replay on D1_120426
+
+Run after the first freeze. The reader repair handles the unknown header frame count without changing the pinned extractor or model.
+
+```bash
+D2='/media/spin/anas2/data/marecet/Acoustics-Abel/Hydromoth - PAM/DRC - dugong/D1_120426'
+python audio_compat.py probe "$D2/20260412_100000.flac" "$D2/20260415_120000.flac" > audio_compat_receipt.json
+python run_job.py validation_d120426_recovered.log python audio_compat.py replay_frozen.py frozen_v1 D1_120426 validation_d120426 --workers 7
+python run_job.py audit_d2_recovered.log python audio_compat.py coverage_audit.py D1_120426 audit_D1_120426.json
+python run_job.py legacy/d2_recovered.log python audio_compat.py legacy_reference.py "$D2" legacy/D1_120426 --workers 5
+python run_job.py legacy/score_d2.log python audio_compat.py baseline_score.py D1_120426 legacy/D1_120426 legacy/D1_120426_metrics.json
+python run_job.py d2_diagnostics.log python audio_compat.py validation_diagnostics.py D1_120426 validation_d120426 d2_diagnostics.json --audit audit_D1_120426.json
+python run_job.py review_d2.log env MPLCONFIGDIR=/tmp/dolphin-tonal-mpl python make_review.py validation_d120426/review review_d2
+```
+
+In the inventory, frames and seconds count decodable audio. The initial libsndfile estimate for the 8,519-byte empty FLAC was its signed 64-bit unknown-length sentinel. FFmpeg decoded zero frames while the duration remained unknown. The recovery used zero analyzed hours, zero events and no negative review label. The first normal-file parity probe preserved every Float32 byte in an independently read 48,000-frame window. [Reader receipt](audio_compat_receipt.json)

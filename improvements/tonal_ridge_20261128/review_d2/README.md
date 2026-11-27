@@ -1,0 +1,5 @@
+# First independent D1_120426 review sample
+
+The fixed review operating point was evaluated before the sample was drawn. The sample uses six stable-hash selections from each stratum of files with or without any Raven rows, split at the stratum median unmatched-candidate score. Six further excerpts show a fixed sample of missed trills and chirps. Images label only the event timing and excerpt ID. [Sample](sample.csv)
+
+Four of 24 unmatched candidates contained clear tonal structure, including one from 12 candidates in files without any Raven rows. Four more were uncertain. The rest were dominated by broadband transients or diffuse energy in the nominated intervals. Several clear contours extended outside the time boxes or came with harmonic lines. The species and source remained unresolved. No event counting or model parameters changed after this visual review. The sample has a single reviewer, limited extension around each candidate, no continuous exhaustiveness confirmation and no species verification. [Judgments](judgments.csv)

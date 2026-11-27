@@ -1,0 +1,2415 @@
+{
+  "folder": "D1_120426",
+  "role": "first independent validation",
+  "freeze_commit": "df51097",
+  "valid_analyzed_files": 76,
+  "total_inventoried_files": 77,
+  "source_io_recovery_sha256": "e18db0c28d617254ff20c770655508858b26ea42d764252b9a10d503f9cbc1a0",
+  "recorded_duration_of_zero_audio_file_s": null,
+  "gate": {
+    "recall_strictly_greater_than": 0.9,
+    "precision_strictly_greater_than": 0.8
+  },
+  "models": {
+    "primary": {
+      "folder": "D1_120426",
+      "results": {
+        "primary": {
+          "tp": 497,
+          "fp": 718776,
+          "fn": 58,
+          "hours": 62.581944444444446,
+          "recall": 0.8954954954954955,
+          "precision": 0.0006909754710659235,
+          "jaccard": 0.000690919757385682,
+          "f1": 0.0013808854337425051,
+          "unmatched_per_hour": 11485.357420271199,
+          "types": {
+            "chirp": {
+              "rows": 443,
+              "matched": 399,
+              "recall": 0.9006772009029346
+            },
+            "chirp / faint": {
+              "rows": 41,
+              "matched": 37,
+              "recall": 0.9024390243902439
+            },
+            "chirp / nonfaint": {
+              "rows": 402,
+              "matched": 362,
+              "recall": 0.900497512437811
+            },
+            "faint": {
+              "rows": 48,
+              "matched": 42,
+              "recall": 0.875
+            },
+            "nonfaint": {
+              "rows": 507,
+              "matched": 455,
+              "recall": 0.8974358974358975
+            },
+            "trill": {
+              "rows": 105,
+              "matched": 91,
+              "recall": 0.8666666666666667
+            },
+            "trill / faint": {
+              "rows": 7,
+              "matched": 5,
+              "recall": 0.7142857142857143
+            },
+            "trill / nonfaint": {
+              "rows": 98,
+              "matched": 86,
+              "recall": 0.8775510204081632
+            },
+            "whistle": {
+              "rows": 7,
+              "matched": 7,
+              "recall": 1.0
+            },
+            "whistle / nonfaint": {
+              "rows": 7,
+              "matched": 7,
+              "recall": 1.0
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.00469970703125,
+              "median_absolute": 0.02294921875,
+              "p90_absolute": 0.11875915527343751
+            },
+            "offset_error_s": {
+              "median": -0.0001220703125,
+              "median_absolute": 0.0234375,
+              "p90_absolute": 0.08062744140625006
+            },
+            "iou": {
+              "median": 0.6714359217292056,
+              "median_absolute": 0.6714359217292056,
+              "p90_absolute": 0.8735112701580164
+            }
+          },
+          "auxiliary": {
+            "ambiguous": {
+              "rows": 42,
+              "matched": 36
+            },
+            "harmonic": {
+              "rows": 96,
+              "matched": 77
+            },
+            "checkpoint": {
+              "rows": 2,
+              "matched": 1
+            },
+            "boat": {
+              "rows": 1,
+              "matched": 0,
+              "unmatched_mid_interval_pairs": 0
+            },
+            "pulse": {
+              "rows": 3,
+              "matched": 3,
+              "unmatched_mid_interval_pairs": 29
+            }
+          }
+        },
+        "secondary": {
+          "tp": 391,
+          "fp": 718882,
+          "fn": 164,
+          "hours": 62.581944444444446,
+          "recall": 0.7045045045045045,
+          "precision": 0.0005436044450438151,
+          "jaccard": 0.000543480527134412,
+          "f1": 0.0010863706329845462,
+          "unmatched_per_hour": 11487.051199538382,
+          "types": {
+            "chirp": {
+              "rows": 443,
+              "matched": 318,
+              "recall": 0.7178329571106095
+            },
+            "chirp / faint": {
+              "rows": 41,
+              "matched": 27,
+              "recall": 0.6585365853658537
+            },
+            "chirp / nonfaint": {
+              "rows": 402,
+              "matched": 291,
+              "recall": 0.7238805970149254
+            },
+            "faint": {
+              "rows": 48,
+              "matched": 30,
+              "recall": 0.625
+            },
+            "nonfaint": {
+              "rows": 507,
+              "matched": 361,
+              "recall": 0.7120315581854043
+            },
+            "trill": {
+              "rows": 105,
+              "matched": 67,
+              "recall": 0.638095238095238
+            },
+            "trill / faint": {
+              "rows": 7,
+              "matched": 3,
+              "recall": 0.42857142857142855
+            },
+            "trill / nonfaint": {
+              "rows": 98,
+              "matched": 64,
+              "recall": 0.6530612244897959
+            },
+            "whistle": {
+              "rows": 7,
+              "matched": 6,
+              "recall": 0.8571428571428571
+            },
+            "whistle / nonfaint": {
+              "rows": 7,
+              "matched": 6,
+              "recall": 0.8571428571428571
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.0029296875,
+              "median_absolute": 0.01812744140625,
+              "p90_absolute": 0.0667724609375
+            },
+            "offset_error_s": {
+              "median": 0.0003662109375,
+              "median_absolute": 0.01904296875,
+              "p90_absolute": 0.0604248046875
+            },
+            "iou": {
+              "median": 0.7102576056763326,
+              "median_absolute": 0.7102576056763326,
+              "p90_absolute": 0.8897070657069435
+            }
+          },
+          "auxiliary": {
+            "ambiguous": {
+              "rows": 42,
+              "matched": 20
+            },
+            "harmonic": {
+              "rows": 96,
+              "matched": 50
+            },
+            "checkpoint": {
+              "rows": 2,
+              "matched": 1
+            },
+            "boat": {
+              "rows": 1,
+              "matched": 0,
+              "unmatched_mid_interval_pairs": 0
+            },
+            "pulse": {
+              "rows": 3,
+              "matched": 1,
+              "unmatched_mid_interval_pairs": 29
+            }
+          }
+        }
+      },
+      "files": 77,
+      "targets": 555,
+      "coverage_scopes": {
+        "any_Raven_rows": {
+          "files_in_inventory": 49,
+          "files_with_audio": 49,
+          "hours": 40.833333333333336,
+          "unmatched": 506164,
+          "unmatched_per_hour": 12395.853061224489
+        },
+        "zero_Raven_rows": {
+          "files_in_inventory": 28,
+          "files_with_audio": 27,
+          "hours": 21.74861111111111,
+          "unmatched": 212612,
+          "unmatched_per_hour": 9775.888626349066
+        }
+      },
+      "marker_overlap": {
+        "boat_markers": 55,
+        "boat_markers_with_overlapping_candidate": 8,
+        "checkpoint_markers": 25,
+        "checkpoint_markers_with_overlapping_candidate": 7,
+        "ambiguous_markers": 2,
+        "ambiguous_markers_with_overlapping_candidate": 0
+      },
+      "issues": [
+        {
+          "selection": "2",
+          "file": "20260412_100000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2412.9083,
+          "end": 2412.9083
+        },
+        {
+          "selection": "3",
+          "file": "20260412_120000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2569.1738,
+          "end": 2569.1738
+        },
+        {
+          "selection": "13",
+          "file": "20260412_140000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 709.0521,
+          "end": 709.0521
+        },
+        {
+          "selection": "29",
+          "file": "20260412_140000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1455.2148,
+          "end": 1455.2148
+        },
+        {
+          "selection": "32",
+          "file": "20260412_140000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1527.061,
+          "end": 1527.061
+        },
+        {
+          "selection": "52",
+          "file": "20260412_150000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1155.4963,
+          "end": 1155.4963
+        },
+        {
+          "selection": "124",
+          "file": "20260412_160000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1813.3885,
+          "end": 1813.3885
+        },
+        {
+          "selection": "125",
+          "file": "20260412_170000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 139.6949,
+          "end": 139.6949
+        },
+        {
+          "selection": "126",
+          "file": "20260412_170000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 393.1821,
+          "end": 393.1821
+        },
+        {
+          "selection": "127",
+          "file": "20260412_170000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 430.1321,
+          "end": 430.1321
+        },
+        {
+          "selection": "128",
+          "file": "20260412_170000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 464.0039,
+          "end": 464.0039
+        },
+        {
+          "selection": "129",
+          "file": "20260412_190000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1453.515,
+          "end": 1453.515
+        },
+        {
+          "selection": "130",
+          "file": "20260413_000000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1126.8525,
+          "end": 1126.8525
+        },
+        {
+          "selection": "131",
+          "file": "20260413_010000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1420.6824,
+          "end": 1420.6824
+        },
+        {
+          "selection": "133",
+          "file": "20260413_020000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2308.7115,
+          "end": 2308.7115
+        },
+        {
+          "selection": "134",
+          "file": "20260413_030000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1585.811,
+          "end": 1585.811
+        },
+        {
+          "selection": "135",
+          "file": "20260413_030000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2350.6762,
+          "end": 2350.6762
+        },
+        {
+          "selection": "136",
+          "file": "20260413_050000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2038.5093,
+          "end": 2038.5093
+        },
+        {
+          "selection": "137",
+          "file": "20260413_090000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1027.2935,
+          "end": 1027.2935
+        },
+        {
+          "selection": "138",
+          "file": "20260413_100000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 661.1904,
+          "end": 661.1904
+        },
+        {
+          "selection": "139",
+          "file": "20260413_100000.flac",
+          "note": "boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 724.4497,
+          "end": 724.4497
+        },
+        {
+          "selection": "140",
+          "file": "20260413_100000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2563.6254,
+          "end": 2563.6254
+        },
+        {
+          "selection": "141",
+          "file": "20260413_110000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2727.6501,
+          "end": 2727.6501
+        },
+        {
+          "selection": "142",
+          "file": "20260413_120000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 338.976,
+          "end": 338.976
+        },
+        {
+          "selection": "143",
+          "file": "20260413_130000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 74.8028,
+          "end": 74.8028
+        },
+        {
+          "selection": "144",
+          "file": "20260413_130000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2492.2412,
+          "end": 2492.2412
+        },
+        {
+          "selection": "145",
+          "file": "20260413_170000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2152.2779,
+          "end": 2152.2779
+        },
+        {
+          "selection": "147",
+          "file": "20260413_180000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1812.0847,
+          "end": 1812.0847
+        },
+        {
+          "selection": "150",
+          "file": "20260413_190000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2493.0888,
+          "end": 2493.0888
+        },
+        {
+          "selection": "345",
+          "file": "20260413_200000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2207.5645,
+          "end": 2207.5645
+        },
+        {
+          "selection": "348",
+          "file": "20260414_030000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 896.0628,
+          "end": 896.0628
+        },
+        {
+          "selection": "352",
+          "file": "20260413_210000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2743.2301,
+          "end": 2743.2301
+        },
+        {
+          "selection": "354",
+          "file": "20260413_230000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 253.673,
+          "end": 253.673
+        },
+        {
+          "selection": "355",
+          "file": "20260413_230000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1594.5859,
+          "end": 1594.5859
+        },
+        {
+          "selection": "507",
+          "file": "20260414_070000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1148.7229,
+          "end": 1148.7229
+        },
+        {
+          "selection": "509",
+          "file": "20260414_080000.flac",
+          "note": "boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1252.1745,
+          "end": 1252.1745
+        },
+        {
+          "selection": "511",
+          "file": "20260414_090000.flac",
+          "note": "boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1174.0157,
+          "end": 1174.0157
+        },
+        {
+          "selection": "512",
+          "file": "20260414_090000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1793.7282,
+          "end": 1793.7282
+        },
+        {
+          "selection": "513",
+          "file": "20260414_100000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 14.8378,
+          "end": 14.8378
+        },
+        {
+          "selection": "514",
+          "file": "20260414_100000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 751.3006,
+          "end": 751.3006
+        },
+        {
+          "selection": "515",
+          "file": "20260414_100000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1807.8123,
+          "end": 1807.8123
+        },
+        {
+          "selection": "516",
+          "file": "20260414_100000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2678.7027,
+          "end": 2678.7027
+        },
+        {
+          "selection": "518",
+          "file": "20260414_110000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2094.8291,
+          "end": 2094.8291
+        },
+        {
+          "selection": "519",
+          "file": "20260414_110000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2265.8047,
+          "end": 2265.8047
+        },
+        {
+          "selection": "520",
+          "file": "20260414_120000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 20.2638,
+          "end": 20.2638
+        },
+        {
+          "selection": "521",
+          "file": "20260414_120000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 911.2994,
+          "end": 911.2994
+        },
+        {
+          "selection": "522",
+          "file": "20260414_130000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 567.9079,
+          "end": 567.9079
+        },
+        {
+          "selection": "523",
+          "file": "20260414_130000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2736.906,
+          "end": 2736.906
+        },
+        {
+          "selection": "526",
+          "file": "20260414_140000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2766.5802,
+          "end": 2766.5802
+        },
+        {
+          "selection": "527",
+          "file": "20260414_140000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2858.2544,
+          "end": 2858.2544
+        },
+        {
+          "selection": "528",
+          "file": "20260414_150000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 293.5746,
+          "end": 293.5746
+        },
+        {
+          "selection": "529",
+          "file": "20260414_150000.flac",
+          "note": "boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2468.1099,
+          "end": 2468.1099
+        },
+        {
+          "selection": "530",
+          "file": "20260414_160000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2717.2863,
+          "end": 2717.2863
+        },
+        {
+          "selection": "531",
+          "file": "20260414_160000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2969.2,
+          "end": 2969.2
+        },
+        {
+          "selection": "532",
+          "file": "20260414_170000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1401.9248,
+          "end": 1401.9248
+        },
+        {
+          "selection": "533",
+          "file": "20260414_170000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1571.3351,
+          "end": 1571.3351
+        },
+        {
+          "selection": "535",
+          "file": "20260414_180000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1389.9593,
+          "end": 1389.9593
+        },
+        {
+          "selection": "536",
+          "file": "20260414_180000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2810.181,
+          "end": 2810.181
+        },
+        {
+          "selection": "537",
+          "file": "20260414_180000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2851.2438,
+          "end": 2851.2438
+        },
+        {
+          "selection": "538",
+          "file": "20260414_200000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1579.1908,
+          "end": 1579.1908
+        },
+        {
+          "selection": "550",
+          "file": "20260415_020000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1006.9889,
+          "end": 1006.9889
+        },
+        {
+          "selection": "696",
+          "file": "20260415_040000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 620.4173,
+          "end": 620.4173
+        },
+        {
+          "selection": "774",
+          "file": "20260415_070000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 618.0637,
+          "end": 618.0637
+        },
+        {
+          "selection": "775",
+          "file": "20260415_070000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1359.4147,
+          "end": 1359.4147
+        },
+        {
+          "selection": "776",
+          "file": "20260415_070000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1806.046,
+          "end": 1806.046
+        },
+        {
+          "selection": "777",
+          "file": "20260415_070000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2370.8473,
+          "end": 2370.8473
+        },
+        {
+          "selection": "778",
+          "file": "20260415_070000.flac",
+          "note": "Boatr",
+          "policy": "ambiguous",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2874.9819,
+          "end": 2874.9819
+        },
+        {
+          "selection": "779",
+          "file": "20260415_080000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 447.4537,
+          "end": 447.4537
+        },
+        {
+          "selection": "780",
+          "file": "20260415_080000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1560.2585,
+          "end": 1560.2585
+        },
+        {
+          "selection": "781",
+          "file": "20260415_080000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2556.8508,
+          "end": 2556.8508
+        },
+        {
+          "selection": "782",
+          "file": "20260415_080000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2647.0138,
+          "end": 2647.0138
+        },
+        {
+          "selection": "783",
+          "file": "20260415_080000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2895.6627,
+          "end": 2895.6627
+        },
+        {
+          "selection": "784",
+          "file": "20260415_090000.flac",
+          "note": "boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2235.5316,
+          "end": 2235.5316
+        },
+        {
+          "selection": "785",
+          "file": "20260415_100000.flac",
+          "note": "boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 127.2482,
+          "end": 127.2482
+        },
+        {
+          "selection": "786",
+          "file": "20260415_100000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 660.6595,
+          "end": 660.6595
+        },
+        {
+          "selection": "787",
+          "file": "20260415_100000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1128.8827,
+          "end": 1128.8827
+        },
+        {
+          "selection": "788",
+          "file": "20260415_100000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2223.5635,
+          "end": 2223.5635
+        },
+        {
+          "selection": "789",
+          "file": "20260415_100000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2407.0704,
+          "end": 2407.0704
+        },
+        {
+          "selection": "796",
+          "file": "20260415_110000.flac",
+          "note": "Lunch",
+          "policy": "ambiguous",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 339.4927,
+          "end": 339.4927
+        },
+        {
+          "selection": "799",
+          "file": "20260415_110000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1123.4608,
+          "end": 1123.4608
+        },
+        {
+          "selection": "800",
+          "file": "20260415_110000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1890.7552,
+          "end": 1890.7552
+        },
+        {
+          "selection": "801",
+          "file": "20260415_110000.flac",
+          "note": "COMPLETE",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2985.1718,
+          "end": 2985.1718
+        }
+      ],
+      "controls": [
+        {
+          "iou": 0.3,
+          "shift_s": 0,
+          "time": 497,
+          "time_plus_center_in_raven_band": 477,
+          "chosen_time_only_pairs_with_center_in_band": 405
+        },
+        {
+          "iou": 0.3,
+          "shift_s": 1.77,
+          "time": 333,
+          "time_plus_center_in_raven_band": 235,
+          "chosen_time_only_pairs_with_center_in_band": 178
+        },
+        {
+          "iou": 0.3,
+          "shift_s": 19.13,
+          "time": 210,
+          "time_plus_center_in_raven_band": 145,
+          "chosen_time_only_pairs_with_center_in_band": 119
+        },
+        {
+          "iou": 0.3,
+          "shift_s": -37.89,
+          "time": 228,
+          "time_plus_center_in_raven_band": 147,
+          "chosen_time_only_pairs_with_center_in_band": 116
+        },
+        {
+          "iou": 0.3,
+          "shift_s": 211.71,
+          "time": 155,
+          "time_plus_center_in_raven_band": 93,
+          "chosen_time_only_pairs_with_center_in_band": 68
+        },
+        {
+          "iou": 0.3,
+          "shift_s": 701.33,
+          "time": 123,
+          "time_plus_center_in_raven_band": 75,
+          "chosen_time_only_pairs_with_center_in_band": 58
+        },
+        {
+          "iou": 0.5,
+          "shift_s": 0,
+          "time": 391,
+          "time_plus_center_in_raven_band": 361,
+          "chosen_time_only_pairs_with_center_in_band": 316
+        },
+        {
+          "iou": 0.5,
+          "shift_s": 1.77,
+          "time": 210,
+          "time_plus_center_in_raven_band": 135,
+          "chosen_time_only_pairs_with_center_in_band": 111
+        },
+        {
+          "iou": 0.5,
+          "shift_s": 19.13,
+          "time": 130,
+          "time_plus_center_in_raven_band": 81,
+          "chosen_time_only_pairs_with_center_in_band": 71
+        },
+        {
+          "iou": 0.5,
+          "shift_s": -37.89,
+          "time": 152,
+          "time_plus_center_in_raven_band": 87,
+          "chosen_time_only_pairs_with_center_in_band": 78
+        },
+        {
+          "iou": 0.5,
+          "shift_s": 211.71,
+          "time": 81,
+          "time_plus_center_in_raven_band": 33,
+          "chosen_time_only_pairs_with_center_in_band": 29
+        },
+        {
+          "iou": 0.5,
+          "shift_s": 701.33,
+          "time": 77,
+          "time_plus_center_in_raven_band": 40,
+          "chosen_time_only_pairs_with_center_in_band": 32
+        }
+      ],
+      "replay": {
+        "model_sha256": "16133ba589c9d0a37a4753a15410d2ef2c6d2f368b9f5e52c33a4541fecb2361",
+        "folder": "D1_120426",
+        "freeze_manifest_sha256": "a665de49306009135c99afee7b76c05281fc02079feef341b39aae8771811050",
+        "cache": "cache_common"
+      },
+      "metrics_sha256": "e5db8a8083c7beeb0e7965e1e0719aa77fc21c6729acfc35d9655494ac02d988",
+      "passed": false
+    },
+    "review": {
+      "folder": "D1_120426",
+      "results": {
+        "primary": {
+          "tp": 307,
+          "fp": 3381,
+          "fn": 248,
+          "hours": 62.581944444444446,
+          "recall": 0.5531531531531532,
+          "precision": 0.08324295010845988,
+          "jaccard": 0.0779979674796748,
+          "f1": 0.14470893235917984,
+          "unmatched_per_hour": 54.02516700326239,
+          "types": {
+            "chirp": {
+              "rows": 443,
+              "matched": 220,
+              "recall": 0.4966139954853273
+            },
+            "chirp / faint": {
+              "rows": 41,
+              "matched": 11,
+              "recall": 0.2682926829268293
+            },
+            "chirp / nonfaint": {
+              "rows": 402,
+              "matched": 209,
+              "recall": 0.5199004975124378
+            },
+            "faint": {
+              "rows": 48,
+              "matched": 15,
+              "recall": 0.3125
+            },
+            "nonfaint": {
+              "rows": 507,
+              "matched": 292,
+              "recall": 0.5759368836291914
+            },
+            "trill": {
+              "rows": 105,
+              "matched": 80,
+              "recall": 0.7619047619047619
+            },
+            "trill / faint": {
+              "rows": 7,
+              "matched": 4,
+              "recall": 0.5714285714285714
+            },
+            "trill / nonfaint": {
+              "rows": 98,
+              "matched": 76,
+              "recall": 0.7755102040816326
+            },
+            "whistle": {
+              "rows": 7,
+              "matched": 7,
+              "recall": 1.0
+            },
+            "whistle / nonfaint": {
+              "rows": 7,
+              "matched": 7,
+              "recall": 1.0
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.0078125,
+              "median_absolute": 0.0244140625,
+              "p90_absolute": 0.13000183105468813
+            },
+            "offset_error_s": {
+              "median": 0.002685546875,
+              "median_absolute": 0.02593994140625,
+              "p90_absolute": 0.14858245849609383
+            },
+            "iou": {
+              "median": 0.6755731243254672,
+              "median_absolute": 0.6755731243254672,
+              "p90_absolute": 0.8835884571944066
+            }
+          },
+          "auxiliary": {
+            "ambiguous": {
+              "rows": 42,
+              "matched": 22
+            },
+            "harmonic": {
+              "rows": 96,
+              "matched": 35
+            },
+            "checkpoint": {
+              "rows": 2,
+              "matched": 0
+            },
+            "boat": {
+              "rows": 1,
+              "matched": 0,
+              "unmatched_mid_interval_pairs": 0
+            },
+            "pulse": {
+              "rows": 3,
+              "matched": 3,
+              "unmatched_mid_interval_pairs": 15
+            }
+          }
+        },
+        "secondary": {
+          "tp": 249,
+          "fp": 3439,
+          "fn": 306,
+          "hours": 62.581944444444446,
+          "recall": 0.4486486486486487,
+          "precision": 0.06751626898047722,
+          "jaccard": 0.062343515272909364,
+          "f1": 0.11736978552910676,
+          "unmatched_per_hour": 54.95195188530593,
+          "types": {
+            "chirp": {
+              "rows": 443,
+              "matched": 184,
+              "recall": 0.4153498871331828
+            },
+            "chirp / faint": {
+              "rows": 41,
+              "matched": 7,
+              "recall": 0.17073170731707318
+            },
+            "chirp / nonfaint": {
+              "rows": 402,
+              "matched": 177,
+              "recall": 0.44029850746268656
+            },
+            "faint": {
+              "rows": 48,
+              "matched": 11,
+              "recall": 0.22916666666666666
+            },
+            "nonfaint": {
+              "rows": 507,
+              "matched": 238,
+              "recall": 0.46942800788954636
+            },
+            "trill": {
+              "rows": 105,
+              "matched": 59,
+              "recall": 0.5619047619047619
+            },
+            "trill / faint": {
+              "rows": 7,
+              "matched": 4,
+              "recall": 0.5714285714285714
+            },
+            "trill / nonfaint": {
+              "rows": 98,
+              "matched": 55,
+              "recall": 0.5612244897959183
+            },
+            "whistle": {
+              "rows": 7,
+              "matched": 6,
+              "recall": 0.8571428571428571
+            },
+            "whistle / nonfaint": {
+              "rows": 7,
+              "matched": 6,
+              "recall": 0.8571428571428571
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.0047607421875,
+              "median_absolute": 0.0196533203125,
+              "p90_absolute": 0.07913818359375005
+            },
+            "offset_error_s": {
+              "median": 0.00390625,
+              "median_absolute": 0.0213623046875,
+              "p90_absolute": 0.08393554687500004
+            },
+            "iou": {
+              "median": 0.7111090005253686,
+              "median_absolute": 0.7111090005253686,
+              "p90_absolute": 0.8954214693976597
+            }
+          },
+          "auxiliary": {
+            "ambiguous": {
+              "rows": 42,
+              "matched": 14
+            },
+            "harmonic": {
+              "rows": 96,
+              "matched": 21
+            },
+            "checkpoint": {
+              "rows": 2,
+              "matched": 0
+            },
+            "boat": {
+              "rows": 1,
+              "matched": 0,
+              "unmatched_mid_interval_pairs": 0
+            },
+            "pulse": {
+              "rows": 3,
+              "matched": 2,
+              "unmatched_mid_interval_pairs": 15
+            }
+          }
+        }
+      },
+      "files": 77,
+      "targets": 555,
+      "coverage_scopes": {
+        "any_Raven_rows": {
+          "files_in_inventory": 49,
+          "files_with_audio": 49,
+          "hours": 40.833333333333336,
+          "unmatched": 2320,
+          "unmatched_per_hour": 56.816326530612244
+        },
+        "zero_Raven_rows": {
+          "files_in_inventory": 28,
+          "files_with_audio": 27,
+          "hours": 21.74861111111111,
+          "unmatched": 1061,
+          "unmatched_per_hour": 48.78472443961939
+        }
+      },
+      "marker_overlap": {
+        "boat_markers": 55,
+        "boat_markers_with_overlapping_candidate": 2,
+        "checkpoint_markers": 25,
+        "checkpoint_markers_with_overlapping_candidate": 2,
+        "ambiguous_markers": 2,
+        "ambiguous_markers_with_overlapping_candidate": 0
+      },
+      "issues": [
+        {
+          "selection": "2",
+          "file": "20260412_100000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2412.9083,
+          "end": 2412.9083
+        },
+        {
+          "selection": "3",
+          "file": "20260412_120000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2569.1738,
+          "end": 2569.1738
+        },
+        {
+          "selection": "13",
+          "file": "20260412_140000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 709.0521,
+          "end": 709.0521
+        },
+        {
+          "selection": "29",
+          "file": "20260412_140000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1455.2148,
+          "end": 1455.2148
+        },
+        {
+          "selection": "32",
+          "file": "20260412_140000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1527.061,
+          "end": 1527.061
+        },
+        {
+          "selection": "52",
+          "file": "20260412_150000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1155.4963,
+          "end": 1155.4963
+        },
+        {
+          "selection": "124",
+          "file": "20260412_160000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1813.3885,
+          "end": 1813.3885
+        },
+        {
+          "selection": "125",
+          "file": "20260412_170000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 139.6949,
+          "end": 139.6949
+        },
+        {
+          "selection": "126",
+          "file": "20260412_170000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 393.1821,
+          "end": 393.1821
+        },
+        {
+          "selection": "127",
+          "file": "20260412_170000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 430.1321,
+          "end": 430.1321
+        },
+        {
+          "selection": "128",
+          "file": "20260412_170000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 464.0039,
+          "end": 464.0039
+        },
+        {
+          "selection": "129",
+          "file": "20260412_190000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1453.515,
+          "end": 1453.515
+        },
+        {
+          "selection": "130",
+          "file": "20260413_000000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1126.8525,
+          "end": 1126.8525
+        },
+        {
+          "selection": "131",
+          "file": "20260413_010000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1420.6824,
+          "end": 1420.6824
+        },
+        {
+          "selection": "133",
+          "file": "20260413_020000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2308.7115,
+          "end": 2308.7115
+        },
+        {
+          "selection": "134",
+          "file": "20260413_030000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1585.811,
+          "end": 1585.811
+        },
+        {
+          "selection": "135",
+          "file": "20260413_030000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2350.6762,
+          "end": 2350.6762
+        },
+        {
+          "selection": "136",
+          "file": "20260413_050000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2038.5093,
+          "end": 2038.5093
+        },
+        {
+          "selection": "137",
+          "file": "20260413_090000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1027.2935,
+          "end": 1027.2935
+        },
+        {
+          "selection": "138",
+          "file": "20260413_100000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 661.1904,
+          "end": 661.1904
+        },
+        {
+          "selection": "139",
+          "file": "20260413_100000.flac",
+          "note": "boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 724.4497,
+          "end": 724.4497
+        },
+        {
+          "selection": "140",
+          "file": "20260413_100000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2563.6254,
+          "end": 2563.6254
+        },
+        {
+          "selection": "141",
+          "file": "20260413_110000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2727.6501,
+          "end": 2727.6501
+        },
+        {
+          "selection": "142",
+          "file": "20260413_120000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 338.976,
+          "end": 338.976
+        },
+        {
+          "selection": "143",
+          "file": "20260413_130000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 74.8028,
+          "end": 74.8028
+        },
+        {
+          "selection": "144",
+          "file": "20260413_130000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2492.2412,
+          "end": 2492.2412
+        },
+        {
+          "selection": "145",
+          "file": "20260413_170000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2152.2779,
+          "end": 2152.2779
+        },
+        {
+          "selection": "147",
+          "file": "20260413_180000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1812.0847,
+          "end": 1812.0847
+        },
+        {
+          "selection": "150",
+          "file": "20260413_190000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2493.0888,
+          "end": 2493.0888
+        },
+        {
+          "selection": "345",
+          "file": "20260413_200000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2207.5645,
+          "end": 2207.5645
+        },
+        {
+          "selection": "348",
+          "file": "20260414_030000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 896.0628,
+          "end": 896.0628
+        },
+        {
+          "selection": "352",
+          "file": "20260413_210000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2743.2301,
+          "end": 2743.2301
+        },
+        {
+          "selection": "354",
+          "file": "20260413_230000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 253.673,
+          "end": 253.673
+        },
+        {
+          "selection": "355",
+          "file": "20260413_230000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1594.5859,
+          "end": 1594.5859
+        },
+        {
+          "selection": "507",
+          "file": "20260414_070000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1148.7229,
+          "end": 1148.7229
+        },
+        {
+          "selection": "509",
+          "file": "20260414_080000.flac",
+          "note": "boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1252.1745,
+          "end": 1252.1745
+        },
+        {
+          "selection": "511",
+          "file": "20260414_090000.flac",
+          "note": "boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1174.0157,
+          "end": 1174.0157
+        },
+        {
+          "selection": "512",
+          "file": "20260414_090000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1793.7282,
+          "end": 1793.7282
+        },
+        {
+          "selection": "513",
+          "file": "20260414_100000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 14.8378,
+          "end": 14.8378
+        },
+        {
+          "selection": "514",
+          "file": "20260414_100000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 751.3006,
+          "end": 751.3006
+        },
+        {
+          "selection": "515",
+          "file": "20260414_100000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1807.8123,
+          "end": 1807.8123
+        },
+        {
+          "selection": "516",
+          "file": "20260414_100000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2678.7027,
+          "end": 2678.7027
+        },
+        {
+          "selection": "518",
+          "file": "20260414_110000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2094.8291,
+          "end": 2094.8291
+        },
+        {
+          "selection": "519",
+          "file": "20260414_110000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2265.8047,
+          "end": 2265.8047
+        },
+        {
+          "selection": "520",
+          "file": "20260414_120000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 20.2638,
+          "end": 20.2638
+        },
+        {
+          "selection": "521",
+          "file": "20260414_120000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 911.2994,
+          "end": 911.2994
+        },
+        {
+          "selection": "522",
+          "file": "20260414_130000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 567.9079,
+          "end": 567.9079
+        },
+        {
+          "selection": "523",
+          "file": "20260414_130000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2736.906,
+          "end": 2736.906
+        },
+        {
+          "selection": "526",
+          "file": "20260414_140000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2766.5802,
+          "end": 2766.5802
+        },
+        {
+          "selection": "527",
+          "file": "20260414_140000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2858.2544,
+          "end": 2858.2544
+        },
+        {
+          "selection": "528",
+          "file": "20260414_150000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 293.5746,
+          "end": 293.5746
+        },
+        {
+          "selection": "529",
+          "file": "20260414_150000.flac",
+          "note": "boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2468.1099,
+          "end": 2468.1099
+        },
+        {
+          "selection": "530",
+          "file": "20260414_160000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2717.2863,
+          "end": 2717.2863
+        },
+        {
+          "selection": "531",
+          "file": "20260414_160000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2969.2,
+          "end": 2969.2
+        },
+        {
+          "selection": "532",
+          "file": "20260414_170000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1401.9248,
+          "end": 1401.9248
+        },
+        {
+          "selection": "533",
+          "file": "20260414_170000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1571.3351,
+          "end": 1571.3351
+        },
+        {
+          "selection": "535",
+          "file": "20260414_180000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1389.9593,
+          "end": 1389.9593
+        },
+        {
+          "selection": "536",
+          "file": "20260414_180000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2810.181,
+          "end": 2810.181
+        },
+        {
+          "selection": "537",
+          "file": "20260414_180000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2851.2438,
+          "end": 2851.2438
+        },
+        {
+          "selection": "538",
+          "file": "20260414_200000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1579.1908,
+          "end": 1579.1908
+        },
+        {
+          "selection": "550",
+          "file": "20260415_020000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1006.9889,
+          "end": 1006.9889
+        },
+        {
+          "selection": "696",
+          "file": "20260415_040000.flac",
+          "note": "Checkpoint",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 620.4173,
+          "end": 620.4173
+        },
+        {
+          "selection": "774",
+          "file": "20260415_070000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 618.0637,
+          "end": 618.0637
+        },
+        {
+          "selection": "775",
+          "file": "20260415_070000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1359.4147,
+          "end": 1359.4147
+        },
+        {
+          "selection": "776",
+          "file": "20260415_070000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1806.046,
+          "end": 1806.046
+        },
+        {
+          "selection": "777",
+          "file": "20260415_070000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2370.8473,
+          "end": 2370.8473
+        },
+        {
+          "selection": "778",
+          "file": "20260415_070000.flac",
+          "note": "Boatr",
+          "policy": "ambiguous",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2874.9819,
+          "end": 2874.9819
+        },
+        {
+          "selection": "779",
+          "file": "20260415_080000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 447.4537,
+          "end": 447.4537
+        },
+        {
+          "selection": "780",
+          "file": "20260415_080000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1560.2585,
+          "end": 1560.2585
+        },
+        {
+          "selection": "781",
+          "file": "20260415_080000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2556.8508,
+          "end": 2556.8508
+        },
+        {
+          "selection": "782",
+          "file": "20260415_080000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2647.0138,
+          "end": 2647.0138
+        },
+        {
+          "selection": "783",
+          "file": "20260415_080000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2895.6627,
+          "end": 2895.6627
+        },
+        {
+          "selection": "784",
+          "file": "20260415_090000.flac",
+          "note": "boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2235.5316,
+          "end": 2235.5316
+        },
+        {
+          "selection": "785",
+          "file": "20260415_100000.flac",
+          "note": "boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 127.2482,
+          "end": 127.2482
+        },
+        {
+          "selection": "786",
+          "file": "20260415_100000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 660.6595,
+          "end": 660.6595
+        },
+        {
+          "selection": "787",
+          "file": "20260415_100000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1128.8827,
+          "end": 1128.8827
+        },
+        {
+          "selection": "788",
+          "file": "20260415_100000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2223.5635,
+          "end": 2223.5635
+        },
+        {
+          "selection": "789",
+          "file": "20260415_100000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2407.0704,
+          "end": 2407.0704
+        },
+        {
+          "selection": "796",
+          "file": "20260415_110000.flac",
+          "note": "Lunch",
+          "policy": "ambiguous",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 339.4927,
+          "end": 339.4927
+        },
+        {
+          "selection": "799",
+          "file": "20260415_110000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1123.4608,
+          "end": 1123.4608
+        },
+        {
+          "selection": "800",
+          "file": "20260415_110000.flac",
+          "note": "Boat",
+          "policy": "boat",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 1890.7552,
+          "end": 1890.7552
+        },
+        {
+          "selection": "801",
+          "file": "20260415_110000.flac",
+          "note": "COMPLETE",
+          "policy": "checkpoint",
+          "faint": false,
+          "issue": "out-of-bounds offset or duration",
+          "start": 2985.1718,
+          "end": 2985.1718
+        }
+      ],
+      "controls": [
+        {
+          "iou": 0.3,
+          "shift_s": 0,
+          "time": 307,
+          "time_plus_center_in_raven_band": 300,
+          "chosen_time_only_pairs_with_center_in_band": 294
+        },
+        {
+          "iou": 0.3,
+          "shift_s": 1.77,
+          "time": 36,
+          "time_plus_center_in_raven_band": 27,
+          "chosen_time_only_pairs_with_center_in_band": 27
+        },
+        {
+          "iou": 0.3,
+          "shift_s": 19.13,
+          "time": 13,
+          "time_plus_center_in_raven_band": 11,
+          "chosen_time_only_pairs_with_center_in_band": 11
+        },
+        {
+          "iou": 0.3,
+          "shift_s": -37.89,
+          "time": 14,
+          "time_plus_center_in_raven_band": 9,
+          "chosen_time_only_pairs_with_center_in_band": 9
+        },
+        {
+          "iou": 0.3,
+          "shift_s": 211.71,
+          "time": 6,
+          "time_plus_center_in_raven_band": 4,
+          "chosen_time_only_pairs_with_center_in_band": 3
+        },
+        {
+          "iou": 0.3,
+          "shift_s": 701.33,
+          "time": 4,
+          "time_plus_center_in_raven_band": 3,
+          "chosen_time_only_pairs_with_center_in_band": 3
+        },
+        {
+          "iou": 0.5,
+          "shift_s": 0,
+          "time": 249,
+          "time_plus_center_in_raven_band": 242,
+          "chosen_time_only_pairs_with_center_in_band": 239
+        },
+        {
+          "iou": 0.5,
+          "shift_s": 1.77,
+          "time": 16,
+          "time_plus_center_in_raven_band": 12,
+          "chosen_time_only_pairs_with_center_in_band": 12
+        },
+        {
+          "iou": 0.5,
+          "shift_s": 19.13,
+          "time": 6,
+          "time_plus_center_in_raven_band": 6,
+          "chosen_time_only_pairs_with_center_in_band": 6
+        },
+        {
+          "iou": 0.5,
+          "shift_s": -37.89,
+          "time": 9,
+          "time_plus_center_in_raven_band": 6,
+          "chosen_time_only_pairs_with_center_in_band": 6
+        },
+        {
+          "iou": 0.5,
+          "shift_s": 211.71,
+          "time": 2,
+          "time_plus_center_in_raven_band": 1,
+          "chosen_time_only_pairs_with_center_in_band": 1
+        },
+        {
+          "iou": 0.5,
+          "shift_s": 701.33,
+          "time": 2,
+          "time_plus_center_in_raven_band": 1,
+          "chosen_time_only_pairs_with_center_in_band": 1
+        }
+      ],
+      "replay": {
+        "model_sha256": "3f3f1458c180f3c0ad2fd44321795939426a43e449913645d0721e99d4b94e01",
+        "folder": "D1_120426",
+        "freeze_manifest_sha256": "a665de49306009135c99afee7b76c05281fc02079feef341b39aae8771811050",
+        "cache": "cache_common"
+      },
+      "metrics_sha256": "d1ddb15ffc5c3c7dd6db6427aa17d74774aeea4ce82cea5f1280660d9beb502e",
+      "passed": false
+    }
+  },
+  "legacy": {
+    "balanced/legacy": {
+      "0.3": {
+        "tp": 2,
+        "fp": 4462,
+        "fn": 553,
+        "precision": 0.00044802867383512545,
+        "recall": 0.0036036036036036037,
+        "jaccard": 0.00039864460833167234,
+        "f1": 0.0007969715082685794,
+        "unmatched_per_hour": 71.29851971859118
+      },
+      "0.5": {
+        "tp": 0,
+        "fp": 4464,
+        "fn": 555,
+        "precision": 0.0,
+        "recall": 0.0,
+        "jaccard": 0.0,
+        "f1": 0.0,
+        "unmatched_per_hour": 71.330477817972
+      }
+    },
+    "balanced/corrected": {
+      "0.3": {
+        "tp": 54,
+        "fp": 150765,
+        "fn": 501,
+        "precision": 0.000358045073896525,
+        "recall": 0.0972972972972973,
+        "jaccard": 0.00035685963521015065,
+        "f1": 0.000713464663680685,
+        "unmatched_per_hour": 2409.0814265740473
+      },
+      "0.5": {
+        "tp": 22,
+        "fp": 150797,
+        "fn": 533,
+        "precision": 0.00014587021529117685,
+        "recall": 0.03963963963963964,
+        "jaccard": 0.000145356519900629,
+        "f1": 0.0002906707889069457,
+        "unmatched_per_hour": 2409.59275616414
+      }
+    },
+    "high_recall/legacy": {
+      "0.3": {
+        "tp": 0,
+        "fp": 165,
+        "fn": 555,
+        "precision": 0.0,
+        "recall": 0.0,
+        "jaccard": 0.0,
+        "f1": 0.0,
+        "unmatched_per_hour": 2.6365431989169754
+      },
+      "0.5": {
+        "tp": 0,
+        "fp": 165,
+        "fn": 555,
+        "precision": 0.0,
+        "recall": 0.0,
+        "jaccard": 0.0,
+        "f1": 0.0,
+        "unmatched_per_hour": 2.6365431989169754
+      }
+    },
+    "high_recall/corrected": {
+      "0.3": {
+        "tp": 8,
+        "fp": 33814,
+        "fn": 547,
+        "precision": 0.0002365324345100822,
+        "recall": 0.014414414414414415,
+        "jaccard": 0.00023276790130640984,
+        "f1": 0.00046542746603833957,
+        "unmatched_per_hour": 540.3155862313855
+      },
+      "0.5": {
+        "tp": 1,
+        "fp": 33821,
+        "fn": 554,
+        "precision": 2.9566554313760275e-05,
+        "recall": 0.0018018018018018018,
+        "jaccard": 2.9090062834535722e-05,
+        "f1": 5.8178433254792446e-05,
+        "unmatched_per_hour": 540.4274395792183
+      }
+    }
+  }
+}

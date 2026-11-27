@@ -1,0 +1,31 @@
+id,assessment,observation
+R001,uncertain,Faint narrow low structure immediately below transient clutter
+R002,broadband_or_clutter,Multiple vertical structures and a low broad band
+R003,broadband_or_clutter,Impulse train with most energy below 4 kHz
+R004,broadband_or_clutter,Several strong low transients below extended noise
+R005,broadband_or_clutter,Single short broadband arrival with nearby echoes
+R006,broadband_or_clutter,Wider and vertical energy clusters around 3 to 5 kHz
+R007,broadband_or_clutter,Short broad energy patches in the time interval
+R008,broadband_or_clutter,Vertical and broad low energy fluctuations
+R009,broadband_or_clutter,Multiple short transient clusters
+R010,broadband_or_clutter,Stacked broadband features and transients
+R011,clear_tonal,Near-4 kHz line extends outside box and across short broadband interruption
+R012,broadband_or_clutter,Several low broadband features plus a louder cluster after the proposal
+R013,uncertain,Several weak horizontal streaks near proposed band without clear boundaries
+R014,broadband_or_clutter,Vertical striations and low-frequency diffuse energy
+R015,uncertain,Persistent lines seen in a dense narrowband interference bed
+R016,broadband_or_clutter,Several very loud pulses precede the candidate and low dull bands follow
+R017,uncertain,Short low ridge-like patch immediately after a strong broadband transient
+R018,clear_tonal,Related near-3 and 6 kHz lines extend across the whole excerpt
+R019,broadband_or_clutter,Strong diffuse and vertical structure in the proposal window
+R020,broadband_or_clutter,Cluster of low broadband impulses without a resolved contour
+R021,broadband_or_clutter,Diffuse low harmonically textured patch with vertical transients
+R022,broadband_or_clutter,Weak discontinuous energy in strong vertical clutter
+R023,clear_tonal,Short near-3.4 kHz horizontal component and nearby strong transient
+R024,clear_tonal,Narrow high component and level change with a separate much lower line
+R025,clear_shape_miss,Frequency modulation near 5 kHz with strong impulsive interruptions
+R026,fragment_or_timing_miss,Clear low curved contour extends well beyond both Raven edges
+R027,fragment_or_timing_miss,Several low and high contours fragment and overlap through the selection
+R028,weak_or_masked_miss,Small arch amidst strong vertical broadband arrivals
+R029,clear_shape_miss,Multiple short arches including one inside the box
+R030,weak_or_masked_miss,Faint short descending structure after a loud broadband disturbance

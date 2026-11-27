@@ -1,0 +1,12 @@
+{
+  "valid": "/media/spin/anas2/data/marecet/Acoustics-Abel/Hydromoth - PAM/DRC - dugong/D1_120426/20260412_100000.flac",
+  "valid_probe_window_frames": 48000,
+  "valid_pcm_sha256": "b94c11c765166e3ba71e591c5b558a0c97bf7300d8a78cbe18fbe97707777d15",
+  "exact_sample_parity": true,
+  "unknown": "/media/spin/anas2/data/marecet/Acoustics-Abel/Hydromoth - PAM/DRC - dugong/D1_120426/20260415_120000.flac",
+  "unknown_input_bytes": 8519,
+  "unknown_declared_frames": null,
+  "unknown_recorded_duration_s": null,
+  "unknown_decoded_frames": 0,
+  "unknown_analyzed_hours": 0.0
+}

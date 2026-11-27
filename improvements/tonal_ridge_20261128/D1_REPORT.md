@@ -33,7 +33,7 @@ The common 1.2–10.5 kHz comparison used the configured 10 ms HydroMoth frame d
 | High-recall legacy | 0 | 448 | 555 | 7.38 |
 | High-recall corrected | 6 | 44,344 | 549 | 730.10 |
 
-The local search found no PAMGuard executable, JAR or configuration. PAMGuard scores are unavailable. [PAMGuard operating configuration](https://www.pamguard.org/olhelp/overview/PamMasterHelp/docs/normalMode.html)
+The field archive includes a PAMGuard configuration at marecet/pamguard/config/saliz_analysis.psfx. A usable executable and a scored run were unavailable. [PAMGuard operating configuration](https://www.pamguard.org/olhelp/overview/PamMasterHelp/docs/normalMode.html)
 
 ## Locked operating points for D1_120426
 

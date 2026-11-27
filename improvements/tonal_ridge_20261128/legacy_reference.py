@@ -2,13 +2,17 @@
 
 import argparse
 import csv
+from concurrent.futures import ProcessPoolExecutor
 import json
+import os
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 from numba import njit
 from scipy.fft import rfft
+
+from run_job import log_error
 
 
 @njit(cache=True)
@@ -54,6 +58,12 @@ def analyze(path, out):
         if fs != 48000 or audio.channels != 1:
             raise ValueError(f"The legacy comparator is specified for 48 kHz mono input: {path}")
         hop = 480  # Julia nextfastfft(round(Int, 0.01*48000))
+        if nsamples < hop:
+            with out.open("w", newline="") as stream:
+                csv.writer(stream).writerow(["profile", "combiner", "start_s", "end_s"])
+            return dict(filename=path.name, samples=nsamples, fs=fs, quiet_frames=0,
+                        profiles={profile: dict(threshold=None, frames=0, legacy=0, corrected=0)
+                                  for profile in ("balanced", "high_recall")})
         first, last = 12, 105  # zero-based, inclusive, 1200 through 10500 Hz
         powers = np.empty((nsamples // hop, last - first + 1))
         for lo in range(0, len(powers), 1024):
@@ -89,27 +99,48 @@ def analyze(path, out):
     return dict(filename=path.name, samples=nsamples, fs=fs, quiet_frames=nquiet, profiles=summary)
 
 
+def save_result(task):
+    path, output = task
+    event_file = output / (path.stem + ".csv")
+    meta_file = event_file.with_suffix(".json")
+    if event_file.is_file() and meta_file.is_file():
+        return None
+    tmp = event_file.with_suffix(f".{os.getpid()}.csv.part")
+    try:
+        result = analyze(path, tmp)
+        tmp.replace(event_file)
+        tmp_meta = event_file.with_suffix(f".{os.getpid()}.json.part")
+        tmp_meta.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+        tmp_meta.replace(meta_file)
+        return result
+    except Exception as error:
+        log_error("legacy scan audio file", error, input=str(path), output=str(output))
+        raise
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("audio", type=Path, help="FLAC or deployment directory")
     parser.add_argument("output", type=Path)
+    parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--start-at", help="Resume at a named file in sorted order")
     args = parser.parse_args()
     paths = sorted(args.audio.glob("*.flac")) if args.audio.is_dir() else [args.audio]
+    if args.start_at is not None:
+        paths = [p for p in paths if p.name >= args.start_at]
     if not paths:
         parser.error("No FLAC inputs")
     args.output.mkdir(parents=True, exist_ok=True)
-    for path in paths:
-        event_file = args.output / (path.stem + ".csv")
-        meta_file = event_file.with_suffix(".json")
-        if event_file.is_file() and meta_file.is_file():
-            continue
-        tmp = event_file.with_suffix(".csv.part")
-        result = analyze(path, tmp)
-        tmp.replace(event_file)
-        tmp_meta = event_file.with_suffix(".json.part")
-        tmp_meta.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
-        tmp_meta.replace(meta_file)
-        print(json.dumps(result), flush=True)
+    jobs = [(path,args.output) for path in paths]
+    if args.workers == 1:
+        for job in jobs:
+            if (result := save_result(job)) is not None:
+                print(json.dumps(result), flush=True)
+    else:
+        with ProcessPoolExecutor(max_workers=args.workers) as pool:
+            for result in pool.map(save_result,jobs):
+                if result is not None:
+                    print(json.dumps(result), flush=True)
 
 
 if __name__ == "__main__":
