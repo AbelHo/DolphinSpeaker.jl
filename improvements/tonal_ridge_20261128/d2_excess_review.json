@@ -1,0 +1,785 @@
+{
+  "folder": "D1_120426",
+  "source": "validation_d120426/review",
+  "counts": {
+    "duplicate_eligible_band_consistent": 15,
+    "duplicate_eligible_band_outside": 20,
+    "overlap_target_without_eligible_IoU": 175,
+    "overlap_ambiguous_or_harmonic": 60,
+    "overlap_annotated_boat_or_pulse": 17,
+    "no_overlap_with_reference_interval": 3094,
+    "unmatched": 3381
+  },
+  "by_file": {
+    "20260412_084505.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 195,
+      "unmatched": 195,
+      "inventory_has_raven_rows": false
+    },
+    "20260412_090000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 58,
+      "unmatched": 58,
+      "inventory_has_raven_rows": false
+    },
+    "20260412_100000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 96,
+      "unmatched": 96,
+      "inventory_has_raven_rows": true
+    },
+    "20260412_110000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 145,
+      "unmatched": 145,
+      "inventory_has_raven_rows": false
+    },
+    "20260412_120000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 66,
+      "unmatched": 66,
+      "inventory_has_raven_rows": true
+    },
+    "20260412_130000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 12,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 69,
+      "unmatched": 81,
+      "inventory_has_raven_rows": true
+    },
+    "20260412_140000.flac": {
+      "duplicate_eligible_band_consistent": 1,
+      "duplicate_eligible_band_outside": 4,
+      "overlap_target_without_eligible_IoU": 3,
+      "overlap_ambiguous_or_harmonic": 9,
+      "overlap_annotated_boat_or_pulse": 4,
+      "no_overlap_with_reference_interval": 66,
+      "unmatched": 87,
+      "inventory_has_raven_rows": true
+    },
+    "20260412_150000.flac": {
+      "duplicate_eligible_band_consistent": 4,
+      "duplicate_eligible_band_outside": 11,
+      "overlap_target_without_eligible_IoU": 98,
+      "overlap_ambiguous_or_harmonic": 28,
+      "overlap_annotated_boat_or_pulse": 12,
+      "no_overlap_with_reference_interval": 56,
+      "unmatched": 209,
+      "inventory_has_raven_rows": true
+    },
+    "20260412_160000.flac": {
+      "duplicate_eligible_band_consistent": 1,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 7,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 44,
+      "unmatched": 52,
+      "inventory_has_raven_rows": true
+    },
+    "20260412_170000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 32,
+      "unmatched": 32,
+      "inventory_has_raven_rows": true
+    },
+    "20260412_180000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 9,
+      "unmatched": 9,
+      "inventory_has_raven_rows": false
+    },
+    "20260412_190000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 3,
+      "unmatched": 3,
+      "inventory_has_raven_rows": true
+    },
+    "20260412_200000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 2,
+      "unmatched": 2,
+      "inventory_has_raven_rows": false
+    },
+    "20260412_210000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 4,
+      "unmatched": 4,
+      "inventory_has_raven_rows": false
+    },
+    "20260412_220000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 8,
+      "unmatched": 8,
+      "inventory_has_raven_rows": false
+    },
+    "20260412_230000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 18,
+      "unmatched": 18,
+      "inventory_has_raven_rows": false
+    },
+    "20260413_000000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 73,
+      "unmatched": 73,
+      "inventory_has_raven_rows": true
+    },
+    "20260413_010000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 74,
+      "unmatched": 74,
+      "inventory_has_raven_rows": true
+    },
+    "20260413_020000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 44,
+      "unmatched": 44,
+      "inventory_has_raven_rows": true
+    },
+    "20260413_030000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 21,
+      "unmatched": 21,
+      "inventory_has_raven_rows": true
+    },
+    "20260413_040000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 27,
+      "unmatched": 27,
+      "inventory_has_raven_rows": false
+    },
+    "20260413_050000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 41,
+      "unmatched": 41,
+      "inventory_has_raven_rows": true
+    },
+    "20260413_060000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 83,
+      "unmatched": 83,
+      "inventory_has_raven_rows": false
+    },
+    "20260413_070000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 89,
+      "unmatched": 89,
+      "inventory_has_raven_rows": false
+    },
+    "20260413_080000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 48,
+      "unmatched": 48,
+      "inventory_has_raven_rows": false
+    },
+    "20260413_090000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 25,
+      "unmatched": 25,
+      "inventory_has_raven_rows": true
+    },
+    "20260413_100000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 38,
+      "unmatched": 38,
+      "inventory_has_raven_rows": true
+    },
+    "20260413_110000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 51,
+      "unmatched": 51,
+      "inventory_has_raven_rows": true
+    },
+    "20260413_120000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 95,
+      "unmatched": 95,
+      "inventory_has_raven_rows": true
+    },
+    "20260413_130000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 153,
+      "unmatched": 153,
+      "inventory_has_raven_rows": true
+    },
+    "20260413_140000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 112,
+      "unmatched": 112,
+      "inventory_has_raven_rows": false
+    },
+    "20260413_150000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 33,
+      "unmatched": 33,
+      "inventory_has_raven_rows": false
+    },
+    "20260413_160000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 28,
+      "unmatched": 28,
+      "inventory_has_raven_rows": false
+    },
+    "20260413_170000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 1,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 31,
+      "unmatched": 32,
+      "inventory_has_raven_rows": true
+    },
+    "20260413_180000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 18,
+      "unmatched": 18,
+      "inventory_has_raven_rows": true
+    },
+    "20260413_190000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 5,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 24,
+      "unmatched": 29,
+      "inventory_has_raven_rows": true
+    },
+    "20260413_200000.flac": {
+      "duplicate_eligible_band_consistent": 4,
+      "duplicate_eligible_band_outside": 3,
+      "overlap_target_without_eligible_IoU": 24,
+      "overlap_ambiguous_or_harmonic": 4,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 49,
+      "unmatched": 84,
+      "inventory_has_raven_rows": true
+    },
+    "20260413_210000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 14,
+      "unmatched": 14,
+      "inventory_has_raven_rows": true
+    },
+    "20260413_220000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 2,
+      "unmatched": 2,
+      "inventory_has_raven_rows": false
+    },
+    "20260413_230000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 30,
+      "unmatched": 30,
+      "inventory_has_raven_rows": true
+    },
+    "20260414_000000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 39,
+      "unmatched": 39,
+      "inventory_has_raven_rows": true
+    },
+    "20260414_010000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 28,
+      "unmatched": 28,
+      "inventory_has_raven_rows": false
+    },
+    "20260414_020000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 46,
+      "unmatched": 46,
+      "inventory_has_raven_rows": false
+    },
+    "20260414_030000.flac": {
+      "duplicate_eligible_band_consistent": 2,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 16,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 61,
+      "unmatched": 79,
+      "inventory_has_raven_rows": true
+    },
+    "20260414_040000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 15,
+      "unmatched": 15,
+      "inventory_has_raven_rows": false
+    },
+    "20260414_050000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 55,
+      "unmatched": 55,
+      "inventory_has_raven_rows": false
+    },
+    "20260414_060000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 9,
+      "unmatched": 9,
+      "inventory_has_raven_rows": false
+    },
+    "20260414_070000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 12,
+      "unmatched": 12,
+      "inventory_has_raven_rows": true
+    },
+    "20260414_080000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 24,
+      "unmatched": 24,
+      "inventory_has_raven_rows": true
+    },
+    "20260414_090000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 10,
+      "unmatched": 10,
+      "inventory_has_raven_rows": true
+    },
+    "20260414_100000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 10,
+      "unmatched": 10,
+      "inventory_has_raven_rows": true
+    },
+    "20260414_110000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 1,
+      "no_overlap_with_reference_interval": 62,
+      "unmatched": 63,
+      "inventory_has_raven_rows": true
+    },
+    "20260414_120000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 6,
+      "unmatched": 6,
+      "inventory_has_raven_rows": true
+    },
+    "20260414_130000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 16,
+      "unmatched": 16,
+      "inventory_has_raven_rows": true
+    },
+    "20260414_140000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 60,
+      "unmatched": 60,
+      "inventory_has_raven_rows": true
+    },
+    "20260414_150000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 39,
+      "unmatched": 39,
+      "inventory_has_raven_rows": true
+    },
+    "20260414_160000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 37,
+      "unmatched": 37,
+      "inventory_has_raven_rows": true
+    },
+    "20260414_170000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 108,
+      "unmatched": 108,
+      "inventory_has_raven_rows": true
+    },
+    "20260414_180000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 18,
+      "unmatched": 18,
+      "inventory_has_raven_rows": true
+    },
+    "20260414_190000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 5,
+      "unmatched": 5,
+      "inventory_has_raven_rows": false
+    },
+    "20260414_200000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 1,
+      "unmatched": 1,
+      "inventory_has_raven_rows": true
+    },
+    "20260414_210000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 2,
+      "unmatched": 2,
+      "inventory_has_raven_rows": false
+    },
+    "20260414_220000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 22,
+      "unmatched": 22,
+      "inventory_has_raven_rows": false
+    },
+    "20260414_230000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 8,
+      "unmatched": 8,
+      "inventory_has_raven_rows": false
+    },
+    "20260415_000000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 1,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 8,
+      "unmatched": 9,
+      "inventory_has_raven_rows": true
+    },
+    "20260415_010000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 5,
+      "unmatched": 5,
+      "inventory_has_raven_rows": false
+    },
+    "20260415_020000.flac": {
+      "duplicate_eligible_band_consistent": 2,
+      "duplicate_eligible_band_outside": 1,
+      "overlap_target_without_eligible_IoU": 2,
+      "overlap_ambiguous_or_harmonic": 1,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 17,
+      "unmatched": 23,
+      "inventory_has_raven_rows": true
+    },
+    "20260415_030000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 2,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 7,
+      "unmatched": 9,
+      "inventory_has_raven_rows": true
+    },
+    "20260415_040000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 7,
+      "unmatched": 7,
+      "inventory_has_raven_rows": true
+    },
+    "20260415_050000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 5,
+      "unmatched": 5,
+      "inventory_has_raven_rows": false
+    },
+    "20260415_060000.flac": {
+      "duplicate_eligible_band_consistent": 1,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 9,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 14,
+      "unmatched": 24,
+      "inventory_has_raven_rows": true
+    },
+    "20260415_070000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 98,
+      "unmatched": 98,
+      "inventory_has_raven_rows": true
+    },
+    "20260415_080000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 49,
+      "unmatched": 49,
+      "inventory_has_raven_rows": true
+    },
+    "20260415_090000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 16,
+      "unmatched": 16,
+      "inventory_has_raven_rows": true
+    },
+    "20260415_100000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 47,
+      "unmatched": 47,
+      "inventory_has_raven_rows": true
+    },
+    "20260415_110000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 1,
+      "overlap_target_without_eligible_IoU": 13,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 54,
+      "unmatched": 68,
+      "inventory_has_raven_rows": true
+    },
+    "20260415_120000.flac": {
+      "duplicate_eligible_band_consistent": 0,
+      "duplicate_eligible_band_outside": 0,
+      "overlap_target_without_eligible_IoU": 0,
+      "overlap_ambiguous_or_harmonic": 0,
+      "overlap_annotated_boat_or_pulse": 0,
+      "no_overlap_with_reference_interval": 0,
+      "unmatched": 0,
+      "inventory_has_raven_rows": false
+    }
+  }
+}
