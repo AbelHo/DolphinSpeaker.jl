@@ -1,0 +1,23 @@
+{
+  "D1_080426": {
+    "top_level_ext": {
+      ".flac": 73
+    },
+    "nested_audio": [],
+    "byte_identical_groups": []
+  },
+  "D1_120426": {
+    "top_level_ext": {
+      ".flac": 77
+    },
+    "nested_audio": [],
+    "byte_identical_groups": []
+  },
+  "D1_180626": {
+    "top_level_ext": {
+      ".flac": 99
+    },
+    "nested_audio": [],
+    "byte_identical_groups": []
+  }
+}

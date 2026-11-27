@@ -1,0 +1,33 @@
+id,assessment,observation
+R001,broadband_or_clutter,Short diffuse and vertical features in the nominated interval
+R002,uncertain,Faint narrow support near 4 kHz amid several short broadband features
+R003,uncertain,Weak diffuse energy in the nominated interval and a clearer contour later
+R004,clear_tonal,Long near-flat 3.5 kHz line extends through and beyond the proposal
+R005,uncertain,Tonal fragments outside the proposal and faint clutter inside
+R006,broadband_or_clutter,Diffuse band amid multiple energetic transients
+R007,clear_tonal,Strong low continuous rising ridge extends beyond both ends
+R008,clear_tonal,Continuous curved line around 3.5 kHz crosses the marked limits
+R009,clear_tonal,Low-contrast near-4 kHz horizontal line across a broadband interruption
+R010,clear_tonal,Strong upward and then nearly flat ridge extends beyond the marked time
+R011,clear_tonal,Near-3.5 kHz low-contrast ridge crosses a strong broadband snap
+R012,clear_tonal,Long curved ridge visible through most of the excerpt
+R013,broadband_or_clutter,Several vertical arrivals and diffuse background
+R014,broadband_or_clutter,Loud vertical events with no clearly resolved sweep in the band
+R015,uncertain,Faint near-horizontal variation with multiple vertical arrivals
+R016,broadband_or_clutter,Short bursts dominate in and immediately around the box
+R017,broadband_or_clutter,Repeated short impulses and low diffuse levels
+R018,broadband_or_clutter,Single abrupt broad arrival plus several weaker transients
+R019,broadband_or_clutter,Diffuse energy with several transients and a loud neighboring arrival
+R020,broadband_or_clutter,Multiple broadband clusters and no clear line in the marked bounds
+R021,broadband_or_clutter,Loud snaps and broad low-colored background
+R022,clear_tonal,Long near-flat 4.5 kHz ridge crosses both time limits
+R023,broadband_or_clutter,Transient arrivals dominate and no clear narrow ridge is visible
+R024,uncertain,Faint narrow support in the box with a much stronger line later
+R025,clear_shape_miss,Sustained curved whistle-like line across over three seconds with loud snaps
+R026,clear_shape_miss,Several-second near-horizontal dimension with gaps
+R027,fragment_or_timing_miss,Long interrupted curved structure with more reliable evidence later
+R028,clear_shape_miss,Short steep descending trajectory partly hidden in transients
+R029,outside_band_miss,Drawn 10.7–12.7 kHz bounds lie above the frozen passband and plot
+R030,weak_or_masked_miss,Weak short near-tonal structure against multiple snaps
+R031,fragment_or_timing_miss,A faint line becomes clearer near the end of the Raven time box
+R032,clear_shape_miss,Bright steep down-sweep amid multiple narrow and broadband components
