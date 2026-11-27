@@ -8,3 +8,8 @@ legacy/*/
 */misses/
 review_clips/
 review_*/review_*.png
+*_unseeded/
+cv_curve.json
+fold_models.json
+*_unverified_header_rejected.json
+april_operating_curves.png

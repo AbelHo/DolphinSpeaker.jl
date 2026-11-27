@@ -50,3 +50,23 @@ python run_job.py review_d2.log env MPLCONFIGDIR=/tmp/dolphin-tonal-mpl python m
 ```
 
 In the inventory, frames and seconds count decodable audio. The initial libsndfile estimate for the 8,519-byte empty FLAC was its signed 64-bit unknown-length sentinel. FFmpeg decoded zero frames while the duration remained unknown. The recovery used zero analyzed hours, zero events and no negative review label. The first normal-file parity probe preserved every Float32 byte in an independently read 48,000-frame window. [Reader receipt](audio_compat_receipt.json)
+
+## April-only fallback after the first independent result
+
+```bash
+python run_job.py patch_pilot.log python patch.py D1_080426 --file 20260411_020000.flac --workers 1
+python run_job.py patch_april_scan.log python patch.py D1_080426 D1_120426 --workers 8
+python run_job.py combined_ridge_seeded_fit.log python fit_seeded.py fit train_combined D1_080426 D1_120426 --cache cache_common --features features_common --workers 6
+python run_job.py patch_april_seeded_fit.log python fit_patch.py fit train_patch D1_080426 D1_120426 --workers 8
+python run_job.py compare_april.log python compare_april.py april_matched_comparison
+python run_job.py freeze_v2.log python freeze_april.py frozen_april
+```
+
+The original D1_120426 validation remains in validation_d120426. Both fallback fits pin boosting bin subsampling to seed 280426. Preliminary runs are kept in the unseeded result directories. The fixed model JSON files reproduce earlier independent replay even though the historical initial training did not fix the estimator seed. These new fit folders are reused-data analysis. Their blocked predictions hold out each recording's labels during fit but do share both April deployments across training and evaluation folds.
+
+```bash
+python run_job.py audit_april.log python audit_april.py frozen_april april_selected_audit
+python run_job.py d2_excess.log python audio_compat.py excess_audit.py D1_120426 validation_d120426/review d2_excess_review.json
+```
+
+Plot the blocked comparison with `MPLCONFIGDIR=/tmp/dolphin-tonal-mpl python plot_april.py`.

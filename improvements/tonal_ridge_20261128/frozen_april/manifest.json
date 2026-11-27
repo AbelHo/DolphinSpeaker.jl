@@ -1,0 +1,290 @@
+{
+  "training_folders": [
+    "D1_080426",
+    "D1_120426"
+  ],
+  "training_seed": 280426,
+  "independent_final_test": "D1_180626",
+  "sources": {
+    "audio_compat.py": "e18db0c28d617254ff20c770655508858b26ea42d764252b9a10d503f9cbc1a0",
+    "batch.py": "f91990bc7f67cf149ae048627504891e0de4cd78e28938972617a06799e2477a",
+    "ridge.py": "46651f9330fd8e89df0caec7f8bb60cf96817468cf2cc8b179aaa4daa931b29a",
+    "rank.py": "273053e98748aa5b3b5d5e8fecb94db08a13b3b4b044494de5ed0481297a7d62",
+    "event.py": "0610a4ded0c31036e06b6c62acd430f3672aa5cba47f2a5f9d0b016b0ff24f63",
+    "fit.py": "60efea297c45815ebe4db98675107e4394fb29d228cd23638c5b822f7f094f37",
+    "labels.py": "54bf71e5472035bf10663a55a52f05ac3f10da310b97cb989c0de1c1d8258adc",
+    "patch.py": "c00581788087a74973ec44e89bcc12d614d7866b4428f6b4f5541a8fd42d35ff",
+    "fit_patch.py": "ca875d0bb5e2e6ad11cee7bdc90178dbb9c206af65989f77afe4471c9d0c6b60",
+    "fit_seeded.py": "88745999f7d3b598ecb8fcf0734c014604db08c6cf729c10cac321a576040860",
+    "freeze.py": "c2acca87821c46fb62ca1ee0110598c48c09af16621488f54bb7a2bec2ac143c",
+    "freeze_april.py": "20b826804cad26516be129ed876efd825ddcd30f439b3625e4bac10d5a686ed8",
+    "replay_april.py": "8c3659379aa69e0bea65bd10b4ae57f37349250853a6448cc8f4cd61b4943aae",
+    "run_job.py": "7394a9a79ab491d0f52591b6bc0f641ab64877f6abd5578bd232321ef0398c8b"
+  },
+  "models": {
+    "primary": {
+      "fit": "train_patch",
+      "path": "primary.json",
+      "sha256": "050a52663bcca6e6b39f4fbf00939f4af9bf0d0c4e7fc6f26ed725e2dd615f67",
+      "cache": "cache_patch",
+      "features": "features_patch",
+      "operating_point": {
+        "mode": "context_plus_path",
+        "nms": 0.35,
+        "threshold": -1.5,
+        "all": {
+          "primary": {
+            "tp": 1000,
+            "fp": 262279,
+            "fn": 110,
+            "hours": 123.31888888888889,
+            "recall": 0.9009009009009009,
+            "precision": 0.0037982520444091628,
+            "jaccard": 0.003796665768122435,
+            "f1": 0.007564611235717068,
+            "unmatched_per_hour": 2126.8355753376522
+          },
+          "secondary": {
+            "tp": 808,
+            "fp": 262471,
+            "fn": 302,
+            "hours": 123.31888888888889,
+            "recall": 0.7279279279279279,
+            "precision": 0.0030689876518826035,
+            "jaccard": 0.003065471335187286,
+            "f1": 0.006112205878459391,
+            "unmatched_per_hour": 2128.392514438628
+          }
+        },
+        "D1_080426": {
+          "primary": {
+            "tp": 514,
+            "fp": 99183,
+            "fn": 41,
+            "hours": 60.73694444444445,
+            "recall": 0.9261261261261261,
+            "precision": 0.005155621533245735,
+            "jaccard": 0.005153502175700335,
+            "f1": 0.010254159518014604,
+            "unmatched_per_hour": 1632.9929157157687
+          },
+          "secondary": {
+            "tp": 424,
+            "fp": 99273,
+            "fn": 131,
+            "hours": 60.73694444444445,
+            "recall": 0.7639639639639639,
+            "precision": 0.004252886245323329,
+            "jaccard": 0.004247305365228192,
+            "f1": 0.00845868411602761,
+            "unmatched_per_hour": 1634.4747156453375
+          }
+        },
+        "other_files": {
+          "primary": {
+            "tp": 692,
+            "fp": 258892,
+            "fn": 97,
+            "hours": 122.48555555555555,
+            "recall": 0.8770595690747782,
+            "precision": 0.002665803747534517,
+            "jaccard": 0.0026648079759397105,
+            "f1": 0.005315451294873125,
+            "unmatched_per_hour": 2113.653310594447
+          },
+          "secondary": {
+            "tp": 544,
+            "fp": 259040,
+            "fn": 245,
+            "hours": 122.48555555555555,
+            "recall": 0.6894803548795945,
+            "precision": 0.002095660749506903,
+            "jaccard": 0.0020936846926247646,
+            "f1": 0.004178620671114132,
+            "unmatched_per_hour": 2114.8616163357133
+          }
+        },
+        "pilot": {
+          "primary": {
+            "tp": 308,
+            "fp": 3387,
+            "fn": 13,
+            "hours": 0.8333333333333334,
+            "recall": 0.9595015576323987,
+            "precision": 0.08335588633288227,
+            "jaccard": 0.08306364617044229,
+            "f1": 0.15338645418326693,
+            "unmatched_per_hour": 4064.3999999999996
+          },
+          "secondary": {
+            "tp": 264,
+            "fp": 3431,
+            "fn": 57,
+            "hours": 0.8333333333333334,
+            "recall": 0.822429906542056,
+            "precision": 0.07144790257104194,
+            "jaccard": 0.07036247334754797,
+            "f1": 0.13147410358565736,
+            "unmatched_per_hour": 4117.2
+          }
+        },
+        "D1_120426": {
+          "primary": {
+            "tp": 486,
+            "fp": 163096,
+            "fn": 69,
+            "hours": 62.581944444444446,
+            "recall": 0.8756756756756757,
+            "precision": 0.0029709870279126067,
+            "jaccard": 0.0029697343737587916,
+            "f1": 0.005921882330004813,
+            "unmatched_per_hour": 2606.119088306443
+          },
+          "secondary": {
+            "tp": 384,
+            "fp": 163198,
+            "fn": 171,
+            "hours": 62.581944444444446,
+            "recall": 0.6918918918918919,
+            "precision": 0.0023474465405729237,
+            "jaccard": 0.0023449952061946958,
+            "f1": 0.004679018137287753,
+            "unmatched_per_hour": 2607.748951374864
+          }
+        }
+      }
+    },
+    "review": {
+      "fit": "train_patch",
+      "path": "review.json",
+      "sha256": "ff5ef9dd3e7ecc323bc5e78c4171371923a6cbb27cdc9746197fbe6dd227e6b8",
+      "cache": "cache_patch",
+      "features": "features_patch",
+      "operating_point": {
+        "mode": "context_plus_path",
+        "nms": 0.35,
+        "threshold": 3.5,
+        "all": {
+          "primary": {
+            "tp": 668,
+            "fp": 1084,
+            "fn": 442,
+            "hours": 123.31888888888889,
+            "recall": 0.6018018018018018,
+            "precision": 0.3812785388127854,
+            "jaccard": 0.30446672743846853,
+            "f1": 0.46680642907058,
+            "unmatched_per_hour": 8.790218674259147
+          },
+          "secondary": {
+            "tp": 548,
+            "fp": 1204,
+            "fn": 562,
+            "hours": 123.31888888888889,
+            "recall": 0.4936936936936937,
+            "precision": 0.3127853881278539,
+            "jaccard": 0.23681936041486604,
+            "f1": 0.3829489867225716,
+            "unmatched_per_hour": 9.763305612369017
+          }
+        },
+        "D1_080426": {
+          "primary": {
+            "tp": 360,
+            "fp": 394,
+            "fn": 195,
+            "hours": 60.73694444444445,
+            "recall": 0.6486486486486487,
+            "precision": 0.47745358090185674,
+            "jaccard": 0.3793466807165437,
+            "f1": 0.5500381970970206,
+            "unmatched_per_hour": 6.486990802778832
+          },
+          "secondary": {
+            "tp": 301,
+            "fp": 453,
+            "fn": 254,
+            "hours": 60.73694444444445,
+            "recall": 0.5423423423423424,
+            "precision": 0.39920424403183025,
+            "jaccard": 0.2986111111111111,
+            "f1": 0.45989304812834225,
+            "unmatched_per_hour": 7.458392978829469
+          }
+        },
+        "other_files": {
+          "primary": {
+            "tp": 445,
+            "fp": 969,
+            "fn": 344,
+            "hours": 122.48555555555555,
+            "recall": 0.5640050697084917,
+            "precision": 0.3147100424328147,
+            "jaccard": 0.25312855517633676,
+            "f1": 0.403994552882433,
+            "unmatched_per_hour": 7.911136914103251
+          },
+          "secondary": {
+            "tp": 355,
+            "fp": 1059,
+            "fn": 434,
+            "hours": 122.48555555555555,
+            "recall": 0.449936628643853,
+            "precision": 0.25106082036775107,
+            "jaccard": 0.1920995670995671,
+            "f1": 0.32228778937812075,
+            "unmatched_per_hour": 8.645917432441014
+          }
+        },
+        "pilot": {
+          "primary": {
+            "tp": 223,
+            "fp": 115,
+            "fn": 98,
+            "hours": 0.8333333333333334,
+            "recall": 0.6947040498442367,
+            "precision": 0.6597633136094675,
+            "jaccard": 0.5114678899082569,
+            "f1": 0.6767830045523521,
+            "unmatched_per_hour": 138.0
+          },
+          "secondary": {
+            "tp": 193,
+            "fp": 145,
+            "fn": 128,
+            "hours": 0.8333333333333334,
+            "recall": 0.6012461059190031,
+            "precision": 0.5710059171597633,
+            "jaccard": 0.41416309012875535,
+            "f1": 0.5857359635811836,
+            "unmatched_per_hour": 174.0
+          }
+        },
+        "D1_120426": {
+          "primary": {
+            "tp": 308,
+            "fp": 690,
+            "fn": 247,
+            "hours": 62.581944444444446,
+            "recall": 0.554954954954955,
+            "precision": 0.30861723446893785,
+            "jaccard": 0.24738955823293174,
+            "f1": 0.3966516419832582,
+            "unmatched_per_hour": 11.025544286380079
+          },
+          "secondary": {
+            "tp": 247,
+            "fp": 751,
+            "fn": 308,
+            "hours": 62.581944444444446,
+            "recall": 0.44504504504504505,
+            "precision": 0.24749498997995992,
+            "jaccard": 0.1891271056661562,
+            "f1": 0.31809401159047007,
+            "unmatched_per_hour": 12.00026631749484
+          }
+        }
+      }
+    }
+  }
+}
