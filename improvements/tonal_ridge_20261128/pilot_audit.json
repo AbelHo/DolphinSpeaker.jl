@@ -1,0 +1,1280 @@
+{
+  "file": "20260411_020000.flac",
+  "audio": {
+    "seconds": 3000.0,
+    "frames": 144000000,
+    "sample_rate": 48000,
+    "channels": 1,
+    "bytes": 191444640,
+    "format": "FLAC"
+  },
+  "target_rows": 321,
+  "candidates": 157749,
+  "label_types": {
+    "trill": 8,
+    "chirp": 313,
+    "harmonic": 22,
+    "ambiguous": 2
+  },
+  "target_note_counts": {
+    "Trill": 6,
+    "Chirp": 225,
+    "chirp": 40,
+    "Faint Chirp": 20,
+    "Chgirp": 1,
+    "Faint chirp": 4,
+    "High Freq Chirp": 1,
+    "Chirp with one harmonic": 3,
+    "Longest Trill known to Json kind": 1,
+    "Trill with one harmonic": 1,
+    "chirp with three harmonisc": 1,
+    "Chirp with one Harmonics": 1,
+    "Chirp with one harmonics": 2,
+    "Chirp with three harmonics": 1,
+    "Chirp with 2 harmonics": 1,
+    "chirp with one harmonics": 2,
+    "Chirp with two harmonics": 3,
+    "Chirp Harmonics": 1,
+    "Chirp Higher Freq": 3,
+    "Chirp one harmonics": 1,
+    "Chirp one harmonic": 1,
+    "Chirp with one awasome harmonic": 1,
+    "Chirp with on eharmonic": 1
+  },
+  "label_span_sec": [
+    1740.8479,
+    2998.6596999999874
+  ],
+  "issues": [
+    {
+      "selection": "388",
+      "file": "20260411_020000.flac",
+      "note": "Checkpoint",
+      "policy": "checkpoint",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2191.4122,
+      "end": 2191.4122
+    },
+    {
+      "selection": "507",
+      "file": "20260411_020000.flac",
+      "note": "Checkpoint",
+      "policy": "checkpoint",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2509.452,
+      "end": 2509.452
+    },
+    {
+      "selection": "584",
+      "file": "20260411_020000.flac",
+      "note": "Checkpoint",
+      "policy": "checkpoint",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2596.4763,
+      "end": 2596.4763
+    },
+    {
+      "selection": "590",
+      "file": "20260411_020000.flac",
+      "note": "Checkpoint",
+      "policy": "checkpoint",
+      "faint": false,
+      "issue": "out-of-bounds offset or duration",
+      "start": 2801.6614,
+      "end": 2801.6614
+    }
+  ],
+  "figures_are_raven_relative": true,
+  "band_control_explanation": "Candidate mean ridge-bin center inside Raven frequency extent. This is a diagnostic, not source attribution and not used for primary time scoring.",
+  "ceilings": {
+    "short": {
+      "0.3": {
+        "tp": 309,
+        "fp": 25089,
+        "fn": 12,
+        "hours": 0.8333333333333334,
+        "recall": 0.9626168224299065,
+        "precision": 0.012166312308055753,
+        "jaccard": 0.012160566706021251,
+        "f1": 0.02402892802986119,
+        "unmatched_per_hour": 30106.8,
+        "breakdown": {
+          "trill": {
+            "rows": 8,
+            "matched": 8
+          },
+          "chirp": {
+            "rows": 313,
+            "matched": 301
+          },
+          "faint": {
+            "rows": 24,
+            "matched": 22
+          },
+          "chirp / faint": {
+            "rows": 24,
+            "matched": 22
+          },
+          "trill / nonfaint": {
+            "rows": 8,
+            "matched": 8
+          },
+          "nonfaint": {
+            "rows": 297,
+            "matched": 287
+          },
+          "chirp / nonfaint": {
+            "rows": 289,
+            "matched": 279
+          }
+        },
+        "auxiliary": {
+          "ambiguous": {
+            "rows": 2,
+            "matched": 2
+          },
+          "harmonic": {
+            "rows": 22,
+            "matched": 18
+          },
+          "checkpoint": {
+            "rows": 0,
+            "matched": 0
+          },
+          "boat": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          },
+          "pulse": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          }
+        }
+      },
+      "0.5": {
+        "tp": 261,
+        "fp": 25137,
+        "fn": 60,
+        "hours": 0.8333333333333334,
+        "recall": 0.8130841121495327,
+        "precision": 0.010276399716513111,
+        "jaccard": 0.010252180061277398,
+        "f1": 0.020296279015513823,
+        "unmatched_per_hour": 30164.399999999998,
+        "breakdown": {
+          "trill": {
+            "rows": 8,
+            "matched": 5
+          },
+          "chirp": {
+            "rows": 313,
+            "matched": 256
+          },
+          "faint": {
+            "rows": 24,
+            "matched": 17
+          },
+          "chirp / faint": {
+            "rows": 24,
+            "matched": 17
+          },
+          "trill / nonfaint": {
+            "rows": 8,
+            "matched": 5
+          },
+          "nonfaint": {
+            "rows": 297,
+            "matched": 244
+          },
+          "chirp / nonfaint": {
+            "rows": 289,
+            "matched": 239
+          }
+        },
+        "auxiliary": {
+          "ambiguous": {
+            "rows": 2,
+            "matched": 0
+          },
+          "harmonic": {
+            "rows": 22,
+            "matched": 16
+          },
+          "checkpoint": {
+            "rows": 0,
+            "matched": 0
+          },
+          "boat": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          },
+          "pulse": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          }
+        }
+      }
+    },
+    "long": {
+      "0.3": {
+        "tp": 316,
+        "fp": 132035,
+        "fn": 5,
+        "hours": 0.8333333333333334,
+        "recall": 0.9844236760124611,
+        "precision": 0.0023875905735506343,
+        "jaccard": 0.0023875003777690472,
+        "f1": 0.004763627592860588,
+        "unmatched_per_hour": 158442.0,
+        "breakdown": {
+          "trill": {
+            "rows": 8,
+            "matched": 8
+          },
+          "chirp": {
+            "rows": 313,
+            "matched": 308
+          },
+          "faint": {
+            "rows": 24,
+            "matched": 24
+          },
+          "chirp / faint": {
+            "rows": 24,
+            "matched": 24
+          },
+          "trill / nonfaint": {
+            "rows": 8,
+            "matched": 8
+          },
+          "nonfaint": {
+            "rows": 297,
+            "matched": 292
+          },
+          "chirp / nonfaint": {
+            "rows": 289,
+            "matched": 284
+          }
+        },
+        "auxiliary": {
+          "ambiguous": {
+            "rows": 2,
+            "matched": 2
+          },
+          "harmonic": {
+            "rows": 22,
+            "matched": 22
+          },
+          "checkpoint": {
+            "rows": 0,
+            "matched": 0
+          },
+          "boat": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          },
+          "pulse": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          }
+        }
+      },
+      "0.5": {
+        "tp": 304,
+        "fp": 132047,
+        "fn": 17,
+        "hours": 0.8333333333333334,
+        "recall": 0.9470404984423676,
+        "precision": 0.002296922577086686,
+        "jaccard": 0.0022966275837060317,
+        "f1": 0.004582730342498794,
+        "unmatched_per_hour": 158456.4,
+        "breakdown": {
+          "trill": {
+            "rows": 8,
+            "matched": 6
+          },
+          "chirp": {
+            "rows": 313,
+            "matched": 298
+          },
+          "faint": {
+            "rows": 24,
+            "matched": 21
+          },
+          "chirp / faint": {
+            "rows": 24,
+            "matched": 21
+          },
+          "trill / nonfaint": {
+            "rows": 8,
+            "matched": 6
+          },
+          "nonfaint": {
+            "rows": 297,
+            "matched": 283
+          },
+          "chirp / nonfaint": {
+            "rows": 289,
+            "matched": 277
+          }
+        },
+        "auxiliary": {
+          "ambiguous": {
+            "rows": 2,
+            "matched": 0
+          },
+          "harmonic": {
+            "rows": 22,
+            "matched": 17
+          },
+          "checkpoint": {
+            "rows": 0,
+            "matched": 0
+          },
+          "boat": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          },
+          "pulse": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          }
+        }
+      }
+    },
+    "both": {
+      "0.3": {
+        "tp": 321,
+        "fp": 157428,
+        "fn": 0,
+        "hours": 0.8333333333333334,
+        "recall": 1.0,
+        "precision": 0.0020348781925717437,
+        "jaccard": 0.0020348781925717437,
+        "f1": 0.004061491744163978,
+        "unmatched_per_hour": 188913.6,
+        "breakdown": {
+          "trill": {
+            "rows": 8,
+            "matched": 8
+          },
+          "chirp": {
+            "rows": 313,
+            "matched": 313
+          },
+          "faint": {
+            "rows": 24,
+            "matched": 24
+          },
+          "chirp / faint": {
+            "rows": 24,
+            "matched": 24
+          },
+          "trill / nonfaint": {
+            "rows": 8,
+            "matched": 8
+          },
+          "nonfaint": {
+            "rows": 297,
+            "matched": 297
+          },
+          "chirp / nonfaint": {
+            "rows": 289,
+            "matched": 289
+          }
+        },
+        "auxiliary": {
+          "ambiguous": {
+            "rows": 2,
+            "matched": 2
+          },
+          "harmonic": {
+            "rows": 22,
+            "matched": 22
+          },
+          "checkpoint": {
+            "rows": 0,
+            "matched": 0
+          },
+          "boat": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          },
+          "pulse": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          }
+        }
+      },
+      "0.5": {
+        "tp": 316,
+        "fp": 157433,
+        "fn": 5,
+        "hours": 0.8333333333333334,
+        "recall": 0.9844236760124611,
+        "precision": 0.0020031822705690685,
+        "jaccard": 0.0020031187798724595,
+        "f1": 0.003998228632884166,
+        "unmatched_per_hour": 188919.6,
+        "breakdown": {
+          "trill": {
+            "rows": 8,
+            "matched": 7
+          },
+          "chirp": {
+            "rows": 313,
+            "matched": 309
+          },
+          "faint": {
+            "rows": 24,
+            "matched": 23
+          },
+          "chirp / faint": {
+            "rows": 24,
+            "matched": 23
+          },
+          "trill / nonfaint": {
+            "rows": 8,
+            "matched": 7
+          },
+          "nonfaint": {
+            "rows": 297,
+            "matched": 293
+          },
+          "chirp / nonfaint": {
+            "rows": 289,
+            "matched": 286
+          }
+        },
+        "auxiliary": {
+          "ambiguous": {
+            "rows": 2,
+            "matched": 0
+          },
+          "harmonic": {
+            "rows": 22,
+            "matched": 20
+          },
+          "checkpoint": {
+            "rows": 0,
+            "matched": 0
+          },
+          "boat": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          },
+          "pulse": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          }
+        }
+      }
+    }
+  },
+  "diagnostic": {
+    "raw": [
+      {
+        "shift_s": 0,
+        "iou": 0.3,
+        "time": 321,
+        "chosen_time_only_pairs_with_center_in_band": 157,
+        "time_plus_center_in_raven_band": 315
+      },
+      {
+        "shift_s": 1.77,
+        "iou": 0.3,
+        "time": 318,
+        "chosen_time_only_pairs_with_center_in_band": 60,
+        "time_plus_center_in_raven_band": 212
+      },
+      {
+        "shift_s": 19.13,
+        "iou": 0.3,
+        "time": 317,
+        "chosen_time_only_pairs_with_center_in_band": 52,
+        "time_plus_center_in_raven_band": 204
+      },
+      {
+        "shift_s": -37.89,
+        "iou": 0.3,
+        "time": 316,
+        "chosen_time_only_pairs_with_center_in_band": 54,
+        "time_plus_center_in_raven_band": 203
+      },
+      {
+        "shift_s": 211.71,
+        "iou": 0.3,
+        "time": 316,
+        "chosen_time_only_pairs_with_center_in_band": 43,
+        "time_plus_center_in_raven_band": 195
+      },
+      {
+        "shift_s": 701.33,
+        "iou": 0.3,
+        "time": 314,
+        "chosen_time_only_pairs_with_center_in_band": 52,
+        "time_plus_center_in_raven_band": 211
+      },
+      {
+        "shift_s": 0,
+        "iou": 0.5,
+        "time": 316,
+        "chosen_time_only_pairs_with_center_in_band": 157,
+        "time_plus_center_in_raven_band": 286
+      },
+      {
+        "shift_s": 1.77,
+        "iou": 0.5,
+        "time": 307,
+        "chosen_time_only_pairs_with_center_in_band": 59,
+        "time_plus_center_in_raven_band": 136
+      },
+      {
+        "shift_s": 19.13,
+        "iou": 0.5,
+        "time": 295,
+        "chosen_time_only_pairs_with_center_in_band": 49,
+        "time_plus_center_in_raven_band": 120
+      },
+      {
+        "shift_s": -37.89,
+        "iou": 0.5,
+        "time": 301,
+        "chosen_time_only_pairs_with_center_in_band": 52,
+        "time_plus_center_in_raven_band": 134
+      },
+      {
+        "shift_s": 211.71,
+        "iou": 0.5,
+        "time": 298,
+        "chosen_time_only_pairs_with_center_in_band": 42,
+        "time_plus_center_in_raven_band": 132
+      },
+      {
+        "shift_s": 701.33,
+        "iou": 0.5,
+        "time": 294,
+        "chosen_time_only_pairs_with_center_in_band": 49,
+        "time_plus_center_in_raven_band": 138
+      }
+    ],
+    "threshold13": [
+      {
+        "shift_s": 0,
+        "iou": 0.3,
+        "time": 289,
+        "chosen_time_only_pairs_with_center_in_band": 257,
+        "time_plus_center_in_raven_band": 274
+      },
+      {
+        "shift_s": 1.77,
+        "iou": 0.3,
+        "time": 105,
+        "chosen_time_only_pairs_with_center_in_band": 55,
+        "time_plus_center_in_raven_band": 58
+      },
+      {
+        "shift_s": 19.13,
+        "iou": 0.3,
+        "time": 70,
+        "chosen_time_only_pairs_with_center_in_band": 22,
+        "time_plus_center_in_raven_band": 23
+      },
+      {
+        "shift_s": -37.89,
+        "iou": 0.3,
+        "time": 80,
+        "chosen_time_only_pairs_with_center_in_band": 34,
+        "time_plus_center_in_raven_band": 38
+      },
+      {
+        "shift_s": 211.71,
+        "iou": 0.3,
+        "time": 66,
+        "chosen_time_only_pairs_with_center_in_band": 26,
+        "time_plus_center_in_raven_band": 29
+      },
+      {
+        "shift_s": 701.33,
+        "iou": 0.3,
+        "time": 59,
+        "chosen_time_only_pairs_with_center_in_band": 12,
+        "time_plus_center_in_raven_band": 13
+      },
+      {
+        "shift_s": 0,
+        "iou": 0.5,
+        "time": 234,
+        "chosen_time_only_pairs_with_center_in_band": 210,
+        "time_plus_center_in_raven_band": 220
+      },
+      {
+        "shift_s": 1.77,
+        "iou": 0.5,
+        "time": 53,
+        "chosen_time_only_pairs_with_center_in_band": 32,
+        "time_plus_center_in_raven_band": 32
+      },
+      {
+        "shift_s": 19.13,
+        "iou": 0.5,
+        "time": 27,
+        "chosen_time_only_pairs_with_center_in_band": 8,
+        "time_plus_center_in_raven_band": 8
+      },
+      {
+        "shift_s": -37.89,
+        "iou": 0.5,
+        "time": 41,
+        "chosen_time_only_pairs_with_center_in_band": 16,
+        "time_plus_center_in_raven_band": 17
+      },
+      {
+        "shift_s": 211.71,
+        "iou": 0.5,
+        "time": 37,
+        "chosen_time_only_pairs_with_center_in_band": 10,
+        "time_plus_center_in_raven_band": 10
+      },
+      {
+        "shift_s": 701.33,
+        "iou": 0.5,
+        "time": 34,
+        "chosen_time_only_pairs_with_center_in_band": 6,
+        "time_plus_center_in_raven_band": 7
+      }
+    ],
+    "threshold17": [
+      {
+        "shift_s": 0,
+        "iou": 0.3,
+        "time": 137,
+        "chosen_time_only_pairs_with_center_in_band": 131,
+        "time_plus_center_in_raven_band": 132
+      },
+      {
+        "shift_s": 1.77,
+        "iou": 0.3,
+        "time": 21,
+        "chosen_time_only_pairs_with_center_in_band": 18,
+        "time_plus_center_in_raven_band": 18
+      },
+      {
+        "shift_s": 19.13,
+        "iou": 0.3,
+        "time": 6,
+        "chosen_time_only_pairs_with_center_in_band": 3,
+        "time_plus_center_in_raven_band": 3
+      },
+      {
+        "shift_s": -37.89,
+        "iou": 0.3,
+        "time": 15,
+        "chosen_time_only_pairs_with_center_in_band": 13,
+        "time_plus_center_in_raven_band": 13
+      },
+      {
+        "shift_s": 211.71,
+        "iou": 0.3,
+        "time": 3,
+        "chosen_time_only_pairs_with_center_in_band": 3,
+        "time_plus_center_in_raven_band": 3
+      },
+      {
+        "shift_s": 701.33,
+        "iou": 0.3,
+        "time": 1,
+        "chosen_time_only_pairs_with_center_in_band": 0,
+        "time_plus_center_in_raven_band": 0
+      },
+      {
+        "shift_s": 0,
+        "iou": 0.5,
+        "time": 112,
+        "chosen_time_only_pairs_with_center_in_band": 107,
+        "time_plus_center_in_raven_band": 108
+      },
+      {
+        "shift_s": 1.77,
+        "iou": 0.5,
+        "time": 9,
+        "chosen_time_only_pairs_with_center_in_band": 8,
+        "time_plus_center_in_raven_band": 8
+      },
+      {
+        "shift_s": 19.13,
+        "iou": 0.5,
+        "time": 4,
+        "chosen_time_only_pairs_with_center_in_band": 2,
+        "time_plus_center_in_raven_band": 2
+      },
+      {
+        "shift_s": -37.89,
+        "iou": 0.5,
+        "time": 9,
+        "chosen_time_only_pairs_with_center_in_band": 7,
+        "time_plus_center_in_raven_band": 7
+      },
+      {
+        "shift_s": 211.71,
+        "iou": 0.5,
+        "time": 1,
+        "chosen_time_only_pairs_with_center_in_band": 1,
+        "time_plus_center_in_raven_band": 1
+      },
+      {
+        "shift_s": 701.33,
+        "iou": 0.5,
+        "time": 0,
+        "chosen_time_only_pairs_with_center_in_band": 0,
+        "time_plus_center_in_raven_band": 0
+      }
+    ]
+  },
+  "legacy_wider_band": {
+    "balanced/legacy": {
+      "0.3": {
+        "tp": 0,
+        "fp": 49,
+        "fn": 321,
+        "hours": 0.8333333333333334,
+        "recall": 0.0,
+        "precision": 0.0,
+        "jaccard": 0.0,
+        "f1": 0.0,
+        "unmatched_per_hour": 58.8,
+        "breakdown": {
+          "trill": {
+            "rows": 8,
+            "matched": 0
+          },
+          "chirp": {
+            "rows": 313,
+            "matched": 0
+          },
+          "faint": {
+            "rows": 24,
+            "matched": 0
+          },
+          "chirp / faint": {
+            "rows": 24,
+            "matched": 0
+          },
+          "trill / nonfaint": {
+            "rows": 8,
+            "matched": 0
+          },
+          "nonfaint": {
+            "rows": 297,
+            "matched": 0
+          },
+          "chirp / nonfaint": {
+            "rows": 289,
+            "matched": 0
+          }
+        },
+        "auxiliary": {
+          "ambiguous": {
+            "rows": 2,
+            "matched": 0
+          },
+          "harmonic": {
+            "rows": 22,
+            "matched": 0
+          },
+          "checkpoint": {
+            "rows": 0,
+            "matched": 0
+          },
+          "boat": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          },
+          "pulse": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          }
+        }
+      },
+      "0.5": {
+        "tp": 0,
+        "fp": 49,
+        "fn": 321,
+        "hours": 0.8333333333333334,
+        "recall": 0.0,
+        "precision": 0.0,
+        "jaccard": 0.0,
+        "f1": 0.0,
+        "unmatched_per_hour": 58.8,
+        "breakdown": {
+          "trill": {
+            "rows": 8,
+            "matched": 0
+          },
+          "chirp": {
+            "rows": 313,
+            "matched": 0
+          },
+          "faint": {
+            "rows": 24,
+            "matched": 0
+          },
+          "chirp / faint": {
+            "rows": 24,
+            "matched": 0
+          },
+          "trill / nonfaint": {
+            "rows": 8,
+            "matched": 0
+          },
+          "nonfaint": {
+            "rows": 297,
+            "matched": 0
+          },
+          "chirp / nonfaint": {
+            "rows": 289,
+            "matched": 0
+          }
+        },
+        "auxiliary": {
+          "ambiguous": {
+            "rows": 2,
+            "matched": 0
+          },
+          "harmonic": {
+            "rows": 22,
+            "matched": 0
+          },
+          "checkpoint": {
+            "rows": 0,
+            "matched": 0
+          },
+          "boat": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          },
+          "pulse": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          }
+        }
+      }
+    },
+    "balanced/corrected": {
+      "0.3": {
+        "tp": 12,
+        "fp": 2251,
+        "fn": 309,
+        "hours": 0.8333333333333334,
+        "recall": 0.037383177570093455,
+        "precision": 0.005302695536897923,
+        "jaccard": 0.004665629860031105,
+        "f1": 0.009287925696594427,
+        "unmatched_per_hour": 2701.2,
+        "breakdown": {
+          "trill": {
+            "rows": 8,
+            "matched": 2
+          },
+          "chirp": {
+            "rows": 313,
+            "matched": 10
+          },
+          "faint": {
+            "rows": 24,
+            "matched": 1
+          },
+          "chirp / faint": {
+            "rows": 24,
+            "matched": 1
+          },
+          "trill / nonfaint": {
+            "rows": 8,
+            "matched": 2
+          },
+          "nonfaint": {
+            "rows": 297,
+            "matched": 11
+          },
+          "chirp / nonfaint": {
+            "rows": 289,
+            "matched": 9
+          }
+        },
+        "auxiliary": {
+          "ambiguous": {
+            "rows": 2,
+            "matched": 1
+          },
+          "harmonic": {
+            "rows": 22,
+            "matched": 2
+          },
+          "checkpoint": {
+            "rows": 0,
+            "matched": 0
+          },
+          "boat": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          },
+          "pulse": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          }
+        }
+      },
+      "0.5": {
+        "tp": 3,
+        "fp": 2260,
+        "fn": 318,
+        "hours": 0.8333333333333334,
+        "recall": 0.009345794392523364,
+        "precision": 0.0013256738842244808,
+        "jaccard": 0.001162340178225494,
+        "f1": 0.0023219814241486067,
+        "unmatched_per_hour": 2712.0,
+        "breakdown": {
+          "trill": {
+            "rows": 8,
+            "matched": 1
+          },
+          "chirp": {
+            "rows": 313,
+            "matched": 2
+          },
+          "faint": {
+            "rows": 24,
+            "matched": 0
+          },
+          "chirp / faint": {
+            "rows": 24,
+            "matched": 0
+          },
+          "trill / nonfaint": {
+            "rows": 8,
+            "matched": 1
+          },
+          "nonfaint": {
+            "rows": 297,
+            "matched": 3
+          },
+          "chirp / nonfaint": {
+            "rows": 289,
+            "matched": 2
+          }
+        },
+        "auxiliary": {
+          "ambiguous": {
+            "rows": 2,
+            "matched": 1
+          },
+          "harmonic": {
+            "rows": 22,
+            "matched": 0
+          },
+          "checkpoint": {
+            "rows": 0,
+            "matched": 0
+          },
+          "boat": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          },
+          "pulse": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          }
+        }
+      }
+    },
+    "high_recall/legacy": {
+      "0.3": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 321,
+        "hours": 0.8333333333333334,
+        "recall": 0.0,
+        "precision": 0.0,
+        "jaccard": 0.0,
+        "f1": 0.0,
+        "unmatched_per_hour": 1.2,
+        "breakdown": {
+          "trill": {
+            "rows": 8,
+            "matched": 0
+          },
+          "chirp": {
+            "rows": 313,
+            "matched": 0
+          },
+          "faint": {
+            "rows": 24,
+            "matched": 0
+          },
+          "chirp / faint": {
+            "rows": 24,
+            "matched": 0
+          },
+          "trill / nonfaint": {
+            "rows": 8,
+            "matched": 0
+          },
+          "nonfaint": {
+            "rows": 297,
+            "matched": 0
+          },
+          "chirp / nonfaint": {
+            "rows": 289,
+            "matched": 0
+          }
+        },
+        "auxiliary": {
+          "ambiguous": {
+            "rows": 2,
+            "matched": 0
+          },
+          "harmonic": {
+            "rows": 22,
+            "matched": 0
+          },
+          "checkpoint": {
+            "rows": 0,
+            "matched": 0
+          },
+          "boat": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          },
+          "pulse": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          }
+        }
+      },
+      "0.5": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 321,
+        "hours": 0.8333333333333334,
+        "recall": 0.0,
+        "precision": 0.0,
+        "jaccard": 0.0,
+        "f1": 0.0,
+        "unmatched_per_hour": 1.2,
+        "breakdown": {
+          "trill": {
+            "rows": 8,
+            "matched": 0
+          },
+          "chirp": {
+            "rows": 313,
+            "matched": 0
+          },
+          "faint": {
+            "rows": 24,
+            "matched": 0
+          },
+          "chirp / faint": {
+            "rows": 24,
+            "matched": 0
+          },
+          "trill / nonfaint": {
+            "rows": 8,
+            "matched": 0
+          },
+          "nonfaint": {
+            "rows": 297,
+            "matched": 0
+          },
+          "chirp / nonfaint": {
+            "rows": 289,
+            "matched": 0
+          }
+        },
+        "auxiliary": {
+          "ambiguous": {
+            "rows": 2,
+            "matched": 0
+          },
+          "harmonic": {
+            "rows": 22,
+            "matched": 0
+          },
+          "checkpoint": {
+            "rows": 0,
+            "matched": 0
+          },
+          "boat": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          },
+          "pulse": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          }
+        }
+      }
+    },
+    "high_recall/corrected": {
+      "0.3": {
+        "tp": 0,
+        "fp": 369,
+        "fn": 321,
+        "hours": 0.8333333333333334,
+        "recall": 0.0,
+        "precision": 0.0,
+        "jaccard": 0.0,
+        "f1": 0.0,
+        "unmatched_per_hour": 442.79999999999995,
+        "breakdown": {
+          "trill": {
+            "rows": 8,
+            "matched": 0
+          },
+          "chirp": {
+            "rows": 313,
+            "matched": 0
+          },
+          "faint": {
+            "rows": 24,
+            "matched": 0
+          },
+          "chirp / faint": {
+            "rows": 24,
+            "matched": 0
+          },
+          "trill / nonfaint": {
+            "rows": 8,
+            "matched": 0
+          },
+          "nonfaint": {
+            "rows": 297,
+            "matched": 0
+          },
+          "chirp / nonfaint": {
+            "rows": 289,
+            "matched": 0
+          }
+        },
+        "auxiliary": {
+          "ambiguous": {
+            "rows": 2,
+            "matched": 1
+          },
+          "harmonic": {
+            "rows": 22,
+            "matched": 1
+          },
+          "checkpoint": {
+            "rows": 0,
+            "matched": 0
+          },
+          "boat": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          },
+          "pulse": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          }
+        }
+      },
+      "0.5": {
+        "tp": 0,
+        "fp": 369,
+        "fn": 321,
+        "hours": 0.8333333333333334,
+        "recall": 0.0,
+        "precision": 0.0,
+        "jaccard": 0.0,
+        "f1": 0.0,
+        "unmatched_per_hour": 442.79999999999995,
+        "breakdown": {
+          "trill": {
+            "rows": 8,
+            "matched": 0
+          },
+          "chirp": {
+            "rows": 313,
+            "matched": 0
+          },
+          "faint": {
+            "rows": 24,
+            "matched": 0
+          },
+          "chirp / faint": {
+            "rows": 24,
+            "matched": 0
+          },
+          "trill / nonfaint": {
+            "rows": 8,
+            "matched": 0
+          },
+          "nonfaint": {
+            "rows": 297,
+            "matched": 0
+          },
+          "chirp / nonfaint": {
+            "rows": 289,
+            "matched": 0
+          }
+        },
+        "auxiliary": {
+          "ambiguous": {
+            "rows": 2,
+            "matched": 1
+          },
+          "harmonic": {
+            "rows": 22,
+            "matched": 0
+          },
+          "checkpoint": {
+            "rows": 0,
+            "matched": 0
+          },
+          "boat": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          },
+          "pulse": {
+            "rows": 0,
+            "matched": 0,
+            "unmatched_mid_interval_pairs": 0
+          }
+        }
+      }
+    }
+  }
+}
