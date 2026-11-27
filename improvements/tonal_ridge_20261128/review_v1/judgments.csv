@@ -1,0 +1,36 @@
+id,assessment,observation
+R001,broadband_or_clutter,Several vertical transients and unrelated low flat line
+R002,harmonic_or_repeated_clutter,Low harmonic band followed by a broadband burst
+R003,broadband_or_clutter,Brief vertical broadband features around the proposal
+R004,uncertain,Short low-frequency bend amid broadband snaps
+R005,broadband_or_clutter,Several isolated vertical transients
+R006,broadband_or_clutter,Broad fuzzy low-frequency patch with weaker short vertical arrivals
+R007,harmonic_or_repeated_clutter,Loud broad harmonic bands and repeated narrower features nearby
+R008,broadband_or_clutter,Multiple strong vertical transients
+R009,harmonic_or_repeated_clutter,Repeating stacked lines and transients across frequencies
+R010,broadband_or_clutter,Proposed interval contains a short vertical arrival
+R011,uncertain,Weak scattered energy near the nominated frequencies
+R012,broadband_or_clutter,Two short broadband columns within the candidate
+R013,broadband_or_clutter,Vertical transients with no resolved smooth curve
+R014,broadband_or_clutter,Short vertical features concentrated below 4 kHz
+R015,broadband_or_clutter,Prominent isolated vertical arrival within candidate
+R016,uncertain,Persistent narrow streaks with no clear onset or offset
+R017,clear_tonal,Proposal lies on a faint longer curved ridge with interruptions
+R018,broadband_or_clutter,Brief transients and no obvious continuous curve
+R019,uncertain,Faint nearly horizontal narrow features extend across proposal edges
+R020,clear_tonal,Resolved low horizontal ridge plus a separate similar tone nearby
+R021,clear_tonal,Resolved near-4 kHz contour is longer than the proposed event
+R022,clear_tonal,Upward curved tonal component with intermittent clicks
+R023,broadband_or_clutter,Broad vertical bursts dominate the window
+R024,clear_tonal,Short shallow tonal bend plus distinct upsweep later in window
+R025,weak_or_masked_miss,Higher-frequency target is weak against multiple vertical arrivals
+R026,weak_or_masked_miss,Faint high-frequency structure and overlapping impulsive energy
+R027,weak_or_masked_miss,Weak mid-frequency sweep near time box amid broadband snaps
+R028,mixed_miss,Complex loud transient and a much lower faint component
+R029,mixed_miss,Dominant high broad pulse and weak low-frequency structure
+R030,weak_or_masked_miss,Broadband transients flank a faint short candidate ridge
+R031,clear_shape_miss,Short arch from around 3 to 4 kHz and back
+R032,clear_shape_miss,Short arch with broadband interruptions
+R033,fragment_or_timing_miss,Weak near-flat line appears to cross annotated time limits
+R034,weak_or_masked_miss,Multiple loud transients and unclear short proposed trill
+R035,fragment_or_timing_miss,Resolved low near-flat contour continues beyond marked interval

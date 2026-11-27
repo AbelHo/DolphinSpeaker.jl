@@ -1,0 +1,4 @@
+[
+  {"window_ms": 10.667, "hop_ms": 5.333, "low_hz": 1200, "high_hz": 10500, "seed_db": 4.0, "side_db": 4.0, "max_slope": 62000, "gap_ms": 21},
+  {"window_ms": 32, "hop_ms": 10.667, "low_hz": 1200, "high_hz": 10500, "seed_db": 4.0, "side_db": 5.0, "max_slope": 20000, "gap_ms": 27}
+]
