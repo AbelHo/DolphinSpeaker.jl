@@ -129,3 +129,19 @@ The comparison JSON files use the same Raven label and event matching policy.
 The first June results remain the Python implementation's independent
 deployment test. The native June capture is an implementation check on a
 single fixed file, selected as the earliest with at least ten eligible targets.
+
+## Public receiver selection regression
+
+The fixture contains a tonal event only on physical channel 2. The test
+covers the filename and tuple APIs, both excluded and enabled selections,
+geometry with no usable channel, reference-only mode, the ordinary combined
+branches, and settings-specific skip. It also recaptures both mono pilot
+cuts and the two combined excerpt cuts.
+
+```bash
+python run_job.py native_receivers.log "$julia_bin" "${julia_args[@]}" native_verify.jl receivers native_verification/excerpt/20260411_020000.flac native_verification/channel_fix "$D1/20260411_020000.flac"
+for setting in review primary; do
+    cmp "native_verification/pilot_full/$setting.csv" "native_verification/channel_fix/mono_pilot/$setting.csv"
+    cmp "native_verification/combined/$setting.csv" "native_verification/channel_fix/mono_combined/$setting.csv"
+done
+```

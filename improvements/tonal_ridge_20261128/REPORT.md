@@ -104,3 +104,11 @@ passed 38 assertions. A separate atomic JLD2 roundtrip and isolated runtime
 probe passed. [Native runtime receipt](native_runtime_benchmarks.json)
 
 Use the production options in [the HydroMoth usage guide](../../docs/hydromoth_dugong_tonal.md).
+
+The receiver-selection follow-up passed 44 public assertions. A two-channel
+fixture contained a tonal signal on physical channel 2 only. Excluding that
+receiver removed the candidate in both filename and tuple calls. Enabling
+it restored detections with channel 2 preserved. The combined path used the
+same geometry, and output identities distinguished eligible channels and
+reference changes. Both original mono pilot event CSVs and both mono
+combined excerpt CSVs reproduced byte for byte. [Receiver-selection receipt](native_receiver_selection.json)

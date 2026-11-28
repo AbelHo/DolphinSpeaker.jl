@@ -204,8 +204,12 @@ function audio_metadata(path, ffprobe)
     return parse(Int, string(stream["sample_rate"])),Int(stream["channels"])
 end
 
-function scan_file(path, model; channels=nothing, ffmpeg="ffmpeg", ffprobe="ffprobe", kwargs...)
+function scan_file(path, model; ffprobe="ffprobe", kwargs...)
     fs,nchannels = audio_metadata(path,ffprobe)
+    return scan_file(path,fs,nchannels,model;kwargs...)
+end
+
+function scan_file(path, fs::Int, nchannels::Int, model; channels=nothing, ffmpeg="ffmpeg", kwargs...)
     channels = isnothing(channels) ? collect(1:nchannels) : collect(channels)
     # FLAC, WAV and other containers share the same streaming PCM transport.
     cmd = `$ffmpeg -nostdin -v error -xerror -i $path -map 0:a:0 -c:a pcm_f32le -f f32le -`

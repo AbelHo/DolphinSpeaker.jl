@@ -143,9 +143,21 @@ The review point uses a score cutoff of **3.5** and recall-first uses **−1.5**
 `ridge_score_threshold` supports an explicit override in the same score units.
 Pick a different result directory for independent runs with different audio
 versions or impulse settings. Ridge filenames identify the model digest,
-cutoff, trace flag, and whether the call used the combined pipeline. The
-combined call uses the existing impulse, train and boat branches. Its
-auxiliary files live in a settings-specific directory.
+cutoff, effective channel selection and reference, trace flag, and
+whether the call used the combined pipeline. The combined call uses the
+existing impulse, train and boat branches. Its auxiliary files live in
+a settings-specific directory.
+
+For multichannel recordings, `rx_vect` enables physical channel numbers
+through its columns. A column containing NaN excludes that channel. Ridge
+reads every enabled channel present in the input. If the requested
+`ref_channel` is unavailable or excluded, the first enabled channel
+serves as the reference. The default impulse and boat branches also
+use that effective reference in a combined ridge call. With
+`rx_vect=nothing`, the valid `ref_channel` selects the only analyzed
+channel. A present signal with no available enabled receiver causes an
+argument error. The filename streamer uses the first audio stream and
+keeps its original channel numbering.
 
 Use `tonal_only=true` to decode a filename in blocks for long recordings.
 Its output contains the usual `res_tonalsegment` bounds and count plus
