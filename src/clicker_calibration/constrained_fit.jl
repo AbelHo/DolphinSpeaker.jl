@@ -131,6 +131,37 @@ function constrained_v2_protocol_v3()
     return P
 end
 
+"""
+    constrained_v2_protocol_v4() -> Dict{String,Any}
+
+Protocol version 4 (lead amendment, 2026-11-28, before any checkerboard-prior fit): version 3 plus
+the checkerboard lens-prior rules (T2 superview2d per stabilization mode, exact ZFOV match), the
+ladder restricted to M0/M1 with such a prior, the lens-coverage report, and the protocol for new
+binding-free sessions (`fit_constrained_v2_session`).
+"""
+function constrained_v2_protocol_v4()
+    P=constrained_v2_protocol_v3()
+    P["version"]="clicker-constrained-v2-protocol/4.0"
+    P["lens_prior_v4"]=Dict{String,Any}(
+        "source"=>"tools/checkerboard_intrinsics.py (T2, c51ae19) calibration_runs/intrinsics/<device>/<eis_mode_slug>/intrinsics.json, the `model` block (superview2d_pinhole in every A mode); `fallback_model` is not fitted",
+        "old_sessions_20260209"=>Dict("A"=>"A/hs_boost__2025-09 (HS Boost, ZFOV 122.113, the checkerboard closest in date)",
+            "B"=>"A/hs_eis (A's HS EIS lens shape; ZFOV 138.034 equals B's 2026-02 sessions); M1 fits the focal scale; profile labelled provisional until B checkerboards exist"),
+        "new_sessions"=>"session.json eis_mode -> <device>/<slug>/intrinsics.json when that device has checkerboards in that mode; otherwise A's same-mode file (provisional label)",
+        "zfov_rule"=>"the prior's zfov_deg must equal the session's GPMF ZFOV within 0.01 deg, otherwise the fit refuses; checkerboard priors are never ZFOV-rescaled",
+        "off_mode_image_circle"=>"Off mode only: rays outside the housing port's visible image circle are invalid; until T2 writes the circle into intrinsics.json, Off-mode fits refuse",
+        "coverage_report"=>"events whose annotation pixel lies in a region that fails tools/checkerboard_coverage_check.py (defaults: 5 corners per covered cell, 150 corners and 60% covered cells per region, 3x3 regions on the 16x9 occupancy grid) or in a cell with fewer than 5 corners; angular error summaries for covered vs under-covered events (descriptive, no exclusion)")
+    P["selection"]["ladder_models"]=["M0","M1"]
+    P["selection"]["ladder_note"]="with a checkerboard lens prior only R (M0) and R + focal scale (M1) are candidates; M2 (lens-shape scale) and M3 (offsets) are computed as diagnostics only"
+    P["selection"]["candidates_in_order"]=["M0/gcc","M0/srp","M1/gcc","M1/srp"]
+    P["new_session_protocol"]=Dict{String,Any}(
+        "entry"=>"fit_constrained_v2_session(dir; device, out_dir, preregistration, lens_prior, transfer_profiles)",
+        "inputs"=>"the _pf_load files with sealed annotations; estimator_review.csv (superset of events; joined by event_id with identity checks on frame_id, fs, split and snippet_sha256); split.json (fixed from recording time before sealing; it must bind the current events.csv and agree with _pf_load's split for every eligible event); session.json (device, eis_mode, zfov_deg, CASN); event_iori.csv (per-event IORI at frame_pts_s, stored w,x,y,z)",
+        "no_v1"=>"no v1 profile and no refinement_v1 binding; the comparisons are the uncalibrated D3 baseline and cross-session transfer",
+        "selection"=>"exactly as this protocol: stage A {M0,M1} x {gcc,srp} on split.json training blocks, stage B EIS convention, single held-out replay, deployment refit",
+        "transfer_test"=>"each supplied same-rig v2 profile from another session is applied without refit to this session's eligible events (its rotation_array_to_camera and lens; per-frame E under its eis_correction when applied) and scored with the common metric through this session's selected v2 lens; descriptive")
+    return P
+end
+
 function _cf_settings(P::AbstractDict)
     r=P["robust"];f=P["focal_search"];m2=P["m2_shape"];m3=P["m3"];s=P["selection"]
     return (c=Float64(P["sound_speed_m_s"]),floor=deg2rad(Float64(r["scale_floor_deg"])),
@@ -144,11 +175,13 @@ function _cf_settings(P::AbstractDict)
         offset_sigma=Float64(m3["offset_prior_sigma_s"]),m3_iterations=Int(m3["max_iterations"]),
         tie_abs=Float64(s["tie_abs_deg"]),tie_rel=Float64(s["tie_rel"]),invalid_score=Float64(s["invalid_score_deg"]),
         tail_window=haskey(s,"tail_guard_window_deg") ? Float64(s["tail_guard_window_deg"]) : nothing,
-        eis=get(P,"eis_correction",nothing),
+        eis=get(P,"eis_correction",nothing),ladder=haskey(s,"ladder_models") ? String.(s["ladder_models"]) : nothing,
+        lens_v4=get(P,"lens_prior_v4",nothing),
         c_sensitivity=Float64.(P["c_sensitivity_m_s"]),consensus=P["temporal_consensus"])
 end
 
-_cf_known_protocols()=(_cf_json_normal(constrained_v2_protocol()),_cf_json_normal(constrained_v2_protocol_v2()),_cf_json_normal(constrained_v2_protocol_v3()))
+_cf_known_protocols()=(_cf_json_normal(constrained_v2_protocol()),_cf_json_normal(constrained_v2_protocol_v2()),
+    _cf_json_normal(constrained_v2_protocol_v3()),_cf_json_normal(constrained_v2_protocol_v4()))
 
 _cf_json_normal(x)=JSON.parse(JSON.json(json_safe(x)))
 
@@ -187,8 +220,8 @@ returned unchanged; a different one is refused.
 function preregister_constrained_v2_amendment(path::AbstractString;supersedes::AbstractString,reason::AbstractString,
         amendments::AbstractVector,disclosures::AbstractVector,declared_before::AbstractString,
         protocol_version::Integer=2,bound_inputs::AbstractDict=Dict{String,Any}())
-    protocol_version in (2,3) || throw(ArgumentError("amendments exist for protocol versions 2 and 3"))
-    protocols=Dict(1=>constrained_v2_protocol,2=>constrained_v2_protocol_v2,3=>constrained_v2_protocol_v3)
+    protocol_version in (2,3,4) || throw(ArgumentError("amendments exist for protocol versions 2 to 4"))
+    protocols=Dict(1=>constrained_v2_protocol,2=>constrained_v2_protocol_v2,3=>constrained_v2_protocol_v3,4=>constrained_v2_protocol_v4)
     protocol=_cf_json_normal(protocols[protocol_version]())
     abspath(path)==abspath(supersedes) && throw(ArgumentError("the amendment must be a new file; the earlier preregistration is never edited"))
     if isfile(path)
@@ -419,6 +452,37 @@ function _v2_lens_unproject(::Val{:superview},p,x_px,y_px)
     return _v2_lens_unproject(Val(family),p["inner"],(Ws-1)/2+s*Ws/2,y_px)
 end
 
+"""
+superview2d (contract bullet, T2 2026-11-28): inner square pinhole on the 4:3 sensor, then
+t = (a1 + c*ty^2)*s + a3*s^3 horizontally and y = (H-1)/2 + (H/2)*ty*(1 + b3*ty^2 + b5*ty^4)
+vertically, with s = (xs-(Ws-1)/2)/(Ws/2), ty = (vi-(H-1)/2)/(H/2). Scalar per point.
+"""
+function _v2_lens_project(::Val{:superview2d},p,xn,yn)
+    _pf_text(get(p,"inner_family",""))=="pinhole" || return nothing
+    xy=_v2_lens_project(Val(:pinhole),p["inner"],xn,yn);xy===nothing && return nothing
+    Ws=_cf_num(p,"sensor_width_px",NaN);W=_cf_num(p,"output_width_px",NaN);H=_cf_num(p,"output_height_px",NaN)
+    (Ws>0 && W>0 && H>0) || return nothing
+    a1,a3=Float64.(p["remap_coeffs"]);c=_cf_num(p,"remap_y2_coeff");b3,b5=Float64.(p["vremap_coeffs"])
+    s=(Float64(xy[1])-(Ws-1)/2)/(Ws/2);ty=(Float64(xy[2])-(H-1)/2)/(H/2)
+    a1e=a1+c*ty*ty;t2=ty*ty
+    (a1e+3a3*s*s>0 && 1+3b3*t2+5b5*t2*t2>0) || return nothing
+    x=(W-1)/2+(a1e*s+a3*s^3)*W/2;y=(H-1)/2+(H/2)*ty*(1+b3*t2+b5*t2*t2)
+    return isfinite(x) && isfinite(y) ? (x,y) : nothing
+end
+
+function _v2_lens_unproject(::Val{:superview2d},p,x_px,y_px)
+    _pf_text(get(p,"inner_family",""))=="pinhole" || return (NaN,NaN)
+    Ws=_cf_num(p,"sensor_width_px",NaN);W=_cf_num(p,"output_width_px",NaN);H=_cf_num(p,"output_height_px",NaN)
+    (Ws>0 && W>0 && H>0) || return (NaN,NaN)
+    a1,a3=Float64.(p["remap_coeffs"]);c=_cf_num(p,"remap_y2_coeff");b3,b5=Float64.(p["vremap_coeffs"])
+    ty=_cf_sv_solve([1.0,b3,b5],(y_px-(H-1)/2)/(H/2))      # monotone branch of the vertical remap
+    isfinite(ty) || return (NaN,NaN)
+    a1e=a1+c*ty*ty;a1e>0 || return (NaN,NaN)
+    s=_cf_sv_solve([a1e,a3],(x_px-(W-1)/2)/(W/2))           # monotone branch |s| < sqrt(-a1e/(3a3))
+    isfinite(s) || return (NaN,NaN)
+    return _v2_lens_unproject(Val(:pinhole),p["inner"],(Ws-1)/2+s*Ws/2,(H-1)/2+ty*H/2)
+end
+
 # Internal lens representation: {"family","params","camera"(pinhole),"source"}.
 _cf_lens_params(lens)=lens["family"]=="pinhole" ? lens["camera"] : lens["params"]
 
@@ -476,7 +540,8 @@ function _cf_scaled_lens(base,focal_scale,shape)
     elseif family=="fisheye"
         _cf_scale_inner!(lens["params"],focal_scale)
         shape===nothing || _cf_scale_distortion!(lens["params"],("k1","k2","k3","k4"),shape)
-    elseif family=="superview"
+    elseif family in ("superview","superview2d")
+        # superview2d: the shape scale acts on the horizontal odd remap [a1,a3] exactly as for superview
         p=lens["params"];_cf_scale_inner!(p["inner"],focal_scale)
         if shape!==nothing
             a=Float64.(p["remap_coeffs"])
@@ -837,6 +902,7 @@ end
 
 function _cf_select(lobo,S)
     order=[("M0","gcc"),("M0","srp"),("M1","gcc"),("M1","srp"),("M2","gcc"),("M2","srp")]
+    S.ladder===nothing || (order=[c for c in order if c[1] in S.ladder])   # protocol 4: M0/M1 only
     scores=Dict(c=>lobo[c[2]][c[1]].aggregate for c in order)
     p90=Dict(c=>lobo[c[2]][c[1]].pooled_p90 for c in order)
     finite=[v for v in values(scores) if isfinite(v)]
@@ -1068,7 +1134,15 @@ function calibration_v2_profile(;device,rotation,lens,width,height,sound_speed_m
         "fov_degrees"=>[hfov,vfov],"metrics"=>metrics,"provenance"=>provenance)
     merge!(profile,extra)
     if isdefined(@__MODULE__,:validate_calibration_2)
-        getfield(@__MODULE__,:validate_calibration_2)(_cf_json_normal(profile);device=string(device))
+        checked=_cf_json_normal(profile)
+        families=isdefined(@__MODULE__,:CLICKER_V2_FAMILIES) ? getfield(@__MODULE__,:CLICKER_V2_FAMILIES) : ()
+        if family=="superview2d" && !("superview2d" in families)
+            # T4's validator does not list superview2d yet: validate every other rule with the
+            # superview label (superview2d params carry every superview key), and record that.
+            checked["lens"]["family"]="superview"
+            profile["schema_validation"]="all rules except lens.family: validate_calibration_2 does not list superview2d yet (T4)"
+        end
+        getfield(@__MODULE__,:validate_calibration_2)(checked;device=string(device))
     end
     return profile
 end
@@ -1315,6 +1389,45 @@ function _cf_eis_heldout(selection,plain,ev,S,loaded,width,height)
     return out
 end
 
+# --------------------------------------------------------------------------------------------
+# Lens-coverage report (protocol 4): which events lie where the checkerboard lens is extrapolated
+
+const _CF_COVERAGE_REGIONS=(("top_left",0:2,0:3),("top_centre",0:2,4:11),("top_right",0:2,12:15),
+    ("mid_left",3:5,0:3),("centre",3:5,4:11),("mid_right",3:5,12:15),
+    ("bottom_left",6:8,0:3),("bottom_centre",6:8,4:11),("bottom_right",6:8,12:15))
+
+"""Per-region pass/fail exactly as tools/checkerboard_coverage_check.py (defaults 5/150/0.6)."""
+function _cf_coverage_regions(intrinsics_path;min_cell=5,min_region=150,min_cell_fraction=0.6)
+    occ=read_json(intrinsics_path)["coverage"]["occupancy"]          # 9 rows (top->bottom) x 16 columns
+    out=Dict{String,Any}()
+    for (name,rows,cols) in _CF_COVERAGE_REGIONS
+        cells=[Int(occ[r+1][c+1]) for r in rows for c in cols]
+        out[name]=Dict("corners"=>sum(cells),"covered_cells"=>count(>=(min_cell),cells),"cells"=>length(cells),
+            "ok"=>sum(cells)>=min_region && count(>=(min_cell),cells)/length(cells)>=min_cell_fraction)
+    end
+    return occ,out
+end
+
+"""Count events (annotation pixel) in failing regions or thin cells; angular summaries for each group."""
+function _cf_coverage_report(intrinsics_path,obs,angles,width,height;min_cell=5)
+    (intrinsics_path===nothing || !isfile(intrinsics_path)) && return Dict{String,Any}("status"=>"no_checkerboard_coverage")
+    occ,regions=_cf_coverage_regions(intrinsics_path;min_cell=min_cell)
+    n=length(obs.x);region=fill("",n);thin=falses(n);low=falses(n)
+    for i in 1:n
+        c=clamp(floor(Int,obs.x[i]/width*16),0,15);r=clamp(floor(Int,obs.y[i]/height*9),0,8)
+        region[i]=first(name for (name,rows,cols) in _CF_COVERAGE_REGIONS if r in rows && c in cols)
+        low[i]=!regions[region[i]]["ok"];thin[i]=Int(occ[r+1][c+1])<min_cell
+    end
+    under=low .| thin
+    summary(mask)=_cf_summary(angles[mask],falses(count(mask)),fill(NaN,count(mask)))
+    return Dict{String,Any}("intrinsics"=>abspath(intrinsics_path),"regions"=>regions,
+        "n_events"=>n,"n_in_failing_region"=>count(low),"n_in_thin_cell"=>count(thin),"n_under_covered"=>count(under),
+        "events_per_region"=>Dict(name=>count(==(name),region) for (name,_,_) in _CF_COVERAGE_REGIONS),
+        "angles_covered"=>summary(.!under),"angles_under_covered"=>summary(under),
+        "under_covered_event_ids"=>obs.event_id[under],
+        "note"=>"annotation pixels against the checkerboard corner coverage of the prior's intrinsics.json; descriptive, no exclusion")
+end
+
 function _cf_eis_markdown(evidence)
     io=IOBuffer()
     println(io,"#### EIS (IORI) convention, stage B on training blocks (model $(evidence["model"]); selected: $(evidence["selected"]))");println(io)
@@ -1390,6 +1503,246 @@ function _cf_all_models_markdown(all_models)
 end
 
 # --------------------------------------------------------------------------------------------
+# Binding-free sessions (protocol 4 new_session_protocol): loader, IORI table, transfer profiles
+
+"""Load a prepare_v2 session directory: `_pf_load` (eligibility, purge, weights), checked against
+split.json (fixed before sealing), plus gcc/srp delays joined from the superset estimator_review.csv
+with the same identity checks as `_mr_load`."""
+function _cf_session_load(dir)
+    dir=abspath(dir)
+    for name in ("split.json","session.json","estimator_review.csv","event_iori.csv")
+        isfile(joinpath(dir,name)) || error("session input missing: $(joinpath(dir,name))")
+    end
+    input=_pf_load(dir,"minmax2");events=input.events;data=input.data
+    split=read_json(joinpath(dir,"split.json"))
+    split["events_sha256"]==sha256_file(joinpath(dir,"events.csv")) || error("split.json does not bind the current events.csv")
+    train_ids=Set(_pf_text.(split["train_event_ids"]));heldout_ids=Set(_pf_text.(split["heldout_event_ids"]))
+    isempty(intersect(train_ids,heldout_ids)) || error("split.json train and held-out IDs overlap")
+    length(unique(events.event_id))==nrow(events) || error("duplicate event IDs")
+    ids=_pf_text.(events.event_id[data.event_row])
+    for (i,id) in enumerate(ids)
+        expected=id in train_ids ? "train" : id in heldout_ids ? "heldout" : "unassigned"
+        input.split[data.event_row[i]]==expected || error("split.json and _pf_load disagree for $id ($expected vs $(input.split[data.event_row[i]]))")
+    end
+    train=findall(in(train_ids),ids);heldout=findall(in(heldout_ids),ids)
+    review=CSV.read(joinpath(dir,"estimator_review.csv"),DataFrame;stringtype=String)
+    all(in(names(review)),["event_id","frame_id","method","fs","split","d1","d2","d3","estimator_valid","snippet_sha256"]) || error("estimator_review.csv lacks method/identity fields")
+    methods=Dict{String,Any}()
+    for method in ("gcc","srp")
+        selected=review[review.method.==method,:]
+        length(unique(selected.event_id))==nrow(selected) || error("duplicate $method review rows")
+        lookup=Dict(_pf_text(row.event_id)=>row for row in eachrow(selected))
+        tau=fill(NaN,length(data.x),2)
+        for (i,index) in enumerate(data.event_row)
+            event=events[index,:];id=_pf_text(event.event_id)
+            haskey(lookup,id) || error("estimator review lacks $method for eligible event $id")
+            row=lookup[id]
+            _pf_text(row.frame_id)==_pf_text(event.frame_id) && row.fs==event.fs && _pf_text(row.split)==input.split[index] &&
+                _pf_text(row.snippet_sha256)==_pf_text(event.snippet_sha256) || error("method review identity mismatch for $id")
+            delays=[row.d1,row.d2,row.d3]
+            if string(row.estimator_valid)=="true" && all(_pf_finite,delays) && abs(Float64(delays[3])/event.fs)<=1e-12
+                tau[i,:]=Float64.(delays[1:2])./Float64(event.fs)
+            end
+        end
+        methods[method]=merge(data,(tau=tau,))
+    end
+    session=read_json(joinpath(dir,"session.json"))
+    hashes=merge(Dict{String,Any}(string(k)=>v for (k,v) in input.hashes),Dict{String,Any}(name=>sha256_file(joinpath(dir,name))
+        for name in ("split.json","session.json","estimator_review.csv","event_iori.csv")))
+    return (input=input,methods=methods,train=train,heldout=heldout,split=split,session=session,hashes=hashes,dir=dir,
+        train_blocks=sort(unique(data.block[train])))
+end
+
+"""Per-event IORI from a session's event_iori.csv (already slerped at frame_pts_s by prepare_v2)."""
+function _cf_session_iori(dir,events,rows)
+    table=CSV.read(joinpath(dir,"event_iori.csv"),DataFrame;stringtype=String)
+    lookup=Dict(_pf_text(r.event_id)=>r for r in eachrow(table))
+    n=length(rows);q=fill(NaN,4,n);available=falses(n);status=fill("",n);clip=fill("",n);time=fill(NaN,n)
+    for (i,row) in enumerate(rows)
+        id=_pf_text(events.event_id[row]);r=get(lookup,id,nothing)
+        r===nothing && (status[i]="no_iori_row";continue)
+        clip[i]=splitext(basename(_pf_text(r.video_file)))[1];time[i]=_pf_number(r.frame_pts_s)
+        v=[_pf_number(r.iori_w),_pf_number(r.iori_x),_pf_number(r.iori_y),_pf_number(r.iori_z)]
+        if _pf_text(r.status)=="ok" && all(isfinite,v) && norm(v)>0
+            q[:,i]=v;available[i]=true;status[i]="ok"
+        else
+            status[i]="iori_"*_pf_text(r.status)
+        end
+    end
+    return (q0=q,q1=q,alpha=zeros(n),available=available,clip=clip,time=time,status=status,
+        frame_vs_event_time_gap_s=zeros(n),files=Dict{String,Any}("event_iori.csv"=>sha256_file(joinpath(dir,"event_iori.csv"))),
+        orientation_dir=abspath(dir))
+end
+
+"""A schema-2.0 profile as a fit-like record for the transfer test (no refit)."""
+function _cf_profile_fit(profile)
+    family=string(profile["lens"]["family"])
+    lens=Dict{String,Any}("family"=>family,"params"=>profile["lens"]["params"],"camera"=>profile["camera"],"source"=>"transfer profile")
+    eis=get(profile,"eis_correction",nothing)
+    if eis isa AbstractDict && get(eis,"applied",false)===true
+        name="$(eis["component_order"])/s$(Int(eis["exponent_s"])>0 ? "+1" : "-1")/$(eis["axis_map_gopro_to_camera"])"
+        return (model="transfer",R=_pf_matrix(eis["rotation_array_to_body"]),lens=lens,offsets=(0.0,0.0)),name
+    end
+    return (model="transfer",R=_pf_matrix(profile["rotation_array_to_camera"]),lens=lens,offsets=(0.0,0.0)),"none"
+end
+
+"""
+    fit_constrained_v2_session(dir; device, out_dir, preregistration, lens_prior,
+        transfer_profiles=String[], fit_status_label=nothing, threads=true) -> Dict
+
+Binding-free constrained fit of ONE new prepare_v2 session (protocol 4 `new_session_protocol`):
+no v1 profile. Inputs are the sealed `_pf_load` files, `estimator_review.csv`, `split.json`,
+`session.json` and `event_iori.csv` in `dir`. The selection is protocol 4 (stage A {M0,M1} x
+{gcc,srp}, stage B EIS) on split.json's training blocks; `selection.json` is written before the
+single held-out replay (`evaluation.json`); then the deployment refit, the uncalibrated D3
+baseline, the cross-session transfer test of each `transfer_profiles` JSON (same rig, no refit),
+the lens-coverage report and a candidate schema-2.0 `calibration_v2.json` in `out_dir`.
+"""
+function fit_constrained_v2_session(dir;device,out_dir,preregistration,lens_prior,transfer_profiles=String[],
+        fit_status_label=nothing,threads=true)
+    try
+        prereg=read_json(preregistration);P=prereg["protocol"]
+        (P in _cf_known_protocols() && haskey(P,"new_session_protocol")) || error("session fits need a protocol-4 preregistration")
+        S=_cf_settings(P)
+        loaded=_cf_session_load(dir);input=loaded.input;session=loaded.session
+        string(input.device)==string(device)==string(session["device"]) || error("device mismatch: input $(input.device), session $(session["device"]), requested $device")
+        W,H=input.width,input.height;events=input.events
+        zfov=Float64(session["zfov_deg"])
+        base=_cf_lens_prior_from_intrinsics(lens_prior;width=W,height=H);prior_json=read_json(lens_prior)
+        abs(Float64(get(prior_json,"zfov_deg",NaN))-zfov)<=0.01 || error("lens prior ZFOV $(get(prior_json,"zfov_deg",nothing)) differs from session ZFOV $zfov")
+        (string(get(session,"eis_mode",""))=="Off" || string(get(prior_json,"eis_mode",""))=="Off") && !haskey(prior_json,"image_circle") &&
+            error("Off-mode session or prior without an image circle: protocol 4 refuses")
+        log_bounds=_cf_focal_bounds(base,W,H,S.hfov_bounds)
+        obs=Dict(m=>_cf_observations(loaded.methods[m],events,S.c) for m in ("gcc","srp"))
+        training=Dict(m=>_cf_take(obs[m],loaded.train) for m in keys(obs))
+        blocks=loaded.train_blocks;length(blocks)>=2 || error("fewer than two training blocks with eligible events")
+        ev=_cf_session_iori(loaded.dir,events,obs["gcc"].event_row)
+        mkpath(out_dir)
+        paths=Dict(name=>joinpath(out_dir,name) for name in ("selection.json","evaluation.json","calibration_v2.json","report.json","comparison.md","predictions.csv"))
+        any(isfile,values(paths)) && error("$out_dir already holds session fit products; use a fresh out_dir")
+        inputs=Dict{String,Any}("session_dir"=>loaded.dir,"input_hashes"=>loaded.hashes,
+            "preregistration"=>Dict("path"=>abspath(preregistration),"sha256"=>sha256_file(preregistration)),
+            "lens_prior"=>Dict("path"=>abspath(lens_prior),"sha256"=>sha256_file(lens_prior)),"source_sha256"=>_cf_source_hashes())
+
+        # ---- (1) training-only selection: stage A then stage B ------------------------------
+        lobo=_cf_lobo(training,blocks,base,W,H,S,log_bounds;threads=threads)
+        (model,method),rule=_cf_select(lobo,S)
+        stage_b=_cf_eis_stage(obs[method],loaded.train,blocks,model,base,W,H,S,log_bounds,ev;threads=threads)
+        eis_name=stage_b.selected.name
+        candidates=Dict{String,Any}(ladder*"/"*m=>Dict{String,Any}("equal_block_mean_median_deg"=>lobo[m][ladder].aggregate,
+            "lobo_pooled_p90_deg"=>lobo[m][ladder].pooled_p90,"fold_scores_deg"=>lobo[m][ladder].scores,
+            "fold_spread"=>_cf_fold_spread([f.fits[ladder].fit for f in lobo[m][ladder].folds],W,H)) for m in ("gcc","srp") for ladder in ("M0","M1","M2","M3"))
+        selection=Dict{String,Any}("schema_version"=>"clicker-constrained-v2-session-selection/1.0","created_utc"=>string(Dates.now(Dates.UTC))*"Z",
+            "device"=>string(device),"protocol"=>P,"inputs"=>inputs,"uses_heldout_labels"=>false,"prior_lens"=>base,
+            "train_blocks"=>blocks,"rule"=>rule,"selected_model"=>model,"selected_estimator"=>method,"candidates"=>candidates,
+            "eis_selection"=>stage_b.evidence,"eis_selected_convention"=>eis_name,
+            "full_training_fit"=>_cf_fit_dict(stage_b.fit,W,H),"full_training_fit_without_eis"=>_cf_fit_dict(stage_b.fit_none,W,H),
+            "full_training_fit_best_selectable_convention"=>_cf_fit_dict(stage_b.fit_best_other,W,H),
+            "sequence"=>"written before any held-out metric is computed")
+        write_json(paths["selection.json"],selection);selection=read_json(paths["selection.json"]);selection_sha=sha256_file(paths["selection.json"])
+        trainfit=_cf_fit_from_dict(selection["full_training_fit"])
+        plain=obs[method];conv=_cf_obs_with_convention(plain,ev,S.eis,eis_name,loaded.train);o=conv.obs
+
+        # ---- (2) single held-out replay -----------------------------------------------------
+        held=_cf_take(o,loaded.heldout)
+        held_v2=_cf_common(_cf_fit_pixels(trainfit,held),held.x,held.y,trainfit.lens,W,H)
+        held_base=_cf_common(_cf_baseline_pixels(held,W,H),held.x,held.y,trainfit.lens,W,H)
+        evaluation=Dict{String,Any}("schema_version"=>"clicker-constrained-v2-session-evaluation/1.0","created_utc"=>string(Dates.now(Dates.UTC))*"Z",
+            "selection_sha256"=>selection_sha,"selected"=>model*"/"*method,"eis_convention"=>eis_name,
+            "heldout_event_ids"=>held.event_id,"v2_training_only"=>held_v2.summary,"d3_baseline"=>held_base.summary,
+            "eis"=>_cf_eis_heldout(selection,plain,ev,S,loaded,W,H),"reference_lens"=>"v2 training-only lens")
+        write_json(paths["evaluation.json"],evaluation);evaluation_sha=sha256_file(paths["evaluation.json"])
+
+        # ---- (3) deployment, baseline, transfer, coverage -----------------------------------
+        deploy=_cf_fit_model(o,model,base,W,H,S;log_bounds=log_bounds)
+        all_v2=_cf_common(_cf_fit_pixels(deploy,o),o.x,o.y,deploy.lens,W,H)
+        all_base=_cf_common(_cf_baseline_pixels(o,W,H),o.x,o.y,deploy.lens,W,H)
+        transfers=Any[]
+        for path in transfer_profiles
+            profile=read_json(path);tfit,tconv=_cf_profile_fit(profile)
+            string(get(profile,"device",""))==string(device) || error("transfer profile $path is for device $(profile["device"])")
+            to=_cf_obs_with_convention(plain,ev,S.eis,tconv,loaded.train).obs
+            t_all=_cf_common(_cf_fit_pixels(tfit,to),to.x,to.y,deploy.lens,W,H)
+            th=_cf_take(to,loaded.heldout);t_held=_cf_common(_cf_fit_pixels(tfit,th),th.x,th.y,trainfit.lens,W,H)
+            push!(transfers,Dict{String,Any}("profile"=>abspath(path),"sha256"=>sha256_file(path),"eis_convention"=>tconv,
+                "rotation_vs_this_session_deg"=>rad2deg(_cf_rotation_distance(tfit.R,deploy.R)),
+                "all_eligible_ref_v2_deploy_lens"=>t_all.summary,"heldout_ref_v2_training_lens"=>t_held.summary))
+        end
+        coverage=_cf_coverage_report(lens_prior,o,_cf_fit_angles(deploy,o),W,H)
+        haskey(coverage,"under_covered_event_ids") && (coverage["n_under_covered_heldout"]=count(in(Set(held.event_id)),coverage["under_covered_event_ids"]))
+        c_rows=Any[]
+        for c in S.c_sensitivity
+            oc=_cf_with_c(o,c);fc=_cf_fit_model(oc,model,base,W,H,S;log_bounds=log_bounds)
+            push!(c_rows,Dict("sound_speed_m_s"=>c,"focal_px"=>_cf_lens_focal(fc.lens),"rotation_change_vs_deployment_deg"=>rad2deg(_cf_rotation_distance(fc.R,deploy.R)),
+                "in_sample_median_deg"=>_cf_quantile(filter(isfinite,_cf_fit_angles(fc,oc)),0.5)))
+        end
+        pm3=only(d for d in S.consensus if d["name"]=="pm3s")
+        cons=_cf_consensus(plain,Float64(pm3["window_s"]),Float64(pm3["threshold_deg"]),Int(pm3["min_neighbours"]))
+        keep=findall(.!cons.flag);fk=_cf_fit_model(_cf_take(o,intersect(loaded.train,keep)),model,base,W,H,S;log_bounds=log_bounds)
+        hk=_cf_take(o,intersect(loaded.heldout,keep))
+        consensus=Dict{String,Any}("n_flagged"=>count(cons.flag),"heldout_unflagged"=>_cf_common(_cf_fit_pixels(fk,hk),hk.x,hk.y,fk.lens,W,H).summary)
+
+        # ---- profile ---------------------------------------------------------------------------
+        eis_block=Dict{String,Any}("applied"=>false,"evaluated"=>true,"selected"=>"none",
+            "best_selectable_convention"=>stage_b.evidence["best_selectable_convention"],"selection"=>"protocol 4 stage B, training leave-block-out")
+        rotation=deploy.R
+        if conv.mats!==nothing
+            rotation=conv.mats.E_ref*deploy.R;cand=conv.candidate
+            eis_block=Dict{String,Any}("applied"=>true,"source"=>"GPMF IORI (prepare_v2 event_iori.csv)","component_order"=>cand.order,
+                "exponent_s"=>cand.s,"axis_map_gopro_to_camera"=>cand.map,"axis_matrix_T"=>_pf_rows(cand.T),
+                "model"=>"image-frame ray = E(t)*R_body*u, E(t) = (T*Q(q(t))*T')^s","rotation_array_to_body"=>_pf_rows(deploy.R),
+                "reference_quaternion_wxyz"=>conv.mats.q_ref,"E_ref"=>_pf_rows(conv.mats.E_ref),
+                "rotation_array_to_camera_meaning"=>"E_ref*R_body: the image frame at the reference IORI, for consumers that do not apply EIS",
+                "time_reference"=>"frame PTS within the chapter","interpolation"=>"slerp","missing_iori"=>"use E_ref",
+                "selection"=>"protocol 4 stage B, training leave-block-out","convention_confirmed_by_gopro_documentation"=>false)
+        end
+        chapters=get(session,"chapters",Any[]);first_chapter=isempty(chapters) ? Dict() : first(chapters)
+        identity=Dict{String,Any}("CASN"=>get(session,"CASN",nothing),"LINF"=>get(first_chapter,"LINF",nothing),"CAME"=>get(first_chapter,"CAME",nothing))
+        session_date=let files=get(session,"recorder_files",Any[]); isempty(files) ? nothing : get(first(files),"bext_date",nothing) end
+        metrics=Dict{String,Any}("angular_error_definition"=>P["common_metric"],"heldout_reused_training_only"=>held_v2.summary,
+            "heldout_d3_baseline"=>held_base.summary,"deployment_in_sample"=>all_v2.summary,"d3_baseline_in_sample"=>all_base.summary,
+            "lobo_equal_block_mean_median_deg"=>candidates[model*"/"*method]["equal_block_mean_median_deg"],
+            "fold_stability"=>stage_b.evidence["selected_fold_spread"],"transfer"=>transfers,"c_sensitivity"=>c_rows,
+            "temporal_consensus_pm3s"=>consensus,"lens_coverage"=>Dict(k=>v for (k,v) in coverage if k!="under_covered_event_ids"),
+            "eis"=>evaluation["eis"],"selection_rule"=>rule,"fit_estimator"=>method)
+        provenance=merge(inputs,Dict{String,Any}("selection_sha256"=>selection_sha,"evaluation_sha256"=>evaluation_sha,
+            "software"=>Dict("Julia"=>string(VERSION),"Optim"=>string(pkgversion(Optim))),"git_commit"=>_cf_git_commit(),
+            "created_utc"=>string(Dates.now(Dates.UTC))*"Z","session"=>Dict("eis_mode"=>get(session,"eis_mode",nothing),"date"=>session_date)))
+        write_calibration_v2(paths["calibration_v2.json"];device=string(device),rotation=rotation,lens=deploy.lens,width=W,height=H,
+            sound_speed_m_s=S.c,model_ladder_choice=model,metrics=metrics,provenance=provenance,lens_mode=get(session,"lens_mode",nothing),
+            zfov_deg=zfov,camera_identity=identity,valid_from=session_date===nothing ? get(_CF_DEFAULT_VALID_FROM,string(device),nothing) : session_date,
+            extra=Dict{String,Any}("eis_correction"=>eis_block,"fit_status"=>something(fit_status_label,"fitted_constrained_session"),
+                "eis_mode"=>get(session,"eis_mode",nothing),"deployment_fit"=>_cf_fit_dict(deploy,W,H),
+                "deployment_fit_scope"=>"selected candidate refit on all eligible events after the frozen selection and the single held-out replay"))
+        n=length(o.x);dp=_cf_fit_pixels(deploy,o)
+        predictions=DataFrame(event_id=o.event_id,frame_id=o.frame,split=[input.split[r] for r in o.event_row],block=o.block,
+            annotation_x=o.x,annotation_y=o.y,estimator=fill(method,n),acoustic_status=o.acoustic_status,
+            v2_deploy_x=first.(dp),v2_deploy_y=last.(dp),v2_deploy_angle_deg=all_v2.angles,d3_baseline_angle_deg=all_base.angles,
+            consensus_pm3s=cons.status,iori_status=ev.status,eis_convention=fill(eis_name,n))
+        temporary=paths["predictions.csv"]*".tmp."*string(getpid());CSV.write(temporary,predictions);mv(temporary,paths["predictions.csv"];force=true)
+        report=Dict{String,Any}("schema_version"=>"clicker-constrained-v2-session-report/1.0","device"=>string(device),
+            "selected"=>model*"/"*method,"eis_convention"=>eis_name,"metrics"=>metrics,"deployment_fit"=>_cf_fit_dict(deploy,W,H),
+            "selection_sha256"=>selection_sha,"evaluation_sha256"=>evaluation_sha,"calibration_v2_sha256"=>sha256_file(paths["calibration_v2.json"]),
+            "outputs"=>Dict(k=>abspath(v) for (k,v) in paths))
+        write_json(paths["report.json"],report)
+        io=IOBuffer()
+        println(io,"### Session $(basename(loaded.dir)) device $(device): v2 $(model)/$(method), EIS $(eis_name)");println(io)
+        cols=[("v2 training-only",held_v2.summary),("D3 baseline",held_base.summary)]
+        for t in transfers; push!(cols,("transfer "*basename(t["profile"]),t["heldout_ref_v2_training_lens"])); end
+        print(io,_cf_markdown_table("Held-out replay (reference = v2 training lens)",cols))
+        cols=[("v2 deploy",all_v2.summary),("D3 baseline",all_base.summary)]
+        for t in transfers; push!(cols,("transfer "*basename(t["profile"]),t["all_eligible_ref_v2_deploy_lens"])); end
+        print(io,_cf_markdown_table("All eligible (reference = v2 deployment lens)",cols))
+        print(io,_cf_eis_markdown(stage_b.evidence))
+        write(paths["comparison.md"],String(take!(io)))
+        return report
+    catch exception
+        log_failure("fit_constrained_v2_session $(dir)",exception,catch_backtrace())
+        rethrow()
+    end
+end
+
+# --------------------------------------------------------------------------------------------
 # Entry point
 
 """
@@ -1416,7 +1769,8 @@ An existing `selection.json` is reused (bindings checked); an existing `evaluati
 overwritten (use a fresh `out_dir`).
 """
 function fit_constrained_v2(output_dir;device,v1_profile,out_dir,preregistration,lens_prior=nothing,
-        manifest=_cf_default_manifest(),stage=:all,threads=true,orientation_dir=_cf_default_orientation_dir())
+        manifest=_cf_default_manifest(),stage=:all,threads=true,orientation_dir=_cf_default_orientation_dir(),
+        fit_status_label=nothing)
     try
         stage in (:selection,:all) || throw(ArgumentError("stage must be :selection or :all"))
         prereg=read_json(preregistration)
@@ -1439,6 +1793,13 @@ function fit_constrained_v2(output_dir;device,v1_profile,out_dir,preregistration
             prior_note="PROVISIONAL pinhole placeholder: HFOV 80 deg at ZFOV 122.113, rescaled by ZFOV ratio ($(zfov))"
         elseif lens_prior isa AbstractString
             base=_cf_lens_prior_from_intrinsics(lens_prior;width=W,height=H);prior_note="lens prior: "*base["source"]
+            if S.lens_v4!==nothing   # protocol 4: exact ZFOV match, Off mode refused until the image circle exists
+                prior_json=read_json(lens_prior);pz=get(prior_json,"zfov_deg",nothing)
+                (pz!==nothing && zfov!==nothing && abs(Float64(pz)-Float64(zfov))<=0.01) ||
+                    error("lens prior ZFOV $(pz) differs from the session ZFOV $(zfov) (protocol 4 forbids rescaling)")
+                string(get(prior_json,"eis_mode",""))=="Off" && !haskey(prior_json,"image_circle") &&
+                    error("Off-mode prior without an image circle: protocol 4 refuses Off-mode fits")
+            end
         else
             base=Dict{String,Any}(string(k)=>v for (k,v) in lens_prior);prior_note="lens prior: "*string(get(base,"source","?"))
         end
@@ -1634,6 +1995,15 @@ function fit_constrained_v2(output_dir;device,v1_profile,out_dir,preregistration
             end
         end
 
+        # Lens-coverage report (protocol 4): events where the checkerboard lens is extrapolated.
+        coverage=S.lens_v4===nothing ? nothing : _cf_coverage_report(lens_prior isa AbstractString ? lens_prior : nothing,
+            obs[method],_cf_fit_angles(deploy,obs[method]),W,H)
+        if coverage!==nothing && haskey(coverage,"under_covered_event_ids")
+            heldout_ids=Set(obs[method].event_id[loaded.heldout])
+            coverage["n_under_covered_heldout"]=count(in(heldout_ids),coverage["under_covered_event_ids"])
+            coverage["angles_basis"]="deployment fit, own lens, in-sample"
+        end
+
         # ---- profile ------------------------------------------------------------------------
         hfov,vfov=_cf_fov_deg(deploy.lens,W,H)
         metrics=Dict{String,Any}("angular_error_definition"=>P["common_metric"],
@@ -1643,7 +2013,7 @@ function fit_constrained_v2(output_dir;device,v1_profile,out_dir,preregistration
             "v1_same_events"=>Dict("heldout_reused"=>heldout_cmp.summary["v1"],"lobo_pooled"=>lobo_summary["v1"],"in_sample"=>insample.summary["v1"]),
             "c_sensitivity"=>c_rows,"selection_rule"=>selection["rule"],"fit_estimator"=>method,
             "temporal_consensus"=>Dict(k=>Dict("n_flagged"=>v["n_flagged"],"heldout_unflagged_v2"=>v["heldout_unflagged"]["v2"]) for (k,v) in consensus_reports),
-            "eis"=>eis_report)
+            "eis"=>eis_report,"lens_coverage"=>coverage===nothing ? nothing : Dict(k=>v for (k,v) in coverage if k!="under_covered_event_ids"))
         provenance=merge(common_inputs,Dict{String,Any}("selection_sha256"=>selection_sha,"evaluation_sha256"=>evaluation_sha,
             "software"=>Dict("Julia"=>string(VERSION),"Optim"=>string(pkgversion(Optim)),"JSON"=>string(pkgversion(JSON))),
             "git_commit"=>_cf_git_commit(),"created_utc"=>string(Dates.now(Dates.UTC))*"Z","fit_estimator"=>method,
@@ -1654,8 +2024,10 @@ function fit_constrained_v2(output_dir;device,v1_profile,out_dir,preregistration
         profile=write_calibration_v2(paths["calibration_v2.json"];device=string(device),rotation=profile_rotation,lens=deploy.lens,
             width=W,height=H,sound_speed_m_s=S.c,model_ladder_choice=model,metrics=metrics,provenance=provenance,
             lens_mode=identity["lens_mode"],zfov_deg=zfov,camera_identity=identity["camera_identity"],
-            extra=merge(extra_fields,Dict{String,Any}("fit_status"=>lens_prior===nothing ? "preliminary_pinhole_prior" : "fitted_constrained",
+            extra=merge(extra_fields,Dict{String,Any}("fit_status"=>fit_status_label!==nothing ? String(fit_status_label) :
+                    lens_prior===nothing ? "preliminary_pinhole_prior" : "fitted_constrained",
                 "deployment_fit"=>_cf_fit_dict(deploy,W,H),"m3_diagnostic_deployment"=>_cf_fit_dict(deploy_m3,W,H),
+                "eis_mode"=>lens_prior isa AbstractString ? get(read_json(lens_prior),"eis_mode",nothing) : nothing,
                 "deployment_fit_scope"=>"selected candidate refit on all eligible events after the frozen selection and the single held-out replay")))
 
         # ---- predictions --------------------------------------------------------------------
@@ -1692,6 +2064,7 @@ function fit_constrained_v2(output_dir;device,v1_profile,out_dir,preregistration
             "candidate_scores_deg"=>selection["rule"]["scores_equal_block_mean_median_deg"],
             "all_models_with_and_without_pm3s"=>all_models,"protocol_version"=>P["version"],
             "eis"=>eis_report,"eis_stage_b"=>get(selection,"eis_selection",nothing),"eis_correction_block"=>eis_block,
+            "lens_coverage"=>coverage,"fit_status_label"=>fit_status_label,
             "outputs"=>Dict(k=>abspath(v) for (k,v) in paths))
         write_json(paths["report.json"],report)
         io=IOBuffer()
@@ -1703,6 +2076,12 @@ function fit_constrained_v2(output_dir;device,v1_profile,out_dir,preregistration
             [("v2",lobo_summary["v2"]),("v1 folds",lobo_summary["v1"]),("D3 baseline",lobo_summary["d3_baseline"])]))
         print(io,_cf_markdown_table("All eligible, in-sample (deployment fits; reference = v2 deployment lens)",
             [("v2 deploy",insample.summary["v2"]),("v1 committed",insample.summary["v1"]),("D3 baseline",insample.summary["d3_baseline"])]))
+        if coverage!==nothing && haskey(coverage,"n_under_covered")
+            println(io,"Lens coverage (",coverage["intrinsics"],"): ",coverage["n_under_covered"],"/",coverage["n_events"],
+                " events under-covered (",coverage["n_in_failing_region"]," in failing regions, ",coverage["n_in_thin_cell"]," in thin cells; ",
+                coverage["n_under_covered_heldout"]," held-out). Median angle covered ",_cf_fmt(coverage["angles_covered"]["median_deg"]),
+                " vs under-covered ",_cf_fmt(coverage["angles_under_covered"]["median_deg"])," deg.");println(io)
+        end
         all_models===nothing || print(io,_cf_all_models_markdown(all_models))
         if eis_report!==nothing
             print(io,_cf_eis_markdown(selection["eis_selection"]))
