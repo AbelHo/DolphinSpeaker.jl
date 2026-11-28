@@ -1,0 +1,582 @@
+{
+  "field_file": "20260411_020000.flac",
+  "folder": "D1_080426",
+  "excerpt_start_s": 2528.0,
+  "analysis_seconds": 36.0,
+  "settings": {
+    "review": {
+      "timing_parity": {
+        "python_events": 69,
+        "native_events": 69,
+        "exact_sample_and_scale_pairs": 69,
+        "further_pairs_at_iou_080": 0,
+        "unmatched_python_events": 0,
+        "unmatched_native_events": 0,
+        "delta": {
+          "onset_s": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.0
+          },
+          "offset_s": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.0
+          },
+          "low_hz": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.000244140625
+          },
+          "high_hz": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.00048828125
+          },
+          "center_hz": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.000244140625
+          },
+          "score": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.0
+          }
+        },
+        "representative_python_only": [],
+        "representative_native_only": []
+      },
+      "python_raven": {
+        "0.3": {
+          "tp": 31,
+          "fp": 38,
+          "fn": 2,
+          "hours": 0.01,
+          "recall": 0.9393939393939394,
+          "precision": 0.4492753623188406,
+          "jaccard": 0.43661971830985913,
+          "f1": 0.6078431372549019,
+          "unmatched_per_hour": 3800.0,
+          "types": {
+            "chirp": {
+              "rows": 33,
+              "matched": 31,
+              "recall": 0.9393939393939394
+            },
+            "chirp / faint": {
+              "rows": 3,
+              "matched": 2,
+              "recall": 0.6666666666666666
+            },
+            "chirp / nonfaint": {
+              "rows": 30,
+              "matched": 29,
+              "recall": 0.9666666666666667
+            },
+            "faint": {
+              "rows": 3,
+              "matched": 2,
+              "recall": 0.6666666666666666
+            },
+            "nonfaint": {
+              "rows": 30,
+              "matched": 29,
+              "recall": 0.9666666666666667
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.0007340606689467677,
+              "median_absolute": 0.014133618164123618,
+              "p90_absolute": 0.07126722106931993
+            },
+            "offset_error_s": {
+              "median": 0.0021660003822034923,
+              "median_absolute": 0.023567449954043695,
+              "p90_absolute": 0.0695333280068553
+            },
+            "iou": {
+              "median": 0.7057370218812835,
+              "median_absolute": 0.7057370218812835,
+              "p90_absolute": 0.8523929070431748
+            }
+          }
+        },
+        "0.5": {
+          "tp": 28,
+          "fp": 41,
+          "fn": 5,
+          "hours": 0.01,
+          "recall": 0.8484848484848485,
+          "precision": 0.4057971014492754,
+          "jaccard": 0.3783783783783784,
+          "f1": 0.5490196078431373,
+          "unmatched_per_hour": 4100.0,
+          "types": {
+            "chirp": {
+              "rows": 33,
+              "matched": 28,
+              "recall": 0.8484848484848485
+            },
+            "chirp / faint": {
+              "rows": 3,
+              "matched": 2,
+              "recall": 0.6666666666666666
+            },
+            "chirp / nonfaint": {
+              "rows": 30,
+              "matched": 26,
+              "recall": 0.8666666666666667
+            },
+            "faint": {
+              "rows": 3,
+              "matched": 2,
+              "recall": 0.6666666666666666
+            },
+            "nonfaint": {
+              "rows": 30,
+              "matched": 26,
+              "recall": 0.8666666666666667
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.002766618347095573,
+              "median_absolute": 0.013533824157775598,
+              "p90_absolute": 0.06230633453365045
+            },
+            "offset_error_s": {
+              "median": 0.0017662826680862054,
+              "median_absolute": 0.022933728790803798,
+              "p90_absolute": 0.05086711122266934
+            },
+            "iou": {
+              "median": 0.7126598642008481,
+              "median_absolute": 0.7126598642008481,
+              "p90_absolute": 0.8538171359600184
+            }
+          }
+        }
+      },
+      "native_raven": {
+        "0.3": {
+          "tp": 31,
+          "fp": 38,
+          "fn": 2,
+          "hours": 0.01,
+          "recall": 0.9393939393939394,
+          "precision": 0.4492753623188406,
+          "jaccard": 0.43661971830985913,
+          "f1": 0.6078431372549019,
+          "unmatched_per_hour": 3800.0,
+          "types": {
+            "chirp": {
+              "rows": 33,
+              "matched": 31,
+              "recall": 0.9393939393939394
+            },
+            "chirp / faint": {
+              "rows": 3,
+              "matched": 2,
+              "recall": 0.6666666666666666
+            },
+            "chirp / nonfaint": {
+              "rows": 30,
+              "matched": 29,
+              "recall": 0.9666666666666667
+            },
+            "faint": {
+              "rows": 3,
+              "matched": 2,
+              "recall": 0.6666666666666666
+            },
+            "nonfaint": {
+              "rows": 30,
+              "matched": 29,
+              "recall": 0.9666666666666667
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.0007340606689467677,
+              "median_absolute": 0.014133618164123618,
+              "p90_absolute": 0.07126722106931993
+            },
+            "offset_error_s": {
+              "median": 0.0021660003822034923,
+              "median_absolute": 0.023567449954043695,
+              "p90_absolute": 0.0695333280068553
+            },
+            "iou": {
+              "median": 0.7057370218812835,
+              "median_absolute": 0.7057370218812835,
+              "p90_absolute": 0.8523929070431748
+            }
+          }
+        },
+        "0.5": {
+          "tp": 28,
+          "fp": 41,
+          "fn": 5,
+          "hours": 0.01,
+          "recall": 0.8484848484848485,
+          "precision": 0.4057971014492754,
+          "jaccard": 0.3783783783783784,
+          "f1": 0.5490196078431373,
+          "unmatched_per_hour": 4100.0,
+          "types": {
+            "chirp": {
+              "rows": 33,
+              "matched": 28,
+              "recall": 0.8484848484848485
+            },
+            "chirp / faint": {
+              "rows": 3,
+              "matched": 2,
+              "recall": 0.6666666666666666
+            },
+            "chirp / nonfaint": {
+              "rows": 30,
+              "matched": 26,
+              "recall": 0.8666666666666667
+            },
+            "faint": {
+              "rows": 3,
+              "matched": 2,
+              "recall": 0.6666666666666666
+            },
+            "nonfaint": {
+              "rows": 30,
+              "matched": 26,
+              "recall": 0.8666666666666667
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.002766618347095573,
+              "median_absolute": 0.013533824157775598,
+              "p90_absolute": 0.06230633453365045
+            },
+            "offset_error_s": {
+              "median": 0.0017662826680862054,
+              "median_absolute": 0.022933728790803798,
+              "p90_absolute": 0.05086711122266934
+            },
+            "iou": {
+              "median": 0.7126598642008481,
+              "median_absolute": 0.7126598642008481,
+              "p90_absolute": 0.8538171359600184
+            }
+          }
+        }
+      },
+      "process": {
+        "elapsed_wall_s": 17.241139691,
+        "samples": 1728000,
+        "fs": 48000,
+        "events": 69,
+        "threshold": 3.5,
+        "result_file": "20260411_020000__tonal-ridge-f48cac3b8c51-score3.5_combined.jld2",
+        "memory": {
+          "blocks": 2,
+          "peak_samples_per_channel": 1656000,
+          "peak_context_proposals": 668,
+          "peak_pending_proposals": 104
+        },
+        "has_impulse": true,
+        "has_train": true,
+        "has_boat": true,
+        "impulse_count": 4089,
+        "boat_count": 78
+      }
+    },
+    "primary": {
+      "timing_parity": {
+        "python_events": 194,
+        "native_events": 194,
+        "exact_sample_and_scale_pairs": 194,
+        "further_pairs_at_iou_080": 0,
+        "unmatched_python_events": 0,
+        "unmatched_native_events": 0,
+        "delta": {
+          "onset_s": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.0
+          },
+          "offset_s": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.0
+          },
+          "low_hz": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.00048828125
+          },
+          "high_hz": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.00048828125
+          },
+          "center_hz": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.000244140625
+          },
+          "score": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.0
+          }
+        },
+        "representative_python_only": [],
+        "representative_native_only": []
+      },
+      "python_raven": {
+        "0.3": {
+          "tp": 33,
+          "fp": 161,
+          "fn": 0,
+          "hours": 0.01,
+          "recall": 1.0,
+          "precision": 0.17010309278350516,
+          "jaccard": 0.17010309278350516,
+          "f1": 0.2907488986784141,
+          "unmatched_per_hour": 16100.0,
+          "types": {
+            "chirp": {
+              "rows": 33,
+              "matched": 33,
+              "recall": 1.0
+            },
+            "chirp / faint": {
+              "rows": 3,
+              "matched": 3,
+              "recall": 1.0
+            },
+            "chirp / nonfaint": {
+              "rows": 30,
+              "matched": 30,
+              "recall": 1.0
+            },
+            "faint": {
+              "rows": 3,
+              "matched": 3,
+              "recall": 1.0
+            },
+            "nonfaint": {
+              "rows": 30,
+              "matched": 30,
+              "recall": 1.0
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.00846641998305131,
+              "median_absolute": 0.014633351135216799,
+              "p90_absolute": 0.04043985198968585
+            },
+            "offset_error_s": {
+              "median": 0.012032458508656418,
+              "median_absolute": 0.0223000076275639,
+              "p90_absolute": 0.07401326107819842
+            },
+            "iou": {
+              "median": 0.7088810009244355,
+              "median_absolute": 0.7088810009244355,
+              "p90_absolute": 0.850994165050831
+            }
+          }
+        },
+        "0.5": {
+          "tp": 30,
+          "fp": 164,
+          "fn": 3,
+          "hours": 0.01,
+          "recall": 0.9090909090909091,
+          "precision": 0.15463917525773196,
+          "jaccard": 0.15228426395939088,
+          "f1": 0.2643171806167401,
+          "unmatched_per_hour": 16400.0,
+          "types": {
+            "chirp": {
+              "rows": 33,
+              "matched": 30,
+              "recall": 0.9090909090909091
+            },
+            "chirp / faint": {
+              "rows": 3,
+              "matched": 3,
+              "recall": 1.0
+            },
+            "chirp / nonfaint": {
+              "rows": 30,
+              "matched": 27,
+              "recall": 0.9
+            },
+            "faint": {
+              "rows": 3,
+              "matched": 3,
+              "recall": 1.0
+            },
+            "nonfaint": {
+              "rows": 30,
+              "matched": 27,
+              "recall": 0.9
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.008882767486738885,
+              "median_absolute": 0.014383484649670208,
+              "p90_absolute": 0.04147001201622516
+            },
+            "offset_error_s": {
+              "median": 0.011999763491985505,
+              "median_absolute": 0.019733282470497215,
+              "p90_absolute": 0.04899667456561475
+            },
+            "iou": {
+              "median": 0.7208544116520876,
+              "median_absolute": 0.7208544116520876,
+              "p90_absolute": 0.8528676500154561
+            }
+          }
+        }
+      },
+      "native_raven": {
+        "0.3": {
+          "tp": 33,
+          "fp": 161,
+          "fn": 0,
+          "hours": 0.01,
+          "recall": 1.0,
+          "precision": 0.17010309278350516,
+          "jaccard": 0.17010309278350516,
+          "f1": 0.2907488986784141,
+          "unmatched_per_hour": 16100.0,
+          "types": {
+            "chirp": {
+              "rows": 33,
+              "matched": 33,
+              "recall": 1.0
+            },
+            "chirp / faint": {
+              "rows": 3,
+              "matched": 3,
+              "recall": 1.0
+            },
+            "chirp / nonfaint": {
+              "rows": 30,
+              "matched": 30,
+              "recall": 1.0
+            },
+            "faint": {
+              "rows": 3,
+              "matched": 3,
+              "recall": 1.0
+            },
+            "nonfaint": {
+              "rows": 30,
+              "matched": 30,
+              "recall": 1.0
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.00846641998305131,
+              "median_absolute": 0.014633351135216799,
+              "p90_absolute": 0.04043985198968585
+            },
+            "offset_error_s": {
+              "median": 0.012032458508656418,
+              "median_absolute": 0.0223000076275639,
+              "p90_absolute": 0.07401326107819842
+            },
+            "iou": {
+              "median": 0.7088810009244355,
+              "median_absolute": 0.7088810009244355,
+              "p90_absolute": 0.850994165050831
+            }
+          }
+        },
+        "0.5": {
+          "tp": 30,
+          "fp": 164,
+          "fn": 3,
+          "hours": 0.01,
+          "recall": 0.9090909090909091,
+          "precision": 0.15463917525773196,
+          "jaccard": 0.15228426395939088,
+          "f1": 0.2643171806167401,
+          "unmatched_per_hour": 16400.0,
+          "types": {
+            "chirp": {
+              "rows": 33,
+              "matched": 30,
+              "recall": 0.9090909090909091
+            },
+            "chirp / faint": {
+              "rows": 3,
+              "matched": 3,
+              "recall": 1.0
+            },
+            "chirp / nonfaint": {
+              "rows": 30,
+              "matched": 27,
+              "recall": 0.9
+            },
+            "faint": {
+              "rows": 3,
+              "matched": 3,
+              "recall": 1.0
+            },
+            "nonfaint": {
+              "rows": 30,
+              "matched": 27,
+              "recall": 0.9
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.008882767486738885,
+              "median_absolute": 0.014383484649670208,
+              "p90_absolute": 0.04147001201622516
+            },
+            "offset_error_s": {
+              "median": 0.011999763491985505,
+              "median_absolute": 0.019733282470497215,
+              "p90_absolute": 0.04899667456561475
+            },
+            "iou": {
+              "median": 0.7208544116520876,
+              "median_absolute": 0.7208544116520876,
+              "p90_absolute": 0.8528676500154561
+            }
+          }
+        }
+      },
+      "process": {
+        "elapsed_wall_s": 1.190563731,
+        "samples": 1728000,
+        "fs": 48000,
+        "events": 194,
+        "threshold": -1.5,
+        "result_file": "20260411_020000__tonal-ridge-f48cac3b8c51-score-1.5_combined.jld2",
+        "memory": {
+          "blocks": 2,
+          "peak_samples_per_channel": 1656000,
+          "peak_context_proposals": 668,
+          "peak_pending_proposals": 249
+        },
+        "has_impulse": true,
+        "has_train": true,
+        "has_boat": true,
+        "impulse_count": 4089,
+        "boat_count": 78
+      }
+    }
+  }
+}

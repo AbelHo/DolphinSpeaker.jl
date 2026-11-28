@@ -3,7 +3,12 @@ using DSP, SignalAnalysis
 using JLD2
 using WAV
 using Statistics
+using SHA: sha256
 include("config.jl")
+
+if !isdefined(@__MODULE__, :TonalRidge)
+    include("detector_tonal_ridge.jl")
+end
 
 include("audacity.jl") # if required reading from audiofile directly instead of just calling detector
 include("raven.jl")
@@ -502,4 +507,84 @@ function detect_tonal2(aufname_data_fs::Tuple, res_dir=nothing;
     pind_good = round.(Int, pind_good_inS.*fs)
     return (;fft_max, time_index , tonal_indices, pind_good_inS, freqss, num_detection, percent_quiet, freq_maxbandwidth, threshold=thresh_tonal, ppeak=fft_max[tonal_indices], quietest, aufname, fs, outfname, pind_good, len_data=size(data,1), small_bands, mag_max, specs) #mag, mag_ft, mag_mean, mag_max, 
     # return (;pind=, ppeak, pind_good, pind_good_inS, threshold_indices)
+end
+
+function ridge_options(profile, point, threshold, trace)
+    point in (:review, :recall_first) ||
+        throw(ArgumentError("ridge_operating_point must be :review or :recall_first"))
+    model = TonalRidge.load_model(profile)
+    default_threshold = point === :review ? model.threshold : -1.5
+    threshold = isnothing(threshold) ? default_threshold : Float64(threshold)
+    isfinite(threshold) || throw(ArgumentError("Ridge threshold must be finite"))
+    identity = first(bytes2hex(open(sha256, profile)), 12)
+    suffix = "__tonal-ridge-$(identity)-score$(threshold)" * (trace ? "-trace" : "")
+    return (;model, threshold, trace, suffix)
+end
+
+function ridge_detector_output(aufname, scan, settings, res_dir)
+    events = map(scan.events) do event
+        row = event.row
+        trace = isnothing(event.evidence.trace) ? nothing :
+            [(;time_s=p.time_s, frequency_hz=p.frequency_hz, supported=p.supported) for p in event.evidence.trace]
+        (;start_s=clamp(Float64(row[1]), 0, scan.samples/scan.fs),
+          end_s=clamp(Float64(row[2]), 0, scan.samples/scan.fs), low_hz=Float64(row[3]),
+          high_hz=Float64(row[4]), center_hz=Float64(row[5]), score=event.score,
+          channel=Int(row[14])+1, scale=Int(row[13])+1, clean_support=event.evidence.values[5],
+          phase_support=event.evidence.phase_support, trace)
+    end
+    starts = Float64[x.start_s for x in events]
+    stops = Float64[x.end_s for x in events]
+    peaks = Float64[x.score for x in events]
+    frequencies = Float64[x.center_hz for x in events]
+    fs = scan.fs
+    samples = scan.samples
+    first_sample = Int[clamp(round(Int, t*fs)+1, 1, samples) for t in starts]
+    last_sample = Int[clamp(round(Int, t*fs), first_sample[i], samples) for (i,t) in enumerate(stops)]
+    stem = splitext(basename(aufname))[1] * settings.suffix
+    segment_stem = stem * "_segment-only"
+    if !isnothing(res_dir)
+        mkpath(res_dir)
+        audacity_label(starts, joinpath(res_dir, stem*".txt"))
+        audacity_label(hcat(starts,stops), joinpath(res_dir, segment_stem*".txt"))
+        open(joinpath(res_dir, "raven_"*segment_stem*".txt"), "w") do io
+            println(io, "Selection\tView\tChannel\tBegin Time (s)\tEnd Time (s)\tLow Freq (Hz)\tHigh Freq (Hz)\tNotes")
+            for (i,event) in enumerate(events)
+                println(io, join((i, "Spectrogram 1", event.channel, event.start_s, event.end_s,
+                                  event.low_hz, event.high_hz, "ridge score "*string(event.score)), '\t'))
+            end
+        end
+    end
+    n = length(events)
+    low_hz = minimum(s.low_hz for s in settings.model.scales)
+    high_hz = min(fs/2,maximum(s.high_hz for s in settings.model.scales))
+    res_tonal = (;fft_max=peaks, time_index=starts, tonal_indices=collect(1:n), pind_good_inS=starts,
+        freqss=frequencies, num_detection=n, percent_quiet=nothing, freq_maxbandwidth=nothing,
+        threshold=settings.threshold, ppeak=peaks, quietest=nothing, aufname, fs,
+        outfname=stem, pind_good=first_sample, len_data=samples, band_pass=[low_hz, high_hz],
+        output_res=peaks, peak_freqs=frequencies, method=:ridge, events, memory=scan.memory)
+    res_tonalsegment = (;pind_good_inS=starts, pind_good=first_sample, ppeak=peaks,
+        pind=first_sample, train_start=first_sample, train_end=last_sample, num_detection=n,
+        num_click_in_trains=n, outfname=segment_stem, start_s=starts, end_s=stops, events)
+    return res_tonal, res_tonalsegment
+end
+
+# Publish the JLD2 result last. A failed write must not create the filename
+# used by the processed-skip check.
+function save_ridge_result(path; contents...)
+    mktemp(dirname(path)) do temporary, io
+        close(io)
+        jldsave(temporary; contents...)
+        mv(temporary,path; force=true)
+    end
+    return nothing
+end
+
+function ridge_tonal_only_output(aufname, scan, settings, res_dir)
+    res_tonal, res_tonalsegment = ridge_detector_output(aufname, scan, settings, res_dir)
+    fname = res_tonal.outfname * "_tonal-only.jld2"
+    if !isnothing(res_dir)
+        save_ridge_result(joinpath(res_dir,fname); aufname, fs=scan.fs, res_tonal, res_tonalsegment)
+    end
+    return (;res_impulse=nothing, res_impulsetrain=nothing, res_tonal, res_tonalsegment,
+            click_train_minlen, res_boat=nothing, fname, fs=scan.fs)
 end

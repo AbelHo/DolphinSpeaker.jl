@@ -94,3 +94,38 @@ python inventory_integrity.py
 python run_job.py d3_diagnostics.log python audio_compat.py validation_diagnostics.py D1_180626 final_d180626 d3_diagnostics.json --audit audit_D1_180626.json
 python run_job.py review_d3.log env MPLCONFIGDIR=/tmp/dolphin-tonal-mpl python make_review.py final_d180626/review review_d3
 ```
+
+## Julia public-entry and numerical verification
+
+Use Julia 1.12.6 with the repository environment. On this workstation the
+Julia launcher tried to lock a read-only installation directory, so the
+commands below point to the concrete 1.12.6 executable. Set the depot prefix
+to a writable directory if running in a read-only environment.
+
+```bash
+root="$(git rev-parse --show-toplevel)"
+julia_bin=/home/spin/.julia/juliaup/julia-1.12.6+0.x64.linux.gnu/bin/julia
+export JULIA_DEPOT_PATH=/tmp/tonal_native_depot:/home/spin/.julia
+julia_args=(--project="$root" --startup-file=no --compiled-modules=existing)
+python pack_native_profile.py
+python prepare_native_excerpt.py
+python run_job.py native_combined.log /usr/bin/time -v "$julia_bin" "${julia_args[@]}" native_verify.jl combined native_verification/excerpt/20260411_020000.flac native_verification/combined
+python run_job.py native_full_pilot.log /usr/bin/time -v "$julia_bin" "${julia_args[@]}" native_verify.jl stream "$D1/20260411_020000.flac" native_verification/pilot_full
+python run_job.py native_full_combined.log /usr/bin/time -v "$julia_bin" "${julia_args[@]}" native_verify.jl combined "$D1/20260411_020000.flac" native_verification/combined_full
+python run_job.py native_full_june.log /usr/bin/time -v "$julia_bin" "${julia_args[@]}" native_verify.jl stream "$D3/20260619_020000.flac" native_verification/june_full
+python run_job.py native_qa.log "$julia_bin" "${julia_args[@]}" native_verify.jl qa native_verification/excerpt/20260411_020000.flac native_verification/qa "$D2/20260415_120000.flac"
+python run_job.py native_legacy_regression.log "$julia_bin" "${julia_args[@]}" "$root/test/test_hydromoth_dugong_preset.jl"
+python run_job.py native_compare_combined.log python native_compare.py native_verification/combined native_combined_parity.json D1_080426 20260411_020000.flac --excerpt native_verification/excerpt/20260411_020000.flac --start-s 2528
+python run_job.py native_compare_pilot.log python native_compare.py native_verification/pilot_full native_pilot_parity.json D1_080426 20260411_020000.flac
+python run_job.py native_compare_combined_full.log python native_compare.py native_verification/combined_full native_combined_full_parity.json D1_080426 20260411_020000.flac
+python run_job.py native_compare_june.log python native_compare.py native_verification/june_full native_june_parity.json D1_180626 20260619_020000.flac
+"$julia_bin" "${julia_args[@]}" native_path_diagnostic.jl "$D1/20260411_020000.flac" native_verification/pilot_core_2496_features.csv
+```
+
+Each field capture executes both fixed score settings, saves per-event CSV and
+JLD2 and writes the focus-call elapsed times. GNU time separately reports
+total process wall time and maximum resident set size for each execution.
+The comparison JSON files use the same Raven label and event matching policy.
+The first June results remain the Python implementation's independent
+deployment test. The native June capture is an implementation check on a
+single fixed file, selected as the earliest with at least ten eligible targets.

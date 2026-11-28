@@ -108,3 +108,57 @@ julia --project=. test/test_hydromoth_dugong_preset.jl
 The test covers profile switching, invalid options, one-channel synthetic
 chirp and trill signals, score/mask shapes and zero-detection behavior.
 Synthetic tests are only software regression checks, not field validation.
+
+## Experimental ridge backend
+
+The April-trained native Julia ridge detector is an opt-in review aid.
+The ordinary `detect_impulseNtonal` call continues to use the legacy preset.
+The ridge model tracks time-frequency paths at two STFT resolutions and scores
+acoustic support, interference and local context. Its score ranks proposed
+events. The packaged model uses 1.2–10.5 kHz and runs with the project's
+Julia dependencies and FFmpeg. It needs no Python, training data or feature
+cache.
+
+```julia
+using DolphinSpeaker
+
+path = "/path/to/recording.flac"
+out = "/path/to/results"
+
+review = DolphinSpeaker.detect_impulseNtonal(
+    path, out; tonal_method=:ridge, tonal_only=true, ridge_operating_point=:review,
+)
+
+recall_first = DolphinSpeaker.detect_impulseNtonal(
+    path, out; tonal_method=:ridge, tonal_only=true, ridge_operating_point=:recall_first,
+)
+
+DolphinSpeaker.set_device__hydromoth_dugong()
+combined = DolphinSpeaker.detect_impulseNtonal(
+    path, out; tonal_method=:ridge, ridge_trace=true,
+)
+```
+
+The review point uses a score cutoff of **3.5** and recall-first uses **−1.5**.
+`ridge_score_threshold` supports an explicit override in the same score units.
+Pick a different result directory for independent runs with different audio
+versions or impulse settings. Ridge filenames identify the model digest,
+cutoff, trace flag, and whether the call used the combined pipeline. The
+combined call uses the existing impulse, train and boat branches. Its
+auxiliary files live in a settings-specific directory.
+
+Use `tonal_only=true` to decode a filename in blocks for long recordings.
+Its output contains the usual `res_tonalsegment` bounds and count plus
+`res_tonal.events` with times in seconds, observed frequency bounds, a
+score and support measures. Set `ridge_trace=true` to add sparse
+time-frequency points with support flags. `train_start` and `train_end`
+remain one-based sample indices. With `res_dir=nothing`, a tonal-only
+call returns the result in memory. The full combined pipeline still
+materializes audio for the existing impulse and boat routines.
+
+On 82.17 hours of independent June audio, the review point achieved
+41.49% recall and 13.02% Raven-relative raw precision. The recall-first
+point achieved 84.04% recall and 0.0669% raw precision. Both missed the
+>90% recall and >80% precision targets. Raven left many hours without
+annotations, and the visual audit found both tonal fragments and
+transient clutter among unmatched proposals. [June test and limitations](../improvements/tonal_ridge_20261128/JUNE_FINAL_TEST.md)
