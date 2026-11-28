@@ -102,12 +102,34 @@ tools honour `$CALF_ROOT`.
 |---|---|---|---|
 | A, 2026-02-09, HS Boost (v2 installed) | A hs_boost__2025-09 | 1.47° (v1 5.65°) | 1.10° excluding multipath-flagged events |
 | B, 2026-02-09, HS EIS (v2 installed, provisional) | A hs_eis shape, f fitted | 4.71° | waits for B checkerboard |
-| 2026-11-25 On/Boost A/B, ungated | per mode | 8–19° (baseline 11–21°) | dominated by clicks not heard by both rigs and by inconsistent delays |
-| same, matched and closure < 0.5 sample (baseline only) | – | 2.3–4.9° | gated refit in progress (v5) |
+| 2026-11-25, all modes, ungated | per mode | 8–19° (baseline 11–21°) | dominated by clicks not heard by both rigs and by inconsistent delays |
+
+**2026-11-25 sessions after the label-free gate** (pre-registration v5/v6: heard by both rigs and GCC closure
+< 0.5 sample; the gate was chosen after seeing errors, so the numbers are optimistic). Results are in
+`calibration_runs/clicker_20261125/constrained_v2_gated_r2/`. B uses A's lens shape, so B is provisional.
+
+| mode | rig | model | held-out v2 / baseline (n) | all clean clicks v2 / baseline (n) | within 5° |
+|---|---|---|---|---|---|
+| Off | A | M1/srp | 28.15 / 30.92 (10)* | **1.49 / 6.32 (61)** | 69% |
+| Off | B | M1/srp | 15.44 / 7.99 (10)* | **1.40 / 6.25 (57)** | 74% |
+| On (HS EIS) | A | M0/gcc | 1.53 / 4.57 (18) | 2.08 / 4.69 (74) | 61% |
+| On (HS EIS) | B | M0/srp | 3.13 / 6.50 (17) | 2.54 / 5.27 (54) | 61% |
+| Boost | A | M0/gcc | 3.60 / 3.44 (12) | 1.97 / 2.33 (68) | 65% |
+| Boost | B | M1/srp | 1.87 / 1.67 (13) | 3.01 / 2.56 (71) | 65% |
+
+\* Off held-out is dominated by one 5 s window (block 19, 574–579 s). There, both rigs agree acoustically
+but point about 40° away from the marked clicker, and the uncalibrated baseline is equally wrong: an
+acoustic anomaly (reflection or another source), not a calibration error. Outside it, the Off held-out
+clicks are mostly 0.2–2°.
 
 Open findings:
-- The fitted focal length is 8–11% above the checkerboard's. Possible causes: acoustic angular
-  compression (multipath or errors-in-variables) or array scale.
+- Focal length: the 8–11% gap above the checkerboard was mostly bad events (angular compression).
+  On gated events A remains about 4% above (both modes, both estimators); B is 0.99–1.08×. A
+  focal-vs-board-distance degeneracy or a ~4% sound-speed error remain possible.
+- Rotation stability: A agrees within 0.2–1.2° across Feb/Nov and modes, and the Feb A profile
+  transfers to Nov Boost (2.99° held-out). A vs B agree within 0.2–0.8° in Nov. B Feb differs from
+  B Nov by 3.1–3.6° (pitch), consistent with a remount or with the contaminated ungated Feb fit.
+- The gate keeps about half of the clicks. A fresh, untouched session is needed to confirm it.
 - The per-frame EIS correction cannot be identified at the clicker events so far.
 
 ## 6. Data-sufficiency feedback
@@ -130,4 +152,5 @@ checklist: what passed, and what is missing, by stabilisation mode, image region
 - 2026-11-28: prepare_v2 takes about 2 min per session instead of about 2 h. Human review replaces AI-only labels.
 - 2026-11-28: new sessions show that an acoustic quality gate is required (cross-rig match plus GCC closure).
 - 2026-11-28: Off-mode image-circle mask (A Off: r 1395 px, 96% of the frame inside; 1% margin kept although the port outline is slightly flatter at the bottom corners).
+- 2026-11-28: label-free gate (pre-registration v5) and marked-only label policy (v6). Off fitted with the image circle; Off is the most accurate mode on clean clicks.
 - 2026-11-28: the review is simplified to mark/unmark only. Medium is derived (marked = underwater), as the user decided; the 6 sessions were re-sealed.
