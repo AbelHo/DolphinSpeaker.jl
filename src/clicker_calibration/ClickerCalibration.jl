@@ -24,7 +24,7 @@ export CalibrationV2, load_calibration_2, validate_calibration_2, CLICKER_SITE_S
 include("folder_sync.jl")
 export fit_folder_sync_affine, video_time_from_recorder
 include("constrained_fit.jl")
-export fit_constrained_v2, fit_constrained_v2_session, preregister_constrained_v2, preregister_constrained_v2_amendment, constrained_v2_protocol, constrained_v2_protocol_v2, constrained_v2_protocol_v3, constrained_v2_protocol_v4, write_calibration_v2, calibration_v2_profile
+export fit_constrained_v2, fit_constrained_v2_session, preregister_constrained_v2, preregister_constrained_v2_amendment, constrained_v2_protocol, constrained_v2_protocol_v2, constrained_v2_protocol_v3, constrained_v2_protocol_v4, constrained_v2_protocol_v5, constrained_v2_protocol_v6, write_calibration_v2, calibration_v2_profile
 include("sound_speed.jl")
 export sound_speed_water, sound_speed_mackenzie, sound_speed_fresh
 include("prepare_v2.jl")
