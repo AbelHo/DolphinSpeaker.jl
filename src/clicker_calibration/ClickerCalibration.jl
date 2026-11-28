@@ -29,4 +29,5 @@ include("sound_speed.jl")
 export sound_speed_water, sound_speed_mackenzie, sound_speed_fresh
 include("prepare_v2.jl")
 export prepare_session_v2, prepare_sessions_v2, p2_cross_device_match, p2_write_estimator_review
+include("image_circle.jl")
 end

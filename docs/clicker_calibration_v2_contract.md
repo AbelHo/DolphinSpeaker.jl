@@ -152,3 +152,16 @@ with_clicker_calibration_2(f, device::Union{Symbol,AbstractString};
 - Installs `ACTIVE_CLICKER_CALIBRATION` (a `CalibrationV2` copy carrying `c_m_s`) and `ACTIVE_CLICKER_TOKEN`, plus `imsize`, `fov_angle` (from fx/fy), `ref_channel = 3`, `FILE_device_ID = "ophk_acoustic_D3_$(device)2"`, and `c`/`default_c = c_m_s`.
 - TDOA estimator: if `tdoa_estimator !== nothing`, use it. Otherwise, if `default_getTDOA_func === _clicker_tdoas` (left by a v1 activation), use `CLICKER_UNCALIBRATED_TDOA`. Otherwise keep the current one. v2 never installs `_clicker_tdoas`.
 - `active_clicker_calibration()`, `tdoa2dir` and `angle2px` then apply v2 through the existing dispatch.
+
+## image_circle (T13): the housing port's visible image circle
+
+In stabilisation Off mode (`eis_mode` `"Off"`, ZFOV 148.277) the frame corners are black: they never see the scene.
+
+- **Key:** top-level `image_circle` in the Off-mode `intrinsics.json`, copied unchanged to the top level of `calibration_v2.json`. Optional (absent or `null` means no mask). Written by `tools/image_circle.py <intrinsics run dir>`, which keeps `intrinsics.before_image_circle.json` as backup. Rerunning `checkerboard_intrinsics.py` rewrites `intrinsics.json` without the key, so run the tool again afterwards.
+- **Fields:** `cx`, `cy`, `r`, `margin_px` in output pixels (zero-origin, x right, y down, the `width`×`height` frame); `method` (string), `n_frames`, `fit_rms_px`, `fraction_of_frame_inside` (fraction of pixel centres within `r − margin_px`). `r > 0`, `0 ≤ margin_px < r`, all numbers finite. `margin_px` is a safety margin inwards (default 1% of `r`).
+- **Validity:** a projected pixel `(x, y)` is valid only if `x`, `y` are finite and `hypot(x − cx, y − cy) <= r − margin_px`. Otherwise the status is `"outside_image_circle"`, `x = y = NaN`, `valid = in_frame = false`; ray directions are kept. **Never clamp.** The circle does not replace the frame check (`outside_image`).
+- **Functions** (`src/clicker_calibration/image_circle.jl`):
+  - `_v2_inside_image_circle(circle::AbstractDict, x_px::Real, y_px::Real)::Bool`: the rule above; the fitter calls this one.
+  - `_v2_apply_image_circle(calibration, record) -> record`: runtime projection; reads `calibration["image_circle"]`, uses `_v2_inside_image_circle`, and returns already-invalid records and calibrations without the key unchanged. `_pf_project_direction(::CalibrationV2, …)` calls it, so `project_tdoas`/`project_angles` are masked. A plain `Dict` profile (untyped v1 method) is not masked.
+  - `validate_calibration_2` checks the optional key.
+- **Limit of the model:** the port outline in output pixels is only approximately circular (the Off image is SuperView-warped and the outline is flatter near the bottom corners). The mask is the fitted circle; the deviations are printed by the tool.

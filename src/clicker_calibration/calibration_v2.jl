@@ -151,6 +151,7 @@ function validate_calibration_2(raw; device=nothing)
     _v2_require(_v2_key(cal, "model_ladder_choice", "") in ("M0", "M1", "M2", "M3"), "model_ladder_choice must be M0..M3")
     _v2_require(_v2_key(cal, "metrics", "") isa AbstractDict, "metrics must be an object")
     _v2_require(_v2_key(cal, "provenance", "") isa AbstractDict, "provenance must be an object")
+    _v2_check_image_circle(cal)
     return CalibrationV2(cal)
 end
 
@@ -218,6 +219,7 @@ Lens-aware ray projection for `CalibrationV2`. Pinhole reproduces the untyped v1
 Other families project the camera ray through `_v2_lens_project(Val(family), lens.params, X/Z, Y/Z)`.
 """
 function _pf_project_direction(calibration::CalibrationV2, direction)
+    haskey(calibration, "image_circle") && return _v2_apply_image_circle(calibration, _pf_project_direction(delete!(copy(calibration), "image_circle"), direction))
     family = _v2_family(calibration)
     family == "pinhole" && return invoke(_pf_project_direction, Tuple{Any,Any}, calibration, direction)
     u = Float64.(direction)
