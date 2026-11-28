@@ -1,0 +1,176 @@
+{
+  "amendments": [
+    "(a) The primary rule stays the leave-block-out median: the equal-block mean of fold medians, unchanged from protocol 1.",
+    "(b) Tail guard: among candidates (M0..M2 x gcc/srp) within 0.25 deg of the best primary score, choose the lowest leave-block-out p90 (pooled validation errors; invalid = 180 deg). p90 values within max(0.1 deg, 2%) of the lowest are ties, broken by the protocol-1 simplicity order.",
+    "(c) Report all models (M0..M3) for both estimators with and without the ±3 s (pm3s) consensus flag: leave-block-out, the held-out replay of the training-only fit, and in-sample deployment.",
+    "Lens prior source: T2 intrinsics.json model blocks (A: intrinsics/A, B: intrinsics/B prior derived from A); path and SHA-256 recorded in provenance."
+  ],
+  "declared_at_utc": "2026-11-16T07:24:43.001Z",
+  "constrained_fit_source_sha256_at_declaration": "09cdd6c1d3b79911ada32b2ef1d3dfe7ba2fd39963b6a72eb4517a0b5e0cd234",
+  "declared_before": "any constrained fit that uses a SuperView or checkerboard (T2) lens prior",
+  "protocol": {
+    "acoustic_ray": "u=[uv; sqrt(1-|uv|^2)], uv=-c*B^-1*tau (project_tdoas equation, offsets 0, +z front branch); |uv|>1 is invalid and counted, never clamped",
+    "metrics": [
+      "median/p80/p90 angle (deg) over valid predictions",
+      "% within 5 and 10 deg of ELIGIBLE events (invalid = miss)",
+      "coverage valid/eligible and in-frame",
+      "median/p90 px for in-frame predictions",
+      "fold spread: max pairwise rotation angle, focal and HFOV range",
+      "c sensitivity: refits at c_sensitivity_m_s"
+    ],
+    "robust": {
+      "max_iterations": 500,
+      "start_choice": "lower Tukey objective at the common scale",
+      "huber_k": 1.345,
+      "sequence": "Huber IRLS (scale re-estimated each iteration unless fixed), then Tukey IRLS at the final Huber scale; Wahba/Kabsch SVD with determinant fix at every step",
+      "rotation_tol_rad": 1.0e-10,
+      "starts": [
+        "base-weight Wahba",
+        "identity"
+      ],
+      "tukey_c": 4.685,
+      "scale": "1.4826*median(residual) (MAD about the zero target), floored",
+      "residual": "angle between the camera ray of the annotation and R*acoustic ray",
+      "scale_floor_deg": 0.5
+    },
+    "sound_speed_m_s": 1530.0,
+    "models": {
+      "M0": "R only; focal from the prior",
+      "M3": "M1 + offsets with Gaussian prior (diagnostic)",
+      "M2": "M1 + one lens-shape parameter",
+      "M1": "R + focal scale"
+    },
+    "prior_reference_zfov_deg": 122.113,
+    "sound_speed_note": "one value shared by A and B (same water, same day); fixed, not fitted; overridable at runtime",
+    "camera_ray": "annotation pixel through the inverse lens model, normalized [xn,yn,1]; an unprojection that fails or does not round-trip to 1e-6 px is invalid",
+    "base_weights": "1/(shared-frame count*(uncertainty_px/f)^2), i.e. the _pf_load weight; the common f^2 factor cancels in the normalized objective",
+    "declared_note": "clicker rate about 1/s: the median eligible event has one neighbour within 1 s, hence the secondary 3 s window",
+    "m2_shape": {
+      "grid_points": 9,
+      "golden_tol": 0.0001,
+      "search": "golden section over the shape parameter (grid then bracket), inner focal golden search",
+      "pinhole_k1_bounds": [
+        -0.3,
+        0.3
+      ],
+      "shape_scale_bounds": [
+        0.0,
+        2.0
+      ],
+      "rule": "pinhole prior without distortion: additive k1 in pinhole_k1_bounds; otherwise a multiplicative distortion scale in shape_scale_bounds (fisheye k1..k4; superview non-linear remap terms with a1 compensated to keep sum(a), or the inner distortion when the remap is linear)"
+    },
+    "c_sensitivity_m_s": [
+      1500.0,
+      1530.0,
+      1560.0
+    ],
+    "common_metric": "predicted pixel and annotated pixel back-projected through the SAME reference lens (the lens of the compared v2 model: fold lens for leave-block-out, training-only lens for held-out, deployment lens for in-sample) and the angle between the rays; a prediction without a pixel is invalid; pixel errors only for in-frame predictions; v1, v2 and the uncalibrated D3 baseline use identical events",
+    "hfov_bounds_deg": [
+      60.0,
+      100.0
+    ],
+    "version": "clicker-constrained-v2-protocol/2.0",
+    "temporal_consensus_rule": "acoustic direction (fixed c, b=0, same estimator) versus the normalized coordinate-wise median of the OTHER eligible events' valid directions with |dt|<=window_s; flagged when the angle exceeds threshold_deg; fewer than min_neighbours valid neighbours means not flagged (insufficient_neighbours); annotations never enter; truth is never relabelled",
+    "population_rule": "rays with a valid acoustic direction at b=0 and positive weight; a ray in this population that a candidate lens or offset makes unusable costs the Tukey maximum (no free cap: it can never cost less than a rejected outlier) and is excluded from R",
+    "selection": {
+      "folds": "leave-one-training-block-out exactly as _mr_select: validation = one frozen training block, fold training = other training blocks minus any frame in the validation block",
+      "candidates_in_order": [
+        "M0/gcc",
+        "M0/srp",
+        "M1/gcc",
+        "M1/srp",
+        "M2/gcc",
+        "M2/srp"
+      ],
+      "invalid_score_deg": 180.0,
+      "tail_guard_window_deg": 0.25,
+      "fold_score": "median angular error over the validation block's events, each model in its own lens; an event without a usable ray scores invalid_score_deg",
+      "rule_version_1": "the first candidate in order whose aggregate <= minimum aggregate + max(tie_abs_deg, tie_rel*minimum); M3 is never a candidate",
+      "tie_abs_deg": 0.1,
+      "rule": "primary score unchanged (equal-block mean of fold medians). Tail guard: G = candidates (M0..M2 x gcc/srp, never M3) whose primary score <= minimum primary score + tail_guard_window_deg; choose the member of G with the lowest leave-block-out p90; p90 values within max(tie_abs_deg, tie_rel*lowest p90) of the lowest are ties, broken by candidates_in_order (simplest first)",
+      "tie_rel": 0.02,
+      "uses_heldout": false,
+      "lobo_p90": "90th percentile of the pooled validation angular errors over all leave-block-out folds (each training event is validated exactly once; an event without a usable ray scores invalid_score_deg); pooled because one block holds only about 9-20 events",
+      "aggregate": "equal-block mean of fold scores"
+    },
+    "sequence": "(1) selection and the full-training fit are written to selection.json from training blocks only; (2) the reused held-out block is replayed once into evaluation.json; (3) deployment refit on all eligible events; (4) descriptive reports",
+    "all_models_consensus_report": {
+      "variants": [
+        "all",
+        "unflagged_pm3s"
+      ],
+      "consensus": "pm3s",
+      "content": "for every model and estimator, with and without the pm3s flag (flag from that estimator's own acoustic directions; flagged events removed from fitting AND evaluation): leave-block-out equal-block mean median, pooled median/p90 and % within 5/10 deg; the training-only fit on the reused held-out block; the deployment fit in-sample. Descriptive; computed after the frozen selection and the single held-out replay",
+      "models": [
+        "M0",
+        "M1",
+        "M2",
+        "M3"
+      ],
+      "estimators": [
+        "gcc",
+        "srp"
+      ]
+    },
+    "m3": {
+      "role": "diagnostic only; never selected for deployment",
+      "max_iterations": 600,
+      "rule": "M1 + relative offsets b1,b2 with independent Gaussian prior sigma; MAP = N_frames*population objective + |b|^2/(2 sigma^2); joint Nelder-Mead over (logistic-bounded log focal scale, b/sigma) from the M1 optimum at the M1 reference scale; population fixed at b=0",
+      "offset_prior_sigma_s": 2.0e-6
+    },
+    "relative_delay_offsets_s": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "prior_rule": "PROVISIONAL placeholder until the checkerboard lens model: square-pixel centred pinhole, f = (width/2)/tan(80deg/2) * 122.113/zfov_device (GPMF ZFOV; equidistant-like rescaling; factor 1 when ZFOV is unknown)",
+    "estimators": [
+      "gcc",
+      "srp"
+    ],
+    "lens_prior_rule": "checkerboard intrinsics.json model block from tools/checkerboard_intrinsics.py (T2): A from calibration_runs/intrinsics/A/intrinsics.json, B from calibration_runs/intrinsics/B/intrinsics.json (prior derived from A and ZFOV-rescaled by T2); path and SHA-256 recorded in provenance; no further ZFOV rescaling is applied to a supplied prior",
+    "focal_search": {
+      "grid_points": 15,
+      "parameter": "log focal scale relative to the prior lens, bounded so that HFOV stays within hfov_bounds_deg for the prior shape",
+      "max_scale_rounds": 3,
+      "golden_tol_log": 1.0e-6,
+      "objective": "population mean of base-weighted Tukey rho(residual/s_ref) at a FIXED reference scale s_ref",
+      "scale_change_rel": 0.05,
+      "scale_rule": "s_ref starts at the M0 Huber scale; after a search it is re-estimated at the optimum and the search is repeated while it changes by more than scale_change_rel"
+    },
+    "prior_hfov_deg": 80.0,
+    "temporal_consensus_use": "the selected candidate (selection not repeated) is refit without flagged events for training and deployment and evaluated on unflagged events; reported next to the unflagged primary results",
+    "temporal_consensus": [
+      {
+        "name": "pm1s",
+        "role": "primary",
+        "min_neighbours": 2,
+        "window_s": 1.0,
+        "threshold_deg": 10.0
+      },
+      {
+        "name": "pm3s",
+        "role": "secondary",
+        "min_neighbours": 2,
+        "window_s": 3.0,
+        "threshold_deg": 10.0
+      }
+    ]
+  },
+  "supersedes": {
+    "sha256": "c1a139d1273964fef1490b000a8af36c846f805e7e0c1414aadf241ce643cbe5",
+    "path": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_runs/clicker_20260209/constrained_v2/preregistration.json",
+    "protocol_version": 1
+  },
+  "reason": "Lead amendment (cal2-lead-1116) after the protocol-1 preliminary pinhole fits: keep the leave-block-out median as the primary rule, add a p90 tail guard, and report every model with and without the ±3 s consensus flag.",
+  "schema_version": "clicker-constrained-v2-preregistration/2.0",
+  "disclosures": [
+    "The protocol-1 preliminary pinhole fits for A and B are complete. They include the single reused held-out replay, and their results were inspected and reported to the lead (prelim_pinhole/{A,B}).",
+    "Amendment (b) responds to an observed result: under protocol 1, the selected SRP model on A showed a heavy held-out tail (p90 67 deg).",
+    "A post-hoc diagnostic on training blocks only, with a SuperView-shaped prior (square inner pinhole on a 4:3 sensor, remap [0.85,0.15], shape bounds widened to [-1,2]), was run and inspected: prelim_pinhole/diagnostics/superview_lobo_training_only.json sha256 84d4bdfd63d0b72bf461b4624fe41b734eca71113ebc3f17feb629ae66cfc67b. No held-out data was used in it.",
+    "No checkerboard (T2) lens model has entered any fit; calibration_runs/intrinsics/A/intrinsics.json and intrinsics/B do not exist at declaration time.",
+    "Code-path validation: after this declaration, protocol 2 will be run once with the protocol-1 pinhole placeholder into prelim_pinhole/protocol_v2_pinhole/ to validate the new code. That is not a SuperView or checkerboard fit."
+  ],
+  "protocol_version": 2
+}
+

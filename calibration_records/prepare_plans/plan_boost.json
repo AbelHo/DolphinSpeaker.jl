@@ -1,0 +1,31 @@
+{
+ "output_root": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_runs/clicker_20261125/prepare_v2",
+ "cross_check": true,
+ "options": {
+  "frame_tasks": 6
+ },
+ "sessions": [
+  {
+   "device": "B",
+   "session": "Boost",
+   "wavs": [
+    "/media/spin/anas2/data/calf/upload/clicker_20261125/B/1.Boost/261125_003.WAV"
+   ],
+   "videos": [
+    "/media/spin/anas2/data/calf/upload/clicker_20261125/B/1.Boost/GH010153.MP4",
+    "/media/spin/anas2/data/calf/upload/clicker_20261125/B/1.Boost/GH020153.MP4"
+   ]
+  },
+  {
+   "device": "A",
+   "session": "Boost",
+   "wavs": [
+    "/media/spin/anas2/data/calf/upload/clicker_20261125/A/1.Boost/261125_003.WAV"
+   ],
+   "videos": [
+    "/media/spin/anas2/data/calf/upload/clicker_20261125/A/1.Boost/GH012078.MP4",
+    "/media/spin/anas2/data/calf/upload/clicker_20261125/A/1.Boost/GH022078.MP4"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,324 @@
+{
+  "declared_before": "any constrained fit of the re-sealed 2026-11-25 sessions",
+  "protocol": {
+    "acoustic_ray": "u=[uv; sqrt(1-|uv|^2)], uv=-c*B^-1*tau (project_tdoas equation, offsets 0, +z front branch); |uv|>1 is invalid and counted, never clamped",
+    "metrics": [
+      "median/p80/p90 angle (deg) over valid predictions",
+      "% within 5 and 10 deg of ELIGIBLE events (invalid = miss)",
+      "coverage valid/eligible and in-frame",
+      "median/p90 px for in-frame predictions",
+      "fold spread: max pairwise rotation angle, focal and HFOV range",
+      "c sensitivity: refits at c_sensitivity_m_s"
+    ],
+    "robust": {
+      "max_iterations": 500,
+      "start_choice": "lower Tukey objective at the common scale",
+      "huber_k": 1.345,
+      "sequence": "Huber IRLS (scale re-estimated each iteration unless fixed), then Tukey IRLS at the final Huber scale; Wahba/Kabsch SVD with determinant fix at every step",
+      "rotation_tol_rad": 1.0e-10,
+      "starts": [
+        "base-weight Wahba",
+        "identity"
+      ],
+      "tukey_c": 4.685,
+      "scale": "1.4826*median(residual) (MAD about the zero target), floored",
+      "residual": "angle between the camera ray of the annotation and R*acoustic ray",
+      "scale_floor_deg": 0.5
+    },
+    "event_gate": {
+      "primary": "gated fits are the primary result; ungated results (the protocol-4 fits) are reported side by side, and both are scored on the gated and on all held-out events",
+      "selection": "otherwise exactly protocol 4",
+      "no_partner_rule": "if the session has no cross_device_matches.csv (no partner rig), only (b) applies (closure-only gate), and the report says so",
+      "medium_note": "superseded by label_policy (protocol 6)",
+      "rule": "label-free; applied to the eligible population (training and held-out alike) before selection, the held-out replay and the deployment fit. An event passes if (a) it is cross-device matched, i.e. its event_id appears in prepare_v2/<Mode>/cross_device_matches.csv (column event_id_a for A, event_id_b for B), AND (b) |gcc_closure_samples| < closure_threshold_samples (events.csv; GCC pair-closure residual in samples; non-finite fails)",
+      "closure_threshold_samples": 0.5,
+      "match_columns": {
+        "B": "event_id_b",
+        "A": "event_id_a"
+      },
+      "rescoring_20260209": "the 2026-02-09 v2 profiles are not refitted; their training-only fits are re-scored on the held-out events that pass the closure-only gate (no cross-device match file exists for those sessions)"
+    },
+    "sound_speed_m_s": 1530.0,
+    "models": {
+      "M0": "R only; focal from the prior",
+      "M3": "M1 + offsets with Gaussian prior (diagnostic)",
+      "M2": "M1 + one lens-shape parameter",
+      "M1": "R + focal scale"
+    },
+    "prior_reference_zfov_deg": 122.113,
+    "sound_speed_note": "one value shared by A and B (same water, same day); fixed, not fitted; overridable at runtime",
+    "camera_ray": "annotation pixel through the inverse lens model, normalized [xn,yn,1]; an unprojection that fails or does not round-trip to 1e-6 px is invalid",
+    "base_weights": "1/(shared-frame count*(uncertainty_px/f)^2), i.e. the _pf_load weight; the common f^2 factor cancels in the normalized objective",
+    "declared_note": "clicker rate about 1/s: the median eligible event has one neighbour within 1 s, hence the secondary 3 s window",
+    "new_session_protocol": {
+      "entry": "fit_constrained_v2_session(dir; device, out_dir, preregistration, lens_prior, transfer_profiles)",
+      "selection": "exactly as this protocol: stage A {M0,M1} x {gcc,srp} on split.json training blocks, stage B EIS convention, single held-out replay, deployment refit",
+      "transfer_test": "each supplied same-rig v2 profile from another session is applied without refit to this session's eligible events (its rotation_array_to_camera and lens; per-frame E under its eis_correction when applied) and scored with the common metric through this session's selected v2 lens; descriptive",
+      "no_v1": "no v1 profile and no refinement_v1 binding; the comparisons are the uncalibrated D3 baseline and cross-session transfer",
+      "inputs": "the _pf_load files with sealed annotations; estimator_review.csv (superset of events; joined by event_id with identity checks on frame_id, fs, split and snippet_sha256); split.json (fixed from recording time before sealing; it must bind the current events.csv and agree with _pf_load's split for every eligible event); session.json (device, eis_mode, zfov_deg, CASN); event_iori.csv (per-event IORI at frame_pts_s, stored w,x,y,z)"
+    },
+    "eis_correction": {
+      "report": "training leave-block-out for every candidate with the physicality diagnostics; after the frozen selection, the held-out replay of the selected model with and without the correction (and of the best selectable convention when 'none' is selected); in-sample with per-frame E and with E_ref only",
+      "time": "frame_pts_s of the annotated frame (chapter-local), i.e. the stabilized image the annotation was made on; orientation t_s = packet pts + i*dur/n (chapter-local); |video_time_s - frame_pts_s| is reported",
+      "model": "camera ray in the recorded (stabilized) image frame = E(t)*R*u, E(t) = (T*Q(q(t))*T')^s, Q = rotation matrix of the unit quaternion q (w,x,y,z after the component-order mapping); fitted as body-frame annotation ray E(t)'*v = R*u",
+      "candidates_in_order": [
+        "none",
+        "wxyz/s+1/(x,y,z)",
+        "wxyz/s+1/(-x,-y,z)",
+        "wxyz/s+1/(-y,x,z)",
+        "wxyz/s+1/(y,-x,z)",
+        "wxyz/s+1/(x,-y,-z)",
+        "wxyz/s+1/(-x,y,-z)",
+        "wxyz/s+1/(y,x,-z)",
+        "wxyz/s+1/(-y,-x,-z)",
+        "wxyz/s-1/(x,y,z)",
+        "wxyz/s-1/(-x,-y,z)",
+        "wxyz/s-1/(-y,x,z)",
+        "wxyz/s-1/(y,-x,z)",
+        "wxyz/s-1/(x,-y,-z)",
+        "wxyz/s-1/(-x,y,-z)",
+        "wxyz/s-1/(y,x,-z)",
+        "wxyz/s-1/(-y,-x,-z)",
+        "xyzw/s+1/(x,y,z)",
+        "xyzw/s+1/(-x,-y,z)",
+        "xyzw/s+1/(-y,x,z)",
+        "xyzw/s+1/(y,-x,z)",
+        "xyzw/s+1/(x,-y,-z)",
+        "xyzw/s+1/(-x,y,-z)",
+        "xyzw/s+1/(y,x,-z)",
+        "xyzw/s+1/(-y,-x,-z)",
+        "xyzw/s-1/(x,y,z)",
+        "xyzw/s-1/(-x,-y,z)",
+        "xyzw/s-1/(-y,x,z)",
+        "xyzw/s-1/(y,-x,z)",
+        "xyzw/s-1/(x,-y,-z)",
+        "xyzw/s-1/(-x,y,-z)",
+        "xyzw/s-1/(y,x,-z)",
+        "xyzw/s-1/(-y,-x,-z)"
+      ],
+      "component_orders": [
+        "wxyz",
+        "xyzw"
+      ],
+      "axis_maps": [
+        "(x,y,z)",
+        "(-x,-y,z)",
+        "(-y,x,z)",
+        "(y,-x,z)",
+        "(x,-y,-z)",
+        "(-x,y,-z)",
+        "(y,x,-z)",
+        "(-y,-x,-z)"
+      ],
+      "too_good_to_be_physical": "any of: (i) primary improvement over 'none' > median deviation of the training events + 0.05 deg (numerical/optimizer margin); (ii) median |validation residual change| over validation events with deviation < 1 deg > 0.5 deg; (iii) the full-training image-frame rotation E_ref*R differs from the 'none' rotation by > 2 deg",
+      "interpolation": "slerp (shortest arc) between the bracketing samples, after the component-order mapping",
+      "missing": "an event without an orientation CSV or outside the sampled time range gets E = E_ref (no per-frame information) and is counted",
+      "axis_map_meaning": "v_ours = T*v_gopro, written ours=(a,b,c) in GoPro components, e.g. (y,x,-z): ours_x=gopro_y, ours_y=gopro_x, ours_z=-gopro_z; these are the 8 proper z-preserving signed permutations; the 8 improper ones give identical conjugations (T and -T), e.g. OpenCV (x,-y,z) equals (-x,y,-z)",
+      "selection": "stage B, after the protocol-2 model/estimator selection (stage A, no correction): for the selected model and estimator, leave-block-out over candidates_in_order with the protocol-2 rule (primary equal-block mean of fold medians; tail guard 0.25 deg on pooled p90; p90 ties within max(0.1 deg, 2%) to the earlier candidate); 'none' is the simplest; a convention flagged too_good_to_be_physical is reported and NOT selectable",
+      "reference": "E_ref = (T*Q(q_ref)*T')^s, q_ref = normalized sign-aligned mean of the training events' q; deviation of an event = rotation angle between q and q_ref (2 acos|q.q_ref|)",
+      "exponents": [
+        1,
+        -1
+      ],
+      "profile": "if a convention is selected: rotation_array_to_camera = E_ref*R (image frame at the reference IORI, so consumers that ignore EIS keep the average mapping) and an eis_correction block (field proposed to the lead)",
+      "source": "GPMF IORI per clip: calibration_runs/intrinsics/orientation/<video basename>_orientation.csv, columns iori_w,iori_x,iori_y,iori_z as stored (T1c, tools/gpmf_lens_info.py --orientation-dir), extracted from the /media/spin/anas/data/calf copies; events are matched to clips by the basename of events.csv video_file (whose paths point to anas2)"
+    },
+    "lens_prior_v4": {
+      "off_mode_image_circle": "Off mode only: rays outside the housing port's visible image circle are invalid; until T2 writes the circle into intrinsics.json, Off-mode fits refuse",
+      "coverage_report": "events whose annotation pixel lies in a region that fails tools/checkerboard_coverage_check.py (defaults: 5 corners per covered cell, 150 corners and 60% covered cells per region, 3x3 regions on the 16x9 occupancy grid) or in a cell with fewer than 5 corners; angular error summaries for covered vs under-covered events (descriptive, no exclusion)",
+      "source": "tools/checkerboard_intrinsics.py (T2, c51ae19) calibration_runs/intrinsics/<device>/<eis_mode_slug>/intrinsics.json, the `model` block (superview2d_pinhole in every A mode); `fallback_model` is not fitted",
+      "zfov_rule": "the prior's zfov_deg must equal the session's GPMF ZFOV within 0.01 deg, otherwise the fit refuses; checkerboard priors are never ZFOV-rescaled",
+      "old_sessions_20260209": {
+        "B": "A/hs_eis (A's HS EIS lens shape; ZFOV 138.034 equals B's 2026-02 sessions); M1 fits the focal scale; profile labelled provisional until B checkerboards exist",
+        "A": "A/hs_boost__2025-09 (HS Boost, ZFOV 122.113, the checkerboard closest in date)"
+      },
+      "new_sessions": "session.json eis_mode -> <device>/<slug>/intrinsics.json when that device has checkerboards in that mode; otherwise A's same-mode file (provisional label)"
+    },
+    "m2_shape": {
+      "grid_points": 9,
+      "golden_tol": 0.0001,
+      "search": "golden section over the shape parameter (grid then bracket), inner focal golden search",
+      "pinhole_k1_bounds": [
+        -0.3,
+        0.3
+      ],
+      "shape_scale_bounds": [
+        0.0,
+        2.0
+      ],
+      "rule": "pinhole prior without distortion: additive k1 in pinhole_k1_bounds; otherwise a multiplicative distortion scale in shape_scale_bounds (fisheye k1..k4; superview non-linear remap terms with a1 compensated to keep sum(a), or the inner distortion when the remap is linear)"
+    },
+    "c_sensitivity_m_s": [
+      1500.0,
+      1530.0,
+      1560.0
+    ],
+    "common_metric": "predicted pixel and annotated pixel back-projected through the SAME reference lens (the lens of the compared v2 model: fold lens for leave-block-out, training-only lens for held-out, deployment lens for in-sample) and the angle between the rays; a prediction without a pixel is invalid; pixel errors only for in-frame predictions; v1, v2 and the uncalibrated D3 baseline use identical events",
+    "hfov_bounds_deg": [
+      60.0,
+      100.0
+    ],
+    "version": "clicker-constrained-v2-protocol/6.0",
+    "temporal_consensus_rule": "acoustic direction (fixed c, b=0, same estimator) versus the normalized coordinate-wise median of the OTHER eligible events' valid directions with |dt|<=window_s; flagged when the angle exceeds threshold_deg; fewer than min_neighbours valid neighbours means not flagged (insufficient_neighbours); annotations never enter; truth is never relabelled",
+    "population_rule": "rays with a valid acoustic direction at b=0 and positive weight; a ray in this population that a candidate lens or offset makes unusable costs the Tukey maximum (no free cap: it can never cost less than a rejected outlier) and is excluded from R",
+    "selection": {
+      "folds": "leave-one-training-block-out exactly as _mr_select: validation = one frozen training block, fold training = other training blocks minus any frame in the validation block",
+      "candidates_in_order": [
+        "M0/gcc",
+        "M0/srp",
+        "M1/gcc",
+        "M1/srp"
+      ],
+      "invalid_score_deg": 180.0,
+      "tail_guard_window_deg": 0.25,
+      "fold_score": "median angular error over the validation block's events, each model in its own lens; an event without a usable ray scores invalid_score_deg",
+      "rule_version_1": "the first candidate in order whose aggregate <= minimum aggregate + max(tie_abs_deg, tie_rel*minimum); M3 is never a candidate",
+      "tie_abs_deg": 0.1,
+      "rule": "primary score unchanged (equal-block mean of fold medians). Tail guard: G = candidates (M0..M2 x gcc/srp, never M3) whose primary score <= minimum primary score + tail_guard_window_deg; choose the member of G with the lowest leave-block-out p90; p90 values within max(tie_abs_deg, tie_rel*lowest p90) of the lowest are ties, broken by candidates_in_order (simplest first)",
+      "tie_rel": 0.02,
+      "uses_heldout": false,
+      "ladder_note": "with a checkerboard lens prior only R (M0) and R + focal scale (M1) are candidates; M2 (lens-shape scale) and M3 (offsets) are computed as diagnostics only",
+      "lobo_p90": "90th percentile of the pooled validation angular errors over all leave-block-out folds (each training event is validated exactly once; an event without a usable ray scores invalid_score_deg); pooled because one block holds only about 9-20 events",
+      "ladder_models": [
+        "M0",
+        "M1"
+      ],
+      "aggregate": "equal-block mean of fold scores"
+    },
+    "sequence": "(1) selection and the full-training fit are written to selection.json from training blocks only; (2) the reused held-out block is replayed once into evaluation.json; (3) deployment refit on all eligible events; (4) descriptive reports",
+    "all_models_consensus_report": {
+      "variants": [
+        "all",
+        "unflagged_pm3s"
+      ],
+      "consensus": "pm3s",
+      "content": "for every model and estimator, with and without the pm3s flag (flag from that estimator's own acoustic directions; flagged events removed from fitting AND evaluation): leave-block-out equal-block mean median, pooled median/p90 and % within 5/10 deg; the training-only fit on the reused held-out block; the deployment fit in-sample. Descriptive; computed after the frozen selection and the single held-out replay",
+      "models": [
+        "M0",
+        "M1",
+        "M2",
+        "M3"
+      ],
+      "estimators": [
+        "gcc",
+        "srp"
+      ]
+    },
+    "m3": {
+      "role": "diagnostic only; never selected for deployment",
+      "max_iterations": 600,
+      "rule": "M1 + relative offsets b1,b2 with independent Gaussian prior sigma; MAP = N_frames*population objective + |b|^2/(2 sigma^2); joint Nelder-Mead over (logistic-bounded log focal scale, b/sigma) from the M1 optimum at the M1 reference scale; population fixed at b=0",
+      "offset_prior_sigma_s": 2.0e-6
+    },
+    "relative_delay_offsets_s": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "prior_rule": "PROVISIONAL placeholder until the checkerboard lens model: square-pixel centred pinhole, f = (width/2)/tan(80deg/2) * 122.113/zfov_device (GPMF ZFOV; equidistant-like rescaling; factor 1 when ZFOV is unknown)",
+    "estimators": [
+      "gcc",
+      "srp"
+    ],
+    "label_policy": {
+      "decided": "by the user before any fit under this policy was seen",
+      "implementation": "the lead re-sealed all six 2026-11-25 sessions: marked frames carry medium=underwater; the previous medium is kept in the annotation note (human_confirmation.json medium_policy); estimator_review.csv rewritten. The fitter's strict underwater rule is unchanged and so admits exactly the marked frames",
+      "supersedes": "protocol 5 event_gate.medium_note (the medium-rule cost report no longer applies; the report gives the eligible and gate-passing events gained instead)",
+      "rule": "user-requested: a marked clicker (visibility visible with coordinates) is eligible; everything else is excluded; the reviewer does not judge medium"
+    },
+    "lens_prior_rule": "checkerboard intrinsics.json model block from tools/checkerboard_intrinsics.py (T2): A from calibration_runs/intrinsics/A/intrinsics.json, B from calibration_runs/intrinsics/B/intrinsics.json (prior derived from A and ZFOV-rescaled by T2); path and SHA-256 recorded in provenance; no further ZFOV rescaling is applied to a supplied prior",
+    "focal_search": {
+      "grid_points": 15,
+      "parameter": "log focal scale relative to the prior lens, bounded so that HFOV stays within hfov_bounds_deg for the prior shape",
+      "max_scale_rounds": 3,
+      "golden_tol_log": 1.0e-6,
+      "objective": "population mean of base-weighted Tukey rho(residual/s_ref) at a FIXED reference scale s_ref",
+      "scale_change_rel": 0.05,
+      "scale_rule": "s_ref starts at the M0 Huber scale; after a search it is re-estimated at the optimum and the search is repeated while it changes by more than scale_change_rel"
+    },
+    "prior_hfov_deg": 80.0,
+    "temporal_consensus_use": "the selected candidate (selection not repeated) is refit without flagged events for training and deployment and evaluated on unflagged events; reported next to the unflagged primary results",
+    "temporal_consensus": [
+      {
+        "name": "pm1s",
+        "role": "primary",
+        "min_neighbours": 2,
+        "window_s": 1.0,
+        "threshold_deg": 10.0
+      },
+      {
+        "name": "pm3s",
+        "role": "secondary",
+        "min_neighbours": 2,
+        "window_s": 3.0,
+        "threshold_deg": 10.0
+      }
+    ]
+  },
+  "disclosures": [
+    "The policy was decided by the user before any fit under it. I had seen the protocol-5 pre-reseal gated fits (constrained_v2_gated/) and their held-out medians before this declaration.",
+    "My protocol-5 analysis script ran while the re-seal was in progress; that output is marked invalid (constrained_v2_gated/analysis_INVALID_read_during_reseal) and is not used."
+  ],
+  "bound_inputs": {
+    "resealed_inputs": {
+      "Off/B": {
+        "annotations.complete.json": "8a78363700f7dc5dbdbd9b349097bac9d5a5d6d662c4fd0a40bff1f2702c562a",
+        "events.csv": "50bef9c0ab0c1a3b55aa1f4410aeafe5049ddcf5d258c5fefcc0c7604d817e38",
+        "annotations.csv": "57a604551ffa0b884fd7098ef37700a417f62c43dae137008d60796099c2bd2b",
+        "split.json": "aeee5b1cad4990d669ce0a5e48076fde7b9697402cb7439f59384d7028729517",
+        "estimator_review.csv": "42f92b29377c7b9d9ac5247d062493607f268565a8397ccfeefbec4dee1b395d"
+      },
+      "On/B": {
+        "annotations.complete.json": "15dd606b7463a9ba810c3b0d3bcaa218c05579c3b2c360a177c1a46d9664d571",
+        "events.csv": "4a8392816021e654fa46495b9926ba6a08a4d1a9336fb45012686584a02c76cf",
+        "annotations.csv": "6241efcbeb708b25106348a0352ae193f9ee91e46e6e2a1abbf8e615144878cb",
+        "split.json": "bcefca805c69372451ab5eab1723ab75d3757c4a0c08f92b1be8d0854be0db67",
+        "estimator_review.csv": "f0ce7f8cefaea35c9242c23729c186724a5ee8e4b14655033e77085957ec7933"
+      },
+      "On/A": {
+        "annotations.complete.json": "bc2fab37e08ca8951daa95cbf68dba66c2efb2757a9109111a9570c96ca96a74",
+        "events.csv": "2ab7d6105131ce5d8f1730dbffe7f6563e90382c6599f91cd15418e3b9db6ec4",
+        "annotations.csv": "c8c5c0a318eb6bf8a95b92bcb8f46f948cb76b0e846e8de9e4b0a66d0a343ccc",
+        "split.json": "b206be5087068ca9e08f1f9f98152f6b9b37f8861a3974e63ed0824363588315",
+        "estimator_review.csv": "318bc0ecbc9b54a2eb890e64f292d0074d9ebe035c5966ed438a452617315744"
+      },
+      "Boost/B": {
+        "annotations.complete.json": "544147a83f8a8cf2d4092ee5ba3a4f3f5d5c52dc3851c6972b4a1398432cc22c",
+        "events.csv": "61f59f36644aada62e255b94768e4c2762533c067489fdeece1fafb2098f0ddb",
+        "annotations.csv": "e35a294cf818c88287cabf394ccf686fbbd54377c072b2843625ec1a31341929",
+        "split.json": "ebbe7a939a350cb8a36d7c020531f372d8dffa4adba0432801d7979b97ccb4a1",
+        "estimator_review.csv": "c419d158af7438cec1dc6be1c4d73d5bc8a648db5a0e71794ce2261d028a7674"
+      },
+      "Off/A": {
+        "annotations.complete.json": "eec235e2dc54539c6a198ec58bfc3bfc4843e2a543fbaa2437c2265e6a5f6ca0",
+        "events.csv": "9f714125859b57358bd5ddd595e9fc7a4113f5e564de3021e9af8b5daabf6ab8",
+        "annotations.csv": "d33bca3b40e89f0ca7f78cab864b32106a27a79b3bc48dc68ccb6c425e61eef1",
+        "split.json": "79c1aede1a821fa2e177ec82a32fd181a7c40adf5093a0f8eda3969002119042",
+        "estimator_review.csv": "d605de0c0b36b1ec27f4bbcc9a0b1fdf3d0dcbc83ef48fb682380aaf772ef61e"
+      },
+      "Boost/A": {
+        "annotations.complete.json": "0187945c38682fdc67d00040f7b7cd45272a86098cf14f20ee45ef7322ee8633",
+        "events.csv": "aaf2a999326ec3c8c033885579ee00257d11aeb64bc632ba501f52139a829b8c",
+        "annotations.csv": "986a3b674c8effd2f4833292b0bdf66001f2207441620d52f8c778f7006ef926",
+        "split.json": "e9a51e5cf2fd23ab36b48ec2aad3b6a7ac6c4492814c0a386cfc9e16ead13fb2",
+        "estimator_review.csv": "e85c364936084fd4ce7c346ced637dc39225001ab8c0f14bd9eed4eae4375e06"
+      }
+    }
+  },
+  "supersedes": {
+    "sha256": "915e5fb54e0c18ba45e9c15ae9942c49cdf5ec9d1d3d53ac27ba322185583ef3",
+    "path": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_runs/clicker_20260209/constrained_v2/preregistration_v5.json",
+    "protocol_version": 5
+  },
+  "reason": "User decision relayed by the lead (cal2-lead-1116, RESEALED): the reviewer does not judge medium; marked clickers are eligible.",
+  "amendments": [
+    "(a) Label policy: a marked clicker (visible with coordinates) is eligible; everything else is excluded. Implemented by the lead's re-seal (medium=underwater on marked frames, old medium kept in the note); the fitter is unchanged.",
+    "(b) The protocol-5 gate, selection and reporting are unchanged. Re-fits go to new out_dirs (constrained_v2_gated_r2/); the pre-reseal gated fits are kept for comparison.",
+    "(c) The medium-rule cost report of protocol 5 is replaced by the eligible and gate-passing events gained."
+  ],
+  "declared_at_utc": "2026-11-28T14:09:04.940Z",
+  "constrained_fit_source_sha256_at_declaration": "4a7c95d55ebcedf69a9e749019fe0c0a44a31b213866fd1aa83782e27e4528bd",
+  "schema_version": "clicker-constrained-v2-preregistration/6.0",
+  "protocol_version": 6
+}
+

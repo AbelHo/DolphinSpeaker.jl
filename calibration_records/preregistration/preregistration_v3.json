@@ -1,0 +1,260 @@
+{
+  "declared_before": "the final constrained fit with the T2 checkerboard lens prior, and any real-data fit with the EIS factor",
+  "protocol": {
+    "acoustic_ray": "u=[uv; sqrt(1-|uv|^2)], uv=-c*B^-1*tau (project_tdoas equation, offsets 0, +z front branch); |uv|>1 is invalid and counted, never clamped",
+    "metrics": [
+      "median/p80/p90 angle (deg) over valid predictions",
+      "% within 5 and 10 deg of ELIGIBLE events (invalid = miss)",
+      "coverage valid/eligible and in-frame",
+      "median/p90 px for in-frame predictions",
+      "fold spread: max pairwise rotation angle, focal and HFOV range",
+      "c sensitivity: refits at c_sensitivity_m_s"
+    ],
+    "robust": {
+      "max_iterations": 500,
+      "start_choice": "lower Tukey objective at the common scale",
+      "huber_k": 1.345,
+      "sequence": "Huber IRLS (scale re-estimated each iteration unless fixed), then Tukey IRLS at the final Huber scale; Wahba/Kabsch SVD with determinant fix at every step",
+      "rotation_tol_rad": 1.0e-10,
+      "starts": [
+        "base-weight Wahba",
+        "identity"
+      ],
+      "tukey_c": 4.685,
+      "scale": "1.4826*median(residual) (MAD about the zero target), floored",
+      "residual": "angle between the camera ray of the annotation and R*acoustic ray",
+      "scale_floor_deg": 0.5
+    },
+    "sound_speed_m_s": 1530.0,
+    "models": {
+      "M0": "R only; focal from the prior",
+      "M3": "M1 + offsets with Gaussian prior (diagnostic)",
+      "M2": "M1 + one lens-shape parameter",
+      "M1": "R + focal scale"
+    },
+    "prior_reference_zfov_deg": 122.113,
+    "sound_speed_note": "one value shared by A and B (same water, same day); fixed, not fitted; overridable at runtime",
+    "camera_ray": "annotation pixel through the inverse lens model, normalized [xn,yn,1]; an unprojection that fails or does not round-trip to 1e-6 px is invalid",
+    "base_weights": "1/(shared-frame count*(uncertainty_px/f)^2), i.e. the _pf_load weight; the common f^2 factor cancels in the normalized objective",
+    "declared_note": "clicker rate about 1/s: the median eligible event has one neighbour within 1 s, hence the secondary 3 s window",
+    "eis_correction": {
+      "report": "training leave-block-out for every candidate with the physicality diagnostics; after the frozen selection, the held-out replay of the selected model with and without the correction (and of the best selectable convention when 'none' is selected); in-sample with per-frame E and with E_ref only",
+      "time": "frame_pts_s of the annotated frame (chapter-local), i.e. the stabilized image the annotation was made on; orientation t_s = packet pts + i*dur/n (chapter-local); |video_time_s - frame_pts_s| is reported",
+      "model": "camera ray in the recorded (stabilized) image frame = E(t)*R*u, E(t) = (T*Q(q(t))*T')^s, Q = rotation matrix of the unit quaternion q (w,x,y,z after the component-order mapping); fitted as body-frame annotation ray E(t)'*v = R*u",
+      "candidates_in_order": [
+        "none",
+        "wxyz/s+1/(x,y,z)",
+        "wxyz/s+1/(-x,-y,z)",
+        "wxyz/s+1/(-y,x,z)",
+        "wxyz/s+1/(y,-x,z)",
+        "wxyz/s+1/(x,-y,-z)",
+        "wxyz/s+1/(-x,y,-z)",
+        "wxyz/s+1/(y,x,-z)",
+        "wxyz/s+1/(-y,-x,-z)",
+        "wxyz/s-1/(x,y,z)",
+        "wxyz/s-1/(-x,-y,z)",
+        "wxyz/s-1/(-y,x,z)",
+        "wxyz/s-1/(y,-x,z)",
+        "wxyz/s-1/(x,-y,-z)",
+        "wxyz/s-1/(-x,y,-z)",
+        "wxyz/s-1/(y,x,-z)",
+        "wxyz/s-1/(-y,-x,-z)",
+        "xyzw/s+1/(x,y,z)",
+        "xyzw/s+1/(-x,-y,z)",
+        "xyzw/s+1/(-y,x,z)",
+        "xyzw/s+1/(y,-x,z)",
+        "xyzw/s+1/(x,-y,-z)",
+        "xyzw/s+1/(-x,y,-z)",
+        "xyzw/s+1/(y,x,-z)",
+        "xyzw/s+1/(-y,-x,-z)",
+        "xyzw/s-1/(x,y,z)",
+        "xyzw/s-1/(-x,-y,z)",
+        "xyzw/s-1/(-y,x,z)",
+        "xyzw/s-1/(y,-x,z)",
+        "xyzw/s-1/(x,-y,-z)",
+        "xyzw/s-1/(-x,y,-z)",
+        "xyzw/s-1/(y,x,-z)",
+        "xyzw/s-1/(-y,-x,-z)"
+      ],
+      "component_orders": [
+        "wxyz",
+        "xyzw"
+      ],
+      "axis_maps": [
+        "(x,y,z)",
+        "(-x,-y,z)",
+        "(-y,x,z)",
+        "(y,-x,z)",
+        "(x,-y,-z)",
+        "(-x,y,-z)",
+        "(y,x,-z)",
+        "(-y,-x,-z)"
+      ],
+      "too_good_to_be_physical": "any of: (i) primary improvement over 'none' > median deviation of the training events + 0.05 deg (numerical/optimizer margin); (ii) median |validation residual change| over validation events with deviation < 1 deg > 0.5 deg; (iii) the full-training image-frame rotation E_ref*R differs from the 'none' rotation by > 2 deg",
+      "interpolation": "slerp (shortest arc) between the bracketing samples, after the component-order mapping",
+      "missing": "an event without an orientation CSV or outside the sampled time range gets E = E_ref (no per-frame information) and is counted",
+      "axis_map_meaning": "v_ours = T*v_gopro, written ours=(a,b,c) in GoPro components, e.g. (y,x,-z): ours_x=gopro_y, ours_y=gopro_x, ours_z=-gopro_z; these are the 8 proper z-preserving signed permutations; the 8 improper ones give identical conjugations (T and -T), e.g. OpenCV (x,-y,z) equals (-x,y,-z)",
+      "selection": "stage B, after the protocol-2 model/estimator selection (stage A, no correction): for the selected model and estimator, leave-block-out over candidates_in_order with the protocol-2 rule (primary equal-block mean of fold medians; tail guard 0.25 deg on pooled p90; p90 ties within max(0.1 deg, 2%) to the earlier candidate); 'none' is the simplest; a convention flagged too_good_to_be_physical is reported and NOT selectable",
+      "reference": "E_ref = (T*Q(q_ref)*T')^s, q_ref = normalized sign-aligned mean of the training events' q; deviation of an event = rotation angle between q and q_ref (2 acos|q.q_ref|)",
+      "exponents": [
+        1,
+        -1
+      ],
+      "profile": "if a convention is selected: rotation_array_to_camera = E_ref*R (image frame at the reference IORI, so consumers that ignore EIS keep the average mapping) and an eis_correction block (field proposed to the lead)",
+      "source": "GPMF IORI per clip: calibration_runs/intrinsics/orientation/<video basename>_orientation.csv, columns iori_w,iori_x,iori_y,iori_z as stored (T1c, tools/gpmf_lens_info.py --orientation-dir), extracted from the /media/spin/anas/data/calf copies; events are matched to clips by the basename of events.csv video_file (whose paths point to anas2)"
+    },
+    "m2_shape": {
+      "grid_points": 9,
+      "golden_tol": 0.0001,
+      "search": "golden section over the shape parameter (grid then bracket), inner focal golden search",
+      "pinhole_k1_bounds": [
+        -0.3,
+        0.3
+      ],
+      "shape_scale_bounds": [
+        0.0,
+        2.0
+      ],
+      "rule": "pinhole prior without distortion: additive k1 in pinhole_k1_bounds; otherwise a multiplicative distortion scale in shape_scale_bounds (fisheye k1..k4; superview non-linear remap terms with a1 compensated to keep sum(a), or the inner distortion when the remap is linear)"
+    },
+    "c_sensitivity_m_s": [
+      1500.0,
+      1530.0,
+      1560.0
+    ],
+    "common_metric": "predicted pixel and annotated pixel back-projected through the SAME reference lens (the lens of the compared v2 model: fold lens for leave-block-out, training-only lens for held-out, deployment lens for in-sample) and the angle between the rays; a prediction without a pixel is invalid; pixel errors only for in-frame predictions; v1, v2 and the uncalibrated D3 baseline use identical events",
+    "hfov_bounds_deg": [
+      60.0,
+      100.0
+    ],
+    "version": "clicker-constrained-v2-protocol/3.0",
+    "temporal_consensus_rule": "acoustic direction (fixed c, b=0, same estimator) versus the normalized coordinate-wise median of the OTHER eligible events' valid directions with |dt|<=window_s; flagged when the angle exceeds threshold_deg; fewer than min_neighbours valid neighbours means not flagged (insufficient_neighbours); annotations never enter; truth is never relabelled",
+    "population_rule": "rays with a valid acoustic direction at b=0 and positive weight; a ray in this population that a candidate lens or offset makes unusable costs the Tukey maximum (no free cap: it can never cost less than a rejected outlier) and is excluded from R",
+    "selection": {
+      "folds": "leave-one-training-block-out exactly as _mr_select: validation = one frozen training block, fold training = other training blocks minus any frame in the validation block",
+      "candidates_in_order": [
+        "M0/gcc",
+        "M0/srp",
+        "M1/gcc",
+        "M1/srp",
+        "M2/gcc",
+        "M2/srp"
+      ],
+      "invalid_score_deg": 180.0,
+      "tail_guard_window_deg": 0.25,
+      "fold_score": "median angular error over the validation block's events, each model in its own lens; an event without a usable ray scores invalid_score_deg",
+      "rule_version_1": "the first candidate in order whose aggregate <= minimum aggregate + max(tie_abs_deg, tie_rel*minimum); M3 is never a candidate",
+      "tie_abs_deg": 0.1,
+      "rule": "primary score unchanged (equal-block mean of fold medians). Tail guard: G = candidates (M0..M2 x gcc/srp, never M3) whose primary score <= minimum primary score + tail_guard_window_deg; choose the member of G with the lowest leave-block-out p90; p90 values within max(tie_abs_deg, tie_rel*lowest p90) of the lowest are ties, broken by candidates_in_order (simplest first)",
+      "tie_rel": 0.02,
+      "uses_heldout": false,
+      "lobo_p90": "90th percentile of the pooled validation angular errors over all leave-block-out folds (each training event is validated exactly once; an event without a usable ray scores invalid_score_deg); pooled because one block holds only about 9-20 events",
+      "aggregate": "equal-block mean of fold scores"
+    },
+    "sequence": "(1) selection and the full-training fit are written to selection.json from training blocks only; (2) the reused held-out block is replayed once into evaluation.json; (3) deployment refit on all eligible events; (4) descriptive reports",
+    "all_models_consensus_report": {
+      "variants": [
+        "all",
+        "unflagged_pm3s"
+      ],
+      "consensus": "pm3s",
+      "content": "for every model and estimator, with and without the pm3s flag (flag from that estimator's own acoustic directions; flagged events removed from fitting AND evaluation): leave-block-out equal-block mean median, pooled median/p90 and % within 5/10 deg; the training-only fit on the reused held-out block; the deployment fit in-sample. Descriptive; computed after the frozen selection and the single held-out replay",
+      "models": [
+        "M0",
+        "M1",
+        "M2",
+        "M3"
+      ],
+      "estimators": [
+        "gcc",
+        "srp"
+      ]
+    },
+    "m3": {
+      "role": "diagnostic only; never selected for deployment",
+      "max_iterations": 600,
+      "rule": "M1 + relative offsets b1,b2 with independent Gaussian prior sigma; MAP = N_frames*population objective + |b|^2/(2 sigma^2); joint Nelder-Mead over (logistic-bounded log focal scale, b/sigma) from the M1 optimum at the M1 reference scale; population fixed at b=0",
+      "offset_prior_sigma_s": 2.0e-6
+    },
+    "relative_delay_offsets_s": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "prior_rule": "PROVISIONAL placeholder until the checkerboard lens model: square-pixel centred pinhole, f = (width/2)/tan(80deg/2) * 122.113/zfov_device (GPMF ZFOV; equidistant-like rescaling; factor 1 when ZFOV is unknown)",
+    "estimators": [
+      "gcc",
+      "srp"
+    ],
+    "lens_prior_rule": "checkerboard intrinsics.json model block from tools/checkerboard_intrinsics.py (T2): A from calibration_runs/intrinsics/A/intrinsics.json, B from calibration_runs/intrinsics/B/intrinsics.json (prior derived from A and ZFOV-rescaled by T2); path and SHA-256 recorded in provenance; no further ZFOV rescaling is applied to a supplied prior",
+    "focal_search": {
+      "grid_points": 15,
+      "parameter": "log focal scale relative to the prior lens, bounded so that HFOV stays within hfov_bounds_deg for the prior shape",
+      "max_scale_rounds": 3,
+      "golden_tol_log": 1.0e-6,
+      "objective": "population mean of base-weighted Tukey rho(residual/s_ref) at a FIXED reference scale s_ref",
+      "scale_change_rel": 0.05,
+      "scale_rule": "s_ref starts at the M0 Huber scale; after a search it is re-estimated at the optimum and the search is repeated while it changes by more than scale_change_rel"
+    },
+    "prior_hfov_deg": 80.0,
+    "temporal_consensus_use": "the selected candidate (selection not repeated) is refit without flagged events for training and deployment and evaluated on unflagged events; reported next to the unflagged primary results",
+    "temporal_consensus": [
+      {
+        "name": "pm1s",
+        "role": "primary",
+        "min_neighbours": 2,
+        "window_s": 1.0,
+        "threshold_deg": 10.0
+      },
+      {
+        "name": "pm3s",
+        "role": "secondary",
+        "min_neighbours": 2,
+        "window_s": 3.0,
+        "threshold_deg": 10.0
+      }
+    ]
+  },
+  "disclosures": [
+    "The protocol-1 and protocol-2 pinhole runs are complete and their results inspected: prelim_pinhole/{A,B} and prelim_pinhole/protocol_v2_pinhole/{A,B}.",
+    "Before this declaration I ran a NO-FIT coverage check of event-time IORI (calibration_runs/smoke/t3_iori_coverage.jl). All eligible events have coverage. The eligible A events are in GH021574 (118) and GH031574 (84), the eligible B events in GH020064 (118) and GH030064 (31). Their deviations from the training mean are about zero (A median 0.0 deg, p90 0.0; B median 0.0, p90 0.01; none above 2 deg). T1c's 24%/11% figures describe the GH011574/GH010064 candidate events, which are outside the eligible set. The factor is therefore expected to be unidentifiable and close to a no-op on these data.",
+    "The +0.05 deg margin in check (i) was added after seeing those near-zero deviations, before any IORI fit, so that optimizer noise does not trip the check.",
+    "The stage-B code has been run only on synthetic data (calibration_runs/smoke/t3_eis.jl).",
+    "Code-path validation: after this declaration, protocol 3 will be run once with the protocol-1 pinhole placeholder into prelim_pinhole/protocol_v3_pinhole/. That is not a checkerboard fit.",
+    "No checkerboard (T2) lens model has entered any fit; calibration_runs/intrinsics/A/intrinsics.json and intrinsics/B do not exist at declaration time.",
+    "The IORI convention (sign, component order, axis mapping) is unconfirmed by GoPro documentation (T1c: secondary sources only)."
+  ],
+  "bound_inputs": {
+    "orientation_dir": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_runs/intrinsics/orientation",
+    "files": {
+      "GH030064_orientation.csv": "2cc6906da7227f3f5d406b00d452f4147094d46af84ad82e9272aefd370e9848",
+      "GH020064_orientation.csv": "354da5755e15955f54a31a61d146e7d1992d7fc52d1a94a73ffccee23de18267",
+      "GH021574_orientation.csv": "a1e3c0d0144127a7da49c2fc3dd88b111028691648b66ea63ddd4214b3cf68b7",
+      "orientation_stats.json": "1c89a87484d514046edcefaa0f57b3dea98afa43892e65c17fddda290bfa84d4",
+      "GH031574_orientation.csv": "97f6d80242ffb3be5bdb943e277a4035b9313e26af7b1f7157de588dfac669fd"
+    },
+    "camera_identity_list": {
+      "sha256": "eb6de652aeaff7b3e1ad340029b2f3e920f47bfbdad7c66a45e4817922ed780a",
+      "path": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_runs/intrinsics/gopro_camera_identity_all.csv"
+    }
+  },
+  "supersedes": {
+    "sha256": "fefbdfca9ff974de995c27e3feede3f2c102aebcd75db534042006e684e4812f",
+    "path": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_runs/clicker_20260209/constrained_v2/preregistration_v2.json",
+    "protocol_version": 2
+  },
+  "reason": "Lead amendment (cal2-lead-1116) after T1c's GPMF orientation extraction: add the per-frame GoPro EIS image rotation (IORI) as a model factor, with its convention selected on training blocks only before the held-out replay.",
+  "amendments": [
+    "(a) Model factor: camera ray in the recorded image = E(t)*R*u, E(t) = (T*Q(q_IORI(t))*T')^s. 'none' (E = I) is the simplest model.",
+    "(b) Candidates (exact list, in order): none; then for component order in [wxyz, xyzw], exponent s in [+1, -1], axis map T in [(x,y,z), (-x,-y,z), (-y,x,z), (y,-x,z), (x,-y,-z), (-x,y,-z), (y,x,-z), (-y,-x,-z)] (v_ours = T*v_gopro; the 8 proper z-preserving signed permutations, which cover the 8 improper ones under conjugation): 33 candidates.",
+    "(c) Stage B, after the protocol-2 model/estimator selection: for the selected model and estimator, the protocol-2 rule over the candidates in order (primary leave-block-out equal-block mean median; tail guard 0.25 deg on pooled p90; p90 ties within max(0.1 deg, 2%) to the earlier candidate). Candidates flagged too_good_to_be_physical are reported and not selectable.",
+    "(d) Event time = annotated frame PTS (frame_pts_s, chapter-local); slerp of the bracketing IORI samples after the component-order mapping. A missing sample gives E = E_ref. Events are matched to clips by video basename; the CSVs were extracted from the calf copies (events.csv paths point to anas2).",
+    "(e) too_good_to_be_physical: (i) primary improvement > median training deviation + 0.05 deg; (ii) median |validation residual change| > 0.5 deg among events with deviation < 1 deg; (iii) image-frame rotation E_ref*R differs from the 'none' rotation by > 2 deg.",
+    "(f) Report training leave-block-out for every candidate; after the frozen selection, the held-out replay with and without the correction (plus the best selectable convention); in-sample with per-frame E and with E_ref only. If a convention is selected, the profile stores E_ref*R as rotation_array_to_camera plus an eis_correction block (field proposed to the lead)."
+  ],
+  "declared_at_utc": "2026-11-16T07:43:56.267Z",
+  "constrained_fit_source_sha256_at_declaration": "0190a67ecd1c80cfa9e897ab9f941b975231d341a15b69add16c9b99ed117542",
+  "schema_version": "clicker-constrained-v2-preregistration/3.0",
+  "protocol_version": 3
+}
+
