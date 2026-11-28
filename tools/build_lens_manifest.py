@@ -25,7 +25,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import gpmf_lens_info as g  # noqa: E402
 
-CALF = '/media/spin/anas/data/calf'
+def _calf_root():
+    """The calf data root. The drive's mount point changes (/media/spin/anas or /media/spin/anas2),
+    so use $CALF_ROOT when set, otherwise the first existing candidate."""
+    env = os.environ.get('CALF_ROOT')
+    if env:
+        return env
+    for cand in ('/media/spin/anas/data/calf', '/media/spin/anas2/data/calf'):
+        if os.path.isdir(os.path.join(cand, 'Calibration')):
+            return cand
+    return '/media/spin/anas/data/calf'
+
+
+CALF = _calf_root()
 OUT_DIR = os.path.join(os.path.dirname(HERE), 'calibration_runs', 'intrinsics')
 
 TARGETS = [

@@ -7,7 +7,7 @@ Interfaces change only through the lead. Rules that apply to everyone:
 - Never edit existing functions. Add new functions in new files. The only existing-file edits allowed are the ones listed under "Owned files".
 - Agents never commit, stage, stash, reset or checkout. Report the exact paths you changed in the final `DONE:` message.
 - Never modify these files, which hold others' pending work: `.CondaPkg/meta`, `src/config.jl`, `src/run_hydromoth.jl`, `src/run_syncVid.jl`, `src/click_features.jl`, `tools/clicktrain_agent_template/`. You may append entries to `docs/error.log` (long-task skill), but never rewrite it.
-- Source data is read-only. Calibration and recording data come only from `/media/spin/anas/data/calf`, plus the repo's ignored `calibration_runs/`.
+- Source data is read-only. Calibration and recording data come only from the calf data root (`/media/spin/anas/data/calf` or, after a remount, `/media/spin/anas2/data/calf`; tools use `$CALF_ROOT` when set), plus the repo's ignored `calibration_runs/`.
 - Ask the lead before any run that takes longer than about 10 minutes, uses more than about 8 GB of RAM, or decodes whole videos.
 
 ## Schema `clicker-physical-calibration/2.0` (JSON)
