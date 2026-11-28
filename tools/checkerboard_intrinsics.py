@@ -19,13 +19,27 @@ Conventions
   The numbers equal OpenCV's own fisheye K/D (no sign change).
 * SuperView: an inner pinhole/fisheye on a 4:3 sensor (Ws = 4/3*H) followed by an odd
   polynomial horizontal remap; see `project` below.
+* superview2d (candidate family, contract bullet 'superview2d'): SuperView plus a vertical odd
+  remap and a y-dependent horizontal stretch (a 2-D dewarp).
 
-Square size is unknown and set to 1 unit; intrinsics do not depend on it.
+Square size is unknown and set to 1 unit; intrinsics do not depend on it (--square-mm only records it).
+
+Pipeline per run (keyed by device and EIS mode): frames -> detect -> fit -> report.
+  fit: a model-free central camera (2-D pixel->ray polynomials) rejects outlier views and initialises
+  every family; each family is bundle-adjusted (robust soft_l1, 6-dof pose per view); whole-clip
+  held-out folds (leave-one-clip-out for <= 8 clips per session, else K folds; plus cross-session)
+  select the simplest family within 5% of the best; the generic camera's held-out score is the floor.
 
 Usage
 -----
-    python3 -I tools/checkerboard_intrinsics.py run   [--out calibration_runs/intrinsics]
-    python3 -I tools/checkerboard_intrinsics.py stage frames|detect|fit|report
+    .venv/bin/python -I tools/checkerboard_intrinsics.py run --device A --eis-mode "HS Boost" \\
+        --clips calibration_runs/intrinsics/clips/A_hs_boost_2026-11-27.csv --pattern 9x6 [--tag T] [--square-mm S]
+    .venv/bin/python -I tools/checkerboard_intrinsics.py stage frames|detect|fit|report --device A --eis-mode ... --clips ...
+    .venv/bin/python -I tools/checkerboard_intrinsics.py compare --ref calibration_runs/intrinsics/A/off \\
+        --runs calibration_runs/intrinsics/A/hs_boost calibration_runs/intrinsics/A/hs_eis [--out-json F]
+Outputs: <out>/<device>/<eis_slug>[__<tag>]/{detections.json, fits.json, intrinsics.json, report.md, qa/};
+frames are cached in <out>/frames/<session>/<clip>/. The clip list needs only a `path` column
+(optional: device, session, duration_s, ZFOV, CASN, LINF, VFOV, EISA). $CALF_ROOT relocates data paths.
 """
 from __future__ import annotations
 
@@ -55,40 +69,75 @@ try:  # OpenCV is needed only by the data stages; the lens models are pure numpy
 except Exception:  # pragma: no cover
     cv2 = None
 
-def _scipy_spatial_guard():
-    """The local scipy 1.18 install carries stale 1.16.2 extension modules in scipy/spatial
-    (ImportError: scipy._cyutility does not export ... slice_memviewslice). scipy.optimize
-    imports scipy.spatial only for shgo; install a stub so least_squares/brentq still load.
-    Nothing here uses scipy.spatial."""
-    import types
-    try:
-        import scipy.spatial  # noqa: F401
-    except ImportError as e:
-        import scipy
-        stub = types.ModuleType("scipy.spatial")
-        stub.__path__ = []
-        _msg = f"scipy.spatial unavailable (broken install: {e})"
-
-        def _ga(name):
-            raise ImportError(_msg + f"; requested {name}")
-
-        stub.__getattr__ = _ga
-        sys.modules["scipy.spatial"] = stub
-        scipy.spatial = stub
-
-
-_scipy_spatial_guard()
+# Run with the repo .venv (docs/python_environment.md): .venv/bin/python -I tools/checkerboard_intrinsics.py
 
 REPO = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = REPO / "calibration_runs" / "intrinsics"
 W_DEFAULT, H_DEFAULT = 2704, 1520
-ZFOV_A = 122.113
-ZFOV_B = 138.034
-CASN_A = "C3441325988007"
-CASN_B = "C3441327549773"
-EIS_A = "HS Boost"  # GPMF EISA of every A clip, checkerboards included (T1b)
-EIS_B = "HS EIS"    # GPMF EISA of B's Feb 2026 clips (ZFOV 138.034)
+# Known camera identities (GPMF CASN); the clip list or CLI may override them.
+CASN_BY_DEVICE = {"A": "C3441325988007", "B": "C3441327549773"}
 N_WATER = 1.333  # refractive index for the flat-port argument (pool water)
+OLD_CALF_ROOTS = ("/media/spin/anas/data/calf", "/media/spin/anas2/data/calf")
+
+
+def calf_root():
+    """Root of the calf data drive: $CALF_ROOT, else the first existing candidate (the mount moves)."""
+    env = os.environ.get("CALF_ROOT")
+    if env:
+        return env
+    for cand in OLD_CALF_ROOTS:
+        if os.path.isdir(os.path.join(cand, "Calibration")):
+            return cand
+    return OLD_CALF_ROOTS[0]
+
+
+def remap_calf_path(p):
+    """Rewrite a path recorded under an old calf mount to the current calf root."""
+    p = str(p)
+    root = calf_root()
+    for old in OLD_CALF_ROOTS:
+        if p.startswith(old + "/") and old != root:
+            return root + p[len(old):]
+    return p
+
+
+def slug(s):
+    """'HS Boost' -> 'hs_boost' (run directory names)."""
+    out = "".join(ch.lower() if (ch.isalnum() or ch == "-") else "_" for ch in str(s)).strip("_")
+    while "__" in out:
+        out = out.replace("__", "_")
+    return out or "unknown"
+
+
+class RunContext:
+    """One calibration run keyed by (device, eis_mode).
+
+    out      cache root (frames live in out/frames/<session>/<clip>/, shared by all runs)
+    run_dir  out/<device>/<eis_slug>[__<tag>]/ with detections.json, fits.json, intrinsics.json, qa/
+    clips    rows of the clip list (path, clip, session, duration_s, ZFOV, CASN, LINF, EISA)
+    """
+
+    def __init__(self, out, device, eis_mode, clips, tag=None, zfov=None, casn=None, square_mm=None):
+        self.out = Path(out)
+        self.device = device
+        self.eis_mode = eis_mode
+        self.tag = tag
+        self.clips = clips
+        name = slug(eis_mode) + (f"__{slug(tag)}" if tag else "")
+        self.run_dir = self.out / device / name
+        zf = sorted({round(c["ZFOV"], 3) for c in clips if c.get("ZFOV") is not None})
+        self.zfov = zfov if zfov is not None else (zf[0] if len(zf) == 1 else None)
+        self.zfov_values = zf
+        cs = sorted({c["CASN"] for c in clips if c.get("CASN")})
+        self.casn = casn or (cs[0] if len(cs) == 1 else CASN_BY_DEVICE.get(device, ""))
+        ls = sorted({c["LINF"] for c in clips if c.get("LINF")})
+        self.linf = ls[0] if len(ls) == 1 else ",".join(ls)
+        self.square_mm = square_mm
+
+    def describe(self):
+        return {"device": self.device, "eis_mode": self.eis_mode, "tag": self.tag, "zfov_deg": self.zfov,
+                "zfov_values_in_clips": self.zfov_values, "CASN": self.casn, "LINF": self.linf,
+                "square_mm": self.square_mm, "run_dir": str(self.run_dir), "n_clips": len(self.clips)}
 INVALID_RES = 1.0e3  # residual (px) used for points whose projection is invalid
 
 # ---------------------------------------------------------------------------
@@ -205,26 +254,30 @@ def _inner_unproject(family, p, u, v):
 def _solve_monotone(f, df, target, lo, hi, iters=200):
     """Solve f(x)=target for x in [lo, hi] (f increasing) by bisection-guarded Newton."""
     target = np.asarray(target, dtype=float)
-    a = np.full(target.shape, float(lo))
-    b = np.full(target.shape, float(hi))
+    a = np.array(np.broadcast_to(np.asarray(lo, dtype=float), target.shape))  # bounds may be per point
+    b = np.array(np.broadcast_to(np.asarray(hi, dtype=float), target.shape))
     fa = f(a) - target
     fb = f(b) - target
-    out_of_range = (fa > 0) | (fb < 0)
-    x = np.clip(target, a, b) if lo <= 0 <= hi else 0.5 * (a + b)
+    out_of_range = (fa > 0) | (fb < 0) | ~np.isfinite(fa) | ~np.isfinite(fb)
+    x = np.where((a <= 0) & (0 <= b), np.clip(target, a, b), 0.5 * (a + b))
+    # Converged elements are frozen: otherwise, in a vectorised call, an element sitting exactly on its
+    # root would hit the bracket guard while other elements still iterate and be bisected away again.
+    done = out_of_range.copy()
     for _ in range(iters):
         fx_ = f(x) - target
-        # keep the bracket
+        zero = fx_ == 0
         pos = fx_ > 0
-        b = np.where(pos, x, b)
-        a = np.where(pos, a, x)
+        b = np.where(~done & pos, x, b)
+        a = np.where(~done & ~pos, x, a)
         d = df(x)
         with np.errstate(invalid="ignore", divide="ignore"):
             xn = x - fx_ / d
-        bad = ~np.isfinite(xn) | (xn <= a) | (xn >= b) | (d <= 0)
+        bad = ~np.isfinite(xn) | (xn < a) | (xn > b) | (d <= 0)
         xn = np.where(bad, 0.5 * (a + b), xn)
-        step = np.abs(xn - x)
-        x = xn
-        if np.all((step < 1e-15) | out_of_range | (fx_ == 0)):
+        conv = zero | (np.abs(xn - x) <= 1e-15 * (1.0 + np.abs(x)))
+        x = np.where(done | zero, x, xn)
+        done = done | conv
+        if np.all(done):
             break
     x = np.where(out_of_range, np.nan, x)
     return x
@@ -280,6 +333,23 @@ def project(family, params, xn, yn):
         u = (W - 1) / 2 + t * W / 2
         ok = ok & (_remap_dpoly(s, a) > 0)
         return np.where(ok, u, np.nan), np.where(ok, v, np.nan)
+    if family == "superview2d":
+        inner = params["inner"]
+        Ws = float(params["sensor_width_px"])
+        W = float(params["output_width_px"])
+        H = float(params["output_height_px"])
+        a1, a3 = params["remap_coeffs"]
+        c = float(params["remap_y2_coeff"])
+        bp = [1.0] + list(params["vremap_coeffs"])
+        xs, vi, ok = _inner_project(params["inner_family"], inner, xn, yn)
+        s = (xs - (Ws - 1) / 2) / (Ws / 2)
+        ty = (vi - (H - 1) / 2) / (H / 2)
+        a1e = a1 + c * ty * ty
+        t = a1e * s + a3 * s ** 3
+        u = (W - 1) / 2 + t * W / 2
+        v = (H - 1) / 2 + _remap_poly(ty, bp) * H / 2
+        ok = ok & (a1e + 3 * a3 * s * s > 0) & (_remap_dpoly(ty, bp) > 0)
+        return np.where(ok, u, np.nan), np.where(ok, v, np.nan)
     raise ValueError(f"unknown family {family}")
 
 
@@ -301,6 +371,30 @@ def unproject(family, params, u, v):
         xs = (Ws - 1) / 2 + s * Ws / 2
         xn, yn = _inner_unproject(params["inner_family"], inner, xs, v)
         bad = ~np.isfinite(s)
+        return np.where(bad, np.nan, xn), np.where(bad, np.nan, yn)
+    if family == "superview2d":
+        inner = params["inner"]
+        Ws = float(params["sensor_width_px"])
+        W = float(params["output_width_px"])
+        H = float(params["output_height_px"])
+        a1, a3 = params["remap_coeffs"]
+        c = float(params["remap_y2_coeff"])
+        bp = [1.0] + list(params["vremap_coeffs"])
+        u = np.asarray(u, dtype=float)
+        v = np.asarray(v, dtype=float)
+        tymax = _remap_s_max(bp)
+        ty = _solve_monotone(lambda x: _remap_poly(x, bp), lambda x: _remap_dpoly(x, bp),
+                             (v - (H - 1) / 2) / (H / 2), -tymax, tymax)
+        vi = (H - 1) / 2 + ty * H / 2
+        a1e = a1 + c * np.where(np.isfinite(ty), ty, 0.0) ** 2
+        with np.errstate(invalid="ignore", divide="ignore"):
+            smax = np.where(a3 >= 0, 4.0, np.sqrt(np.maximum(-a1e / (3 * a3), 0.0)) * (1 - 1e-12))
+        smax = np.where(a1e > 0, smax, 0.0)
+        s = _solve_monotone(lambda x: a1e * x + a3 * x ** 3, lambda x: a1e + 3 * a3 * x * x,
+                            (u - (W - 1) / 2) / (W / 2), -smax, smax)
+        xs = (Ws - 1) / 2 + s * Ws / 2
+        xn, yn = _inner_unproject(params["inner_family"], inner, xs, vi)
+        bad = ~np.isfinite(s) | ~np.isfinite(ty) | (a1e <= 0)
         return np.where(bad, np.nan, xn), np.where(bad, np.nan, yn)
     raise ValueError(f"unknown family {family}")
 
@@ -347,8 +441,11 @@ VARIANTS = {
     "superview_pinhole_a3": ("superview", "pinhole", True, 3, 3),
     "superview_fisheye_a2": ("superview", "fisheye", True, 2, 4),
     "superview_fisheye_a3": ("superview", "fisheye", True, 3, 4),
+    # candidate (not in the v2 contract yet): 2-D dewarp = SuperView + vertical odd remap + y-dependent stretch
+    "superview2d_pinhole": ("superview2d", "pinhole", True, 2, 5),
 }
 COMPARISON_ONLY = {"pinhole_k5_fxfy", "fisheye_k4_fxfy"}
+NON_CONTRACT = {"superview2d_pinhole"}  # scored and reported, but contract-only selection excludes it
 
 
 def variant_names(name):
@@ -359,6 +456,8 @@ def variant_names(name):
     if fam == "fisheye":
         return f + ["cx", "cy", "k1", "k2", "k3", "k4"]
     ks = ["k1", "k2"] if inner == "pinhole" else ["k1", "k2", "k3", "k4"]
+    if fam == "superview2d":
+        return f + ["cx", "cy"] + ks + ["a1", "a3", "b3", "b5", "c"]
     return f + ["cx", "cy"] + ks + [f"a{2 * i + 1}" for i in range(na)]
 
 
@@ -372,6 +471,17 @@ def vec_to_params(name, v, W=W_DEFAULT, H=H_DEFAULT):
     if fam == "fisheye":
         return {k: d[k] for k in ("fx", "fy", "cx", "cy", "k1", "k2", "k3", "k4")}
     ks = ["k1", "k2"] if inner == "pinhole" else ["k1", "k2", "k3", "k4"]
+    if fam == "superview2d":
+        return {
+            "inner_family": inner,
+            "inner": {k: d[k] for k in ["fx", "fy", "cx", "cy"] + ks},
+            "sensor_width_px": 4.0 / 3.0 * H,
+            "output_width_px": float(W),
+            "output_height_px": float(H),
+            "remap_coeffs": [d["a1"], d["a3"]],
+            "remap_y2_coeff": d["c"],
+            "vremap_coeffs": [d["b3"], d["b5"]],
+        }
     return {
         "inner_family": inner,
         "inner": {k: d[k] for k in ["fx", "fy", "cx", "cy"] + ks},
@@ -383,10 +493,14 @@ def vec_to_params(name, v, W=W_DEFAULT, H=H_DEFAULT):
 
 def params_to_vec(name, p):
     fam, inner, eq, na, _ = VARIANTS[name]
-    flat = dict(p["inner"]) if fam == "superview" else dict(p)
-    if fam == "superview":
+    flat = dict(p["inner"]) if fam in ("superview", "superview2d") else dict(p)
+    if fam in ("superview", "superview2d"):
         for i in range(na):
             flat[f"a{2 * i + 1}"] = p["remap_coeffs"][i] if i < len(p["remap_coeffs"]) else 0.0
+    if fam == "superview2d":
+        vb = list(p.get("vremap_coeffs", [0.0, 0.0])) + [0.0, 0.0]
+        flat["b3"], flat["b5"] = vb[0], vb[1]
+        flat["c"] = p.get("remap_y2_coeff", 0.0)
     if eq:
         flat["f"] = 0.5 * (flat["fx"] + flat["fy"])
     return np.array([float(flat.get(k, 0.0)) for k in variant_names(name)])
@@ -429,7 +543,9 @@ def _residuals(name, intr, poses, obj, img, vid, W, H):
     u, v = project(fam, p, xn, yn)
     ru = u - img[:, 0]
     rv = v - img[:, 1]
-    bad = ~np.isfinite(ru) | ~np.isfinite(rv) | (z <= 1e-9)
+    # rays beyond ~87 deg (board crossing the camera plane) and absurd pixels are invalid, capped residual
+    bad = (~np.isfinite(ru) | ~np.isfinite(rv) | (z <= 1e-9) | (np.abs(xn) > 20) | (np.abs(yn) > 20)
+           | (np.abs(ru) > 1e5) | (np.abs(rv) > 1e5))
     ru = np.where(bad, INVALID_RES, ru)
     rv = np.where(bad, INVALID_RES, rv)
     return np.column_stack([ru, rv]).ravel()
@@ -494,15 +610,9 @@ def init_poses(name, intr, views, W=W_DEFAULT, H=H_DEFAULT):
         pose = np.array([0, 0, 0, 0, 0, 10.0])
         if ok.sum() >= 6:
             pts = np.column_stack([xn[ok], -yn[ok]]).astype(np.float64)  # OpenCV y-down
-            o = obj[ok].astype(np.float64)
-            try:
-                good, rv, tv = cv2.solvePnP(o, pts, np.eye(3), None, flags=cv2.SOLVEPNP_IPPE)
-                if not good:
-                    good, rv, tv = cv2.solvePnP(o, pts, np.eye(3), None)
-                if good:
-                    pose = np.concatenate([rv.ravel(), tv.ravel()])
-            except cv2.error:
-                pass
+            best = _pnp_best(obj[ok], pts)  # better of the two planar (IPPE) solutions
+            if best is not None:
+                pose = best
         poses.append(pose)
     return np.array(poses, dtype=float)
 
@@ -514,41 +624,42 @@ def stack_views(views):
     return obj, img, vid
 
 
-def fit_model_to_reference(name, ref_family, ref_params, x0, W=W_DEFAULT, H=H_DEFAULT,
-                           margin=0.0):
-    """Initialise a variant by matching a reference model's pixel->ray map over the frame."""
-    from scipy.optimize import least_squares
-    uu, vv = np.meshgrid(np.linspace(margin, W - 1 - margin, 41), np.linspace(margin, H - 1 - margin, 25))
-    xn, yn = unproject(ref_family, ref_params, uu.ravel(), vv.ravel())
-    ok = np.isfinite(xn) & np.isfinite(yn)
-    xn, yn, uo, vo = xn[ok], yn[ok], uu.ravel()[ok], vv.ravel()[ok]
-    fam = VARIANTS[name][0]
-
-    def fun(x):
-        u, v = project(fam, vec_to_params(name, x, W, H), xn, yn)
-        r = np.concatenate([u - uo, v - vo])
-        return np.where(np.isfinite(r), r, INVALID_RES)
-
-    res = least_squares(fun, x0, method="trf", loss="soft_l1", f_scale=2.0, x_scale="jac", max_nfev=2000)
-    return res.x, float(np.sqrt(np.mean(res.fun ** 2)))
-
-
 # ---------------------------------------------------------------------------
 # Stage 1: frame sampling
 # ---------------------------------------------------------------------------
 
 
-def read_clips(out):
-    rows = list(csv.DictReader(open(out / "checkerboard_clips.csv")))
+def _probe_duration(path):
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
+                        "default=nw=1:nk=1", str(path)], capture_output=True, text=True, check=True)
+    return float(r.stdout.strip())
+
+
+def read_clip_list(path, device=None, eis_mode=None):
+    """Read a clip list CSV. Only `path` is required. Optional columns (T1 manifests use these names):
+    device, session, duration_s, ZFOV (or zfov_deg), CASN, LINF, VFOV, EISA (or eis_mode).
+    Rows are filtered by `device` and `eis_mode` when those columns exist. The session defaults to
+    the parent folder name (a 'checkerboard_' prefix is dropped), the clip name to the file stem."""
+    rows = list(csv.DictReader(open(path)))
     clips = []
     for r in rows:
-        p = Path(r["path"])
+        if device and r.get("device") and r["device"] != device:
+            continue
+        em = r.get("EISA") or r.get("eis_mode")
+        if eis_mode and em and em != eis_mode:
+            continue
+        p = Path(remap_calf_path(r["path"]))
+        zf = r.get("ZFOV") or r.get("zfov_deg")
+        dur = r.get("duration_s")
         clips.append({
-            "device": r["device"], "path": str(p), "clip": p.stem,
-            "session": p.parent.name.replace("checkerboard_", ""),
-            "duration_s": float(r["duration_s"]), "VFOV": r["VFOV"], "ZFOV": float(r["ZFOV"]),
-            "CASN": r.get("CASN", ""), "LINF": r.get("LINF", ""),
+            "device": r.get("device") or device, "path": str(p), "clip": p.stem,
+            "session": r.get("session") or p.parent.name.replace("checkerboard_", ""),
+            "duration_s": float(dur) if dur else _probe_duration(p),
+            "VFOV": r.get("VFOV", ""), "ZFOV": float(zf) if zf else None,
+            "CASN": r.get("CASN", ""), "LINF": r.get("LINF", ""), "EISA": em or eis_mode,
         })
+    if not clips:
+        raise SystemExit(f"no clips for device={device} eis_mode={eis_mode} in {path}")
     return clips
 
 
@@ -578,9 +689,9 @@ def extract_frames(clip, frames_dir):
     return info
 
 
-def stage_frames(out, workers):
-    clips = [c for c in read_clips(out) if c["device"] == "A"]
-    frames_dir = out / "frames"
+def stage_frames(ctx, workers):
+    clips = ctx.clips
+    frames_dir = ctx.out / "frames"
     with ProcessPoolExecutor(max_workers=min(workers, 8)) as ex:
         infos = list(ex.map(extract_frames, clips, [frames_dir] * len(clips)))
     for c, i in zip(clips, infos):
@@ -726,9 +837,11 @@ def view_descriptor(c, W, H):
                      0.5 * math.log(ev[1] / ev[0]), math.cos(2 * ang), math.sin(2 * ang)])
 
 
-def stage_detect(out, workers):
+def stage_detect(ctx, workers, pattern=None):
+    """pattern: optional known inner-corner count (cols, rows), which skips the 4..16 probe."""
+    out = ctx.out
     frames_dir = out / "frames"
-    clips = [c for c in read_clips(out) if c["device"] == "A"]
+    clips = ctx.clips
     infos = [json.load(open(frames_dir / c["session"] / c["clip"] / "done.json")) for c in clips]
     paths = []
     for c, i in zip(clips, infos):
@@ -757,11 +870,14 @@ def stage_detect(out, workers):
         idx = sorted(idx, key=lambda j: -sharp[j])[:2]
         probe += idx
     sizes = [(cc, rr) for cc in range(4, 17) for rr in range(4, 17) if cc >= rr]
+    if pattern:
+        # known board: probe only that size and its sub-sizes (much faster than 4..16 x 4..16)
+        sizes = [(cc, rr) for cc in range(4, max(pattern) + 1) for rr in range(4, min(pattern) + 1) if cc >= rr]
     t0 = time.time()
-    probe_cache = out / "A" / "pattern_probe.json"
+    probe_cache = ctx.run_dir / "pattern_probe.json"
     probe_files = [str(paths[j][3]) for j in probe]
     cached = json.load(open(probe_cache)) if probe_cache.exists() else None
-    if cached and cached.get("files") == probe_files:
+    if cached and cached.get("files") == probe_files and cached.get("sizes") == [list(x) for x in sizes]:
         found = [[tuple(s) for s in f] for f in cached["found"]]
     else:
         with ProcessPoolExecutor(max_workers=workers) as ex:
@@ -783,11 +899,13 @@ def stage_detect(out, workers):
         if n_ge >= 2:
             winner = s
             break
+    if winner is None and pattern:
+        winner = tuple(pattern)
     if winner is None:
         raise RuntimeError("no checkerboard pattern found on the sharpest frames")
     print(f"  pattern winner (inner corners, cols x rows): {winner[0]}x{winner[1]}")
 
-    # full detection on sharp frames, allowing partial (sub-)grids with CALIB_CB_LARGER
+    # full detection on sharp frames: the largest fixed-size (sub-)grid per frame
     min_pattern = (4, 3)
     ladder = pattern_ladder(winner, *min_pattern)
     todo = [j for j in range(len(paths)) if keep_sharp[j]]
@@ -837,12 +955,13 @@ def stage_detect(out, workers):
                 kept.append(j)
 
     summary = {"pattern_probe_histogram": hist, "pattern_winner_cols_rows": list(winner),
-               "probe_frames": len(probe), "min_pattern": list(min_pattern),
+               "pattern_given": list(pattern) if pattern else None,
+               "probe_frames": len(probe), "min_pattern": list(min_pattern), "run": ctx.describe(),
                "detection_ladder": [list(x) for x in ladder],
                "status_counts": {}}
     for r in records:
         summary["status_counts"][r["status"]] = summary["status_counts"].get(r["status"], 0) + 1
-    json.dump({"summary": summary, "records": records}, open(out / "A" / "detections.json", "w"))
+    json.dump({"summary": summary, "records": records}, open(ctx.run_dir / "detections.json", "w"))
     print(f"  status counts: {summary['status_counts']}")
     return summary
 
@@ -852,9 +971,10 @@ def stage_detect(out, workers):
 # ---------------------------------------------------------------------------
 
 
-def load_views(out, corner_key="corners_sb", max_per_clip=40):
-    D = json.load(open(out / "A" / "detections.json"))
-    recs = [r for r in D["records"] if r["status"] == "detected"]
+def load_views(ctx, corner_key="corners_sb", max_per_clip=40):
+    D = json.load(open(ctx.run_dir / "detections.json"))
+    run_clips = {c["clip"] for c in ctx.clips}
+    recs = [r for r in D["records"] if r["status"] == "detected" and r["clip"] in run_clips]
     # cap per clip with greedy farthest-point sampling in descriptor space (balance clips)
     by_clip = {}
     for r in recs:
@@ -941,74 +1061,268 @@ def opencv_pinhole_init(views, W, H, fx_eq_fy):
     return p, poses, float(rms)
 
 
-REF_VARIANT = "superview_pinhole_a2"
+GENERIC_SCALE_PX = 1500.0  # angular residual -> px scale of the generic model
 
 
-def reference_init(views, W=W_DEFAULT, H=H_DEFAULT, loss="soft_l1", f_scale=1.0,
-                   f_grid=(700, 850, 1000, 1150, 1300, 1500, 1750), a1_grid=(0.72, 0.79, 0.86)):
-    """Robust start: SuperView (inner pinhole fx=fy, [a1,a3]) from a grid over the inner focal
-    length and the central stretch a1 (a3 = 1 - a1 maps sensor edges to output edges). Each grid
-    point gets PnP poses and a pose-only BA; the best one seeds a joint BA on all views.
+def _generic_terms(D):
+    return [(i, d - i) for d in range(D + 1) for i in range(d + 1)]
 
-    cv2.calibrateCamera cannot be the initializer here: the SuperView horizontal stretch grows
-    towards the left/right edges (non-radial), and OpenCV's Brown model diverges (fx ~ 1e4)."""
-    name = REF_VARIANT
-    Ws = 4.0 / 3.0 * H
+
+def _generic_design(u, v, terms, W=W_DEFAULT, H=H_DEFAULT):
+    U = (np.asarray(u, float) - (W - 1) / 2) / 1000.0
+    V = (np.asarray(v, float) - (H - 1) / 2) / 1000.0
+    return np.column_stack([U ** i * V ** j for i, j in terms])
+
+
+def generic_rays(gen, u, v, W=W_DEFAULT, H=H_DEFAULT):
+    """Generic central model: pixel -> y-up normalized ray (xn, yn)."""
+    M = _generic_design(u, v, [tuple(t) for t in gen["terms"]], W, H)
+    return M @ np.asarray(gen["p"]), -(M @ np.asarray(gen["q"]))
+
+
+def _pnp_best(obj, pts_cv):
+    """Planar PnP on y-down normalized points, keeping the better of the two IPPE solutions."""
+    best = None
+    try:
+        n, rvs, tvs, errs = cv2.solvePnPGeneric(obj.astype(np.float64), pts_cv.astype(np.float64), np.eye(3), None,
+                                                flags=cv2.SOLVEPNP_IPPE)
+        for rv, tv in zip(rvs, tvs):
+            pr, _ = cv2.projectPoints(obj.astype(np.float64), rv, tv, np.eye(3), None)
+            e = float(np.mean(np.sum((pr.reshape(-1, 2) - pts_cv) ** 2, 1)))
+            if tv.ravel()[2] > 0 and (best is None or e < best[0]):
+                best = (e, np.concatenate([rv.ravel(), tv.ravel()]))
+    except cv2.error:
+        pass
+    return None if best is None else best[1]
+
+
+def fit_generic_central(views, D=5, fg=1500.0, W=W_DEFAULT, H=H_DEFAULT, max_nfev=400, loss="soft_l1"):
+    """Model-free central camera: ray(u,v) = (P(U,V), Q(U,V), 1) in OpenCV's y-down frame with 2D
+    polynomials of total degree D, plus a free 6-dof pose per view. P_10 is fixed at 1000/fg (one
+    gauge-like constraint; f is weakly identified by near-frontal boards). Used (1) to reject outlier
+    views independently of any lens family and (2) to initialise every family. Pose flips of small grids
+    (IPPE ambiguity) are retried with both PnP solutions on the fitted rays."""
+    from scipy.optimize import least_squares
+    from scipy.sparse import lil_matrix
+    terms = _generic_terms(D)
+    nt = len(terms)
+    k10, k01 = terms.index((1, 0)), terms.index((0, 1))
+    free_p = [k for k in range(nt) if k != k10]
     vl = [(v["obj"], v["img"]) for v in views]
     obj, img, vid = stack_views(vl)
-    grid = []
-    for f0 in f_grid:
-        for a1 in a1_grid:
-            p = {"inner_family": "pinhole",
-                 "inner": {"fx": f0, "fy": f0, "cx": (Ws - 1) / 2, "cy": (H - 1) / 2, "k1": 0.0, "k2": 0.0},
-                 "sensor_width_px": Ws, "output_width_px": float(W), "remap_coeffs": [a1, 1 - a1]}
-            x0 = params_to_vec(name, p)
-            poses0 = init_poses(name, x0, vl, W, H)
-            _, poses, r, res = bundle_adjust(name, x0, poses0, obj, img, vid, W, H, loss, f_scale,
-                                             fix_intr=True, max_nfev=30)
-            grid.append((float(res.cost), f0, a1, x0, poses))
-    grid.sort(key=lambda g: g[0])
-    cost, f0, a1, x0, poses0 = grid[0]
-    intr, poses, r, res = bundle_adjust(name, x0, poses0, obj, img, vid, W, H, loss, f_scale)
-    rms = float(np.sqrt(np.mean(np.sum(r * r, 1))))
-    return {"variant": name, "params": vec_to_params(name, intr, W, H), "intr": intr.tolist(),
-            "poses": poses, "rms": rms, "grid_best": {"f0": f0, "a1": a1, "cost": cost},
-            "grid": [{"f0": g[1], "a1": g[2], "cost": g[0]} for g in grid]}
+    nv = len(views)
+    M = _generic_design(img[:, 0], img[:, 1], terms, W, H)
+    np_ = 2 * nt - 1
+
+    def unpack(x):
+        p = np.zeros(nt); p[k10] = 1000.0 / fg
+        p[free_p] = x[:nt - 1]
+        return p, x[nt - 1:np_], x[np_:].reshape(nv, 6)
+
+    def fun(x):
+        p, q, poses = unpack(x)
+        R = rodrigues_batch(poses[:, :3])
+        Xc = np.einsum("nij,nj->ni", R[vid], obj) + poses[vid, 3:]
+        z = np.where(Xc[:, 2] > 1e-6, Xc[:, 2], 1e-6)
+        return (np.column_stack([Xc[:, 0] / z - M @ p, Xc[:, 1] / z - M @ q]) * GENERIC_SCALE_PX).ravel()
+
+    S = lil_matrix((2 * len(vid), np_ + 6 * nv), dtype=np.int8)
+    S[:, :np_] = 1
+    rows = np.arange(2 * len(vid)); pv = np.repeat(vid, 2)
+    for j in range(6):
+        S[rows, np_ + 6 * pv + j] = 1
+    S = S.tocsr()
+    x = np.zeros(np_ + 6 * nv)
+    q0 = np.zeros(nt); q0[k01] = 1000.0 / fg
+    x[nt - 1:np_] = q0
+    for k, (o, g) in enumerate(vl):
+        pts = np.column_stack([(g[:, 0] - (W - 1) / 2) / fg, (g[:, 1] - (H - 1) / 2) / fg])
+        pose = _pnp_best(o, pts)
+        x[np_ + 6 * k: np_ + 6 * k + 6] = pose if pose is not None else [0, 0, 0, 0, 0, 10.0]
+    t0 = time.time()
+    r = least_squares(fun, x, jac_sparsity=S, method="trf", loss=loss, f_scale=1.0, x_scale="jac",
+                      max_nfev=max_nfev, xtol=1e-10, ftol=1e-10)
+    x = r.x
+    e2 = r.fun.reshape(-1, 2)
+    vr = per_view_rms(e2, vid, nv)
+    med = float(np.median(vr))
+    # retry poses of bad views with both IPPE solutions on the fitted rays, then refit once
+    p, q, poses = unpack(x)
+    retried = []
+    for i in np.nonzero(vr > max(4 * med, 3.0))[0]:
+        m = vid == i
+        pts = np.column_stack([M[m] @ p, M[m] @ q])
+        pose = _pnp_best(vl[i][0], pts)
+        if pose is not None:
+            x[np_ + 6 * i: np_ + 6 * i + 6] = pose
+            retried.append(int(i))
+    if retried:
+        r = least_squares(fun, x, jac_sparsity=S, method="trf", loss=loss, f_scale=1.0, x_scale="jac",
+                          max_nfev=max_nfev // 2, xtol=1e-10, ftol=1e-10)
+        x = r.x
+        e2 = r.fun.reshape(-1, 2)
+        vr = per_view_rms(e2, vid, nv)
+    p, q, poses = unpack(x)
+    e = np.linalg.norm(e2, axis=1)
+    return {"D": D, "fg": fg, "terms": [list(t) for t in terms], "p": p.tolist(), "q": q.tolist(),
+            "poses": poses, "per_view_rms": vr.tolist(), "median_err": float(np.median(e)),
+            "rms": float(np.sqrt(np.mean(e * e))), "p90_err": float(np.percentile(e, 90)),
+            "pose_retried_views": retried, "nfev": int(r.nfev), "seconds": round(time.time() - t0, 1)}
 
 
-def initial_intrinsics(name, ref, W=W_DEFAULT, H=H_DEFAULT):
-    """Initial vector for a variant by matching the SuperView reference's ray map over the frame."""
+def generic_jacobian(gen, u, v, W=W_DEFAULT, H=H_DEFAULT, eps=0.5):
+    """d(ray_cv)/d(pixel) of the generic model, (N, 2, 2), with ray_cv = (P, Q) in the y-down frame."""
+    x0, y0 = generic_rays(gen, u - eps, v, W, H); x1, y1 = generic_rays(gen, u + eps, v, W, H)
+    x2, y2 = generic_rays(gen, u, v - eps, W, H); x3, y3 = generic_rays(gen, u, v + eps, W, H)
+    J = np.empty((len(u), 2, 2))
+    J[:, 0, 0] = (x1 - x0) / (2 * eps); J[:, 1, 0] = -(y1 - y0) / (2 * eps)
+    J[:, 0, 1] = (x3 - x2) / (2 * eps); J[:, 1, 1] = -(y3 - y2) / (2 * eps)
+    return J
+
+
+def evaluate_heldout_generic(gen, views, W=W_DEFAULT, H=H_DEFAULT, loss="soft_l1"):
+    """Held-out score of the generic central model: its rays stay fixed, only the 6-dof pose of each
+    held-out view is fitted. Ray residuals are converted to pixels through the local Jacobian of the
+    pixel->ray map (first order), so the number is comparable with the lens families' pixel RMS."""
+    from scipy.optimize import least_squares
+    from scipy.sparse import lil_matrix
+    vl = [(v["obj"], v["img"]) for v in views]
+    obj, img, vid = stack_views(vl)
+    nv = len(views)
+    gx, gy_up = generic_rays(gen, img[:, 0], img[:, 1], W, H)
+    ray = np.column_stack([gx, -gy_up])
+    poses0 = np.zeros((nv, 6))
+    for k, (o, g) in enumerate(vl):
+        m = vid == k
+        pose = _pnp_best(o, ray[m])
+        poses0[k] = pose if pose is not None else [0, 0, 0, 0, 0, 10.0]
+
+    def fun(x):
+        poses = x.reshape(nv, 6)
+        R = rodrigues_batch(poses[:, :3])
+        Xc = np.einsum("nij,nj->ni", R[vid], obj) + poses[vid, 3:]
+        z = np.where(Xc[:, 2] > 1e-6, Xc[:, 2], 1e-6)
+        return ((Xc[:, :2] / z[:, None] - ray) * GENERIC_SCALE_PX).ravel()
+
+    S = lil_matrix((2 * len(vid), 6 * nv), dtype=np.int8)
+    rows = np.arange(2 * len(vid)); pv = np.repeat(vid, 2)
+    for j in range(6):
+        S[rows, 6 * pv + j] = 1
+    r = least_squares(fun, poses0.ravel(), jac_sparsity=S.tocsr(), method="trf", loss=loss, f_scale=1.0,
+                      x_scale="jac", max_nfev=100)
+    rr = r.fun.reshape(-1, 2) / GENERIC_SCALE_PX
+    J = generic_jacobian(gen, img[:, 0], img[:, 1], W, H)
+    dpx = np.linalg.solve(J, rr[:, :, None])[:, :, 0]
+    e = np.linalg.norm(dpx, axis=1)
+    vr = per_view_rms(dpx, vid, nv)
+    return {"rms": float(np.sqrt(np.mean(e * e))), "median": float(np.median(e)),
+            "p90": float(np.percentile(e, 90)), "n_points": int(len(e)), "n_views": nv,
+            "per_view_rms": vr.tolist(), "sum_sq": float(np.sum(e * e))}
+
+
+def _generic_fold_task(args):
+    train, test, D, tag = args
+    t0 = time.time()
+    g = fit_generic_central(train, D=D)
+    gl = {k: g[k] for k in ("D", "fg", "terms", "p", "q")}
+    ev = evaluate_heldout_generic(gl, test) if test else None
+    tr = evaluate_heldout_generic(gl, train)  # train residual in px (poses refitted with rays fixed)
+    return {"tag": tag, "variant": GENERIC_NAME, "heldout": ev, "train_px": tr,
+            "fit": {"median_err_ray_px": g["median_err"], "rms_ray_px": g["rms"]}, "seconds": round(time.time() - t0, 1)}
+
+
+GENERIC_NAME = "generic_central"
+
+
+def initial_intrinsics_generic(name, gen, views, W=W_DEFAULT, H=H_DEFAULT, n_max=4000, return_rotation=False):
+    """Initial vector for a variant: least-squares match of its projection to the generic model's
+    rays at the observed corner pixels (no extrapolation outside the data).
+
+    The generic model has a free rotation gauge (rotating every ray and every board pose together
+    changes nothing), so the match also fits a camera rotation R: family_project(R * generic_ray).
+    With return_rotation=True it returns (x0, rms, R); poses of the generic fit map to the family's
+    frame as (R * R_pose, R * t)."""
+    from scipy.optimize import least_squares
     fam, inner, eq, na, _ = VARIANTS[name]
-    rp = ref["params"]
-    if name == REF_VARIANT:
-        return np.asarray(ref["intr"], float)
-    fh, fv = central_focal("superview", rp, W, H)
-    u0, v0 = project("superview", rp, np.array([0.0]), np.array([0.0]))
-    if fam == "superview":
-        inn = dict(rp["inner"], k3=0.0, k4=0.0)
-        if inner == "fisheye":
-            inn.update(k1=0.0, k2=0.0)
-        a = list(rp["remap_coeffs"]) + [0.0] * (na - len(rp["remap_coeffs"]))
-        x0 = params_to_vec(name, {"inner": inn, "remap_coeffs": a[:na]})
+    img = np.concatenate([v["img"] for v in views])
+    if len(img) > n_max:
+        img = img[np.random.default_rng(0).choice(len(img), n_max, replace=False)]
+    gx, gy_up = generic_rays(gen, img[:, 0], img[:, 1], W, H)
+    rays = np.column_stack([gx, -gy_up, np.ones_like(gx)])  # OpenCV y-down camera frame
+    terms = [tuple(t) for t in gen["terms"]]
+    p, q = np.asarray(gen["p"]), np.asarray(gen["q"])
+    fh = 1000.0 / p[terms.index((1, 0))]
+    fv = 1000.0 / q[terms.index((0, 1))]
+    Ws = 4.0 / 3.0 * H
+    uc, vc = (W - 1) / 2, (H - 1) / 2
+    if fam in ("superview", "superview2d"):
+        a1 = fh / fv * Ws / W
+        inn = {"fx": fv, "fy": fv, "cx": (Ws - 1) / 2, "cy": vc, "k1": 0.0, "k2": 0.0, "k3": 0.0, "k4": 0.0}
+        x0 = params_to_vec(name, {"inner": inn, "remap_coeffs": [a1] + [0.0] * (na - 1),
+                                  "vremap_coeffs": [0.0, 0.0], "remap_y2_coeff": 0.0})
     else:
-        x0 = params_to_vec(name, {"fx": fh, "fy": fv, "cx": float(u0[0]), "cy": float(v0[0]),
+        x0 = params_to_vec(name, {"fx": fh, "fy": fv, "cx": uc, "cy": vc,
                                   "k1": 0, "k2": 0, "p1": 0, "p2": 0, "k3": 0, "k4": 0})
-    x, _ = fit_model_to_reference(name, "superview", rp, x0, W, H, margin=0.0)
-    return x
+    ni = len(x0)
+
+    def fun(x):
+        R = rodrigues_batch(x[ni:][None])[0]
+        d = rays @ R.T
+        z = np.where(d[:, 2] > 1e-9, d[:, 2], 1e-9)
+        u, v = project(fam, vec_to_params(name, x[:ni], W, H), d[:, 0] / z, -d[:, 1] / z)
+        r = np.concatenate([u - img[:, 0], v - img[:, 1]])
+        return np.where(np.isfinite(r) & np.concatenate([d[:, 2] > 0, d[:, 2] > 0]), r, INVALID_RES)
+
+    rv0 = np.zeros(3)
+    if fam == "superview2d":
+        # continuation: match the contract superview (inner pinhole, [a1, a3]) first, then free the 2-D
+        # terms from b3 = b5 = c = 0 (a direct match can wander into a non-monotone vertical remap)
+        xs, _, Rs = initial_intrinsics_generic("superview_pinhole_a2", gen, views, W, H, n_max, return_rotation=True)
+        ps = vec_to_params("superview_pinhole_a2", xs, W, H)
+        x0 = params_to_vec(name, {"inner": ps["inner"], "remap_coeffs": ps["remap_coeffs"],
+                                  "vremap_coeffs": [0.0, 0.0], "remap_y2_coeff": 0.0})
+        rv0 = cv2.Rodrigues(Rs)[0].ravel()
+    res = least_squares(fun, np.concatenate([x0, rv0]), method="trf", loss="soft_l1", f_scale=1.0,
+                        x_scale="jac", max_nfev=3000)
+    x = res.x
+    R = rodrigues_batch(x[ni:][None])[0]
+    rms = float(np.sqrt(np.mean(res.fun ** 2)))
+    if return_rotation:
+        return x[:ni], rms, R
+    return x[:ni], rms
 
 
-def fit_variant(name, views, ref, ref_poses, W=W_DEFAULT, H=H_DEFAULT, loss="soft_l1", f_scale=1.0):
+def rotate_poses(poses, R):
+    """Board poses (rvec, tvec) re-expressed in a camera frame rotated by R (X' = R X)."""
+    poses = np.asarray(poses, float)
+    Rp = rodrigues_batch(poses[:, :3])
+    out = np.empty_like(poses)
+    for i in range(len(poses)):
+        rv, _ = cv2.Rodrigues(R @ Rp[i])
+        out[i, :3] = rv.ravel()
+        out[i, 3:] = R @ poses[i, 3:]
+    return out
+
+
+def fit_variant(name, views, init, init_poses_=None, W=W_DEFAULT, H=H_DEFAULT, loss="soft_l1", f_scale=1.0):
+    """Joint BA of one variant. `init` is {"generic": <fit_generic_central result>} (the family is
+    initialised by matching the generic rays at these views' corners) or {"x0": vector}."""
     obj, img, vid = stack_views([(v["obj"], v["img"]) for v in views])
-    x0 = initial_intrinsics(name, ref, W, H)
-    poses0 = (np.array(ref_poses, float) if ref_poses is not None
+    R = np.eye(3)
+    if "x0" in init:
+        x0, init_rms = np.asarray(init["x0"], float), None
+    else:
+        x0, init_rms, R = initial_intrinsics_generic(name, init["generic"], views, W, H, return_rotation=True)
+    poses0 = (rotate_poses(init_poses_, R) if init_poses_ is not None
               else init_poses(name, x0, [(v["obj"], v["img"]) for v in views], W, H))
     # refine poses with intrinsics fixed first, then joint BA
     _, poses0, _, _ = bundle_adjust(name, x0, poses0, obj, img, vid, W, H, loss, f_scale, fix_intr=True, max_nfev=50)
     intr, poses, r, res = bundle_adjust(name, x0, poses0, obj, img, vid, W, H, loss, f_scale)
     vr = per_view_rms(r, vid, len(views))
+    e = np.linalg.norm(r, axis=1)
     return {"variant": name, "intr": intr.tolist(), "params": vec_to_params(name, intr, W, H),
-            "poses": poses.tolist(), "rms_train": float(np.sqrt(np.mean(np.sum(r * r, 1)))),
-            "median_err_train": float(np.median(np.linalg.norm(r, axis=1))),
+            "poses": poses.tolist(), "rms_train": float(np.sqrt(np.mean(e * e))),
+            "median_err_train": float(np.median(e)), "init_match_rms_px": init_rms,
             "per_view_rms": vr.tolist(), "nfev": int(res.nfev), "status": int(res.status),
             "n_points": int(len(vid)), "n_views": len(views)}
 
@@ -1027,9 +1341,9 @@ def evaluate_heldout(name, intr, views, W=W_DEFAULT, H=H_DEFAULT, loss="soft_l1"
 
 
 def _fold_task(args):
-    name, train, test, ref, ref_poses, loss, f_scale, tag = args
+    name, train, test, init, init_poses_, loss, f_scale, tag = args
     t0 = time.time()
-    fit = fit_variant(name, train, ref, ref_poses, loss=loss, f_scale=f_scale)
+    fit = fit_variant(name, train, init, init_poses_, loss=loss, f_scale=f_scale)
     ev = evaluate_heldout(name, fit["intr"], test, loss=loss, f_scale=f_scale) if test else None
     return {"tag": tag, "variant": name, "fit": fit, "heldout": ev, "seconds": round(time.time() - t0, 1)}
 
@@ -1039,135 +1353,174 @@ def _pin_task(args):
     return opencv_pinhole_init(views, W_DEFAULT, H_DEFAULT, fx_eq_fy)
 
 
-def _ref_task(args):
-    views, loss, f_scale = args
-    return reference_init(views, loss=loss, f_scale=f_scale)
+def _generic_task(args):
+    views, D = args
+    return fit_generic_central(views, D=D)
 
 
-def make_folds(views, k_within):
-    """Whole-clip folds: K folds within each session, plus the two cross-session splits."""
+def make_folds(views, k_within, loco_max=8):
+    """Whole-clip folds. Within each session: leave-one-clip-out when it has <= loco_max clips
+    (e.g. four corner clips plus a sweep), else K folds of whole clips. With two or more sessions,
+    also every cross-session split (train on one session, test on another)."""
     folds = []
     sessions = sorted({v["session"] for v in views})
     for s in sessions:
         clips = sorted({v["clip"] for v in views if v["session"] == s})
-        k = min(k_within, len(clips))
-        groups = [clips[i::k] for i in range(k)]
+        if len(clips) < 2:
+            continue
+        if len(clips) <= loco_max:
+            groups = [[c] for c in clips]
+        else:
+            k = min(k_within, len(clips))
+            groups = [clips[i::k] for i in range(k)]
         for gi, g in enumerate(groups):
             test = [v for v in views if v["clip"] in g]
             train = [v for v in views if v["clip"] not in g]
-            folds.append({"tag": f"within_{s}_fold{gi}", "kind": "within", "session": s,
-                          "test_clips": g, "train": train, "test": test})
+            tag = f"within_{s}_{'loco_' + g[0] if len(g) == 1 else 'fold' + str(gi)}"
+            folds.append({"tag": tag, "kind": "within", "session": s, "test_clips": g, "train": train, "test": test})
     for s in sessions:
-        others = [t for t in sessions if t != s]
-        for t in others:
-            folds.append({"tag": f"cross_train_{s}_test_{t}", "kind": "cross", "session": t,
-                          "test_clips": sorted({v["clip"] for v in views if v["session"] == t}),
-                          "train": [v for v in views if v["session"] == s],
-                          "test": [v for v in views if v["session"] == t]})
+        for t in sessions:
+            if t != s:
+                folds.append({"tag": f"cross_train_{s}_test_{t}", "kind": "cross", "session": t,
+                              "test_clips": sorted({v["clip"] for v in views if v["session"] == t}),
+                              "train": [v for v in views if v["session"] == s],
+                              "test": [v for v in views if v["session"] == t]})
     return folds
 
 
-def stage_fit(out, workers, k_within=5, loss="soft_l1", f_scale=1.0, corner_key=None):
+def stage_fit(ctx, workers, k_within=5, loss="soft_l1", f_scale=1.0, corner_key=None, generic_degree=5):
     t_start = time.time()
-    adir = out / "A"
-    # corner source: compare SB corners vs cornerSubPix on the SuperView reference fit
-    vsets = {key: load_views(out, key)[0] for key in ("corners_sb", "corners_subpix")}
+    rd = ctx.run_dir
+    # --- pass 0: generic central model on both corner sources (and the OpenCV diagnostic)
+    vsets = {key: load_views(ctx, key)[0] for key in ("corners_sb", "corners_subpix")}
     with ProcessPoolExecutor(max_workers=3) as ex:
         fut_cv = ex.submit(_pin_task, (vsets["corners_sb"], False))  # diagnostic only
-        refs = dict(zip(vsets, ex.map(_ref_task, [(vsets[k], loss, f_scale) for k in vsets])))
-        choice = {k: refs[k]["rms"] for k in refs}
-        if corner_key is None:
-            corner_key = min(choice, key=choice.get)
-        print(f"  corner source RMS ({REF_VARIANT} reference BA, all views): {choice} -> using {corner_key}")
+        gens = dict(zip(vsets, ex.map(_generic_task, [(vsets[k], generic_degree) for k in vsets])))
         cv_p, _, cv_rms = fut_cv.result()
+    choice = {k: gens[k]["median_err"] for k in gens}
+    if corner_key is None:
+        corner_key = min(choice, key=choice.get)
+    print(f"  generic central model (degree {generic_degree}) median error per corner source: {choice} -> using {corner_key}")
     print(f"  cv2.calibrateCamera (pinhole k5, fx!=fy) diagnostic: RMS {cv_rms:.2f} px, fx {cv_p['fx']:.0f}, fy {cv_p['fy']:.0f}")
-    views, det_summary = load_views(out, corner_key)
-    ref = refs[corner_key]
-    print(f"  {len(views)} views from {len({v['clip'] for v in views})} clips; reference grid best {ref['grid_best']}, "
-          f"reference RMS {ref['rms']:.3f} px")
-
-    # --- pass 1: full-data fit of every variant, then per-view outlier rejection
-    names = list(VARIANTS)
-    ref_light = {k: ref[k] for k in ("variant", "params", "intr")}
-    with ProcessPoolExecutor(max_workers=workers) as ex:
-        p1 = list(ex.map(_fold_task, [(n, views, None, ref_light, ref["poses"], loss, f_scale, "pass1") for n in names]))
-    vr = np.array([r["fit"]["per_view_rms"] for r in p1])  # (variants, views)
-    best_per_view = np.nanmin(vr, axis=0)
-    med = float(np.median(best_per_view))
-    thr = max(4.0 * med, 2.0)
-    keep = best_per_view <= thr
-    rejected = [{"frame_file": views[i]["frame_file"], "best_rms_px": float(best_per_view[i])}
-                for i in np.nonzero(~keep)[0]]
-    print(f"  pass1 done ({time.time() - t_start:.0f} s); train RMS: "
-          + ", ".join(f"{r['variant']} {r['fit']['rms_train']:.3f}" for r in p1))
-    print(f"  per-view outlier threshold {thr:.2f} px (4x median of best-model view RMS, min 2 px): "
-          f"rejected {len(rejected)} views")
-    p1_ref = [r for r in p1 if r["variant"] == REF_VARIANT][0]["fit"]
-    ref_poses_kept = np.array(p1_ref["poses"])[keep]
-    ref_light = {"variant": REF_VARIANT, "params": p1_ref["params"], "intr": p1_ref["intr"]}
+    views, det_summary = load_views(ctx, corner_key)
+    gen = gens[corner_key]
+    vr = np.array(gen["per_view_rms"])
+    med = float(np.median(vr))
+    thr = max(4.0 * med, 3.0)
+    keep = vr <= thr
+    rejected = [{"frame_file": views[i]["frame_file"], "generic_view_rms_px": float(vr[i]),
+                 "cols": views[i]["cols"], "rows": views[i]["rows"]} for i in np.nonzero(~keep)[0]]
+    print(f"  generic: median {gen['median_err']:.3f} px, p90 {gen['p90_err']:.3f}, view RMS median {med:.3f}; "
+          f"pose retries {len(gen['pose_retried_views'])}; outlier threshold {thr:.2f} px -> rejected {len(rejected)} "
+          f"of {len(views)} views ({gen['seconds']} s)")
     views = [v for v, k in zip(views, keep) if k]
+    # refit the generic model on the kept views (its rays initialise every family)
+    gen2 = fit_generic_central(views, D=generic_degree)
+    gen_light = {k: gen2[k] for k in ("D", "fg", "terms", "p", "q")}
+    print(f"  generic refit on {len(views)} kept views: median {gen2['median_err']:.3f} px, rms {gen2['rms']:.3f}, "
+          f"p90 {gen2['p90_err']:.3f} ({gen2['seconds']} s)")
 
-    # --- pass 2: final fits + held-out folds
+    # --- pass 1: final fits on all kept views + held-out whole-clip folds
+    names = list(VARIANTS)
     folds = make_folds(views, k_within)
     tasks = []
     for n in names:
-        tasks.append((n, views, None, ref_light, ref_poses_kept, loss, f_scale, "final"))
+        tasks.append((n, views, None, {"generic": gen_light}, gen2["poses"], loss, f_scale, "final"))
         for f in folds:
-            # The all-data SuperView reference is only an initializer: intrinsics and poses are
-            # re-fitted by BA on the train clips alone (poses re-initialised by PnP).
-            tasks.append((n, f["train"], f["test"], ref_light, None, loss, f_scale, f["tag"]))
-    print(f"  pass2: {len(tasks)} fits ({len(names)} variants x ({len(folds)} folds + final)) on {workers} workers")
+            # The all-data generic model is only an initializer: intrinsics and poses are re-fitted
+            # by BA on the train clips alone (poses re-initialised by PnP on the train views).
+            tasks.append((n, f["train"], f["test"], {"generic": gen_light}, None, loss, f_scale, f["tag"]))
+    gtasks = [(f["train"], f["test"], generic_degree, f["tag"]) for f in folds]
+    print(f"  {len(tasks)} fits ({len(names)} variants x ({len(folds)} folds + final)) + {len(gtasks)} generic-model "
+          f"folds on {workers} workers")
     with ProcessPoolExecutor(max_workers=workers) as ex:
+        gfuts = [ex.submit(_generic_fold_task, t) for t in gtasks]  # the slowest jobs start first
         results = list(ex.map(_fold_task, tasks))
-    print(f"  pass2 done ({time.time() - t_start:.0f} s)")
+        gresults = [g.result() for g in gfuts]
+    print(f"  fits done ({time.time() - t_start:.0f} s)")
 
     final = {r["variant"]: r["fit"] for r in results if r["tag"] == "final"}
     selection = {"loss": loss, "f_scale_px": f_scale, "k_within_session_folds": k_within,
                  "folds": [{"tag": f["tag"], "kind": f["kind"], "test_clips": f["test_clips"],
                             "n_train_views": len(f["train"]), "n_test_views": len(f["test"])} for f in folds],
                  "variants": {}}
+    has_cross = any(f["kind"] == "cross" for f in folds)
+    pooled = lambda L: (math.sqrt(sum(x["sum_sq"] for x in L) / sum(x["n_points"] for x in L)) if L else float("nan"))
     for n in names:
         rs = [r for r in results if r["variant"] == n and r["tag"] != "final"]
         by = {r["tag"]: r["heldout"] for r in rs}
         within = [by[f["tag"]] for f in folds if f["kind"] == "within"]
         cross = [by[f["tag"]] for f in folds if f["kind"] == "cross"]
-        pooled = lambda L: math.sqrt(sum(x["sum_sq"] for x in L) / sum(x["n_points"] for x in L))
         selection["variants"][n] = {
             "family": VARIANTS[n][0], "inner": VARIANTS[n][1], "fx_eq_fy": VARIANTS[n][2],
             "n_intrinsics": len(variant_names(n)), "comparison_only": n in COMPARISON_ONLY,
+            "non_contract_candidate": n in NON_CONTRACT,
             "heldout_rms_within_px": pooled(within), "heldout_rms_cross_px": pooled(cross),
             "heldout_rms_all_px": pooled(within + cross),
-            "heldout_median_within_px": float(np.median([x["median"] for x in within])),
+            "heldout_median_within_px": float(np.median([x["median"] for x in within])) if within else float("nan"),
             "per_fold": {t: {"rms": h["rms"], "median": h["median"], "p90": h["p90"], "n_views": h["n_views"]}
                          for t, h in by.items()},
             "fold_intrinsics": {r["tag"]: r["fit"]["params"] for r in rs},
-            "train_rms_final_px": final[n]["rms_train"],
+            "train_rms_final_px": final[n]["rms_train"], "train_median_final_px": final[n]["median_err_train"],
         }
+    # model-free floor: the generic central camera scored on the same whole-clip folds
+    gby = {g["tag"]: g["heldout"] for g in gresults}
+    gw = [gby[f["tag"]] for f in folds if f["kind"] == "within"]
+    gc = [gby[f["tag"]] for f in folds if f["kind"] == "cross"]
+    selection["floor_generic_central"] = {
+        "degree": generic_degree, "heldout_rms_within_px": pooled(gw), "heldout_rms_cross_px": pooled(gc),
+        "heldout_median_within_px": float(np.median([x["median"] for x in gw])) if gw else float("nan"),
+        "per_fold": {t: {"rms": h["rms"], "median": h["median"], "p90": h["p90"], "n_views": h["n_views"]}
+                     for t, h in gby.items()},
+        "note": ("model-free central camera (pixel->ray polynomials) refitted on each fold's train clips; "
+                 "held-out views get pose-only fits; ray residuals converted to px by the local Jacobian. "
+                 "No central lens family can be expected to beat it.")}
+
+    def pick(cands):
+        best = min(cands, key=lambda n: cands[n]["heldout_rms_within_px"])
+        bv = cands[best]["heldout_rms_within_px"]
+        ok = [n for n in cands if cands[n]["heldout_rms_within_px"] <= 1.05 * bv]
+        return best, bv, ok, min(ok, key=lambda n: (VARIANTS[n][4], cands[n]["n_intrinsics"],
+                                                   cands[n]["heldout_rms_within_px"]))
     # selection rule: simplest family within 5% of the best held-out (within-session) RMS
-    cands = {n: s for n, s in selection["variants"].items() if not s["comparison_only"]}
-    best = min(cands, key=lambda n: cands[n]["heldout_rms_within_px"])
-    best_val = cands[best]["heldout_rms_within_px"]
-    ok = [n for n in cands if cands[n]["heldout_rms_within_px"] <= 1.05 * best_val]
-    chosen = min(ok, key=lambda n: (VARIANTS[n][4], cands[n]["n_intrinsics"], cands[n]["heldout_rms_within_px"]))
+    cands = {n: s for n, s in selection["variants"].items()
+             if not s["comparison_only"] and np.isfinite(s["heldout_rms_within_px"])}
+    best, best_val, ok, chosen = pick(cands)
+    ccands = {n: s for n, s in cands.items() if n not in NON_CONTRACT}
+    cbest, cbest_val, cok, cchosen = pick(ccands)
     selection["best_variant"] = best
     selection["best_heldout_rms_within_px"] = best_val
     selection["within_5pct"] = ok
     selection["selected_variant"] = chosen
+    selection["contract_only"] = {"best_variant": cbest, "best_heldout_rms_within_px": cbest_val,
+                                  "within_5pct": cok, "selected_variant": cchosen}
+    selection["fallback_variant"] = cchosen if chosen in NON_CONTRACT else None
     selection["rule"] = ("primary score = pooled held-out RMS over the within-session whole-clip folds; "
-                         "pick the simplest family (pinhole < fisheye < superview-pinhole < superview-fisheye, "
-                         "then fewer intrinsics) whose score is within 5% of the best; fx!=fy variants are "
-                         "comparison only; the cross-session score is reported as a stability check")
-    fit_out = {"views": [{k: v[k] for k in ("clip", "session", "frame_file", "rows", "cols")} for v in views],
+                         "pick the simplest family (pinhole < fisheye < superview-pinhole < superview-fisheye "
+                         "< superview2d, then fewer intrinsics) whose score is within 5% of the best, so "
+                         "superview2d (the 2-D dewarp candidate) is chosen only if it beats every contract family "
+                         "by more than 5% held-out; fx!=fy variants are comparison only"
+                         + ("; the cross-session score is a stability check" if has_cross else "")
+                         + "; the generic central camera is the floor, not a candidate")
+    fit_out = {"run": ctx.describe(),
+               "views": [{k: v[k] for k in ("clip", "session", "frame_file", "rows", "cols")} for v in views],
                "rejected_views": rejected, "outlier_threshold_px": thr,
-               "corner_source": corner_key, "corner_source_rms": choice,
+               "outlier_rule": "per-view RMS of the generic central model > max(4 x median, 3 px)",
+               "corner_source": corner_key, "corner_source_generic_median_px": choice,
+               "generic_model": {"degree": generic_degree, "first_pass": {k: gen[k] for k in ("median_err", "rms", "p90_err", "pose_retried_views", "nfev", "seconds")},
+                                 "kept_views": {k: gen2[k] for k in ("median_err", "rms", "p90_err", "nfev", "seconds")},
+                                 "coeffs": gen_light},
                "opencv_pinhole_diagnostic": {"params": cv_p, "rms": cv_rms,
-                                             "note": "cv2.calibrateCamera k5 fx!=fy from fx=fy=1500; diverges"},
-               "reference_init": {"variant": REF_VARIANT, "grid_best": ref["grid_best"], "grid": ref["grid"],
-                                  "rms": ref["rms"]},
+                                             "note": "cv2.calibrateCamera k5 fx!=fy from fx=fy=1500 on all views"},
                "final": final, "selection": selection, "detect_summary": det_summary,
                "elapsed_s": round(time.time() - t_start, 1)}
-    json.dump(fit_out, open(adir / "fits.json", "w"), default=float)
-    print(f"  selected {chosen} (best {best}: {best_val:.3f} px; within 5%: {ok})")
+    json.dump(fit_out, open(rd / "fits.json", "w"), default=float)
+    fl = selection["floor_generic_central"]
+    print(f"  floor (generic central): held-out within {fl['heldout_rms_within_px']:.3f} px, cross {fl['heldout_rms_cross_px']:.3f} px")
+    for n, sv in selection["variants"].items():
+        print(f"    {n:22s} held-out within {sv['heldout_rms_within_px']:8.3f}  cross {sv['heldout_rms_cross_px']:9.3f}  "
+              f"train {sv['train_rms_final_px']:.3f}")
+    print(f"  selected {chosen} (best {best}: {best_val:.3f} px; within 5%: {ok}); contract-only: {cchosen}")
     return fit_out
 
 
@@ -1185,7 +1538,10 @@ def to_contract_model(name, params):
     return {"family": fam, "params": params}
 
 
-def medium_verdict(fov, zfov=ZFOV_A, n=N_WATER):
+def medium_verdict(fov, zfov, n=N_WATER):
+    """GPMF ZFOV is the nominal in-air diagonal FOV of the recording mode."""
+    if zfov is None or not np.isfinite(fov["diagonal_deg"]):
+        return {"verdict": "unknown", "model_diagonal_fov_deg": fov["diagonal_deg"], "gpmf_zfov_deg": zfov}
     half_air = math.radians(zfov / 2)
     water_flat = 2 * math.degrees(math.asin(min(1.0, math.sin(half_air) / n)))
     d = fov["diagonal_deg"]
@@ -1205,49 +1561,6 @@ def medium_verdict(fov, zfov=ZFOV_A, n=N_WATER):
             "refractive_index_assumed": n}
 
 
-def _scale_focals(name, params, lam):
-    fam = VARIANTS[name][0]
-    p = json.loads(json.dumps(params))
-    tgt = p["inner"] if fam == "superview" else p
-    tgt["fx"] *= lam
-    tgt["fy"] *= lam
-    return p
-
-
-def b_prior(name, params, W, H, verdict):
-    """Rescale A's focal lengths so the diagonal FOV matches B's ZFOV."""
-    from scipy.optimize import brentq
-    fam = VARIANTS[name][0]
-    dA = model_fov(fam, params, W, H)["diagonal_deg"]
-    underwater = verdict["verdict"] == "underwater_flat_port"
-    if underwater:
-        to_w = lambda z: 2 * math.degrees(math.asin(math.sin(math.radians(z / 2)) / N_WATER))
-        # A's in-water diagonal maps to an effective in-air value; carry B's ZFOV offset through Snell.
-        eff_air_A = 2 * math.degrees(math.asin(min(1.0, N_WATER * math.sin(math.radians(dA / 2)))))
-        eff_air_B = eff_air_A * ZFOV_B / ZFOV_A
-        target = 2 * math.degrees(math.asin(min(1.0, math.sin(math.radians(eff_air_B / 2)) / N_WATER)))
-        method = ("underwater flat port: A's fitted diagonal FOV dA is converted to an in-air equivalent "
-                  "via Snell (sin(a)=n sin(w), n=1.333), multiplied by ZFOV_B/ZFOV_A, converted back to "
-                  "water, and all focal lengths (fx, fy; inner fx, fy for SuperView) are scaled by one "
-                  "factor lambda found by root-finding so the model's diagonal FOV equals that target. "
-                  "Principal point, distortion and remap coefficients are kept.")
-        alt_target = dA * ZFOV_B / ZFOV_A
-    else:
-        target = dA * ZFOV_B / ZFOV_A
-        method = ("diagonal FOV ratio: target = dA * ZFOV_B/ZFOV_A; all focal lengths scaled by one factor "
-                  "lambda found by root-finding so the model's diagonal FOV equals the target.")
-        alt_target = None
-    f = lambda lam: model_fov(fam, _scale_focals(name, params, lam), W, H)["diagonal_deg"] - target
-    lam = brentq(f, 0.3, 1.5, xtol=1e-10)
-    pB = _scale_focals(name, params, lam)
-    out = {"lambda_focal_scale": lam, "target_diagonal_fov_deg": target, "A_diagonal_fov_deg": dA,
-           "method": method, "params": pB, "fov": model_fov(fam, pB, W, H)}
-    if alt_target is not None:
-        lam2 = brentq(lambda l: model_fov(fam, _scale_focals(name, params, l), W, H)["diagonal_deg"] - alt_target, 0.3, 1.5)
-        out["alternative_plain_ratio"] = {"target_diagonal_fov_deg": alt_target, "lambda_focal_scale": lam2}
-    return out
-
-
 def best_pinhole_approx(fits):
     p = fits["final"]["pinhole_k5_fxfy"]["params"]
     K = [[p["fx"], 0.0, p["cx"]], [0.0, p["fy"], p["cy"]], [0.0, 0.0, 1.0]]
@@ -1256,16 +1569,17 @@ def best_pinhole_approx(fits):
             "convention": "OpenCV (camera y down), dist = [k1,k2,p1,p2,k3]"}
 
 
-def draw_qa(out, fits, sel_name, W=W_DEFAULT, H=H_DEFAULT):
+def draw_qa(ctx, fits, sel_name, W=W_DEFAULT, H=H_DEFAULT):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    qa = out / "A" / "qa"
+    out = ctx.out
+    qa = ctx.run_dir / "qa"
     qa.mkdir(parents=True, exist_ok=True)
     fam = VARIANTS[sel_name][0]
     params = fits["final"][sel_name]["params"]
     views = fits["views"]
-    det = {r["frame_file"]: r for r in json.load(open(out / "A" / "detections.json"))["records"]}
+    det = {r["frame_file"]: r for r in json.load(open(ctx.run_dir / "detections.json"))["records"]}
     key = fits["corner_source"]
 
     # 1) contact sheets with detected corners (up to 4 sheets of 4x4)
@@ -1410,7 +1724,10 @@ def sha256(path):
 
 
 def reference_camera_params(W=W_DEFAULT, H=H_DEFAULT):
-    p = Path("/media/spin/anas/data/calf/Calibration/device3_calibration/3d_modeling/camera_params.json")
+    """camera_params.json from the 3D-modelling tool (GH011326, device A); a sanity reference only."""
+    p = Path(calf_root()) / "Calibration/device3_calibration/3d_modeling/camera_params.json"
+    if not p.exists():
+        return {"path": str(p), "missing": True}
     d = json.load(open(p))
     K = np.array([v["intrinsic"] for v in d])
     fx, fy = float(np.median(K[:, 0, 0])), float(np.median(K[:, 1, 1]))
@@ -1422,34 +1739,68 @@ def reference_camera_params(W=W_DEFAULT, H=H_DEFAULT):
             "fx_range": [float(K[:, 0, 0].min()), float(K[:, 0, 0].max())],
             "assumed_ref_width_px": w_ref, "scale_to_2704": s, "fx_full_res": fx * s, "fy_full_res": fy * s,
             "fx_full_res_if_width_518": fx * s_alt, "fy_full_res_if_width_518": fy * s_alt,
-            "distortion": "none (pinhole, per-view)"}
+            "distortion": "none (pinhole, per-view)", "recording": "GH011326 (device A, HS Boost, ZFOV 122.113)"}
 
 
-def stage_report(out):
+def view_residual_structure(name, fit, views, W=W_DEFAULT, H=H_DEFAULT):
+    """Per-view rigid image-plane structure in the residuals (an EIS per-frame warp would leave a
+    view-dependent shift/rotation/scale the free board pose cannot absorb). Compares each view's mean
+    shift, in-plane rotation and scale of the residuals with what corner noise alone would give."""
+    intr = np.array(fit["intr"]); poses = np.array(fit["poses"])
+    obj, img, vid = stack_views([(v["obj"], v["img"]) for v in views])
+    r = _residuals(name, intr, poses, obj, img, vid, W, H).reshape(-1, 2)
+    sig = float(np.median(np.linalg.norm(r, axis=1))) / 1.1774  # Rayleigh median -> per-axis sigma
+    rows = []
+    for i in range(len(views)):
+        m = vid == i
+        p = img[m] - img[m].mean(0)
+        e = r[m]
+        n = m.sum()
+        shift = e.mean(0)
+        den = float(np.sum(p * p))
+        rot = float(np.sum(p[:, 0] * e[:, 1] - p[:, 1] * e[:, 0]) / den)  # rad (small angle)
+        scl = float(np.sum(p * e) / den)
+        rows.append({"shift_px": float(np.hypot(*shift)), "shift_z": float(np.hypot(*shift) / (sig * math.sqrt(2.0 / n))),
+                     "rot_mrad": 1e3 * rot, "rot_z": rot / (sig / math.sqrt(den)),
+                     "scale_ppm": 1e6 * scl, "scale_z": scl / (sig / math.sqrt(den))})
+    z_sh = np.array([x["shift_z"] for x in rows]); z_r = np.abs([x["rot_z"] for x in rows]); z_s = np.abs([x["scale_z"] for x in rows])
+    return {"variant": name, "corner_noise_sigma_px": sig, "n_views": len(rows),
+            "median_view_shift_px": float(np.median([x["shift_px"] for x in rows])),
+            "frac_views_shift_gt_3sigma": float(np.mean(z_sh > 3)),
+            "frac_views_rotation_gt_3sigma": float(np.mean(z_r > 3)),
+            "frac_views_scale_gt_3sigma": float(np.mean(z_s > 3)),
+            "median_abs_rot_mrad": float(np.median(np.abs([x["rot_mrad"] for x in rows]))),
+            "note": ("the free 6-dof board pose absorbs most of a per-frame rotation; what remains here is "
+                     "view-dependent structure beyond corner noise (EIS warp, rolling shutter, board shape or model error)")}
+
+
+def stage_report(ctx):
     W, H = W_DEFAULT, H_DEFAULT
-    adir = out / "A"
-    fits = json.load(open(adir / "fits.json"))
-    views, _ = load_views(out, fits["corner_source"])
+    rd = ctx.run_dir
+    fits = json.load(open(rd / "fits.json"))
+    views, _ = load_views(ctx, fits["corner_source"])
     keep = {v["frame_file"] for v in fits["views"]}
     views = [v for v in views if v["frame_file"] in keep]
     cov = coverage(views, W, H)
     fits["coverage"] = cov
     sel = fits["selection"]
     sel_name = sel["selected_variant"]
-    fam = VARIANTS[sel_name][0]
     params = fits["final"][sel_name]["params"]
     fovs = {n: model_fov(VARIANTS[n][0], fits["final"][n]["params"], W, H) for n in VARIANTS}
     cfoc = {n: central_focal(VARIANTS[n][0], fits["final"][n]["params"], W, H) for n in VARIANTS}
-    verdict = medium_verdict(fovs[sel_name])
+    verdict = medium_verdict(fovs[sel_name], ctx.zfov)
     verdict["per_variant_diagonal_fov_deg"] = {n: fovs[n]["diagonal_deg"] for n in VARIANTS}
-    ref = reference_camera_params(W, H)
     fh, fv = cfoc[sel_name]
-    ref["model_central_focal_h_px"] = fh
-    ref["model_central_focal_v_px"] = fv
-    ref["ratio_ref_fx_over_model_fh"] = ref["fx_full_res"] / fh
-    ref["ratio_ref_fy_over_model_fv"] = ref["fy_full_res"] / fv
+    ref = None
+    if ctx.device == "A":
+        ref = reference_camera_params(W, H)
+        if not ref.get("missing"):
+            ref.update({"model_central_focal_h_px": fh, "model_central_focal_v_px": fv,
+                        "ratio_ref_fx_over_model_fh": ref["fx_full_res"] / fh,
+                        "ratio_ref_fy_over_model_fv": ref["fy_full_res"] / fv})
+    structure = view_residual_structure(sel_name, fits["final"][sel_name], views, W, H)
 
-    det = json.load(open(adir / "detections.json"))["summary"]
+    det = json.load(open(rd / "detections.json"))["summary"]
     winner = det["pattern_winner_cols_rows"]
     sizes = {}
     for v in views:
@@ -1459,137 +1810,135 @@ def stage_report(out):
     pin = best_pinhole_approx(fits)
     model_block = to_contract_model(sel_name, params)
     model_block.update({"variant": sel_name, "fov": fovs[sel_name],
-                        "central_focal_px": {"horizontal": fh, "vertical": fv},
+                        "central_focal_px": {"horizontal": fh, "vertical": fv, "fx_over_fy": fh / fv},
                         "train_rms_px": fits["final"][sel_name]["rms_train"],
+                        "train_median_px": fits["final"][sel_name]["median_err_train"],
                         "heldout_rms_within_px": sel["variants"][sel_name]["heldout_rms_within_px"],
                         "heldout_rms_cross_px": sel["variants"][sel_name]["heldout_rms_cross_px"]})
+    fb_name = sel.get("fallback_variant")
+    fallback_block = None
+    if fb_name:
+        fbp = fits["final"][fb_name]["params"]
+        fallback_block = to_contract_model(fb_name, fbp)
+        fallback_block.update({"variant": fb_name, "fov": fovs[fb_name],
+                               "central_focal_px": {"horizontal": cfoc[fb_name][0], "vertical": cfoc[fb_name][1],
+                                                    "fx_over_fy": cfoc[fb_name][0] / cfoc[fb_name][1]},
+                               "train_rms_px": fits["final"][fb_name]["rms_train"],
+                               "heldout_rms_within_px": sel["variants"][fb_name]["heldout_rms_within_px"],
+                               "heldout_rms_cross_px": sel["variants"][fb_name]["heldout_rms_cross_px"],
+                               "note": "best v2-contract family; use it where superview2d is not implemented yet"})
+    model_block["contract_status"] = ("candidate family superview2d (approved by the lead 2026-11-28; see the "
+                                      "contract's superview2d bullet)" if sel_name in NON_CONTRACT else "v2 contract family")
     sel_out = {k: v for k, v in sel.items() if k != "variants"}
     sel_out["variants"] = {n: {k: v for k, v in s.items() if k != "fold_intrinsics"} for n, s in sel["variants"].items()}
     sel_out["variants_final_params"] = {n: fits["final"][n]["params"] for n in VARIANTS}
     sel_out["variants_fov_deg"] = fovs
-    sel_out["variants_central_focal_px"] = {n: {"horizontal": cfoc[n][0], "vertical": cfoc[n][1]} for n in VARIANTS}
+    sel_out["variants_central_focal_px"] = {n: {"horizontal": cfoc[n][0], "vertical": cfoc[n][1],
+                                                "fx_over_fy": cfoc[n][0] / cfoc[n][1]} for n in VARIANTS}
     sel_out["fold_stability_selected"] = sel["variants"][sel_name]["fold_intrinsics"]
-    clips = [c for c in read_clips(out) if c["device"] == "A"]
     intr = {
-        "schema": "checkerboard-intrinsics/1.0",
-        "device": "A",
+        "schema": "checkerboard-intrinsics/1.1",
+        "device": ctx.device,
+        "eis_mode": ctx.eis_mode,
+        "run_tag": ctx.tag,
         "created": _dt.datetime.now().isoformat(timespec="seconds"),
         "tool": "tools/checkerboard_intrinsics.py",
         "resolution": {"width": W, "height": H},
         "pinhole": pin,
         "model": model_block,
+        "fallback_model": fallback_block,
         "selection": sel_out,
         "coverage": cov,
         "medium_verdict": verdict,
+        "view_residual_structure": structure,
         "pattern_size": {"inner_corners_cols_rows_winner": winner, "probe_histogram": det["pattern_probe_histogram"],
                          "per_view_grid_sizes_used": sizes,
                          "note": "partial boards are used (largest fixed-size sub-grid per frame); square size = 1 unit"},
+        "square_mm": ctx.square_mm,
         "n_views_used": len(views),
         "n_views_rejected_outlier": len(fits["rejected_views"]),
         "outlier_threshold_px": fits["outlier_threshold_px"],
+        "outlier_rule": fits.get("outlier_rule"),
+        "generic_model_check": fits.get("generic_model", {}).get("kept_views"),
         "corner_source": fits["corner_source"],
-        "camera_identity": {"CASN": CASN_A, "LINF": clips[0]["LINF"], "model": "GoPro HERO9 Black"},
+        "camera_identity": {"CASN": ctx.casn, "LINF": ctx.linf, "model": "GoPro HERO9 Black"},
         "lens_mode": "S",
-        "eis_mode": EIS_A,
-        "zfov_deg": ZFOV_A,
+        "zfov_deg": ctx.zfov,
         "camera_params_json_comparison": ref,
         "sessions": sorted({v["session"] for v in views}),
-        "clips": [{"clip": c["clip"], "session": c["session"], "path": c["path"],
-                   "n_views": sum(1 for v in views if v["clip"] == c["clip"])} for c in clips],
+        "clips": [{"clip": c["clip"], "session": c["session"], "path": c["path"], "zfov_deg": c.get("ZFOV"),
+                   "eis_mode": c.get("EISA"), "n_views": sum(1 for v in views if v["clip"] == c["clip"])}
+                  for c in ctx.clips],
         "conventions": {"camera_frame": "x right, y up, z forward (contract)",
                         "pinhole_block": "OpenCV y-down (cam_projection.jl get_cam_fov_fromparam format)",
                         "fisheye_superview_params": "contract format; numbers equal OpenCV's fisheye K/D"},
     }
-    json.dump(intr, open(adir / "intrinsics.json", "w"), indent=1, default=float)
-
-    # B prior
-    bp = b_prior(sel_name, params, W, H, verdict)
-    bdir = out / "B"
-    bdir.mkdir(parents=True, exist_ok=True)
-    bfam = fam
-    prior = {
-        "schema": "checkerboard-intrinsics/1.0",
-        "device": "B",
-        "label": "prior_derived_from_A",
-        "created": _dt.datetime.now().isoformat(timespec="seconds"),
-        "resolution": {"width": W, "height": H},
-        "model": dict(to_contract_model(sel_name, bp["params"]), variant=sel_name, fov=bp["fov"],
-                      central_focal_px=dict(zip(("horizontal", "vertical"), central_focal(bfam, bp["params"], W, H)))),
-        "derivation": {k: v for k, v in bp.items() if k != "params"},
-        "source_A": {"path": str(adir / "intrinsics.json"), "sha256": sha256(adir / "intrinsics.json"),
-                     "variant": sel_name, "zfov_deg": ZFOV_A, "LINF": clips[0]["LINF"]},
-        "zfov_deg": ZFOV_B,
-        "zfov_applies_to": "B recordings of 2026-02-06 and 2026-02-09 (ZFOV 138.034). B clips with ZFOV 122.113 "
-                           "(2025-05, 2026-11-13) should use A's model shape at A's scale as their prior instead.",
-        "camera_identity": {"CASN": CASN_B, "LINF": "LKO2032804403377", "model": "GoPro HERO9 Black"},
-        "lens_mode": "S",
-        "eis_mode": EIS_B,
-        "source_eis_mode": EIS_A,
-        "uncertainty": ("A 'HS Boost' model converted to B's 'HS EIS' framing by the ZFOV ratio only. "
-                        "B is a different physical lens (LINF LKO... vs A's LBO...), possibly a different port and "
-                        "mounting; only the focal scale is changed, the distortion shape, principal point and "
-                        "SuperView remap are A's. Expect several % focal error and tens of px at the frame edges. "
-                        "Record a B checkerboard (same lens setting, ZFOV 138.034) to replace this prior."),
-    }
-    if bfam == "pinhole":
-        p = bp["params"]
-        prior["pinhole"] = {"camera_matrix": [[p["fx"], 0, p["cx"]], [0, p["fy"], p["cy"]], [0, 0, 1]],
-                            "dist_coeffs": [[p["k1"], p["k2"], p["p1"], p["p2"], p["k3"]]]}
-    else:
-        pp = _scale_focals("pinhole_k5_fxfy", fits["final"]["pinhole_k5_fxfy"]["params"], 1.0)
-        f = lambda lam: model_fov("pinhole", _scale_focals("pinhole_k5_fxfy", pp, lam), W, H)["diagonal_deg"] - bp["target_diagonal_fov_deg"]
-        from scipy.optimize import brentq
-        try:
-            lam = brentq(f, 0.3, 1.5)
-        except ValueError:
-            lam = bp["lambda_focal_scale"]
-        p = _scale_focals("pinhole_k5_fxfy", pp, lam)
-        prior["pinhole"] = {"camera_matrix": [[p["fx"], 0, p["cx"]], [0, p["fy"], p["cy"]], [0, 0, 1]],
-                            "dist_coeffs": [[p["k1"], p["k2"], p["p1"], p["p2"], p["k3"]]],
-                            "note": f"A's pinhole_k5_fxfy with focal scale {lam:.5f} (same diagonal-FOV target)"}
-    json.dump(prior, open(bdir / "intrinsics_prior.json", "w"), indent=1, default=float)
-
-    fits["coverage"] = cov
-    draw_qa(out, fits, sel_name, W, H)
-    write_report(out, intr, prior, fits, fovs, cfoc)
-    print(f"  wrote {adir / 'intrinsics.json'}, {bdir / 'intrinsics_prior.json'}, {adir / 'report.md'}, {adir / 'qa'}")
+    json.dump(intr, open(rd / "intrinsics.json", "w"), indent=1, default=float)
+    draw_qa(ctx, fits, sel_name, W, H)
+    write_report(ctx, intr, fits, fovs, cfoc)
+    print(f"  wrote {rd / 'intrinsics.json'}, {rd / 'report.md'}, {rd / 'qa'}")
+    return intr
 
 
-def write_report(out, intr, prior, fits, fovs, cfoc):
+def write_report(ctx, intr, fits, fovs, cfoc):
     sel = fits["selection"]
     sn = sel["selected_variant"]
     L = []
     a = L.append
-    a("# Checkerboard intrinsics, device A (GoPro HERO9, CASN C3441325988007)\n")
-    a(f"Generated {intr['created']} by `tools/checkerboard_intrinsics.py` (task T2). Lens mode S (SuperView), ZFOV 122.113.\n")
+    a(f"# Checkerboard intrinsics, device {ctx.device}, EIS mode {ctx.eis_mode}"
+      + (f" ({ctx.tag})" if ctx.tag else "") + f" (GoPro HERO9, CASN {ctx.casn})\n")
+    a(f"Generated {intr['created']} by `tools/checkerboard_intrinsics.py` (task T2). Lens mode S (SuperView), "
+      f"EIS {ctx.eis_mode}, ZFOV {ctx.zfov}.\n")
     a("## Summary\n")
     m = intr["model"]
+    cross = m["heldout_rms_cross_px"]
     a(f"- **Selected model: `{sn}`** (family `{m['family']}`). Held-out RMS {m['heldout_rms_within_px']:.3f} px "
-      f"(within-session whole-clip folds), {m['heldout_rms_cross_px']:.3f} px cross-session; train RMS {m['train_rms_px']:.3f} px.")
+      f"(within-session whole-clip folds)" + (f", {cross:.3f} px cross-session" if np.isfinite(cross) else "")
+      + f"; train RMS {m['train_rms_px']:.3f} px (median {m['train_median_px']:.3f} px).")
     a(f"- Best held-out variant: `{sel['best_variant']}` at {sel['best_heldout_rms_within_px']:.3f} px; within 5%: "
       + ", ".join(f"`{n}`" for n in sel["within_5pct"]) + ".")
+    co = sel.get("contract_only", {})
+    if co:
+        a(f"- Contract-only selection: `{co['selected_variant']}` (held-out {sel['variants'][co['selected_variant']]['heldout_rms_within_px']:.3f} px)"
+          + (" -> written as `fallback_model`." if intr.get("fallback_model") else "."))
+    fl0 = sel.get("floor_generic_central")
+    if fl0:
+        a(f"- Floor (model-free generic central camera, same folds): held-out {fl0['heldout_rms_within_px']:.3f} px within"
+          + (f", {fl0['heldout_rms_cross_px']:.3f} px cross-session" if np.isfinite(fl0['heldout_rms_cross_px']) else "") + ".")
     fv = m["fov"]
+    cf = m["central_focal_px"]
     a(f"- FOV of the selected model: horizontal {fv['horizontal_deg']:.2f} deg, vertical {fv['vertical_deg']:.2f} deg, "
-      f"diagonal {fv['diagonal_deg']:.2f} deg; central focal {m['central_focal_px']['horizontal']:.1f} px (h) / "
-      f"{m['central_focal_px']['vertical']:.1f} px (v).")
+      f"diagonal {fv['diagonal_deg']:.2f} deg; effective central focal {cf['horizontal']:.1f} px (h) / "
+      f"{cf['vertical']:.1f} px (v), **central fx/fy = {cf['fx_over_fy']:.3f}** (reported, not tuned).")
     mv = intr["medium_verdict"]
-    a(f"- **Medium verdict: `{mv['verdict']}`.** Model diagonal {mv['model_diagonal_fov_deg']:.1f} deg vs GPMF ZFOV "
-      f"{mv['gpmf_zfov_deg']} deg (in air); a flat port in water predicts {mv['expected_underwater_flat_port_diagonal_deg']:.1f} deg.")
+    if mv.get("expected_underwater_flat_port_diagonal_deg") is not None:
+        a(f"- **Medium verdict: `{mv['verdict']}`.** Model diagonal {mv['model_diagonal_fov_deg']:.1f} deg vs GPMF ZFOV "
+          f"{mv['gpmf_zfov_deg']} deg (in air); a flat port in water predicts {mv['expected_underwater_flat_port_diagonal_deg']:.1f} deg.")
     a(f"- Pattern: inner-corner winner {intr['pattern_size']['inner_corners_cols_rows_winner']} (cols x rows); "
       f"{intr['n_views_used']} views used, {intr['n_views_rejected_outlier']} rejected as outliers "
-      f"(> {intr['outlier_threshold_px']:.2f} px). Corner source: `{intr['corner_source']}`.")
+      f"({intr['outlier_rule']}; threshold {intr['outlier_threshold_px']:.2f} px). Corner source: `{intr['corner_source']}`.")
+    g = intr.get("generic_model_check") or {}
+    if g:
+        a(f"- Model-free check: a generic central camera (degree-{fits['generic_model']['degree']} pixel-to-ray polynomials) "
+          f"fits the kept views with median {g['median_err']:.3f} px, p90 {g['p90_err']:.3f} px, which bounds what any "
+          "central lens model can reach on these corners.")
     a(f"- Robust loss: `{sel['loss']}` with f_scale {sel['f_scale_px']} px (scipy least_squares, trf). "
       "Each fit estimates the intrinsics plus a 6-dof pose for every view.\n")
     a("## Held-out selection (whole clips)\n")
     a("Held-out views keep the fitted intrinsics fixed; only their 6-dof board poses are fitted. RMS is pooled over all held-out corners.\n")
-    a("| variant | family | #intr | held-out RMS within (px) | held-out RMS cross (px) | median within (px) | train RMS final (px) | diag FOV (deg) | f_h / f_v (px) |")
-    a("|---|---|---|---|---|---|---|---|---|")
+    a("| variant | family | #intr | held-out RMS within (px) | held-out RMS cross (px) | median within (px) | train RMS final (px) | diag / h / v FOV (deg) | f_h / f_v (px) | fx/fy |")
+    a("|---|---|---|---|---|---|---|---|---|---|")
+    fl = sel.get("floor_generic_central")
+    if fl:
+        a(f"| *floor: generic central (degree {fl['degree']})* | model-free | {2 * len(_generic_terms(fl['degree'])) - 1} | "
+          f"{fl['heldout_rms_within_px']:.3f} | {fl['heldout_rms_cross_px']:.3f} | {fl['heldout_median_within_px']:.3f} | | | | |")
     for n, s in sel["variants"].items():
-        tag = " (comparison only)" if s["comparison_only"] else ""
+        tag = " (comparison only)" if s["comparison_only"] else (" (candidate)" if s.get("non_contract_candidate") else "")
         star = " **selected**" if n == sn else ""
         a(f"| `{n}`{tag}{star} | {s['family']}{'/' + s['inner'] if s['inner'] else ''} | {s['n_intrinsics']} | "
           f"{s['heldout_rms_within_px']:.3f} | {s['heldout_rms_cross_px']:.3f} | {s['heldout_median_within_px']:.3f} | "
-          f"{s['train_rms_final_px']:.3f} | {fovs[n]['diagonal_deg']:.2f} | {cfoc[n][0]:.1f} / {cfoc[n][1]:.1f} |")
+          f"{s['train_rms_final_px']:.3f} | {fovs[n]['diagonal_deg']:.1f} / {fovs[n]['horizontal_deg']:.1f} / {fovs[n]['vertical_deg']:.1f} | "
+          f"{cfoc[n][0]:.1f} / {cfoc[n][1]:.1f} | {cfoc[n][0] / cfoc[n][1]:.3f} |")
     a("")
     a(f"Rule: {sel['rule']}.\n")
     a("Folds: " + "; ".join(f"`{f['tag']}` test={','.join(f['test_clips'])} ({f['n_test_views']} views)" for f in sel["folds"]) + "\n")
@@ -1601,10 +1950,11 @@ def write_report(out, intr, prior, fits, fovs, cfoc):
         a(f"| `{n}` | " + " | ".join(f"{s['per_fold'][t]['rms']:.3f}" for t in tags) + " |")
     a("")
     a("SuperView with fx != fy is not fitted: the horizontal focal length and the remap polynomial are exactly "
-      "degenerate (scaling fx by l and a_k by l^-k leaves the projection unchanged), so fx = fy is required there.\n")
+      "degenerate (scaling fx by l and a_k by l^-k leaves the projection unchanged), so fx = fy is required there. "
+      "The effective central fx/fy of a SuperView model comes from its remap (a1*W/Ws).\n")
     a("## Fold stability of the selected model\n")
     fs = intr["selection"]["fold_stability_selected"]
-    keys = ["fx", "fy", "cx", "cy"]
+
     def flat(p):
         q = dict(p["inner"]) if "inner" in p else dict(p)
         if "remap_coeffs" in p:
@@ -1618,7 +1968,7 @@ def write_report(out, intr, prior, fits, fovs, cfoc):
         q = flat(p)
         a(f"| {t} | " + " | ".join(f"{q[k]:.4g}" for k in allk) + " |")
     q = flat(m["params"] if m["family"] != "pinhole" else m["camera"])
-    a("| **final (both sessions)** | " + " | ".join(f"{q.get(k, float('nan')):.4g}" for k in allk) + " |\n")
+    a("| **final (all clips)** | " + " | ".join(f"{q.get(k, float('nan')):.4g}" for k in allk) + " |\n")
     a("## Coverage\n")
     cov = intr["coverage"]
     for k, r in cov["regions"].items():
@@ -1628,34 +1978,32 @@ def write_report(out, intr, prior, fits, fovs, cfoc):
     a("- warnings: " + ("; ".join(cov["warnings"]) if cov["warnings"] else "none") + "\n")
     a("## Medium and port\n")
     a(f"- Model FOV (selected): h {fv['horizontal_deg']:.2f}, v {fv['vertical_deg']:.2f}, d {fv['diagonal_deg']:.2f} deg.")
-    a(f"- GPMF ZFOV {mv['gpmf_zfov_deg']} deg is the nominal in-air diagonal FOV. Snell for a flat port "
-      f"(n={mv['refractive_index_assumed']}): 2*asin(sin(61.06 deg)/n) = {mv['expected_underwater_flat_port_diagonal_deg']:.1f} deg.")
-    a(f"- Ratio ZFOV / model diagonal = {mv['zfov_over_model_ratio']:.3f}.")
-    a("- Diagonal FOV per variant: " + ", ".join(f"`{n}` {d:.1f}" for n, d in mv["per_variant_diagonal_fov_deg"].items()) + ".")
-    a("- Visual evidence: the frames show a pool (blue floor, perforated white panels, a diver's boots, "
-      "suspended particles) and colour fringing at the board edges, i.e. the board was filmed underwater.\n")
-    a("## Comparison with camera_params.json (3D-modelling tool, GH011326)\n")
-    r = intr["camera_params_json_comparison"]
-    a(f"- {r['n_views']} per-view pinhole intrinsics; median fx {r['median_fx']:.1f}, fy {r['median_fy']:.1f}, cx {r['median_cx']:.1f}, cy {r['median_cy']:.1f} "
-      f"at an assumed width {r['assumed_ref_width_px']:.1f} px (2*cx; the resolution is not stored).")
-    a(f"- Scaled to 2704 px: fx {r['fx_full_res']:.0f}, fy {r['fy_full_res']:.0f} (width 518 would give {r['fx_full_res_if_width_518']:.0f}).")
-    a(f"- This model's central focal: {r['model_central_focal_h_px']:.0f} px (h), {r['model_central_focal_v_px']:.0f} px (v); "
-      f"ratios ref/model: {r['ratio_ref_fx_over_model_fh']:.3f} (h), {r['ratio_ref_fy_over_model_fv']:.3f} (v).")
-    a("- camera_params.json has no distortion, so its single focal length is an average over the frame, not the central value; it is a sanity check only.\n")
+    if mv.get("expected_underwater_flat_port_diagonal_deg") is not None:
+        a(f"- GPMF ZFOV {mv['gpmf_zfov_deg']} deg is the nominal in-air diagonal FOV. Snell for a flat port "
+          f"(n={mv['refractive_index_assumed']}): 2*asin(sin(ZFOV/2)/n) = {mv['expected_underwater_flat_port_diagonal_deg']:.1f} deg.")
+        a(f"- Ratio ZFOV / model diagonal = {mv['zfov_over_model_ratio']:.3f}.")
+    a("- Diagonal FOV per variant: " + ", ".join(f"`{n}` {d:.1f}" for n, d in mv["per_variant_diagonal_fov_deg"].items()) + ".\n")
+    st = intr["view_residual_structure"]
+    a("## Per-view residual structure (EIS check)\n")
+    a(f"- Corner noise sigma {st['corner_noise_sigma_px']:.3f} px; median per-view mean shift {st['median_view_shift_px']:.3f} px; "
+      f"views with shift > 3 sigma: {100*st['frac_views_shift_gt_3sigma']:.0f}%, rotation > 3 sigma: "
+      f"{100*st['frac_views_rotation_gt_3sigma']:.0f}% (median |rot| {st['median_abs_rot_mrad']:.3f} mrad), "
+      f"scale > 3 sigma: {100*st['frac_views_scale_gt_3sigma']:.0f}%.")
+    a(f"- {st['note']}.\n")
+    r = intr.get("camera_params_json_comparison")
+    if r and not r.get("missing"):
+        a("## Comparison with camera_params.json (3D-modelling tool, GH011326)\n")
+        a(f"- {r['n_views']} per-view pinhole intrinsics; median fx {r['median_fx']:.1f}, fy {r['median_fy']:.1f}, cx {r['median_cx']:.1f}, cy {r['median_cy']:.1f} "
+          f"at an assumed width {r['assumed_ref_width_px']:.1f} px (2*cx; the resolution is not stored).")
+        a(f"- Scaled to 2704 px: fx {r['fx_full_res']:.0f}, fy {r['fy_full_res']:.0f} (width 518 would give {r['fx_full_res_if_width_518']:.0f}).")
+        a(f"- This model's central focal: {r['model_central_focal_h_px']:.0f} px (h), {r['model_central_focal_v_px']:.0f} px (v); "
+          f"ratios ref/model: {r['ratio_ref_fx_over_model_fh']:.3f} (h), {r['ratio_ref_fy_over_model_fv']:.3f} (v).")
+        a("- camera_params.json has no distortion, so its single focal length is an average over the frame, not the central value; it is a sanity check only.\n")
     a("## Best pinhole approximation (`pinhole` block of intrinsics.json)\n")
     pk = fits["final"]["pinhole_k5_fxfy"]
-    a(f"- `pinhole_k5_fxfy` on both sessions: train RMS {pk['rms_train']:.3f} px; held-out within "
+    a(f"- `pinhole_k5_fxfy` on all clips: train RMS {pk['rms_train']:.3f} px; held-out within "
       f"{sel['variants']['pinhole_k5_fxfy']['heldout_rms_within_px']:.3f} px; FOV d {fovs['pinhole_k5_fxfy']['diagonal_deg']:.2f} deg; "
       f"fx/fy = {pk['params']['fx'] / pk['params']['fy']:.4f}.\n")
-    a("## Device B prior\n")
-    d = prior["derivation"]
-    a(f"- `calibration_runs/intrinsics/B/intrinsics_prior.json`, label `prior_derived_from_A`, ZFOV {prior['zfov_deg']}.")
-    a(f"- Method: {d['method']}")
-    a(f"- A diagonal {d['A_diagonal_fov_deg']:.2f} deg -> target {d['target_diagonal_fov_deg']:.2f} deg; focal scale lambda = {d['lambda_focal_scale']:.5f}.")
-    if "alternative_plain_ratio" in d:
-        alt = d["alternative_plain_ratio"]
-        a(f"- Alternative (plain FOV ratio, ignores refraction): target {alt['target_diagonal_fov_deg']:.2f} deg, lambda {alt['lambda_focal_scale']:.5f}.")
-    a(f"- Uncertainty: {prior['uncertainty']}\n")
     a("## QA material (for T2v)\n")
     a("- `qa/contact_corners_*.jpg`: detected corners on sample views (red = first corner).")
     a("- `qa/coverage_map.png`: corner occupancy and scatter with the 15% edge bands.")
@@ -1665,39 +2013,133 @@ def write_report(out, intr, prior, fits, fovs, cfoc):
     a("## Detection\n")
     ds = fits["detect_summary"]
     a(f"- Frame status counts: {ds['status_counts']}.")
-    a(f"- Pattern probe (largest pattern found on the 2 sharpest frames per clip, sizes 4..16 x 4..16): {ds['pattern_probe_histogram']}.")
+    a(f"- Pattern probe (largest pattern found on the 2 sharpest frames per clip): {ds['pattern_probe_histogram']}.")
     a(f"- Grid sizes used: {intr['pattern_size']['per_view_grid_sizes_used']}.")
-    a(f"- Corner-source check (OpenCV pinhole RMS): {fits['corner_source_rms']}.")
-    (out / "A" / "report.md").write_text("\n".join(L) + "\n")
+    a(f"- Corner-source check (generic-model median error): {fits.get('corner_source_generic_median_px')}.")
+    a(f"- cv2.calibrateCamera diagnostic (pinhole k5 from fx=fy=1500, all views): RMS {fits['opencv_pinhole_diagnostic']['rms']:.2f} px.")
+    (ctx.run_dir / "report.md").write_text("\n".join(L) + "\n")
 
 
 # ---------------------------------------------------------------------------
 
 
+def compare_crop_relation(ref_dir, run_dirs, out_path=None, W=W_DEFAULT, H=H_DEFAULT, n=(41, 25)):
+    """Are several EIS modes the same lens with different crops? For each run X, fit a pixel similarity
+    u_ref = (u_X - t) / s (crop + resize; optionally plus a small virtual-camera rotation) such that X's
+    rays, projected through the reference run's model, land on (u_X - t)/s. Residuals are in reference px.
+    The reference should be the widest mode (Off) so its model is not extrapolated."""
+    from scipy.optimize import least_squares
+
+    def load(d):
+        d = Path(d)
+        intr = json.load(open(d / "intrinsics.json"))
+        fits = json.load(open(d / "fits.json"))
+        sel = intr["model"]["variant"]
+        return {"dir": str(d), "eis_mode": intr.get("eis_mode"), "zfov": intr.get("zfov_deg"), "variant": sel,
+                "family": VARIANTS[sel][0], "params": fits["final"][sel]["params"], "fov": intr["model"]["fov"],
+                "central": intr["model"]["central_focal_px"], "cov": intr["coverage"]["extent_px"]}
+    ref = load(ref_dir)
+    out = {"reference": {k: ref[k] for k in ("dir", "eis_mode", "zfov", "variant", "fov", "central")}, "runs": []}
+    for d in run_dirs:
+        X = load(d)
+        e = X["cov"]
+        uu, vv = np.meshgrid(np.linspace(e["u_min"], e["u_max"], n[0]), np.linspace(e["v_min"], e["v_max"], n[1]))
+        u, v = uu.ravel(), vv.ravel()
+        xn, yn = unproject(X["family"], X["params"], u, v)
+        ok = np.isfinite(xn) & np.isfinite(yn)
+        u, v, xn, yn = u[ok], v[ok], xn[ok], yn[ok]
+        rays = np.column_stack([xn, -yn, np.ones_like(xn)])
+        res = {}
+        for label, with_rot, with_zoom in (("crop_scale", False, False), ("crop_scale_rotation", True, False),
+                                           ("crop_scale_rotation_rayzoom", True, True)):
+            def fun(p):
+                s, tx, ty = p[0], p[1], p[2]
+                d_ = rays @ rodrigues_batch(p[3:6][None])[0].T if with_rot else rays
+                if with_zoom:  # rays scaled about the axis: absorbs the focal-vs-distance degeneracy
+                    d_ = np.column_stack([d_[:, 0] * p[6], d_[:, 1] * p[6], d_[:, 2]])
+                z = np.where(d_[:, 2] > 1e-9, d_[:, 2], 1e-9)
+                ur, vr = project(ref["family"], ref["params"], d_[:, 0] / z, -d_[:, 1] / z)
+                rr = np.concatenate([ur - (u - tx) / s, vr - (v - ty) / s])
+                return np.where(np.isfinite(rr), rr, INVALID_RES)
+            p0 = np.array([X["central"]["vertical"] / ref["central"]["vertical"], (W - 1) / 2 * (1 - 1), 0.0] +
+                          ([0.0, 0.0, 0.0] if with_rot else []) + ([1.0] if with_zoom else []))
+            # start from a centred crop: u_X - c = s (u_ref - c)  =>  t = c (1 - s)
+            p0[1] = (W - 1) / 2 * (1 - p0[0]); p0[2] = (H - 1) / 2 * (1 - p0[0])
+            r = least_squares(fun, p0, method="trf", loss="soft_l1", f_scale=1.0, x_scale="jac", max_nfev=2000)
+            ee = np.hypot(*r.fun.reshape(2, -1))
+            s, tx, ty = r.x[:3]
+            res[label] = {"scale_s": float(s), "t_px": [float(tx), float(ty)],
+                          "crop_centre_in_ref_px": [float(((W - 1) / 2 - tx) / s), float(((H - 1) / 2 - ty) / s)],
+                          "crop_size_in_ref_px": [float(W / s), float(H / s)],
+                          "rotation_deg": (np.degrees(np.linalg.norm(r.x[3:6])).item() if with_rot else 0.0),
+                          "ray_zoom": float(r.x[6]) if with_zoom else 1.0,
+                          "residual_rms_ref_px": float(np.sqrt(np.mean(ee ** 2))),
+                          "residual_median_ref_px": float(np.median(ee)), "residual_p90_ref_px": float(np.percentile(ee, 90))}
+        out["runs"].append({"dir": X["dir"], "eis_mode": X["eis_mode"], "zfov": X["zfov"], "variant": X["variant"],
+                            "fov": X["fov"], "central": X["central"], "relation_to_reference": res,
+                            "zfov_tan_ratio_ref_over_X": (math.tan(math.radians(ref["zfov"] / 2)) /
+                                                          math.tan(math.radians(X["zfov"] / 2))) if ref["zfov"] and X["zfov"] else None})
+    if out_path:
+        json.dump(out, open(out_path, "w"), indent=1)
+    return out
+
+
+def make_context(args):
+    if args.clips:
+        clips = read_clip_list(args.clips, device=args.device, eis_mode=args.eis_mode)
+    else:
+        raise SystemExit("--clips <csv> is required (a clip list: path[,session,duration_s,ZFOV,CASN,LINF,EISA])")
+    return RunContext(args.out, args.device, args.eis_mode, clips, tag=args.tag, zfov=args.zfov,
+                      casn=args.casn, square_mm=args.square_mm)
+
+
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "compare":
+        cp = argparse.ArgumentParser(prog="checkerboard_intrinsics.py compare",
+                                     description="crop/scale relation of runs to a reference run (e.g. Off)")
+        cp.add_argument("--ref", required=True, help="reference run dir (widest mode, e.g. .../A/off)")
+        cp.add_argument("--runs", nargs="+", required=True, help="run dirs to relate to the reference")
+        cp.add_argument("--out-json", default=None)
+        a = cp.parse_args(argv[1:])
+        res = compare_crop_relation(a.ref, a.runs, a.out_json)
+        print(json.dumps(res, indent=1))
+        return
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["run", "stage"])
     ap.add_argument("stage_name", nargs="?", choices=["frames", "detect", "fit", "report"])
+    ap.add_argument("--device", required=True, help="device label, e.g. A or B")
+    ap.add_argument("--eis-mode", required=True, help="GPMF EISA stabilisation mode, e.g. 'HS Boost', 'HS EIS', 'N'")
+    ap.add_argument("--clips", help="clip list CSV (only `path` is required)")
+    ap.add_argument("--tag", default=None, help="optional run tag -> run dir <out>/<device>/<eis_slug>__<tag>")
+    ap.add_argument("--zfov", type=float, default=None, help="GPMF ZFOV (deg) if the clip list does not carry it")
+    ap.add_argument("--casn", default=None, help="camera serial if the clip list does not carry it")
+    ap.add_argument("--square-mm", type=float, default=None,
+                    help="checkerboard square size (mm); recorded only, intrinsics do not depend on it")
+    ap.add_argument("--pattern", default=None, help="known inner-corner count, e.g. 9x6 (skips the 4..16 probe)")
     ap.add_argument("--out", default=str(DEFAULT_OUT))
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 4) - 2))
     ap.add_argument("--k-within", type=int, default=5)
+    ap.add_argument("--generic-degree", type=int, default=5)
     ap.add_argument("--loss", default="soft_l1", choices=["soft_l1", "huber", "linear", "cauchy"])
     ap.add_argument("--f-scale", type=float, default=1.0)
     args = ap.parse_args(argv)
-    out = Path(args.out)
-    (out / "A").mkdir(parents=True, exist_ok=True)
+    ctx = make_context(args)
+    ctx.run_dir.mkdir(parents=True, exist_ok=True)
+    pattern = tuple(int(x) for x in args.pattern.lower().split("x")) if args.pattern else None
+    print(f"run: {json.dumps(ctx.describe())}", flush=True)
     stages = ["frames", "detect", "fit", "report"] if args.cmd == "run" else [args.stage_name]
     for s in stages:
         t0 = time.time()
         print(f"[{s}]", flush=True)
         if s == "frames":
-            stage_frames(out, args.workers)
+            stage_frames(ctx, args.workers)
         elif s == "detect":
-            stage_detect(out, args.workers)
+            stage_detect(ctx, args.workers, pattern)
         elif s == "fit":
-            stage_fit(out, args.workers, args.k_within, args.loss, args.f_scale)
+            stage_fit(ctx, args.workers, args.k_within, args.loss, args.f_scale, generic_degree=args.generic_degree)
         elif s == "report":
-            stage_report(out)
+            stage_report(ctx)
         print(f"[{s}] {time.time() - t0:.1f} s", flush=True)
 
 

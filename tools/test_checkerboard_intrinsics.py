@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests for tools/checkerboard_intrinsics.py (synthetic data only; no video access).
 
-Run:  python3 -I tools/test_checkerboard_intrinsics.py      (or python3 -I -m pytest <this file>)
+Run:  .venv/bin/python -I tools/test_checkerboard_intrinsics.py      (or .venv/bin/python -I -m pytest <this file>)
 
 * project/unproject round trips for every family, error < 1e-6 px;
 * synthetic boards projected through pinhole, fisheye and SuperView models with known
@@ -42,6 +42,10 @@ GT = {
     "superview_pinhole_a3": {"inner_family": "pinhole",
                              "inner": {"fx": 1150.0, "fy": 1150.0, "cx": 1016.0, "cy": 762.0, "k1": -0.05, "k2": 0.01},
                              "sensor_width_px": WS, "output_width_px": float(W), "remap_coeffs": [0.80, 0.15, 0.05]},
+    "superview2d_pinhole": {"inner_family": "pinhole",
+                            "inner": {"fx": 1150.0, "fy": 1150.0, "cx": 1013.0, "cy": 761.0, "k1": -0.05, "k2": 0.01},
+                            "sensor_width_px": WS, "output_width_px": float(W), "output_height_px": float(H),
+                            "remap_coeffs": [0.80, 0.16], "remap_y2_coeff": 0.04, "vremap_coeffs": [-0.06, 0.01]},
     "superview_fisheye_a2": {"inner_family": "fisheye",
                              "inner": {"fx": 1120.0, "fy": 1120.0, "cx": 1012.0, "cy": 760.0,
                                        "k1": 0.04, "k2": -0.01, "k3": 0.0, "k4": 0.0},
@@ -155,6 +159,26 @@ class RoundTrip(unittest.TestCase):
         for n in ("superview_pinhole_a2", "superview_pinhole_a3", "superview_fisheye_a2"):
             self._check("superview", GT[n])
 
+    def test_superview2d(self):
+        self._check("superview2d", GT["superview2d_pinhole"])
+
+    def test_superview2d_reduces_to_superview(self):
+        """b3 = b5 = c = 0 gives exactly the contract superview family."""
+        p2 = dict(GT["superview2d_pinhole"], remap_y2_coeff=0.0, vremap_coeffs=[0.0, 0.0])
+        p1 = {k: p2[k] for k in ("inner_family", "inner", "sensor_width_px", "output_width_px", "remap_coeffs")}
+        xn = np.linspace(-0.7, 0.7, 41); yn = np.linspace(-0.4, 0.4, 41)
+        u1, v1 = ci.project("superview", p1, xn, yn)
+        u2, v2 = ci.project("superview2d", p2, xn, yn)
+        self.assertLess(float(np.max(np.abs(u1 - u2))), 1e-9)
+        self.assertLess(float(np.max(np.abs(v1 - v2))), 1e-9)
+
+    def test_superview2d_invalid(self):
+        p = dict(GT["superview2d_pinhole"], vremap_coeffs=[-0.6, 0.0])  # dv/dty <= 0 beyond |ty| ~ 0.75
+        u, v = ci.project("superview2d", p, np.array([0.0]), np.array([0.7]))
+        self.assertTrue(np.isnan(u[0]) and np.isnan(v[0]))
+        xn, yn = ci.unproject("superview2d", p, np.array([1350.0]), np.array([-400.0]))
+        self.assertTrue(np.isnan(xn[0]) and np.isnan(yn[0]))
+
     def test_superview_translation_property(self):
         """a = [Ws/W] is the inner model with cx shifted by (W-1)/2 - (Ws-1)/2 (contract property)."""
         inner = {"fx": 1100.0, "fy": 1100.0, "cx": 1000.0, "cy": 760.0, "k1": -0.03, "k2": 0.01}
@@ -254,6 +278,9 @@ class Recovery(unittest.TestCase):
     def test_superview_fisheye_a2(self):
         self._recover("superview_fisheye_a2")
 
+    def test_superview2d_pinhole(self):
+        self._recover("superview2d_pinhole", a_tol=0.02)
+
 
 class Helpers(unittest.TestCase):
     def test_vec_roundtrip(self):
@@ -284,6 +311,71 @@ class Helpers(unittest.TestCase):
         self.assertEqual(cov["regions"]["corner"]["cells_covered"], 2)
         self.assertEqual(cov["regions"]["left_right_edge"]["cells_covered"], 1)
         self.assertEqual(cov["regions"]["central"]["cells_covered"], 1)
+
+    def test_slug_and_calf_remap(self):
+        self.assertEqual(ci.slug("HS Boost"), "hs_boost")
+        self.assertEqual(ci.slug("HS EIS"), "hs_eis")
+        self.assertEqual(ci.slug("N"), "n")
+        old = os.environ.get("CALF_ROOT")
+        try:
+            os.environ["CALF_ROOT"] = "/media/spin/anas2/data/calf"
+            self.assertEqual(ci.remap_calf_path("/media/spin/anas/data/calf/Calibration/x.MP4"),
+                             "/media/spin/anas2/data/calf/Calibration/x.MP4")
+            self.assertEqual(ci.remap_calf_path("/elsewhere/x.MP4"), "/elsewhere/x.MP4")
+        finally:
+            if old is None:
+                os.environ.pop("CALF_ROOT", None)
+            else:
+                os.environ["CALF_ROOT"] = old
+
+    def test_clip_list_and_context(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "clips.csv"
+            p.write_text("device,path,session,duration_s,ZFOV,CASN,EISA\n"
+                         "A,/x/Off/GH012101.MP4,s1,10,148.277,C1,N\n"
+                         "A,/x/Off/GH012102.MP4,s1,12,148.277,C1,N\n"
+                         "A,/x/Boost/GH012087.MP4,s2,9,122.113,C1,HS Boost\n"
+                         "B,/x/B/GH010001.MP4,s3,9,138.034,C2,N\n")
+            clips = ci.read_clip_list(p, device="A", eis_mode="N")
+            self.assertEqual([c["clip"] for c in clips], ["GH012101", "GH012102"])
+            ctx = ci.RunContext(Path(d), "A", "N", clips, tag=None, square_mm=None)
+            self.assertEqual(ctx.run_dir, Path(d) / "A" / "n")
+            self.assertAlmostEqual(ctx.zfov, 148.277)
+            self.assertEqual(ctx.casn, "C1")
+            ctx2 = ci.RunContext(Path(d), "A", "HS Boost", clips, tag="2025-09")
+            self.assertEqual(ctx2.run_dir.name, "hs_boost__2025-09")
+
+    def test_folds_loco_and_cross(self):
+        views = [{"clip": f"c{i}", "session": "s1"} for i in range(5)] + \
+                [{"clip": f"d{i}", "session": "s2"} for i in range(12)]
+        folds = ci.make_folds(views, k_within=4)
+        within_s1 = [f for f in folds if f["kind"] == "within" and f["session"] == "s1"]
+        within_s2 = [f for f in folds if f["kind"] == "within" and f["session"] == "s2"]
+        self.assertEqual(len(within_s1), 5)               # leave-one-clip-out (<= 8 clips)
+        self.assertTrue(all(len(f["test_clips"]) == 1 for f in within_s1))
+        self.assertEqual(len(within_s2), 4)               # K folds of whole clips
+        self.assertEqual(len([f for f in folds if f["kind"] == "cross"]), 2)
+        for f in folds:                                   # no clip in both train and test
+            self.assertFalse({v["clip"] for v in f["train"]} & {v["clip"] for v in f["test"]})
+
+
+class GenericModel(unittest.TestCase):
+    def test_generic_central_fits_superview_and_inits_family(self):
+        """The model-free central camera explains SuperView data to noise level, and a family
+        initialised from its rays starts close to the truth."""
+        name = "superview_pinhole_a2"
+        p_true = GT[name]
+        views, _ = synthetic_views(name, p_true, n_views=40, noise=0.15, seed=5)
+        vd = [{"obj": o, "img": i} for o, i in views]
+        gen = ci.fit_generic_central(vd, D=5, fg=1500.0, max_nfev=300)
+        # residual is ray angle x 1500 (about 1.2x pixels here); noise alone gives a median ~0.2
+        self.assertLess(gen["median_err"], 0.5, f"generic median {gen['median_err']:.3f}")
+        x0, match = ci.initial_intrinsics_generic(name, gen, vd)
+        self.assertLess(match, 2.0, f"init match RMS {match:.3f}")
+        fit = ci.fit_variant(name, vd, {"x0": x0}, None)
+        self.assertLess(fit["rms_train"], 0.3, f"BA from generic init: RMS {fit['rms_train']:.3f}")
+        self.assertLess(abs(fit["params"]["inner"]["fx"] / p_true["inner"]["fx"] - 1), 0.01)
 
 
 if __name__ == "__main__":
