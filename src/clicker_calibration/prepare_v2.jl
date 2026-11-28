@@ -505,8 +505,28 @@ function p2_extract_frames(frames; ffmpeg="/usr/bin/ffmpeg", group_size=24, ntas
         rows = sort([i for i in todo if frames.video_file[i]==video]; by=i->frames.frame_index[i])
         append!(groups, [rows[k:min(k+group_size-1,end)] for k in 1:group_size:length(rows)])
     end
-    asyncmap(g->prep_extract_frames(frames[g,:]; ffmpeg=ffmpeg, batch_size=group_size), groups; ntasks=ntasks)
-    length(todo)
+    attempts = asyncmap(g->_p2_extract_group(frames[g,:]; ffmpeg=ffmpeg, batch_size=group_size), groups; ntasks=ntasks)
+    (extracted=length(todo), groups=length(groups), retried_groups=count(>(1), attempts), max_attempts=maximum(attempts; init=0))
+end
+
+"""prep_extract_frames on one group with bounded retries. ffmpeg 9.0.2 crashed once with
+SIGSEGV on a batch that decodes cleanly when rerun alone (2026-11-28, A On GH022080), so a
+failed group is retried; every failure is still logged by run_logged. Partial temporaries
+of a failed attempt are removed by exact name."""
+function _p2_extract_group(df; ffmpeg, batch_size, retries=2)
+    for attempt in 1:retries+1
+        try
+            prep_extract_frames(df; ffmpeg=ffmpeg, batch_size=batch_size)
+            return attempt
+        catch e
+            dir = dirname(df.image_path[1]); stems = [".batch-$(getpid())-$(fid)-" for fid in df.frame_id]
+            for name in readdir(dir)
+                any(st->startswith(name, st), stems) && endswith(name, ".png") && rm(joinpath(dir, name))
+            end
+            attempt > retries && rethrow()
+            @warn "frame group failed; retrying" attempt first_frame=df.frame_id[1] exception=sprint(showerror, e)[1:min(end,300)]
+        end
+    end
 end
 
 function _p2_tool(args...; operation)
@@ -684,8 +704,9 @@ function _prepare_session_v2(spec; output_dir, resume, verify, ffmpeg, ffprobe, 
     r_frames = nothing
     if extract_frames && nrow(frames) > 0
         r_frames = _p2_stage(dir, "frames", Dict("map"=>_p2_receipt_ref(r_map),"sources"=>sources); resume=resume, verify=verify, cache=cache) do
-            n = p2_extract_frames(frames; ffmpeg=ffmpeg, ntasks=frame_tasks)
-            Dict("extracted"=>n,"frames"=>nrow(frames)), String.(frames.image_path)
+            r = p2_extract_frames(frames; ffmpeg=ffmpeg, ntasks=frame_tasks)
+            Dict("extracted"=>r.extracted,"frames"=>nrow(frames),"groups"=>r.groups,"retried_groups"=>r.retried_groups,
+                "max_attempts"=>r.max_attempts), String.(frames.image_path)
         end
         timings["frames_s"] = r_frames["elapsed_s"]
     end
