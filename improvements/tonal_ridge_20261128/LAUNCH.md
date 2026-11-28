@@ -27,7 +27,7 @@ python run_job.py legacy/score_d1.log python baseline_score.py D1_080426 legacy/
 python run_job.py review_v1.log env MPLCONFIGDIR=/tmp/dolphin-tonal-mpl python make_review.py train_v1/out_of_fold review_v1
 ```
 
-The research interpreter has Python, NumPy, SciPy, Numba, SoundFile, scikit-learn and Matplotlib. Long-running commands use `run_job.py` and per-file cache writes are atomic. Exact run inputs are recoverable from `BRIEF.md`, the inventory JSON files, and the frozen model metadata. Keep the per-file score CSVs, feature caches and transcripts in the experiment folder. Git tracks source, reference policy, review receipts, and selected summary artifacts.
+The research interpreter has Python, NumPy, SciPy, Numba, SoundFile, scikit-learn and Matplotlib. Long-running commands use `run_job.py` and per-file cache writes are atomic. Exact run inputs are recoverable from `BRIEF.md`, the inventory JSON files, and the frozen model metadata. The experiment folder holds local run outputs. Git tracks source, reference policy, review receipts, and selected summary artifacts.
 
 ```bash
 python run_job.py freeze_v1.log python freeze.py frozen_v1 train_v1 train_common train_chirp
@@ -145,3 +145,21 @@ for setting in review primary; do
     cmp "native_verification/combined/$setting.csv" "native_verification/channel_fix/mono_combined/$setting.csv"
 done
 ```
+
+## Local artifact retention
+
+These paths are relative to the experiment folder. The Julia detector uses
+the tracked source and profile under `src/`. The experiment replays use
+the tracked `frozen_v1/` and `frozen_april/` models.
+
+| Generated paths | What deletion removes |
+| --- | --- |
+| `cache/`, `cache_*/`, `features/`, `features_*/`, `__pycache__/` | Reusable waveform features and compiled Python files. Recreate these by running the documented commands or importing the modules again. |
+| `*_unseeded/`, `audit_D1_120426_unverified_header_rejected.json` | Superseded development runs and a rejected header audit. |
+| `native_verification/`, `review_*/review_*.png`, `april_operating_curves.png`, experiment `*.log` files | Local native captures, generated plots, and transcripts. The committed parity receipts and review judgments retain the reported results. |
+| `validation_d120426/`, `final_d180626/`, `frozen_v1_d1_replay/`, `legacy/` | Detailed replay and baseline outputs. Archive the first two directories if exact per-file independent results are needed. |
+| Ignored outputs under `train_*/` and `april_*/`, plus `d2_diagnostics.json` and `d3_diagnostics.json` | Detailed training, comparison, and audit output. Keep the tracked stage summaries and fold files within those directories. |
+
+The committed first-validation and final-test receipts retain aggregate
+metrics, replay identities, and metric digests. Their detailed local
+replays retain individual detections and per-file results.
