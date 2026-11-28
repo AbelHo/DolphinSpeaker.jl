@@ -1,0 +1,636 @@
+#!/usr/bin/env python3
+"""Clicker session helper for prepare v2 (T12). Imports perform no work.
+
+Subcommands (repo env: .venv/bin/python -I tools/clicker_session_v2.py ...):
+  lens FILE.MP4... --out lens_chapters.json --orientation-dir DIR
+      Per chapter: VFOV, ZFOV, EISA, EISE, CASN, LINF, PIMN/PIMX, creation time (GPMF udta via
+      tools/gpmf_lens_info.py), and the full CORI/IORI series as DIR/<stem>_orientation.csv
+      (the format constrained_fit.jl:_cf_event_iori reads).
+  iori --events events.csv --orientation-dir DIR --out event_iori.csv
+      IORI/CORI at each event frame (chapter-local frame_pts_s), slerp of the bracketing samples.
+  previews SESSION_DIR [--workers N]
+      Half-resolution JPEG previews (review_work/previews) and automatic clicker-absence
+      screening against each chapter's median background (static rigs; review_work/
+      screening.csv). Screening is advisory: frames flagged
+      `auto_absent_candidate` are still shown to the human, grouped last.
+  terra-prompt SESSION_DIR
+      Writes review_work/terra_prelabel_prompt.txt: Terra writes prelabels.csv only.
+  review SESSION_DIR [--port 8765] [--reviewer NAME]
+      Local keyboard-driven confirmation UI (stdlib HTTP server, 127.0.0.1 only). Decisions are
+      autosaved to review_work/review_state.json after every key press.
+  ingest SESSION_DIR --reviewer NAME
+      Turns the confirmed decisions into annotations.csv and seals it with
+      src/clicker_calibration/annotation_tools.py (coverage, identity, bounds, image sizes).
+
+Coordinates are zero-origin original pixels, x right, y down.
+"""
+from __future__ import annotations
+
+import argparse
+import bisect
+import csv
+import hashlib
+import http.server
+import json
+import math
+import os
+import subprocess
+import sys
+import threading
+from concurrent.futures import ProcessPoolExecutor
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+REPO = Path(__file__).resolve().parents[1]
+FIELDS = ("frame_id", "x", "y", "visibility", "medium", "uncertainty_px", "note", "annotator")
+VISIBILITY = ("visible", "uncertain", "occluded", "absent")
+MEDIA = ("underwater", "air", "mixed", "unknown")
+SCREEN_VERSION = "clicker-screen-v2-background"
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def sha(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def atomic_write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + f".tmp.{os.getpid()}.{threading.get_ident()}")
+    with tmp.open("w", newline="") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    tmp.replace(path)
+
+
+def atomic_json(path: Path, obj) -> None:
+    atomic_write(path, json.dumps(obj, indent=2, allow_nan=False) + "\n")
+
+
+def read_csv(path: Path) -> list[dict]:
+    with open(path, newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def write_csv(path: Path, rows: list[dict], fields) -> None:
+    import io
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=list(fields), lineterminator="\n")
+    w.writeheader()
+    for r in rows:
+        w.writerow({k: r.get(k, "") for k in fields})
+    atomic_write(path, buf.getvalue())
+
+
+def number(value):
+    try:
+        x = float(value)
+    except (TypeError, ValueError):
+        return None
+    return x if math.isfinite(x) else None
+
+
+def _gpmf():
+    sys.path.insert(0, str(REPO / "tools"))
+    import gpmf_lens_info  # noqa: E402
+    return gpmf_lens_info
+
+
+# ------------------------------------------------------------------ lens + orientation
+
+def _first(values):
+    if isinstance(values, list):
+        return values[0] if values else None
+    return values
+
+
+def lens(files, out, orientation_dir):
+    g = _gpmf()
+    odir = Path(orientation_dir)
+    odir.mkdir(parents=True, exist_ok=True)
+    chapters = []
+    for path in files:
+        rec = g.info_for(path)
+        udta = rec.get("udta_gpmf") or {}
+        ch = {"path": os.path.abspath(path), "filename": os.path.basename(path),
+              "VFOV": rec.get("VFOV"), "ZFOV": rec.get("ZFOV"), "CASN": rec.get("CASN"), "LINF": rec.get("LINF"),
+              "EISA": _first(udta.get("EISA")), "EISE": _first(udta.get("EISE")),
+              "PIMN": _first(udta.get("PIMN")), "PIMX": _first(udta.get("PIMX")),
+              "creation_time": rec.get("creation_time"), "fps": rec.get("fps"),
+              "width": rec.get("width"), "height": rec.get("height"), "errors": rec.get("errors")}
+        try:
+            rows, meta = g.orientation_series(path)
+            csv_path = odir / (Path(path).stem + "_orientation.csv")
+            tmp = csv_path.with_name(csv_path.name + f".tmp.{os.getpid()}")
+            g.write_orientation_csv(rows, str(tmp))
+            tmp.replace(csv_path)
+            ch["orientation_csv"] = str(csv_path)
+            ch["orientation_sha256"] = sha(csv_path)
+            ch["orientation_meta"] = meta
+            iori_dev = [2 * math.degrees(math.acos(min(1.0, abs(r[2][0])))) for r in rows]
+            ch["iori_angle_from_identity_deg"] = {"median": sorted(iori_dev)[len(iori_dev) // 2] if iori_dev else None,
+                                                  "max": max(iori_dev) if iori_dev else None}
+        except (RuntimeError, OSError) as e:
+            ch["orientation_error"] = str(e)
+        chapters.append(ch)
+    distinct = {k: sorted({str(c.get(k)) for c in chapters}) for k in ("VFOV", "ZFOV", "EISA", "EISE", "CASN")}
+    result = {"schema": "clicker-lens-chapters-v1", "created_utc": now(), "chapters": chapters,
+              "distinct": distinct, "consistent": all(len(v) == 1 for v in distinct.values())}
+    atomic_json(Path(out), result)
+    return {"chapters": len(chapters), "distinct": distinct, "consistent": result["consistent"]}
+
+
+def _slerp(a, b, t):
+    d = sum(x * y for x, y in zip(a, b))
+    if d < 0:
+        b = [-x for x in b]
+        d = -d
+    if d > 0.9995:
+        q = [x + t * (y - x) for x, y in zip(a, b)]
+    else:
+        th = math.acos(d)
+        s = math.sin(th)
+        q = [(math.sin((1 - t) * th) * x + math.sin(t * th) * y) / s for x, y in zip(a, b)]
+    n = math.sqrt(sum(x * x for x in q))
+    return [x / n for x in q]
+
+
+def load_orientation(path):
+    t, cori, iori = [], [], []
+    for r in read_csv(path):
+        t.append(float(r["t_s"]))
+        cori.append([float(r[k]) for k in ("cori_w", "cori_x", "cori_y", "cori_z")])
+        iori.append([float(r[k]) for k in ("iori_w", "iori_x", "iori_y", "iori_z")])
+    return t, cori, iori
+
+
+def iori(events_csv, orientation_dir, out):
+    cache, rows, counts = {}, [], {}
+    for e in read_csv(Path(events_csv)):
+        row = {"event_id": e["event_id"], "frame_id": e.get("frame_id", ""), "video_file": e.get("video_file", ""),
+               "frame_pts_s": e.get("frame_pts_s", "")}
+        t = number(e.get("frame_pts_s"))
+        stem = Path(e.get("video_file") or "").stem
+        path = Path(orientation_dir) / (stem + "_orientation.csv")
+        status = "ok"
+        if not stem or t is None:
+            status = "no_frame"
+        elif not path.is_file():
+            status = "no_orientation_csv"
+        else:
+            if stem not in cache:
+                cache[stem] = load_orientation(path)
+            ts, cori, ior = cache[stem]
+            k = bisect.bisect_right(ts, t) - 1
+            if k < 0 or k + 1 >= len(ts):
+                status = "outside_samples"
+            else:
+                a = (t - ts[k]) / (ts[k + 1] - ts[k])
+                qi, qc = _slerp(ior[k], ior[k + 1], a), _slerp(cori[k], cori[k + 1], a)
+                row.update({f"iori_{c}": f"{v:.9f}" for c, v in zip("wxyz", qi)})
+                row.update({f"cori_{c}": f"{v:.9f}" for c, v in zip("wxyz", qc)})
+                row["iori_angle_deg"] = f"{2 * math.degrees(math.acos(min(1.0, abs(qi[0])))):.6f}"
+                row["sample_gap_s"] = f"{ts[k + 1] - ts[k]:.6f}"
+        row["status"] = status
+        counts[status] = counts.get(status, 0) + 1
+        rows.append(row)
+    fields = ["event_id", "frame_id", "video_file", "frame_pts_s"] + [f"iori_{c}" for c in "wxyz"] + \
+             [f"cori_{c}" for c in "wxyz"] + ["iori_angle_deg", "sample_gap_s", "status"]
+    write_csv(Path(out), rows, fields)
+    return {"rows": len(rows), "status_counts": counts}
+
+
+# ------------------------------------------------------------------ previews + screening
+
+SCREEN_SCALE = 8          # screening resolution: 1/8 of the original (338x190 for 2704x1520)
+
+
+def _preview_one(args):
+    """Half-resolution JPEG preview plus a 1/8-resolution RGB thumbnail for screening."""
+    frame_id, image_path, preview_path = args
+    import numpy as np
+    from PIL import Image
+    with Image.open(image_path) as im:
+        im = im.convert("RGB")
+        w, h = im.size
+        small = im.resize((w // 2, h // 2), Image.BILINEAR)
+    small.save(preview_path, quality=85)
+    thumb = np.asarray(small.resize((max(1, w // SCREEN_SCALE), max(1, h // SCREEN_SCALE)), Image.BILINEAR))
+    return frame_id, thumb
+
+
+def _largest_blob(mask):
+    """Size and bounding box (x0, y0, x1, y1) of the largest 4-connected component."""
+    mask = mask.copy()
+    hh, ww = mask.shape
+    best, box = 0, None
+    import numpy as np
+    for y0, x0 in zip(*np.nonzero(mask)):
+        if not mask[y0, x0]:
+            continue
+        stack, n, xs, ys = [(y0, x0)], 0, [x0, x0], [y0, y0]
+        mask[y0, x0] = False
+        while stack:
+            y, x = stack.pop()
+            n += 1
+            xs[0], xs[1], ys[0], ys[1] = min(xs[0], x), max(xs[1], x), min(ys[0], y), max(ys[1], y)
+            for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if 0 <= yy < hh and 0 <= xx < ww and mask[yy, xx]:
+                    mask[yy, xx] = False
+                    stack.append((yy, xx))
+        if n > best:
+            best, box = n, (xs[0], ys[0], xs[1] + 1, ys[1] + 1)
+    return best, box
+
+
+def screen_frames(thumbs, min_blob_px=300, abs_threshold=28.0, mad_factor=4.0, dark_level=14):
+    """Foreground screening against the per-chapter median background.
+
+    The rigs are static (tripod), so a frame whose largest foreground blob (pixels that
+    differ from the chapter median by more than max(abs_threshold, mad_factor*1.4826*MAD)
+    in any RGB channel, excluding the black port vignette) is smaller than `min_blob_px`
+    at 1/8 resolution is an `auto_absent_candidate`. Default 300 px (~140x140 original px,
+    i.e. a diver's arm/body; the hand-held clicker is never seen without them) was set on the
+    A Off smoke excerpt: empty-pool frames had blobs <= 198 px (floor caustics), diver frames
+    >= 1858 px.
+    Failure mode: a clicker held at the SAME spot in most frames of a chapter becomes part
+    of the median; the candidates are therefore advisory and always shown to the human."""
+    import numpy as np
+    stack = np.stack(thumbs).astype(np.int16)
+    bg = np.median(stack, axis=0)
+    mad = np.median(np.abs(stack - bg), axis=0)
+    thr = np.maximum(abs_threshold, mad_factor * 1.4826 * mad).max(axis=2)
+    valid = bg.max(axis=2) > dark_level
+    out = []
+    for t in stack:
+        diff = np.abs(t - bg).max(axis=2)
+        mask = (diff > thr) & valid
+        n, box = _largest_blob(mask)
+        out.append({"fg_px": int(mask.sum()), "fg_blob": n,
+                    "fg_box": "" if box is None else ",".join(str(v * SCREEN_SCALE) for v in box),
+                    "auto_absent_candidate": "true" if n < min_blob_px else "false"})
+    return out
+
+
+def previews(session_dir, workers=None, min_blob_px=300):
+    d = Path(session_dir)
+    frames = read_csv(d / "frames.csv")
+    pdir = d / "review_work" / "previews"
+    pdir.mkdir(parents=True, exist_ok=True)
+    jobs = [(f["frame_id"], f["image_path"], str(pdir / (f["frame_id"] + ".jpg"))) for f in frames]
+    with ProcessPoolExecutor(max_workers=workers or min(16, os.cpu_count() or 4)) as ex:
+        thumbs = dict(ex.map(_preview_one, jobs, chunksize=4))
+    rows = []
+    for video in sorted({f["video_file"] for f in frames}):
+        group = [f for f in frames if f["video_file"] == video]
+        if len(group) < 5:     # too few frames for a background: never pre-reject
+            res = [{"fg_px": "", "fg_blob": "", "fg_box": "", "auto_absent_candidate": "false"} for _ in group]
+        else:
+            res = screen_frames([thumbs[f["frame_id"]] for f in group], min_blob_px=min_blob_px)
+        for f, r in zip(group, res):
+            rows.append({"frame_id": f["frame_id"], "preview": str(pdir / (f["frame_id"] + ".jpg")),
+                         "chapter_frames": len(group), **r, "screen_version": SCREEN_VERSION})
+    order = {f["frame_id"]: i for i, f in enumerate(frames)}
+    rows.sort(key=lambda r: order[r["frame_id"]])
+    fields = ["frame_id", "preview", "chapter_frames", "fg_px", "fg_blob", "fg_box", "auto_absent_candidate", "screen_version"]
+    write_csv(d / "review_work" / "screening.csv", rows, fields)
+    n = sum(r["auto_absent_candidate"] == "true" for r in rows)
+    return {"frames": len(rows), "auto_absent_candidates": n, "screening_csv": str(d / "review_work" / "screening.csv"),
+            "rule": f"largest foreground blob vs per-chapter median background < {min_blob_px} px at 1/8 resolution; advisory only"}
+
+
+# ------------------------------------------------------------------ Terra prompt
+
+def terra_prompt(session_dir):
+    d = Path(session_dir).resolve()
+    text = f"""User-authorized visual clicker PRE-LABEL task (gpt-6.1-terra, high). A human confirms
+every row afterwards in a review UI, so speed and consistency matter more than prose.
+Do not spawn other agents. Do not open events.csv, predictions, fits or calibration outputs.
+
+Read {d}/frames.csv. For EVERY frame_id, look at the half-resolution preview
+{d}/review_work/previews/<frame_id>.jpg (1352x760; multiply coordinates by 2) and open the
+original PNG (image_path column, 2704x1520) or crops of it whenever the clicker is small,
+blurred or near an edge. {d}/review_work/screening.csv flags auto_absent_candidate frames;
+it is a colour heuristic, NOT ground truth: still look at every frame.
+
+Target: the CENTER OF THE CLICKER HOUSING (small blue handheld clicker, red button, cord),
+the same landmark in every frame. Never substitute the hand, swimmer, hydrophone or cord.
+If several candidates or a mostly hidden housing: visibility=uncertain with a radius that
+covers the plausible emitter position, or occluded/absent without coordinates.
+
+Write ONLY {d}/prelabels.csv (save progress atomically every ~25 rows; resume an existing
+file), one row per frame_id, header:
+frame_id,x,y,visibility,uncertainty_px,note,annotator
+x,y: zero-origin ORIGINAL 2704x1520 pixels (x right, y down). visibility: visible, uncertain,
+occluded or absent. uncertainty_px: positive radius in original pixels when x,y are given.
+annotator: gpt-6.1-terra. Keep notes under 12 words.
+When every frame has a row, send the parent a DONE: message with the counts per visibility.
+Do not write annotations.csv and do not seal: the human confirmation step does that.
+"""
+    out = d / "review_work" / "terra_prelabel_prompt.txt"
+    atomic_write(out, text)
+    return {"prompt": str(out), "frames": len(read_csv(d / "frames.csv"))}
+
+
+# ------------------------------------------------------------------ review UI
+
+def _items(d: Path):
+    frames = read_csv(d / "frames.csv")
+    events = read_csv(d / "events.csv") if (d / "events.csv").is_file() else []
+    by_frame = {}
+    for e in events:
+        if e.get("frame_id"):
+            by_frame.setdefault(e["frame_id"], []).append(e)
+    pre = {r["frame_id"]: r for r in read_csv(d / "prelabels.csv")} if (d / "prelabels.csv").is_file() else {}
+    scr = {r["frame_id"]: r for r in read_csv(d / "review_work" / "screening.csv")} \
+        if (d / "review_work" / "screening.csv").is_file() else {}
+    cross = {}
+    parent = d.parent
+    if (parent / "cross_device_matches.csv").is_file():
+        for r in read_csv(parent / "cross_device_matches.csv"):
+            cross[r["event_id_a"]] = r["event_id_b"]
+            cross[r["event_id_b"]] = r["event_id_a"]
+    items = []
+    for f in frames:
+        p = pre.get(f["frame_id"], {})
+        s = scr.get(f["frame_id"], {})
+        evs = by_frame.get(f["frame_id"], [])
+        items.append({"frame_id": f["frame_id"], "width": int(f["width"]), "height": int(f["height"]),
+                      "pts": f.get("frame_pts_s"), "video": Path(f["video_file"]).name,
+                      "events": [e["event_id"] for e in evs],
+                      "sync": sorted({e.get("sync_status", "") for e in evs}),
+                      "other_rig": sorted({cross[e["event_id"]] for e in evs if e["event_id"] in cross}),
+                      "pre": {"x": number(p.get("x")), "y": number(p.get("y")), "vis": p.get("visibility") or None,
+                              "r": number(p.get("uncertainty_px")), "note": p.get("note", ""),
+                              "by": p.get("annotator", "")} if p else None,
+                      "auto_absent": s.get("auto_absent_candidate") == "true",
+                      "has_preview": bool(s.get("preview")) and Path(s.get("preview", "")).is_file()})
+    # auto-absent candidates last, otherwise chronological (frames.csv order)
+    items.sort(key=lambda it: it["auto_absent"])
+    return items
+
+
+def _state_path(d: Path) -> Path:
+    return d / "review_work" / "review_state.json"
+
+
+def _load_state(d: Path) -> dict:
+    p = _state_path(d)
+    if p.is_file():
+        return json.loads(p.read_text())
+    return {"schema": "clicker-review-state-v1", "frames_sha256": sha(d / "frames.csv"), "decisions": {}}
+
+
+PAGE = r"""<!doctype html><html><head><meta charset="utf-8"><title>Clicker confirm</title>
+<style>
+:root{--bg:#111;--fg:#eee;--mut:#9aa;--acc:#3ddc84;--pre:#ffbf32;--bad:#ff5a5a}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px system-ui,sans-serif;display:flex;height:100vh}
+#main{flex:1;position:relative;overflow:hidden}#side{width:380px;padding:8px;box-sizing:border-box;overflow:auto;border-left:1px solid #333}
+canvas{display:block}#zoom{border:1px solid #444;margin-top:6px}
+.k{display:inline-block;border:1px solid #555;border-radius:3px;padding:0 4px;margin:1px;font-family:monospace}
+.row{margin:3px 0}.mut{color:var(--mut)}.big{font-size:18px;font-weight:600}
+#bar{height:6px;background:#333;margin:6px 0}#bar>div{height:6px;background:var(--acc)}
+.v-visible{color:var(--acc)}.v-uncertain{color:var(--pre)}.v-absent,.v-occluded{color:var(--bad)}
+</style></head><body><div id="main"><canvas id="cv"></canvas></div><div id="side">
+<div class="big" id="title"></div><div id="bar"><div id="prog"></div></div><div id="info"></div>
+<canvas id="zoom" width="360" height="360"></canvas>
+<div class="row mut" id="msg"></div>
+<div class="row"><span class="k">Enter</span>/<span class="k">a</span> accept visible
+<span class="k">u</span> uncertain <span class="k">x</span> absent <span class="k">o</span> occluded</div>
+<div class="row"><span class="k">←↑→↓</span> nudge 1px (<span class="k">Shift</span> 10px) · click image/zoom to place</div>
+<div class="row"><span class="k">[</span><span class="k">]</span> radius ∓ (Shift ×5) · <span class="k">m</span> medium</div>
+<div class="row"><span class="k">n</span>/<span class="k">p</span> next/prev · <span class="k">g</span> first undecided · <span class="k">z</span> undo · <span class="k">f</span> filter</div>
+<div class="row"><span class="k">B</span> twice: mark all auto-absent undecided frames absent</div>
+<div class="row"><span class="k">+</span>/<span class="k">-</span> zoom factor</div>
+</div><script>
+const S={items:[],dec:{},i:0,pt:null,r:25,med:'underwater',filter:'all',zf:4,undo:[],bArm:0,img:null,full:null};
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),zm=document.getElementById('zoom'),zx=zm.getContext('2d');
+const cache=new Map();
+function img(src){if(cache.has(src))return cache.get(src);const im=new Image();im.src=src;cache.set(src,im);if(cache.size>40){cache.delete(cache.keys().next().value)}return im}
+async function load(){const r=await fetch('api/items');const j=await r.json();S.items=j.items;S.dec=j.state.decisions||{};S.reviewer=j.reviewer;goto(firstUndecided());}
+function view(){if(S.filter==='all')return S.items.map((_,k)=>k);return S.items.map((it,k)=>[it,k]).filter(([it,k])=>S.filter==='undecided'?!S.dec[it.frame_id]:S.filter==='auto'?it.auto_absent:(S.dec[it.frame_id]&&it.pre&&S.dec[it.frame_id].vis!==it.pre.vis)).map(([_,k])=>k)}
+function firstUndecided(){const k=S.items.findIndex(it=>!S.dec[it.frame_id]);return k<0?0:k}
+function goto(k){if(!S.items.length)return;S.i=Math.max(0,Math.min(S.items.length-1,k));const it=S.items[S.i],d=S.dec[it.frame_id];
+ if(d&&d.x!=null){S.pt=[d.x,d.y];S.r=d.r||S.r;S.med=d.medium||S.med}else if(it.pre&&it.pre.x!=null){S.pt=[it.pre.x,it.pre.y];S.r=it.pre.r||25}else{S.pt=null}
+ if(d)S.med=d.medium||S.med;
+ S.img=img((it.has_preview?'preview/':'full/')+encodeURIComponent(it.frame_id));S.full=img('full/'+encodeURIComponent(it.frame_id));
+ for(let q=1;q<=3;q++){const n=S.items[S.i+q];if(n){img((n.has_preview?'preview/':'full/')+encodeURIComponent(n.frame_id));img('full/'+encodeURIComponent(n.frame_id))}}
+ S.img.onload=draw;S.full.onload=draw;draw()}
+function geom(){const it=S.items[S.i];const W=cv.width=cv.parentElement.clientWidth,H=cv.height=cv.parentElement.clientHeight;const s=Math.min(W/it.width,H/it.height);return{s,ox:(W-it.width*s)/2,oy:(H-it.height*s)/2,it}}
+function draw(){const g=geom(),it=g.it;cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height);
+ if(S.img.complete&&S.img.naturalWidth)cx.drawImage(S.img,g.ox,g.oy,it.width*g.s,it.height*g.s);
+ const P=(x,y)=>[g.ox+x*g.s,g.oy+y*g.s];
+ if(it.pre&&it.pre.x!=null){const[a,b]=P(it.pre.x,it.pre.y);cx.strokeStyle='#ffbf32';cx.lineWidth=1.5;cx.beginPath();cx.arc(a,b,Math.max(3,(it.pre.r||10)*g.s),0,7);cx.stroke()}
+ if(S.pt){const[a,b]=P(S.pt[0],S.pt[1]);cx.strokeStyle='#3ddc84';cx.lineWidth=2;cx.beginPath();cx.arc(a,b,Math.max(3,S.r*g.s),0,7);cx.moveTo(a-8,b);cx.lineTo(a+8,b);cx.moveTo(a,b-8);cx.lineTo(a,b+8);cx.stroke()}
+ drawZoom();info()}
+function drawZoom(){const it=S.items[S.i];zx.fillStyle='#000';zx.fillRect(0,0,360,360);const c=S.pt||(it.pre&&it.pre.x!=null?[it.pre.x,it.pre.y]:[it.width/2,it.height/2]);const half=180/S.zf;
+ const src=(S.full.complete&&S.full.naturalWidth)?S.full:S.img;const k=src.naturalWidth?src.naturalWidth/it.width:1;
+ if(src.naturalWidth){zx.imageSmoothingEnabled=false;zx.drawImage(src,(c[0]-half)*k,(c[1]-half)*k,2*half*k,2*half*k,0,0,360,360)}
+ const Z=(x,y)=>[(x-c[0]+half)*S.zf,(y-c[1]+half)*S.zf];
+ if(it.pre&&it.pre.x!=null){const[a,b]=Z(it.pre.x,it.pre.y);zx.strokeStyle='#ffbf32';zx.beginPath();zx.arc(a,b,(it.pre.r||10)*S.zf,0,7);zx.stroke()}
+ if(S.pt){const[a,b]=Z(S.pt[0],S.pt[1]);zx.strokeStyle='#3ddc84';zx.lineWidth=1.5;zx.beginPath();zx.arc(a,b,S.r*S.zf,0,7);zx.moveTo(a-10,b);zx.lineTo(a+10,b);zx.moveTo(a,b-10);zx.lineTo(a,b+10);zx.stroke()}
+ S.zc=c;S.zh=half}
+function info(){const it=S.items[S.i],d=S.dec[it.frame_id];const n=Object.keys(S.dec).length;
+ document.getElementById('title').textContent=`${S.i+1}/${S.items.length} · ${n} decided · filter ${S.filter}`;
+ document.getElementById('prog').style.width=(100*n/S.items.length)+'%';
+ const p=it.pre;document.getElementById('info').innerHTML=
+ `<div class=row>${it.frame_id}</div><div class="row mut">${it.video} pts ${it.pts} · sync ${it.sync.join(',')}</div>
+ <div class="row mut">events ${it.events.join(', ')}${it.other_rig.length?' · other rig: '+it.other_rig.join(', '):' · other rig: none'}</div>
+ <div class=row>prelabel: ${p?`<span class="v-${p.vis}">${p.vis}</span> ${p.x!=null?Math.round(p.x)+','+Math.round(p.y)+' r'+p.r:''} <span class=mut>${p.note||''}</span>`:'<span class=mut>none</span>'}</div>
+ <div class=row>${it.auto_absent?'<b style="color:#ff5a5a">auto-absent candidate</b>':''}</div>
+ <div class=row>decision: ${d?`<span class="v-${d.vis}">${d.vis}</span> ${d.x!=null?Math.round(d.x)+','+Math.round(d.y)+' r'+d.r:''} ${d.medium}`:'<span class=mut>undecided</span>'}</div>
+ <div class=row>current: ${S.pt?S.pt.map(v=>v.toFixed(1)).join(','):'no point'} r${S.r} · ${S.med} · zoom ${S.zf}×</div>`}
+let saveTimer=null;function save(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{const r=await fetch('api/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({decisions:S.dec})});document.getElementById('msg').textContent=r.ok?'saved '+new Date().toLocaleTimeString():'SAVE FAILED '+r.status}catch(e){document.getElementById('msg').textContent='SAVE FAILED '+e}},150);try{localStorage.setItem('clicker-review',JSON.stringify(S.dec))}catch(e){}}
+function decide(vis){const it=S.items[S.i];const needPt=(vis==='visible'||vis==='uncertain');if(needPt&&!S.pt){msg('place the point first (click)');return}
+ S.undo.push([it.frame_id,S.dec[it.frame_id]]);S.dec[it.frame_id]={vis,x:needPt?S.pt[0]:null,y:needPt?S.pt[1]:null,r:needPt?S.r:null,medium:S.med,t:new Date().toISOString(),pre:it.pre?it.pre.vis:null};save();next()}
+function next(){const v=view();const k=v.find(k=>k>S.i);goto(k===undefined?S.i:k)}
+function prev(){const v=view().filter(k=>k<S.i);goto(v.length?v[v.length-1]:S.i)}
+function msg(t){document.getElementById('msg').textContent=t}
+function place(e,isZoom){const it=S.items[S.i];if(isZoom){const b=zm.getBoundingClientRect();S.pt=[S.zc[0]-S.zh+(e.clientX-b.left)/S.zf,S.zc[1]-S.zh+(e.clientY-b.top)/S.zf]}else{const g=geom(),b=cv.getBoundingClientRect();S.pt=[(e.clientX-b.left-g.ox)/g.s,(e.clientY-b.top-g.oy)/g.s]}
+ S.pt=[Math.max(0,Math.min(it.width-0.01,S.pt[0])),Math.max(0,Math.min(it.height-0.01,S.pt[1]))];draw()}
+cv.addEventListener('mousedown',e=>place(e,false));zm.addEventListener('mousedown',e=>place(e,true));
+window.addEventListener('resize',draw);
+window.addEventListener('keydown',e=>{const k=e.key,st=e.shiftKey?10:1;if(k!=='B')S.bArm=0;
+ if(k==='Enter'||k==='a'||k===' '){e.preventDefault();const it=S.items[S.i];if(!S.pt&&it.pre&&(it.pre.vis==='absent'||it.pre.vis==='occluded'))decide(it.pre.vis);else decide('visible')}
+ else if(k==='u')decide('uncertain');else if(k==='x')decide('absent');else if(k==='o')decide('occluded');
+ else if(k.startsWith('Arrow')){e.preventDefault();if(!S.pt){const it=S.items[S.i];S.pt=[it.width/2,it.height/2]}const d={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[k];S.pt=[S.pt[0]+d[0],S.pt[1]+d[1]];draw()}
+ else if(k==='['||k==='{'){S.r=Math.max(2,S.r-(e.shiftKey?5:1));draw()}else if(k===']'||k==='}'){S.r=S.r+(e.shiftKey?5:1);draw()}
+ else if(k==='m'){S.med=['underwater','air','mixed','unknown'][(['underwater','air','mixed','unknown'].indexOf(S.med)+1)%4];draw()}
+ else if(k==='n')next();else if(k==='p')prev();else if(k==='g')goto(firstUndecided());
+ else if(k==='z'){const u=S.undo.pop();if(u){if(u[1])S.dec[u[0]]=u[1];else delete S.dec[u[0]];save();goto(S.items.findIndex(it=>it.frame_id===u[0]))}}
+ else if(k==='f'){S.filter={all:'undecided',undecided:'auto',auto:'changed',changed:'all'}[S.filter];msg('filter '+S.filter);draw()}
+ else if(k==='+'||k==='='){S.zf=Math.min(12,S.zf+1);draw()}else if(k==='-'){S.zf=Math.max(1,S.zf-1);draw()}
+ else if(k==='B'){S.bArm++;if(S.bArm===1)msg('press B again to mark every undecided auto-absent frame absent');else{let c=0;for(const it of S.items){if(it.auto_absent&&!S.dec[it.frame_id]){S.dec[it.frame_id]={vis:'absent',x:null,y:null,r:null,medium:S.med,t:new Date().toISOString(),pre:it.pre?it.pre.vis:null,bulk:true};c++}}S.bArm=0;save();msg(c+' auto-absent frames marked absent');draw()}}
+});
+load();
+</script></body></html>"""
+
+
+class ReviewHandler(http.server.BaseHTTPRequestHandler):
+    session: Path = None
+    reviewer: str = ""
+    lock = threading.Lock()
+
+    def log_message(self, fmt, *args):
+        pass
+
+    def _send(self, code, body: bytes, ctype: str):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store" if ctype.startswith("application/json") else "max-age=3600")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _frame_path(self, frame_id: str, preview: bool) -> Path | None:
+        frames = {f["frame_id"]: f for f in read_csv(self.session / "frames.csv")}
+        f = frames.get(frame_id)
+        if f is None:
+            return None
+        if preview:
+            p = self.session / "review_work" / "previews" / (frame_id + ".jpg")
+            return p if p.is_file() else None
+        return Path(f["image_path"])
+
+    def do_GET(self):
+        url = urlparse(self.path)
+        if url.path in ("/", "/index.html"):
+            return self._send(200, PAGE.encode(), "text/html; charset=utf-8")
+        if url.path == "/api/items":
+            body = {"items": _items(self.session), "state": _load_state(self.session), "reviewer": self.reviewer}
+            return self._send(200, json.dumps(body).encode(), "application/json")
+        for prefix, preview in (("/preview/", True), ("/full/", False)):
+            if url.path.startswith(prefix):
+                from urllib.parse import unquote
+                p = self._frame_path(unquote(url.path[len(prefix):]), preview)
+                if p is None or not p.is_file():
+                    return self._send(404, b"missing", "text/plain")
+                return self._send(200, p.read_bytes(), "image/jpeg" if preview else "image/png")
+        self._send(404, b"not found", "text/plain")
+
+    def do_POST(self):
+        if urlparse(self.path).path != "/api/save":
+            return self._send(404, b"not found", "text/plain")
+        n = int(self.headers.get("Content-Length", "0"))
+        payload = json.loads(self.rfile.read(n))
+        ids = {f["frame_id"] for f in read_csv(self.session / "frames.csv")}
+        decisions = payload.get("decisions", {})
+        if not set(decisions) <= ids:
+            return self._send(400, b"unknown frame ids", "text/plain")
+        for d in decisions.values():
+            if d.get("vis") not in VISIBILITY or d.get("medium") not in MEDIA:
+                return self._send(400, b"invalid decision", "text/plain")
+        with self.lock:
+            state = _load_state(self.session)
+            state["decisions"] = decisions
+            state["reviewer"] = self.reviewer
+            state["updated_utc"] = now()
+            atomic_json(_state_path(self.session), state)
+            with open(self.session / "review_work" / "review_log.jsonl", "a") as log:
+                log.write(json.dumps({"t": now(), "n": len(decisions)}) + "\n")
+        self._send(200, b'{"ok":true}', "application/json")
+
+
+def review(session_dir, port, reviewer):
+    d = Path(session_dir).resolve()
+    (d / "review_work").mkdir(exist_ok=True)
+    state = _load_state(d)
+    if state.get("frames_sha256") != sha(d / "frames.csv"):
+        raise SystemExit("review_state.json belongs to a different frames.csv")
+    if not _state_path(d).is_file():
+        atomic_json(_state_path(d), state)
+    ReviewHandler.session, ReviewHandler.reviewer = d, reviewer
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), ReviewHandler)
+    print(json.dumps({"url": f"http://127.0.0.1:{port}/", "session": str(d)}), flush=True)
+    server.serve_forever()
+
+
+# ------------------------------------------------------------------ ingest + seal
+
+def ingest(session_dir, reviewer, python=sys.executable):
+    d = Path(session_dir).resolve()
+    if not (d / "split.json").is_file():
+        raise SystemExit("split.json must exist before sealing (prepare_session_v2 writes it)")
+    split = json.loads((d / "split.json").read_text())
+    if split.get("events_sha256") != sha(d / "events.csv"):
+        raise SystemExit("split.json does not bind the current events.csv")
+    state = _load_state(d)
+    if state.get("frames_sha256") != sha(d / "frames.csv"):
+        raise SystemExit("review_state.json belongs to a different frames.csv")
+    frames = read_csv(d / "frames.csv")
+    pre = {r["frame_id"]: r for r in read_csv(d / "prelabels.csv")} if (d / "prelabels.csv").is_file() else {}
+    missing = [f["frame_id"] for f in frames if f["frame_id"] not in state["decisions"]]
+    if missing:
+        raise SystemExit(f"{len(missing)} frames are still undecided, e.g. {missing[:3]}")
+    rows, counts, changed = [], {}, 0
+    for f in frames:
+        dec = state["decisions"][f["frame_id"]]
+        p = pre.get(f["frame_id"])
+        coords = dec["vis"] in ("visible", "uncertain")
+        moved = None
+        if p and coords and number(p.get("x")) is not None:
+            moved = math.hypot(dec["x"] - float(p["x"]), dec["y"] - float(p["y"]))
+        if p and (p.get("visibility") != dec["vis"] or (moved is not None and moved > 0.5)):
+            changed += 1
+        note = f"prelabel {p.get('visibility')}" + (f", moved {moved:.1f}px" if moved is not None else "") if p else "no prelabel"
+        if dec.get("bulk"):
+            note += ", bulk auto-absent"
+        rows.append({"frame_id": f["frame_id"],
+                     "x": f"{dec['x']:.2f}" if coords else "", "y": f"{dec['y']:.2f}" if coords else "",
+                     "visibility": dec["vis"], "medium": dec["medium"],
+                     "uncertainty_px": f"{dec['r']:.2f}" if coords else "", "note": note,
+                     "annotator": f"human:{reviewer}" + ("+prelabel:" + p.get("annotator", "") if p else "")})
+        counts[dec["vis"]] = counts.get(dec["vis"], 0) + 1
+    write_csv(d / "annotations.csv", rows, FIELDS)
+    res = subprocess.run([python, "-I", str(REPO / "src/clicker_calibration/annotation_tools.py"), "seal", str(d)],
+                         capture_output=True, text=True)
+    if res.returncode != 0:
+        raise SystemExit("seal failed: " + res.stderr[-2000:])
+    receipt = {"schema": "clicker-human-confirmation-v1", "reviewer": reviewer, "created_utc": now(),
+               "counts": counts, "changed_from_prelabel": changed, "n_frames": len(frames),
+               "review_state_sha256": sha(_state_path(d)), "annotations_sha256": sha(d / "annotations.csv"),
+               "prelabels_sha256": sha(d / "prelabels.csv") if (d / "prelabels.csv").is_file() else None,
+               "split_sha256": sha(d / "split.json"), "seal": json.loads(res.stdout)}
+    atomic_json(d / "human_confirmation.json", receipt)
+    return receipt
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    a = sub.add_parser("lens"); a.add_argument("files", nargs="+"); a.add_argument("--out", required=True)
+    a.add_argument("--orientation-dir", required=True)
+    a = sub.add_parser("iori"); a.add_argument("--events", required=True); a.add_argument("--orientation-dir", required=True)
+    a.add_argument("--out", required=True)
+    a = sub.add_parser("previews"); a.add_argument("session_dir"); a.add_argument("--workers", type=int)
+    a.add_argument("--min-blob-px", type=int, default=300)
+    a = sub.add_parser("terra-prompt"); a.add_argument("session_dir")
+    a = sub.add_parser("review"); a.add_argument("session_dir"); a.add_argument("--port", type=int, default=8765)
+    a.add_argument("--reviewer", default="user")
+    a = sub.add_parser("ingest"); a.add_argument("session_dir"); a.add_argument("--reviewer", required=True)
+    args = ap.parse_args(argv)
+    if args.cmd == "lens":
+        out = lens(args.files, args.out, args.orientation_dir)
+    elif args.cmd == "iori":
+        out = iori(args.events, args.orientation_dir, args.out)
+    elif args.cmd == "previews":
+        out = previews(args.session_dir, args.workers, args.min_blob_px)
+    elif args.cmd == "terra-prompt":
+        out = terra_prompt(args.session_dir)
+    elif args.cmd == "review":
+        return review(args.session_dir, args.port, args.reviewer)
+    else:
+        out = ingest(args.session_dir, args.reviewer)
+    print(json.dumps(out, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
