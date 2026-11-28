@@ -59,6 +59,22 @@ v1 field names are kept wherever the existing projection code reads them (`proje
     4. `inner_unproject(xs, y)`.
     Invalid input returns `(NaN, NaN)`.
   - **Properties:** with `a = [Ws/W]` the result is the inner model with cx shifted (a pure translation), and `Σa = 1` maps the sensor edges to the output edges. T2's default inner constraint is `fx = fy` (square sensor pixels); `fx ≠ fy` is only a compared variant.
+- `superview2d` (approved by the lead 2026-11-28; owner of this bullet: T2): a 2-D dewarp, i.e. `superview` plus a vertical odd remap and a y-dependent horizontal stretch. T2's checkerboards (device A, HS Boost) showed that a model-free central camera fits the corners to ~0.6 px median while `superview` stays at ~7 px; this family closed most of that gap in ray-matching tests.
+  `{"inner_family": "pinhole", "inner": {fx, fy, cx, cy, k1, k2}` (SENSOR px, `fx = fy`), `"sensor_width_px": Ws` (nominal 4/3·H), `"output_width_px": W, "output_height_px": H, "remap_coeffs": [a1, a3], "remap_y2_coeff": c, "vremap_coeffs": [b3, b5]}`.
+  Fit-vector order (10 intrinsics, as in `tools/checkerboard_intrinsics.py` `variant_names("superview2d_pinhole")`): `f (= fx = fy), cx, cy, k1, k2, a1, a3, b3, b5, c`. Same camera frame as above (x right, **y up**, z forward, xn = X/Z, yn = Y/Z).
+  - **Project:**
+    1. `(xs, vi) = inner_project(xn, yn)`: the inner pinhole (k1, k2, no tangential terms) on the 4:3 sensor, `vi = cy − fy·yd` (pixel rows grow downwards).
+    2. `s = (xs − (Ws−1)/2)/(Ws/2)` and `ty = (vi − (H−1)/2)/(H/2)`.
+    3. `t = (a1 + c·ty²)·s + a3·s³`.
+    4. `x = (W−1)/2 + t·W/2` and `y = (H−1)/2 + (H/2)·ty·(1 + b3·ty² + b5·ty⁴)`.
+    5. Valid only if `∂t/∂s = a1 + c·ty² + 3·a3·s² > 0` and `dy/dty ∝ 1 + 3·b3·ty² + 5·b5·ty⁴ > 0`; otherwise invalid (NaN, status `invalid_distortion`).
+  - **Unproject:**
+    1. `ty_out = (y − (H−1)/2)/(H/2)`; solve `ty·(1 + b3·ty² + b5·ty⁴) = ty_out` for `ty` on the monotone interval `|ty| < ty_max` (where `dy/dty > 0`) by bisection-guarded Newton; `vi = (H−1)/2 + ty·H/2`.
+    2. `t = (x − (W−1)/2)/(W/2)`; with `a1e = a1 + c·ty²` (must be > 0), solve `a1e·s + a3·s³ = t` on `|s| < s_max`, where `s_max = sqrt(−a1e/(3·a3))` if `a3 < 0`, else unbounded (T2 uses 4).
+    3. `xs = (Ws−1)/2 + s·Ws/2`; `(xn, yn) = inner_unproject(xs, vi)`.
+    Anything out of range returns `(NaN, NaN)`; it is never clamped.
+  - **Properties:** `b3 = b5 = c = 0` gives exactly `superview` with `remap_coeffs = [a1, a3]`. The SuperView `fx = fy` degeneracy argument applies (the horizontal scale lives in `a1`), so `fx = fy` is required. Effective central fx/fy = `a1·W/Ws` (at `ty = 0`).
+  - **Status:** a candidate family. T2 selects it only if it beats every contract family by more than 5% on held-out whole clips, and then writes the best contract family as `fallback_model` in `intrinsics.json`. T3 owns the Julia `_v2_lens_project/_v2_lens_unproject(Val(:superview2d), …)` port.
 - `fisheye` (also the inner fisheye) is OpenCV equidistant with **+y up**:
   - `θ = atan(hypot(xn, yn))` and `θd = θ(1 + k1θ² + k2θ⁴ + k3θ⁶ + k4θ⁸)`;
   - `x = cx + fx·(θd/r)·xn` and `y = cy − fy·(θd/r)·yn`, with `r = hypot(xn, yn)`;
