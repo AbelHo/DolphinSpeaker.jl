@@ -17,6 +17,7 @@ Related documents:
 - `reviews/clicker_prep_workflow_audit_2026-11-28.md`: why the v1 preparation was slow, and the v2 design.
 - `calibration_runs/intrinsics/A/COVERAGE.md`: checkerboard coverage reports for A.
 - `<calf root>/docs/calibration_inventory.md`: which recordings belong to which rig.
+- `calibration_records/`: committed provenance (pre-registrations, lens models, fit drivers, plans, per-session reports) behind the installed profiles.
 
 ## 1. What is calibrated, and the model
 
