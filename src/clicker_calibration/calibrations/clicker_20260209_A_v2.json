@@ -422,7 +422,7 @@
     "CASN": "C3441325988007",
     "CAME": "ed34cd29f80f496005e6ea977a47bbd4"
   },
-  "valid_until": null,
+  "valid_until": "2026-11-24",
   "provenance": {
     "input_dir": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_runs/clicker_20260209/20261030_v2_fit/A",
     "v1_profile": {
