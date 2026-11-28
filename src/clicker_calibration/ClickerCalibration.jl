@@ -25,4 +25,6 @@ include("folder_sync.jl")
 export fit_folder_sync_affine, video_time_from_recorder
 include("constrained_fit.jl")
 export fit_constrained_v2, preregister_constrained_v2, preregister_constrained_v2_amendment, constrained_v2_protocol, constrained_v2_protocol_v2, constrained_v2_protocol_v3, write_calibration_v2, calibration_v2_profile
+include("sound_speed.jl")
+export sound_speed_water, sound_speed_mackenzie, sound_speed_fresh
 end
