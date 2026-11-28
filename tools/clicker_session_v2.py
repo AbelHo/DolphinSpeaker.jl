@@ -13,8 +13,9 @@ Subcommands (repo env: .venv/bin/python -I tools/clicker_session_v2.py ...):
       screening against each chapter's median background (static rigs; review_work/
       screening.csv). Screening is advisory: frames flagged
       `auto_absent_candidate` are still shown to the human, grouped last.
-  terra-prompt SESSION_DIR
-      Writes review_work/terra_prelabel_prompt.txt: Terra writes prelabels.csv only.
+  terra-prompt SESSION_DIR [--parent NAME]
+      Writes contact sheets of the auto-absent candidates and review_work/terra_prelabel_prompt.txt:
+      Terra writes prelabels.csv only (with medium), never annotations.csv.
   review SESSION_DIR [--port 8765] [--reviewer NAME]
       Local keyboard-driven confirmation UI (stdlib HTTP server, 127.0.0.1 only). Decisions are
       autosaved to review_work/review_state.json after every key press.
@@ -309,35 +310,162 @@ def previews(session_dir, workers=None, min_blob_px=300):
 
 # ------------------------------------------------------------------ Terra prompt
 
-def terra_prompt(session_dir):
-    d = Path(session_dir).resolve()
-    text = f"""User-authorized visual clicker PRE-LABEL task (gpt-6.1-terra, high). A human confirms
-every row afterwards in a review UI, so speed and consistency matter more than prose.
-Do not spawn other agents. Do not open events.csv, predictions, fits or calibration outputs.
+def contact_sheets(session_dir, per_sheet=20, cols=5):
+    """Labelled 5x4 sheets of the auto-absent candidates (from the previews) so Terra can
+    confirm clearly empty frames in bulk; review_work/contact_sheets/index.csv maps tiles."""
+    from PIL import Image, ImageDraw
+    d = Path(session_dir)
+    scr = read_csv(d / "review_work" / "screening.csv")
+    cand = [r for r in scr if r["auto_absent_candidate"] == "true"]
+    out = d / "review_work" / "contact_sheets"
+    out.mkdir(parents=True, exist_ok=True)
+    tw, th = 338, 190
+    index = []
+    for k in range(0, len(cand), per_sheet):
+        chunk = cand[k:k + per_sheet]
+        rows = (len(chunk) + cols - 1) // cols
+        sheet = Image.new("RGB", (cols * tw, rows * (th + 18)), (0, 0, 0))
+        dr = ImageDraw.Draw(sheet)
+        name = f"auto_absent_{k // per_sheet + 1:02d}.jpg"
+        for i, r in enumerate(chunk):
+            with Image.open(r["preview"]) as im:
+                tile = im.convert("RGB").resize((tw, th))
+            x, y = (i % cols) * tw, (i // cols) * (th + 18)
+            sheet.paste(tile, (x, y + 18))
+            dr.text((x + 4, y + 3), f"{i + 1:02d} {r['frame_id']}", fill=(255, 255, 0))
+            index.append({"sheet": name, "tile": i + 1, "frame_id": r["frame_id"]})
+        sheet.save(out / name, quality=85)
+    write_csv(out / "index.csv", index, ["sheet", "tile", "frame_id"]) if index else None
+    return {"sheets": (len(cand) + per_sheet - 1) // per_sheet, "candidates": len(cand), "dir": str(out)}
 
-Read {d}/frames.csv. For EVERY frame_id, look at the half-resolution preview
-{d}/review_work/previews/<frame_id>.jpg (1352x760; multiply coordinates by 2) and open the
-original PNG (image_path column, 2704x1520) or crops of it whenever the clicker is small,
-blurred or near an edge. {d}/review_work/screening.csv flags auto_absent_candidate frames;
-it is a colour heuristic, NOT ground truth: still look at every frame.
+
+def terra_prompt(session_dir, parent="the parent", only=None, out_csv=None, sheets=None, write=True, model="gpt-6.1-terra", effort="high"):
+    d = Path(session_dir).resolve()
+    session = json.loads((d / "session.json").read_text()) if (d / "session.json").is_file() else {}
+    eis = str(session.get("eis_mode"))
+    if sheets is None:
+        sheets = contact_sheets(d) if (d / "review_work" / "screening.csv").is_file() else {"sheets": 0, "candidates": 0}
+    target = Path(out_csv) if out_csv else d / "prelabels.csv"
+    scope = "" if only is None else f"""
+CHUNK TASK: label ONLY the {sum(1 for _ in open(only)) - 1} frame_ids listed in {only} (one per line after
+the header). Other frames are handled by other agents; do not label them. Contact-sheet tiles
+outside your list are not yours.
+"""
+    off_rule = ""
+    if eis in ("N/A", "None") or (isinstance(session.get("zfov_deg"), (int, float)) and session["zfov_deg"] > 145):
+        off_rule = """
+This is an EIS-OFF session (ZFOV 148): the black corners of every frame lie OUTSIDE the lens
+image circle. NEVER place a point there; a clicker can only be inside the bright circle.
+"""
+    text = f"""User-authorized visual clicker PRE-LABEL task ({model}, {effort}). A human confirms
+every row afterwards in a review UI, so consistency and speed matter more than prose.
+Do not spawn other agents.
+
+Allowed inputs ONLY: {d}/frames.csv, the previews {d}/review_work/previews/<frame_id>.jpg
+(1352x760: multiply coordinates by 2), the original PNGs in the frames.csv image_path column
+(2704x1520) or crops of them, {d}/review_work/screening.csv and the contact sheets in
+{d}/review_work/contact_sheets/. Never open events.csv, estimates, sync, session, split,
+predictions, fits or any calibration output: acoustic information must not reach the labels.
 
 Target: the CENTER OF THE CLICKER HOUSING (small blue handheld clicker, red button, cord),
-the same landmark in every frame. Never substitute the hand, swimmer, hydrophone or cord.
-If several candidates or a mostly hidden housing: visibility=uncertain with a radius that
-covers the plausible emitter position, or occluded/absent without coordinates.
+the same landmark in every frame, with an uncertainty radius (original pixels) covering where
+the housing centre can be. Never substitute the hand, swimmer, hydrophone or cord alone.
+Several candidates or a mostly hidden housing: visibility=uncertain with a radius covering the
+plausible positions, or occluded/absent without coordinates.{off_rule}
+visibility: visible (housing clearly identified), uncertain (best estimate with radius),
+occluded (present but hidden; no coordinates), absent (not in view; no coordinates).
+medium: underwater; air for deck/out-of-water scenes; mixed when the housing is at or across
+the water surface; unknown otherwise.
 
-Write ONLY {d}/prelabels.csv (save progress atomically every ~25 rows; resume an existing
-file), one row per frame_id, header:
-frame_id,x,y,visibility,uncertainty_px,note,annotator
-x,y: zero-origin ORIGINAL 2704x1520 pixels (x right, y down). visibility: visible, uncertain,
-occluded or absent. uncertainty_px: positive radius in original pixels when x,y are given.
-annotator: gpt-6.1-terra. Keep notes under 12 words.
-When every frame has a row, send the parent a DONE: message with the counts per visibility.
-Do not write annotations.csv and do not seal: the human confirmation step does that.
+Auto-absent candidates ({sheets['candidates']} frames, flagged by a background-difference screen,
+NOT ground truth) are tiled in {sheets['sheets']} labelled contact sheets
+(review_work/contact_sheets/*.jpg; index.csv maps sheet+tile to frame_id). Give them a quick
+pass: where a tile clearly shows an empty pool (no person, no clicker), you may write
+visibility=absent for it from the sheet with note "sheet NN tile TT". Open the preview or PNG
+for any tile that shows a person, a hand or anything clicker-like, and label it normally.
+All other frames: look at each preview, and open the PNG/crops when the clicker is small,
+blurred or near an edge.
+
+{scope}Write ONLY {target} (save progress atomically every ~20 rows; resume an existing
+file), one row per frame_id {"of frames.csv" if only is None else "in your list"}, header:
+frame_id,x,y,visibility,medium,uncertainty_px,note,annotator
+x,y: zero-origin ORIGINAL 2704x1520 pixels (x right, y down); uncertainty_px: positive radius
+when x,y are given; annotator: {model}; notes under 12 words.
+Do NOT write annotations.csv and do not seal: the human confirmation step does that.
+When every frame has a row, send {parent} a message beginning DONE: with the counts per
+visibility and per medium, and the elapsed time.
 """
+    if not write:
+        return text
     out = d / "review_work" / "terra_prelabel_prompt.txt"
     atomic_write(out, text)
-    return {"prompt": str(out), "frames": len(read_csv(d / "frames.csv"))}
+    return {"prompt": str(out), "frames": len(read_csv(d / "frames.csv")), "contact_sheets": sheets}
+
+
+PRELABEL_FIELDS = ("frame_id", "x", "y", "visibility", "medium", "uncertainty_px", "note", "annotator")
+
+
+def _prelabel_rows(path):
+    """Complete, well-formed rows of a (possibly partial) prelabel file."""
+    if not Path(path).is_file():
+        return {}
+    good = {}
+    for r in read_csv(Path(path)):
+        if r.get("visibility") in VISIBILITY and r.get("frame_id"):
+            good[r["frame_id"]] = r
+    return good
+
+
+def terra_chunks(session_dir, size=60, parent="the parent"):
+    """Split the frames not yet in prelabels.csv into disjoint chunk lists with their own
+    prompts and output files (review_work/terra_chunks/), for parallel Terra agents."""
+    d = Path(session_dir).resolve()
+    done = set(_prelabel_rows(d / "prelabels.csv"))
+    cdir = d / "review_work" / "terra_chunks"
+    cdir.mkdir(parents=True, exist_ok=True)
+    for prior in cdir.glob("prelabels_chunk_*.csv"):
+        done |= set(_prelabel_rows(prior))
+    todo = [f["frame_id"] for f in read_csv(d / "frames.csv") if f["frame_id"] not in done]
+    sheets = {"sheets": len(list((d / "review_work" / "contact_sheets").glob("*.jpg"))),
+              "candidates": sum(1 for r in read_csv(d / "review_work" / "screening.csv") if r["auto_absent_candidate"] == "true")}
+    start = 1 + max([int(p.stem.split("_")[-1]) for p in cdir.glob("chunk_*.txt")] or [0])
+    chunks = []
+    for k in range(0, len(todo), size):
+        n = start + k // size
+        lst = cdir / f"chunk_{n:02d}.txt"
+        atomic_write(lst, "frame_id\n" + "\n".join(todo[k:k + size]) + "\n")
+        out = cdir / f"prelabels_chunk_{n:02d}.csv"
+        text = terra_prompt(d, parent, only=lst, out_csv=out, sheets=sheets, write=False)
+        prompt = cdir / f"prompt_chunk_{n:02d}.txt"
+        atomic_write(prompt, text)
+        chunks.append({"chunk": n, "frames": len(todo[k:k + size]), "list": str(lst), "out": str(out), "prompt": str(prompt)})
+    return {"already_labelled": len(done), "remaining": len(todo), "chunks": chunks}
+
+
+def merge_prelabels(session_dir):
+    """Merge prelabels.csv and every chunk file into prelabels.csv. A frame labelled twice
+    with different content is an error; the merge never invents rows."""
+    d = Path(session_dir).resolve()
+    sources = [d / "prelabels.csv"] + sorted((d / "review_work" / "terra_chunks").glob("prelabels_chunk_*.csv"))
+    merged, conflicts = {}, []
+    for src in sources:
+        for fid, r in _prelabel_rows(src).items():
+            row = {k: r.get(k, "") for k in PRELABEL_FIELDS}
+            if fid in merged and merged[fid] != row:
+                conflicts.append(fid)
+            merged.setdefault(fid, row)
+    if conflicts:
+        raise SystemExit(f"conflicting prelabels for {len(conflicts)} frames, e.g. {conflicts[:3]}")
+    frames = [f["frame_id"] for f in read_csv(d / "frames.csv")]
+    extra = set(merged) - set(frames)
+    if extra:
+        raise SystemExit(f"prelabels for unknown frames: {sorted(extra)[:3]}")
+    write_csv(d / "prelabels.csv", [merged[f] for f in frames if f in merged], PRELABEL_FIELDS)
+    counts = {}
+    for r in merged.values():
+        counts[r["visibility"]] = counts.get(r["visibility"], 0) + 1
+    return {"frames": len(frames), "labelled": len(merged), "missing": len(frames) - len(merged), "counts": counts,
+            "sources": [str(s) for s in sources if s.is_file()]}
 
 
 # ------------------------------------------------------------------ review UI
@@ -369,6 +497,7 @@ def _items(d: Path):
                       "sync": sorted({e.get("sync_status", "") for e in evs}),
                       "other_rig": sorted({cross[e["event_id"]] for e in evs if e["event_id"] in cross}),
                       "pre": {"x": number(p.get("x")), "y": number(p.get("y")), "vis": p.get("visibility") or None,
+                              "medium": p.get("medium") if p.get("medium") in MEDIA else None,
                               "r": number(p.get("uncertainty_px")), "note": p.get("note", ""),
                               "by": p.get("annotator", "")} if p else None,
                       "auto_absent": s.get("auto_absent_candidate") == "true",
@@ -420,7 +549,7 @@ function view(){if(S.filter==='all')return S.items.map((_,k)=>k);return S.items.
 function firstUndecided(){const k=S.items.findIndex(it=>!S.dec[it.frame_id]);return k<0?0:k}
 function goto(k){if(!S.items.length)return;S.i=Math.max(0,Math.min(S.items.length-1,k));const it=S.items[S.i],d=S.dec[it.frame_id];
  if(d&&d.x!=null){S.pt=[d.x,d.y];S.r=d.r||S.r;S.med=d.medium||S.med}else if(it.pre&&it.pre.x!=null){S.pt=[it.pre.x,it.pre.y];S.r=it.pre.r||25}else{S.pt=null}
- if(d)S.med=d.medium||S.med;
+ if(d)S.med=d.medium||S.med;else if(it.pre&&it.pre.medium)S.med=it.pre.medium;
  S.img=img((it.has_preview?'preview/':'full/')+encodeURIComponent(it.frame_id));S.full=img('full/'+encodeURIComponent(it.frame_id));
  for(let q=1;q<=3;q++){const n=S.items[S.i+q];if(n){img((n.has_preview?'preview/':'full/')+encodeURIComponent(n.frame_id));img('full/'+encodeURIComponent(n.frame_id))}}
  S.img.onload=draw;S.full.onload=draw;draw()}
@@ -612,7 +741,11 @@ def main(argv=None):
     a.add_argument("--out", required=True)
     a = sub.add_parser("previews"); a.add_argument("session_dir"); a.add_argument("--workers", type=int)
     a.add_argument("--min-blob-px", type=int, default=300)
-    a = sub.add_parser("terra-prompt"); a.add_argument("session_dir")
+    a = sub.add_parser("terra-prompt"); a.add_argument("session_dir"); a.add_argument("--parent", default="the parent")
+    a.add_argument("--model", default="gpt-6.1-terra"); a.add_argument("--effort", default="high")
+    a = sub.add_parser("terra-chunks"); a.add_argument("session_dir"); a.add_argument("--size", type=int, default=60)
+    a.add_argument("--parent", default="the parent")
+    a = sub.add_parser("merge-prelabels"); a.add_argument("session_dir")
     a = sub.add_parser("review"); a.add_argument("session_dir"); a.add_argument("--port", type=int, default=8765)
     a.add_argument("--reviewer", default="user")
     a = sub.add_parser("ingest"); a.add_argument("session_dir"); a.add_argument("--reviewer", required=True)
@@ -624,7 +757,11 @@ def main(argv=None):
     elif args.cmd == "previews":
         out = previews(args.session_dir, args.workers, args.min_blob_px)
     elif args.cmd == "terra-prompt":
-        out = terra_prompt(args.session_dir)
+        out = terra_prompt(args.session_dir, args.parent, model=args.model, effort=args.effort)
+    elif args.cmd == "terra-chunks":
+        out = terra_chunks(args.session_dir, args.size, args.parent)
+    elif args.cmd == "merge-prelabels":
+        out = merge_prelabels(args.session_dir)
     elif args.cmd == "review":
         return review(args.session_dir, args.port, args.reviewer)
     else:

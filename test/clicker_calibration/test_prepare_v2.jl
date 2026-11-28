@@ -217,5 +217,15 @@ const FIXTURE = CC.read_json(joinpath(FIX,"done.json"))
         ex = CC.p2_exact_sync(sync, infos, vcat(videos, [extra]))
         @test ex["status"] == "valid"
         @test ex["chapters"][end]["coverage"] == "no_recorder_overlap"
+        # a short chapter with exactly one inlier anchor counts as covered; a long one does not
+        one = deepcopy(sync); keepk = findfirst(a->a["video_file"]==videos[2]["path"], one["anchors"])
+        filter!(a->a["video_file"]!=videos[2]["path"] || a===one["anchors"][keepk], one["anchors"])
+        short = [Dict{String,Any}(v) for v in videos]
+        ex1 = CC.p2_exact_sync(one, infos, short)
+        @test ex1["chapters"][2]["inlier_anchors"] == 1
+        @test ex1["chapters"][2]["coverage"] == "uncovered" && ex1["status"] != "valid"   # 17 s chapter
+        short[2]["audio_duration_s"] = 12.0
+        ex2 = CC.p2_exact_sync(one, infos, short)
+        @test ex2["chapters"][2]["coverage"] == "covered_short_single_anchor"
     end
 end
