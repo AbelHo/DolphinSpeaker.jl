@@ -83,7 +83,7 @@ tools honour `$CALF_ROOT`.
 | 2 | Lens intrinsics per mode | `tools/checkerboard_intrinsics.py run --device A --eis-mode "HS Boost" --clips clips.csv --pattern 9x6`, then `checkerboard_coverage_report.py runs <run dirs>` | code; a person glances at `qa/` | established. **Off needs an image-circle mask [todo]** |
 | 3 | Prepare the clicker session: detection, TDOA, sync, event frames, IORI, A/B matching, split | `tools/run_clicker_prepare_v2.jl PLAN.json` through `tools/run_clicker_job.py` | code (about 2–4 min per session) | established |
 | 4 | AI pre-labels of the clicker position | `tools/clicker_session_v2.py terra-prompt` / `terra-chunks` / `merge-prelabels` (agent: codex luna or terra, or claude haiku) | AI agent | established; prompts need tightening [todo] |
-| 5 | Human confirmation | `tools/clicker_session_v2.py review <session dir>` (keyboard plus drag-radius UI), then `ingest <dir> --reviewer NAME` | **person** (minutes per session) | established |
+| 5 | Human confirmation: **mark the clicker or leave it unmarked**, nothing else. Marked frames are fit-eligible; unmarked ones (clicker absent, occluded or irrelevant) are excluded. Medium is not reviewed, because the calibration clicker is always underwater. | `tools/clicker_session_v2.py review <session dir>` (click places the centre; drag sets the radius), then `ingest <dir> --reviewer NAME` | **person** (minutes per session) | established |
 | 6 | Delay tables, then the constrained fit | `p2_write_estimator_review(dir)`, then `fit_constrained_v2_session(dir; device, out_dir, preregistration, lens_prior, transfer_profiles)` | code | established; **acoustic quality gate being added (v5)** |
 | 7 | Review and install the profile | Read `comparison.md`/`report.json`; copy `calibration_v2.json` to `src/clicker_calibration/calibrations/` | person or agent | manual for now [todo: acceptance criteria] |
 | 8 | Run on recordings | `run_contiguous_folders_calibrated(folder, :A; res_dir, c_m_s)`: drift-aware sync, exact frames, NaN-safe overlay, `calibration_used.json` | code | established; rollout not yet run on real recordings [todo] |
@@ -129,3 +129,4 @@ checklist: what passed, and what is missing, by stabilisation mode, image region
 - 2026-11-28: checkerboard lens family `superview2d` selected in every mode. The coverage report becomes step 1.
 - 2026-11-28: prepare_v2 takes about 2 min per session instead of about 2 h. Human review replaces AI-only labels.
 - 2026-11-28: new sessions show that an acoustic quality gate is required (cross-rig match plus GCC closure).
+- 2026-11-28: the review is simplified to mark/unmark only. Medium is derived (marked = underwater), as the user decided; the 6 sessions were re-sealed.
