@@ -539,7 +539,7 @@ canvas{display:block}#zoom{border:1px solid #444;margin-top:6px}
 <div class="row"><span class="k">Enter</span>/<span class="k">a</span> accept visible
 <span class="k">u</span> uncertain <span class="k">x</span> absent <span class="k">o</span> occluded</div>
 <div class="row"><span class="k">←↑→↓</span> nudge 1px (<span class="k">Shift</span> 10px) · click image/zoom to place · <b>drag</b>: press at centre, release at edge = radius</div>
-<div class="row"><span class="k">[</span><span class="k">]</span> radius ∓ (Shift ×5)</div>
+<div class="row"><span class="k">[</span><span class="k">]</span> radius ∓ (Shift ×5) · <span class="k">m</span> medium <span class="mut">(optional: only a note, not used for fitting; marking the clicker is all that matters)</span></div>
 <div class="row"><span class="k">n</span>/<span class="k">p</span> next/prev · <span class="k">g</span> first undecided · <span class="k">z</span> undo · <span class="k">f</span> filter</div>
 <div class="row"><span class="k">B</span> twice: mark all auto-absent undecided frames absent</div>
 <div class="row"><span class="k">+</span>/<span class="k">-</span> zoom factor</div>
@@ -579,7 +579,7 @@ function info(){const it=S.items[S.i],d=S.dec[it.frame_id];const n=Object.keys(S
  <div class="row mut">events ${it.events.join(', ')}${it.other_rig.length?' · other rig: '+it.other_rig.join(', '):' · other rig: none'}</div>
  <div class=row>prelabel: ${p?`<span class="v-${p.vis}">${p.vis}</span> ${p.x!=null?Math.round(p.x)+','+Math.round(p.y)+' r'+p.r:''} <span class=mut>${p.note||''}</span>`:'<span class=mut>none</span>'}</div>
  <div class=row>${it.auto_absent?'<b style="color:#ff5a5a">auto-absent candidate</b>':''}</div>
- <div class=row>decision: ${d?`<span class="v-${d.vis}">${d.vis}</span> ${d.x!=null?Math.round(d.x)+','+Math.round(d.y)+' r'+d.r:''}`:'<span class=mut>undecided</span>'}</div>
+ <div class=row>decision: ${d?`<span class="v-${d.vis}">${d.vis}</span> ${d.x!=null?Math.round(d.x)+','+Math.round(d.y)+' r'+d.r:''} <span class=mut>medium ${d.medium||'-'} (note only)</span>`:'<span class=mut>undecided</span>'}</div>
  <div class=row>current: ${S.pt?S.pt.map(v=>v.toFixed(1)).join(','):'no point'} r${S.r} · ${S.med} · zoom ${S.zf}×</div>`}
 let saveTimer=null;function save(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{const r=await fetch('api/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({decisions:S.dec})});document.getElementById('msg').textContent=r.ok?'saved '+new Date().toLocaleTimeString():'SAVE FAILED '+r.status}catch(e){document.getElementById('msg').textContent='SAVE FAILED '+e}},150);try{localStorage.setItem('clicker-review',JSON.stringify(S.dec))}catch(e){}}
 function decide(vis){const it=S.items[S.i];const needPt=(vis==='visible'||vis==='uncertain');if(needPt&&!S.pt){msg('place the point first (click)');return}
