@@ -190,6 +190,24 @@ const FIXTURE = CC.read_json(joinpath(FIX,"done.json"))
         @test s["fraction_a_matched"] > 0.95
     end
 
+    @testset "frame group retry after a transient ffmpeg crash" begin
+        fr = CSV.read(joinpath(out,"frames.csv"), DataFrame; stringtype=String)[1:3,:]
+        work = joinpath(ROOT,"retry"); mkpath(work)
+        fr.image_path .= [joinpath(work, basename(p)) for p in fr.image_path]
+        foreach(p->isfile(p) && rm(p), fr.image_path)
+        flag = joinpath(work,"crashed_once"); isfile(flag) && rm(flag)
+        fake = joinpath(work,"ffmpeg_crash_once.sh")
+        write(fake, "#!/bin/sh\nif [ ! -f '$flag' ]; then touch '$flag'; kill -SEGV \$\$; fi\nexec /usr/bin/ffmpeg \"\$@\"\n"); chmod(fake, 0o755)
+        withenv("CLICKER_ERROR_LOG"=>joinpath(work,"error.log")) do
+            CC.CALIBRATION_ERROR_LOG[] = joinpath(work,"error.log")
+            r = CC.p2_extract_frames(fr; ffmpeg=fake, ntasks=1)
+            @test r.extracted == 3 && r.retried_groups == 1 && r.max_attempts == 2
+        end
+        @test all(isfile, fr.image_path)
+        @test !any(n->startswith(n,".batch-"), readdir(work))
+        @test isfile(joinpath(work,"error.log"))           # the crashed attempt is still logged
+    end
+
     @testset "uncovered chapter does not invalidate a session" begin
         sync = CC.read_json(joinpath(out,"synchronization_approx.json"))
         videos = [Dict{String,Any}(v) for v in CC.read_json(joinpath(out,"videos.json"))]

@@ -191,3 +191,37 @@ Human time per session: about 1–1.5 s per accepted frame, and one double key p
 - The pre-rejection threshold (300 px at 1/8 resolution) was set on one 11-frame A Off excerpt; re-check it on the first full session. EIS On/Boost reframing may raise the background MAD; it stays advisory.
 - The lens identity of the smoke excerpts is null by construction: stream-copied excerpts lose the udta box. Full sessions read the original chapters.
 - `prepare_device` is kept for the v1 sessions and is not used for 2026-11-25.
+
+## 7. Observed: plan_offon (2026-11-28, GO-PREP)
+
+Numbers from `calibration_runs/clicker_20261125/prepare_v2/report_offon.json`.
+
+**Job 1.** `p2-offon-20261128-150555` failed after 566 s, with 7.15 GB peak sampled tree RSS.
+- One frame batch of A On GH022080 crashed with ffmpeg SIGSEGV. Rerun alone, that batch decodes cleanly.
+- Fix: `_p2_extract_group` retries a failed group up to 2 times. Every attempt is still logged. Test: a fake ffmpeg that crashes once.
+
+**Job 2.** Resumed and completed in 345 s, with 9.22 GB peak sampled tree RSS (including up to 6 ffmpeg children).
+- Off A and Off B were recomputed from the audio stage on, because every stage request includes the source hash of `prepare_v2.jl`; the inputs were taken from the hash cache. The recomputed outputs were checked against the split binding.
+- A clean full session (On B, every stage fresh) took 125 s: inputs 33, audio 28, video 18, sync 12, frames 33.
+
+Per session:
+
+| session | events | mapped/ambiguous | sync drift ppm, anchors, max residual | EISA / ZFOV | IORI at events (median/p90/max °) | train/heldout/purged | frames / auto-absent |
+|---|---|---|---|---|---|---|---|
+| Off A | 381 | 378/3 | 62.55, 13, 93 µs | N/A / 148.277 | 0/0/0 | 302/30/49 | 381 / 87 |
+| Off B | 374 | 360/14 | 66.02, 13, 273 µs | N/A / 148.277 | 0/0/0 | 308/28/38 | 374 / 96 |
+| On A | 499 | 494/5 | 63.35, 10, 39 µs | HS EIS / 138.034 | 0.008/1.37/4.64 | 358/84/57 | 499 / 159 |
+| On B | 449 | 443/6 | 66.54, 10, 43 µs | HS EIS / 138.034 | 0.022/0.67/4.88 | 319/77/53 | 449 / 140 |
+
+A/B cross-check:
+
+| session | matched | A matched | B matched | B−A camera-clock offset | median residual | RMS residual | mode ambiguity |
+|---|---|---|---|---|---|---|---|
+| Off | 264 | 69% | 71% | 1.049 s | 0.58 ms | 0.97 ms | 7.7 |
+| On | 356 | 71% | 79% | 0.070 s | 0.04 ms | 0.78 ms | 10.1 |
+
+Screening spot check (Off A, 8 flagged and 8 kept frames chosen at random):
+- every flagged frame is an empty pool (blobs 1–287 px);
+- every kept frame shows a diver or a deck scene (785–52286 px).
+
+The 785 px case, a distant diver, shows the margin is about 2.6× at long range.
