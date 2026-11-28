@@ -26,6 +26,11 @@ REGIONS = {
 def check(path, min_cell, min_region, min_cell_fraction):
     with open(path) as f:
         cov = json.load(f)["coverage"]
+    return check_cov(cov, min_cell, min_region, min_cell_fraction)
+
+
+def check_cov(cov, min_cell=5, min_region=150, min_cell_fraction=0.6):
+    """Same verdict from a coverage dict (the `coverage` block of intrinsics.json or a quick check)."""
     occ = cov["occupancy"]
     rows = []
     ok_all = True
