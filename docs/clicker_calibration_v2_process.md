@@ -1,0 +1,131 @@
+# Camera–hydrophone calibration v2: process notes
+
+**Status (2026-11-28):** working notes. This document records what was established, how, and why, so that
+it can become the final turnkey procedure for calibrating any new recording rig. Sections marked
+**[established]** are settled; **[provisional]** may still change; **[todo]** are not built yet.
+
+The goal is a mostly automated, reproducible process. Given the right recordings, code runs every step.
+People or AI agents only:
+- confirm clicker positions in a review UI;
+- review a few QA images.
+
+When the data is insufficient, the code says exactly what is missing.
+
+Related documents:
+- `docs/clicker_calibration_v2_contract.md`: binding schemas, lens model formulas, interfaces.
+- `reviews/plans/read-reviews-camera-calib-review-2026-11-jaunty-nova.md`: the approved plan, including the findings on v1.
+- `reviews/clicker_prep_workflow_audit_2026-11-28.md`: why the v1 preparation was slow, and the v2 design.
+- `calibration_runs/intrinsics/A/COVERAGE.md`: checkerboard coverage reports for A.
+- `<calf root>/docs/calibration_inventory.md`: which recordings belong to which rig.
+
+## 1. What is calibrated, and the model
+
+A rig is a GoPro HERO9 plus a 3-hydrophone planar array (0.18 m equilateral, Zoom F6 channels 3–5).
+The calibration maps an acoustic time-difference-of-arrival (TDOA) triple to a pixel. It has two parts.
+
+1. **Camera intrinsics (lens):** from a checkerboard recording, one model per (camera, stabilisation mode).
+   **[established]** The lens family is `superview2d`: SuperView's 2-D dewarp on an inner square-pixel
+   pinhole. It reaches 1.3–2.0 px held-out RMS. The standard models reach 5–16 px:
+   pinhole, fisheye, and plain SuperView.
+2. **Array-to-camera rotation (extrinsics):** from a clicker recording, with the lens fixed as a prior.
+   **[established]** The physics is fixed rather than fitted:
+   - relative channel delay offsets b = 0 (the F6 samples all channels at once; fitting b was
+     degenerate with the rotation);
+   - one sound speed per site (runtime input, default 1530 m/s; `sound_speed_water(T, S)` once
+     temperature and salinity are known).
+   Only the rotation R (M0), or R plus one focal scale (M1), is fitted. The fit is a robust Wahba/SVD
+   on angular residuals. Models are selected by leave-block-out validation that is pre-registered
+   before any held-out replay.
+
+What v1 got wrong, and why v2 is built this way, is in the plan's "Findings" section. In short, the
+8-parameter v1 model traded delay offsets against rotation, and sound speed against focal length. Its
+loss also let the fit give up on bad events. Profile B v1 collapsed to fy = 204 px.
+
+**One profile per (rig, stabilisation mode, mounting period).** The GoPro stabilisation setting changes
+the image scale and crop, and it is recorded per clip in the GPMF metadata:
+- `EISA` = "HS Boost": ZFOV 122.113;
+- `EISA` = "HS EIS": ZFOV 138.034;
+- `EISE` = N ("Off"): ZFOV 148.277.
+
+The runtime refuses any video whose camera serial (CASN), lens mode (VFOV), stabilisation mode (EISA) or
+ZFOV differs from the profile's.
+
+## 2. Data required to calibrate a rig
+
+For each stabilisation mode that will be used in deployments:
+
+| Recording | Requirement | How it is checked |
+|---|---|---|
+| Checkerboard video (underwater, same housing) | Several clips: the board still in each corner and edge region, plus at least one slow sweep across the whole frame, including the **bottom third and bottom corners**. All board corners must be visible. | `tools/checkerboard_coverage_report.py quick <videos>` gives PASS or a hatched map of missing regions |
+| Clicker video plus F6 audio (same session) | The clicker held still at many positions across the image (top, bottom, corners) and at 1–4 m. Pauses between positions. Ideally both rigs recording at once (A/B cross-check). | `prepare_v2` summary, and the event coverage report after fitting **[todo: a pre-fit coverage gate]** |
+| Board inner-corner count | e.g. 9×6 (auto-detected if not given) | probe step |
+| Optional | Water temperature and salinity; square size (metric poses only); camera-to-array offset | not required |
+
+Lessons from the existing data:
+- **Board coverage:** corner clips held still give only 2–4 distinct views each, so the sweep clip is
+  essential. Off and HS EIS on 2026-11-27 lacked the bottom third.
+- **Stabilisation:** prefer **Off**, or at least one fixed mode per rig. With EIS on, the image is
+  warped per frame (GPMF IORI).
+- **Multipath:** the clicker must be recorded where its direct path dominates. Sessions with strong
+  multipath need the acoustic gate (§3 step 6).
+
+## 3. Pipeline (commands)
+
+Python runs from the repo uv environment (`uv sync`; `.venv/bin/python -I`, see
+`docs/python_environment.md`). Julia runs as `julia --project=. --startup-file=no --threads=auto`, with
+`include("src/clicker_calibration/ClickerCalibration.jl")`. The calf data root moves between mounts;
+tools honour `$CALF_ROOT`.
+
+| # | Step | Command | Who | Status |
+|---|---|---|---|---|
+| 0 | Identify clips: camera serial, lens mode, stabilisation, ZFOV | `tools/gpmf_lens_info.py FILE...` (also inside every later step) | code | established |
+| 1 | Checkerboard coverage check (no fit) | `tools/checkerboard_coverage_report.py quick <folder / list / videos> [--pattern 9x6]` | code; a person reads the PASS/LOW verdict | established |
+| 2 | Lens intrinsics per mode | `tools/checkerboard_intrinsics.py run --device A --eis-mode "HS Boost" --clips clips.csv --pattern 9x6`, then `checkerboard_coverage_report.py runs <run dirs>` | code; a person glances at `qa/` | established. **Off needs an image-circle mask [todo]** |
+| 3 | Prepare the clicker session: detection, TDOA, sync, event frames, IORI, A/B matching, split | `tools/run_clicker_prepare_v2.jl PLAN.json` through `tools/run_clicker_job.py` | code (about 2–4 min per session) | established |
+| 4 | AI pre-labels of the clicker position | `tools/clicker_session_v2.py terra-prompt` / `terra-chunks` / `merge-prelabels` (agent: codex luna or terra, or claude haiku) | AI agent | established; prompts need tightening [todo] |
+| 5 | Human confirmation | `tools/clicker_session_v2.py review <session dir>` (keyboard plus drag-radius UI), then `ingest <dir> --reviewer NAME` | **person** (minutes per session) | established |
+| 6 | Delay tables, then the constrained fit | `p2_write_estimator_review(dir)`, then `fit_constrained_v2_session(dir; device, out_dir, preregistration, lens_prior, transfer_profiles)` | code | established; **acoustic quality gate being added (v5)** |
+| 7 | Review and install the profile | Read `comparison.md`/`report.json`; copy `calibration_v2.json` to `src/clicker_calibration/calibrations/` | person or agent | manual for now [todo: acceptance criteria] |
+| 8 | Run on recordings | `run_contiguous_folders_calibrated(folder, :A; res_dir, c_m_s)`: drift-aware sync, exact frames, NaN-safe overlay, `calibration_used.json` | code | established; rollout not yet run on real recordings [todo] |
+
+## 4. Validation rules (always)
+
+- The train/held-out split is fixed (`split.json`) before annotation, by 30 s blocks with every 5th held out.
+- Selection rules are pre-registered (`calibration_runs/clicker_20260209/constrained_v2/preregistration_v*.json`)
+  before any held-out replay. Amendments never edit earlier versions and disclose what had been seen.
+- Report angular error (deg), not pixel RMS. Invalid and impossible rays count as failures, never as clamped pixels.
+- Compare against the uncalibrated D3 baseline and against the rig's other profiles (the transfer test).
+
+## 5. Results so far
+
+| Profile / session | Lens | Held-out median | Notes |
+|---|---|---|---|
+| A, 2026-02-09, HS Boost (v2 installed) | A hs_boost__2025-09 | 1.47° (v1 5.65°) | 1.10° excluding multipath-flagged events |
+| B, 2026-02-09, HS EIS (v2 installed, provisional) | A hs_eis shape, f fitted | 4.71° | waits for B checkerboard |
+| 2026-11-25 On/Boost A/B, ungated | per mode | 8–19° (baseline 11–21°) | dominated by clicks not heard by both rigs and by inconsistent delays |
+| same, matched and closure < 0.5 sample (baseline only) | – | 2.3–4.9° | gated refit in progress (v5) |
+
+Open findings:
+- The fitted focal length is 8–11% above the checkerboard's. Possible causes: acoustic angular
+  compression (multipath or errors-in-variables) or array scale.
+- The per-frame EIS correction cannot be identified at the clicker events so far.
+
+## 6. Data-sufficiency feedback
+
+Exists now:
+- `checkerboard_coverage_report.py quick`: PASS, or the exact LOW regions plus hatched cells.
+- `checkerboard_coverage_check.py`: pass/fail per region.
+- The prepare_v2 summary: events, sync anchors, A/B match rate.
+- `fit_constrained_v2_session`'s lens-coverage report: events falling in under-covered lens regions.
+
+**[todo]** One driver, e.g. `calibrate_rig`, that runs steps 0–7 from a folder layout and prints a single
+checklist: what passed, and what is missing, by stabilisation mode, image region or event count.
+
+## 7. Change log (key decisions)
+
+- 2026-11-16: v1 diagnosed (degenerate B, parameter trade-offs). v2 adopts zero offsets, runtime c, a lens prior, and an explicit device.
+- 2026-11-16: GoPro SuperView in every clip; stabilisation mode per clip (EISA/ZFOV) becomes part of the profile identity.
+- 2026-11-16: per-frame drift-aware sync (61–65 ppm Zoom↔GoPro). Overlay frame numbering fixed (0-based floor; the old path drew 1–2 frames late). NaN rows crashed the overlay.
+- 2026-11-28: checkerboard lens family `superview2d` selected in every mode. The coverage report becomes step 1.
+- 2026-11-28: prepare_v2 takes about 2 min per session instead of about 2 h. Human review replaces AI-only labels.
+- 2026-11-28: new sessions show that an acoustic quality gate is required (cross-rig match plus GCC closure).
