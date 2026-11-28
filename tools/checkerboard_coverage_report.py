@@ -13,8 +13,10 @@ whether more recordings are needed. No lens fitting is done in this step; it tak
     # after calibrating with tools/checkerboard_intrinsics.py: report for finished runs
     .venv/bin/python -I tools/checkerboard_coverage_report.py runs calibration_runs/intrinsics/A/{off,hs_eis}
 
-Videos are grouped by camera serial and GoPro stabilisation mode (GPMF CASN, EISA, ZFOV), because each mode
-needs its own calibration. Per group the quick check writes, under
+Works with any camera and any resolution. GoPro metadata (GPMF CASN, EISA, ZFOV) is read when present, and
+videos are grouped by camera serial, stabilisation mode and frame size, because each mode needs its own
+calibration. Other cameras (e.g. the old rig's 3840x2160 IP-camera .mkv) form a group 'camera / unknown'.
+Unreadable files are skipped with a message. Per group the quick check writes, under
 calibration_runs/intrinsics/<device>/<mode>__quick_<name>/:
 
   QUICK_COVERAGE.md          verdict (PASS / needs more recordings), images and the per-region table
@@ -46,6 +48,29 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checkerboard_coverage_check as ccc  # noqa: E402
 
 W, H, NX, NY = 2704, 1520, 16, 9
+def set_frame_size(w, h):
+    """All drawings use the current group's real frame size (any camera, not only the 2704x1520 GoPro)."""
+    global W, H
+    W, H = int(w), int(h)
+
+
+def _video_size(path):
+    import subprocess
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                          "stream=width,height", "-of", "csv=p=0", str(path)], check=True, capture_output=True, text=True)
+    w, h = out.stdout.strip().split("\n")[0].split(",")[:2]
+    return int(w), int(h)
+
+
+def _frame_size(out, clip, info):
+    """Size of the extracted frames themselves: the most reliable source for any camera."""
+    first = Path(out) / "frames" / clip["session"] / clip["clip"] / info["files"][0]
+    img = cv2.imread(str(first), cv2.IMREAD_GRAYSCALE)
+    if img is None:
+        raise SystemExit(f"could not read extracted frame {first}")
+    return img.shape[1], img.shape[0]
+
+
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".avi", ".m4v"}
 FUNNEL = [("sampled", None), ("sharp (not blurred)", {"blurred"}),
           ("board found, regular grid", {"not_found", "irregular_grid", "inconsistent_size", "too_few_corners"}),
@@ -104,6 +129,8 @@ def _corners(r):
 def draw(qa, title, cov, recs, root, args, outlier_step_run=True):
     """recs: detection records with a `final` status (used / near_duplicate / clip_cap / outlier / blurred / ...)."""
     qa.mkdir(parents=True, exist_ok=True)
+    k = W / 2704.0                            # scale markers and text to the frame size
+    rb, rs, fs, lw = max(2, round(9 * k)), max(1, round(4 * k)), 1.5 * k, max(1, round(3 * k))
     used = [r for r in recs if r["final"] == "used"]
     unused_det = [r for r in recs if r["final"] in ("near_duplicate", "clip_cap", "outlier") and "corners_sb" in r]
     bg = _background(root, [r["frame_file"] for r in used] or [r["frame_file"] for r in recs])
@@ -112,13 +139,13 @@ def draw(qa, title, cov, recs, root, args, outlier_step_run=True):
     img = bg.copy()
     for r in unused_det:
         for x, y in _corners(r):
-            cv2.circle(img, (int(x), int(y)), 4, (110, 110, 110), -1, cv2.LINE_AA)
+            cv2.circle(img, (int(x), int(y)), rs, (110, 110, 110), -1, cv2.LINE_AA)
     for r, col in zip(used, _palette(len(used))):
         for x, y in _corners(r):
-            cv2.circle(img, (int(x), int(y)), 9, col, -1, cv2.LINE_AA)
+            cv2.circle(img, (int(x), int(y)), rb, col, -1, cv2.LINE_AA)
     n_pts = sum(len(_corners(r)) for r in used)
     cv2.putText(img, f"{title}: {len(used)} views used (colours), {n_pts} corners; grey = detected, not used",
-                (30, 60), cv2.FONT_HERSHEY_SIMPLEX, 1.5, (255, 255, 255), 3, cv2.LINE_AA)
+                (round(30 * k), round(60 * k)), cv2.FONT_HERSHEY_SIMPLEX, fs, (255, 255, 255), lw, cv2.LINE_AA)
     cv2.imwrite(str(qa / "coverage_overlay.jpg"), cv2.resize(img, (W // 2, H // 2)), [cv2.IMWRITE_JPEG_QUALITY, 88])
 
     # 2. region verdict + thin cells
@@ -131,24 +158,24 @@ def draw(qa, title, cov, recs, root, args, outlier_step_run=True):
                       (40, 160, 40) if rok else (40, 40, 220), -1)
     img = cv2.addWeighted(overlay, 0.28, bg, 0.72, 0)
     for i in range(NY):
-        for k in range(NX):
-            if occ[i][k] < args.min_cell:
-                x0, y0 = int(k * cw), int(i * ch)
+        for kk in range(NX):
+            if occ[i][kk] < args.min_cell:
+                x0, y0 = int(kk * cw), int(i * ch)
                 for t in range(-int(ch), int(cw), 28):
                     cv2.line(img, (x0 + max(t, 0), y0 + max(-t, 0)),
                              (x0 + min(t + int(ch), int(cw)), y0 + min(int(ch), int(cw) - t)), (60, 60, 255), 2)
-                cv2.putText(img, str(int(occ[i][k])), (x0 + 8, y0 + 40), cv2.FONT_HERSHEY_SIMPLEX, 1.0,
-                            (255, 255, 255), 2, cv2.LINE_AA)
-    for k in range(NX + 1):
-        cv2.line(img, (int(k * cw), 0), (int(k * cw), H), (200, 200, 200), 1)
+                cv2.putText(img, str(int(occ[i][kk])), (x0 + round(8 * k), y0 + round(40 * k)), cv2.FONT_HERSHEY_SIMPLEX, fs * 0.67,
+                            (255, 255, 255), lw, cv2.LINE_AA)
+    for kk in range(NX + 1):
+        cv2.line(img, (int(kk * cw), 0), (int(kk * cw), H), (200, 200, 200), 1)
     for i in range(NY + 1):
         cv2.line(img, (0, int(i * ch)), (W, int(i * ch)), (200, 200, 200), 1)
     for (name, pts, covered, n, frac, rok), ((r0, r1), (c0, c1)) in zip(rows, ccc.REGIONS.values()):
-        cv2.rectangle(img, (int(c0 * cw), int(r0 * ch)), (int(c1 * cw) - 1, int(r1 * ch) - 1), (255, 255, 255), 4)
+        cv2.rectangle(img, (int(c0 * cw), int(r0 * ch)), (int(c1 * cw) - 1, int(r1 * ch) - 1), (255, 255, 255), max(1, round(4 * k)))
         txt = f"{'ok' if rok else 'LOW'} {pts} pts {covered}/{n}"
-        org = (int(c0 * cw) + 14, int(r1 * ch) - 18)
-        cv2.putText(img, txt, org, cv2.FONT_HERSHEY_SIMPLEX, 1.4, (0, 0, 0), 7, cv2.LINE_AA)
-        cv2.putText(img, txt, org, cv2.FONT_HERSHEY_SIMPLEX, 1.4, (120, 255, 120) if rok else (90, 90, 255), 3, cv2.LINE_AA)
+        org = (int(c0 * cw) + round(14 * k), int(r1 * ch) - round(18 * k))
+        cv2.putText(img, txt, org, cv2.FONT_HERSHEY_SIMPLEX, fs * 0.93, (0, 0, 0), lw * 2 + 1, cv2.LINE_AA)
+        cv2.putText(img, txt, org, cv2.FONT_HERSHEY_SIMPLEX, fs * 0.93, (120, 255, 120) if rok else (90, 90, 255), lw, cv2.LINE_AA)
     cv2.imwrite(str(qa / "coverage_regions.jpg"), cv2.resize(img, (W // 2, H // 2)), [cv2.IMWRITE_JPEG_QUALITY, 88])
 
     # 3. heat map + scatter (the original coverage_map.png style), written only if missing
@@ -240,9 +267,14 @@ def gather_videos(inputs, recursive):
 
 
 def _probe(path):
-    """Camera serial, stabilisation mode and ZFOV from GoPro metadata (empty for non-GoPro videos)."""
+    """Camera serial, stabilisation mode and ZFOV from GoPro metadata. Any other camera (or a file whose
+    metadata cannot be read) gets empty GoPro fields and mode 'unknown'; this never raises."""
     import gpmf_lens_info as g
-    rec = g.info_for(str(path))
+    try:
+        rec = g.info_for(str(path))
+    except Exception as e:  # noqa: BLE001 - metadata is optional; coverage works without it
+        print(f"  note {Path(path).name}: no GoPro metadata ({type(e).__name__}: {e})")
+        rec = {}
     ug = rec.get("udta_gpmf") or {}
     eisa = (ug.get("EISA") or [None])[0]
     eise = (ug.get("EISE") or [None])[0]
@@ -259,34 +291,49 @@ def quick(args):
     if not vids:
         raise SystemExit("no videos found")
     print(f"{len(vids)} videos; reading GoPro metadata ...", flush=True)
-    infos = [_probe(v) for v in vids]
-    for i in infos:
-        if (i["width"], i["height"]) != (W, H):
-            print(f"  WARNING {Path(i['path']).name}: {i['width']}x{i['height']} (reports assume {W}x{H})")
+    infos = []
+    for v in vids:
+        i = _probe(v)
+        if not i["duration_s"] or not i["width"]:
+            try:
+                i["duration_s"] = i["duration_s"] or ci._probe_duration(Path(v))
+                if not i["width"]:
+                    i["width"], i["height"] = _video_size(v)
+            except Exception as e:  # noqa: BLE001
+                print(f"  SKIPPED {Path(v).name}: not a readable video ({type(e).__name__})")
+                continue
+        infos.append(i)
+    if not infos:
+        print("no readable videos: FAIL")
+        return 1
     groups = {}
     for i in infos:
-        key = (i["CASN"], i["EISA"], round(i["ZFOV"], 3) if i["ZFOV"] else None)
+        key = (i["CASN"], i["EISA"], round(i["ZFOV"], 3) if i["ZFOV"] else None, i["width"], i["height"])
         groups.setdefault(key, []).append(i)
     name = args.name or Path(args.inputs[0]).stem or "check"
     pattern = tuple(int(x) for x in args.pattern.lower().split("x")) if args.pattern else None
     out = Path(args.out)
     all_ok = True
-    for (casn, eisa, zfov), items in groups.items():
-        device = args.device or next((d for d, c in ci.CASN_BY_DEVICE.items() if c == casn), None) or (casn[-6:] if casn else "unknown")
+    for (casn, eisa, zfov, _w, _h), items in groups.items():
+        device = args.device or next((d for d, c in ci.CASN_BY_DEVICE.items() if c == casn), None) or (casn[-6:] if casn else "camera")
         clips = [{"device": device, "path": i["path"], "clip": Path(i["path"]).stem,
                   "session": f"quick_{ci.slug(name)}", "duration_s": i["duration_s"] or ci._probe_duration(Path(i["path"])),
                   "VFOV": i["VFOV"], "ZFOV": zfov, "CASN": casn, "LINF": i["LINF"], "EISA": eisa} for i in items]
         ctx = ci.RunContext(out, device, eisa, clips, tag=f"quick_{name}", zfov=zfov, casn=casn)
         ctx.run_dir.mkdir(parents=True, exist_ok=True)
         print(f"[{device} / {eisa} / ZFOV {zfov}] {len(clips)} clips -> {ctx.run_dir}", flush=True)
-        ci.stage_frames(ctx, args.workers)
+        infos_f = ci.stage_frames(ctx, args.workers)
+        w, h = _frame_size(out, clips[0], infos_f[0])
+        set_frame_size(w, h)
+        ci.W_DEFAULT, ci.H_DEFAULT = w, h          # used by the duplicate-pose descriptor in stage_detect
+        print(f"  frame size {w}x{h}", flush=True)
         ci.stage_detect(ctx, args.workers, pattern)
         views, _ = ci.load_views(ctx)
         if not views:
             print("  no usable board views: FAIL")
             all_ok = False
             continue
-        cov = ci.coverage(views)
+        cov = ci.coverage(views, W=w, H=h)
         used = {v["frame_file"] for v in views}
         recs = json.load(open(ctx.run_dir / "detections.json"))["records"]
         for r in recs:
@@ -295,11 +342,12 @@ def quick(args):
         ok, rows, counts = draw(ctx.run_dir / "qa", title, cov, recs, out, args, outlier_step_run=False)
         all_ok &= ok
         json.dump({"device": device, "eis_mode": eisa, "zfov_deg": zfov, "CASN": casn, "pass": ok,
+                   "frame_size": [w, h],
                    "regions": [{"region": n, "corners": p, "cells_covered": c, "cells": k, "ok": r}
                                for n, p, c, k, f, r in rows],
                    "funnel": counts, "coverage": cov, "clips": [c["path"] for c in clips],
                    "n_views_used": len(views)}, open(ctx.run_dir / "quick_coverage.json", "w"), indent=1)
-        md = [f"# Quick checkerboard coverage: {title} (ZFOV {zfov}, camera {casn or 'unknown'})", "",
+        md = [f"# Quick checkerboard coverage: {title} ({w}x{h}, ZFOV {zfov}, camera {casn or 'unknown'})", "",
               f"Step 1 check of {len(clips)} video(s) before calibration: no lens fit, outlier step not run.", ""] + _header(args)
         md += _section(title, "", ok, rows, counts, f"Views usable: {len(views)}.")
         md += ["Videos:", ""] + [f"- `{c['path']}`" for c in clips] + [""] + SELECTION_TEXT
@@ -343,6 +391,8 @@ def runs(args):
     by_device, all_ok = {}, True
     for rd in args.runs:
         run_dir, intr, recs, root = load_run(rd)
+        res = intr.get("resolution") or {}
+        set_frame_size(int(res.get("width", 2704)), int(res.get("height", 1520)))
         title = f"{run_dir.parent.name}/{run_dir.name}"
         ok, rows, counts = draw(run_dir / "qa", title, intr["coverage"], recs, root, args)
         all_ok &= ok
