@@ -138,11 +138,37 @@ class Session(unittest.TestCase):
         self.assertIn("human:tester", ann["A-x-f0"]["annotator"])
         self.assertTrue((self.d / "annotations.complete.json").is_file())
 
+    def test_chunks_and_merge(self):
+        tool.previews(self.d, workers=2, min_blob_px=50)
+        tool.contact_sheets(self.d)
+        row = lambda f, v: dict(frame_id=f, x="", y="", visibility=v, medium="underwater", uncertainty_px="", note="", annotator="t")
+        write_csv(self.d / "prelabels.csv", [row("A-x-f0", "absent"), row("A-x-f1", "absent")])
+        res = tool.terra_chunks(self.d, size=4, parent="p")
+        self.assertEqual((res["already_labelled"], res["remaining"]), (2, 6))
+        self.assertEqual([c["frames"] for c in res["chunks"]], [4, 2])
+        self.assertIn("CHUNK TASK", Path(res["chunks"][0]["prompt"]).read_text())
+        ids = [l for l in read_text(res["chunks"][0]["list"]).split()[1:]]
+        write_csv(Path(res["chunks"][0]["out"]), [row(i, "occluded") for i in ids])
+        m = tool.merge_prelabels(self.d)
+        self.assertEqual((m["labelled"], m["missing"]), (6, 2))
+        self.assertEqual(tool.terra_chunks(self.d, size=4)["remaining"], 2)   # only the unfinished chunk's frames
+        write_csv(Path(res["chunks"][1]["out"]), [row(ids[0], "visible")])     # conflicting duplicate
+        with self.assertRaises(SystemExit):
+            tool.merge_prelabels(self.d)
+
     def test_terra_prompt(self):
-        res = tool.terra_prompt(self.d)
+        tool.previews(self.d, workers=2, min_blob_px=50)
+        (self.d / "session.json").write_text(json.dumps({"eis_mode": "N/A", "zfov_deg": 148.277}))
+        res = tool.terra_prompt(self.d, "cal2-test")
         text = Path(res["prompt"]).read_text()
+        self.assertEqual(res["contact_sheets"]["candidates"], 4)
+        self.assertTrue((self.d / "review_work/contact_sheets/auto_absent_01.jpg").is_file())
+        self.assertIn("OUTSIDE the lens", text)
+        self.assertIn("frame_id,x,y,visibility,medium,uncertainty_px", text)
+        self.assertIn("Never open events.csv", text)
+        self.assertIn("cal2-test", text)
         self.assertIn("prelabels.csv", text)
-        self.assertIn("Do not write annotations.csv", text)
+        self.assertIn("Do NOT write annotations.csv", text)
 
 
 if __name__ == "__main__":

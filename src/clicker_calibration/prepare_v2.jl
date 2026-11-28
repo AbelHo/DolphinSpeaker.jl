@@ -319,8 +319,14 @@ function p2_exact_sync(sync, infos, videos; residual_limit_s=0.015, min_overlap_
     for (i,v) in enumerate(videos)
         overlap = min(vhi, exact[i]+v["audio_duration_s"]) - max(vlo, exact[i])
         n = count(a->a["video_file"]==v["path"], good)
+        # A chapter too short to hold two anchor windows (window + 2x0.3 s margin each, as in
+        # prep_synchronize) is covered by ONE inlier anchor: the global affine fit is one clock,
+        # and that anchor's residual checks the chapter base (Boost chapter 2 is ~11-12 s).
+        short = Float64(v["audio_duration_s"]) < 2*(window + 0.6)
         push!(chapters, Dict("video_file"=>v["path"],"inlier_anchors"=>n,"recorder_overlap_s"=>overlap,
-            "coverage"=>n >= 2 ? "covered" : overlap < min_overlap_s ? "no_recorder_overlap" : "uncovered"))
+            "audio_duration_s"=>v["audio_duration_s"],
+            "coverage"=>n >= 2 ? "covered" : (n == 1 && short) ? "covered_short_single_anchor" :
+                overlap < min_overlap_s ? "no_recorder_overlap" : "uncovered"))
     end
     audio_ok = all(q->count(a->get(a,"audio_file","")==q["path"],good) >= 2, infos)
     out["chapters"] = chapters; out["minimum_inlier_anchors_per_source"] = 2
@@ -328,7 +334,7 @@ function p2_exact_sync(sync, infos, videos; residual_limit_s=0.015, min_overlap_
     status == "valid" && out["segment_diagnostics"]["coherent_segment_mismatch"] && (status = "coherent_segment_mismatch")
     status == "valid" && !audio_ok && (status = "incomplete_audio_coverage")
     status == "valid" && any(c->c["coverage"]=="uncovered", chapters) && (status = "incomplete_source_coverage")
-    status == "valid" && !any(c->c["coverage"]=="covered", chapters) && (status = "no_covered_chapter")
+    status == "valid" && !any(c->startswith(c["coverage"],"covered"), chapters) && (status = "no_covered_chapter")
     out["status"] = status
     out["n_anchors"] = length(good)
     out["global_video_timeline"] = "exact sum of declared camera audio-track durations; each chapter keeps its local PTS"
@@ -480,7 +486,7 @@ function _p2_map_stage(dir, events, videos, sync, inputs, device)
         hit = prep_match_frame(vs, t)
         isnothing(hit) && (events.sync_status[i] = "outside_video"; continue)
         v = hit.video
-        coverage[v["path"]] == "covered" || (events.sync_status[i] = "uncovered_chapter"; continue)
+        startswith(coverage[v["path"]], "covered") || (events.sync_status[i] = "uncovered_chapter"; continue)
         id = get!(framekeys, (v["path"],hit.index)) do
             vidsha = only(q["sha256"] for q in inputs if q["path"]==v["path"])
             fid = "$(device)-$(vidsha[1:12])-f$(hit.index)"
