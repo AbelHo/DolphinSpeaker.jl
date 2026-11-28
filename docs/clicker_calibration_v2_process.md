@@ -80,7 +80,7 @@ tools honour `$CALF_ROOT`.
 |---|---|---|---|---|
 | 0 | Identify clips: camera serial, lens mode, stabilisation, ZFOV | `tools/gpmf_lens_info.py FILE...` (also inside every later step) | code | established |
 | 1 | Checkerboard coverage check (no fit) | `tools/checkerboard_coverage_report.py quick <folder / list / videos> [--pattern 9x6]` | code; a person reads the PASS/LOW verdict | established |
-| 2 | Lens intrinsics per mode | `tools/checkerboard_intrinsics.py run --device A --eis-mode "HS Boost" --clips clips.csv --pattern 9x6`, then `checkerboard_coverage_report.py runs <run dirs>` | code; a person glances at `qa/` | established. **Off needs an image-circle mask [todo]** |
+| 2 | Lens intrinsics per mode | `tools/checkerboard_intrinsics.py run --device A --eis-mode "HS Boost" --clips clips.csv --pattern 9x6`, then `checkerboard_coverage_report.py runs <run dirs>` | code; a person glances at `qa/` | established. **Off only:** then run `tools/image_circle.py <run dir>`, which writes `image_circle` into intrinsics.json. Re-running checkerboard_intrinsics.py drops it, so rerun this after. Rays outside r − 1% are invalid at runtime and in fits. |
 | 3 | Prepare the clicker session: detection, TDOA, sync, event frames, IORI, A/B matching, split | `tools/run_clicker_prepare_v2.jl PLAN.json` through `tools/run_clicker_job.py` | code (about 2–4 min per session) | established |
 | 4 | AI pre-labels of the clicker position | `tools/clicker_session_v2.py terra-prompt` / `terra-chunks` / `merge-prelabels` (agent: codex luna or terra, or claude haiku) | AI agent | established; prompts need tightening [todo] |
 | 5 | Human confirmation: **mark the clicker or leave it unmarked**, nothing else. Marked frames are fit-eligible; unmarked ones (clicker absent, occluded or irrelevant) are excluded. Medium is not reviewed, because the calibration clicker is always underwater. | `tools/clicker_session_v2.py review <session dir>` (click places the centre; drag sets the radius), then `ingest <dir> --reviewer NAME` | **person** (minutes per session) | established |
@@ -129,4 +129,5 @@ checklist: what passed, and what is missing, by stabilisation mode, image region
 - 2026-11-28: checkerboard lens family `superview2d` selected in every mode. The coverage report becomes step 1.
 - 2026-11-28: prepare_v2 takes about 2 min per session instead of about 2 h. Human review replaces AI-only labels.
 - 2026-11-28: new sessions show that an acoustic quality gate is required (cross-rig match plus GCC closure).
+- 2026-11-28: Off-mode image-circle mask (A Off: r 1395 px, 96% of the frame inside; 1% margin kept although the port outline is slightly flatter at the bottom corners).
 - 2026-11-28: the review is simplified to mark/unmark only. Medium is derived (marked = underwater), as the user decided; the 6 sessions were re-sealed.
