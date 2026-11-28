@@ -33,7 +33,8 @@ end
 
 """
     with_clicker_calibration_2(f, device; c_m_s=CLICKER_SITE_SOUND_SPEED_M_S, detection=:dolphin,
-                               calibration_path=default_v2_path(device), tdoa_estimator=nothing)
+                               calibration_path=default_v2_path(device), tdoa_estimator=nothing,
+                               eis_mode=nothing, zfov_deg=nothing, casn=nothing, recording_date=nothing)
 
 Run `f()` with the v2 profile of `device` ("A"/"B"/:A/:B) active, then restore every global the activation
 changed. `detection=:dolphin` applies `set_device__ophk_acoustic_D3()`, `:clicker` the clicker preset.
@@ -41,14 +42,26 @@ changed. `detection=:dolphin` applies `set_device__ophk_acoustic_D3()`, `:clicke
 The TDOA estimator is `tdoa_estimator` when given; otherwise the preset's own, except that the v1
 `_clicker_tdoas` (left by a v1 setter) is swapped for the uncalibrated one it wrapped. Exception safe;
 invalid device, detection, `c_m_s` or profile fail before any global changes.
+
+`calibration_path=:auto` picks the profile from the registry with `select_profile_v2`: give `eis_mode`,
+`zfov_deg` and `recording_date` (and optionally `casn`) of the recording; its warnings are logged with `@warn`.
+Those four keywords are only accepted with `:auto`.
 """
 function with_clicker_calibration_2(f,device::Union{AbstractString,Symbol};c_m_s=CLICKER_SITE_SOUND_SPEED_M_S,
-        detection=:dolphin,calibration_path=default_v2_path(device),tdoa_estimator=nothing)
+        detection=:dolphin,calibration_path=default_v2_path(device),tdoa_estimator=nothing,
+        eis_mode=nothing,zfov_deg=nothing,casn=nothing,recording_date=nothing)
     device=string(device)
     device in ("A","B") || throw(ArgumentError("device must be \"A\" or \"B\""))
     detection in (:dolphin,:clicker) || throw(ArgumentError("detection must be :dolphin or :clicker"))
     c_m_s isa Real && isfinite(c_m_s) && 1400<=c_m_s<=1600 || throw(ArgumentError("c_m_s must be within 1400..1600 m/s"))
+    calibration_path===:auto || all(isnothing,(eis_mode,zfov_deg,casn,recording_date)) ||
+        throw(ArgumentError("eis_mode, zfov_deg, casn and recording_date only apply with calibration_path=:auto"))
     _ensure_clicker_module()
+    if calibration_path===:auto
+        selection=_clicker_call(:select_profile_v2,device;eis_mode=eis_mode,zfov_deg=zfov_deg,casn=casn,recording_date=recording_date)
+        foreach(w->@warn(w),selection.warnings)
+        calibration_path=selection.path
+    end
     # ClickerCalibration may have just been loaded: everything that touches a CalibrationV2 runs in the latest world.
     return Base.invokelatest(_with_clicker_calibration_2,f,device,Float64(c_m_s),detection,calibration_path,tdoa_estimator)
 end
@@ -98,17 +111,20 @@ end
 
 """
     run_contiguous_folders_calibrated(folder, device; res_dir, c_m_s=CLICKER_SITE_SOUND_SPEED_M_S,
-        calibration_path=default_v2_path(device), detection=:dolphin, tdoa_estimator=nothing, sync=:affine, kwargs...)
+        calibration_path=:auto, detection=:dolphin, tdoa_estimator=nothing, sync=:affine, kwargs...)
 
 Run `run_contiguous_folders_2` (exact-time frames, drift-aware sync, NaN-safe overlay CSV) on `folder` inside
-`with_clicker_calibration_2`. Before any heavy work it refuses a video whose resolution or GPMF lens mode
+`with_clicker_calibration_2`. With `calibration_path=:auto` the installed profile is picked by
+`select_profile_v2` from the first chapter's GPMF lens info (EISA, ZFOV, CASN) and the recording date; no or
+several matches is an error, and the registry entry, reason and warnings go into `calibration_used.json`
+(key `profile_selection`). A path uses that profile. Before any heavy work it refuses a video whose resolution or GPMF lens mode
 disagrees with the profile (`python -I tools/gpmf_lens_info.py`, python = `CLICKER_PYTHON`, else the repo `.venv`, else `python3`: VFOV, ZFOV within 0.01°, EISA, CASN of every chapter; unavailable → `@warn`) and warns outside the profile's
 validity window. It asserts the calibration is active before and after the run and writes
 `calibration_used.json` into the results folder (`res_dir/<folder name>`). Returns what
 `run_contiguous_folders_2` returns with `flag_return=true`; remaining `kwargs` go to it.
 """
 function run_contiguous_folders_calibrated(folder::AbstractString,device::Union{AbstractString,Symbol};res_dir,
-        c_m_s=CLICKER_SITE_SOUND_SPEED_M_S,calibration_path=default_v2_path(device),detection=:dolphin,
+        c_m_s=CLICKER_SITE_SOUND_SPEED_M_S,calibration_path=:auto,detection=:dolphin,
         tdoa_estimator=nothing,sync=:affine,kwargs...)
     device=string(device)
     isempty(res_dir) && throw(ArgumentError("res_dir is required so calibration_used.json has a home"))
@@ -116,8 +132,9 @@ function run_contiguous_folders_calibrated(folder::AbstractString,device::Union{
     return Base.invokelatest(_run_contiguous_folders_calibrated,folder,device,res_dir,c_m_s,calibration_path,detection,tdoa_estimator,sync,kwargs)
 end
 
-function _run_contiguous_folders_calibrated(folder,device,res_dir,c_m_s,calibration_path,detection,tdoa_estimator,sync,kwargs)
-    profile=_clicker_call(:load_calibration_2,calibration_path;device=device)   # fail before any heavy work
+function _run_contiguous_folders_calibrated(folder,device,res_dir,c_m_s,requested_path,detection,tdoa_estimator,sync,kwargs)
+    auto=requested_path===:auto
+    explicit_profile=auto ? nothing : _clicker_call(:load_calibration_2,requested_path;device=device)   # fail before any heavy work
     isdefined(@__MODULE__,:run_contiguous_folders_2) || Base.include(@__MODULE__,joinpath(@__DIR__,"..","run_example_2.jl"))
     vidlist,audlist=Base.invokelatest(split_vid_au,folder;readdir_func=readdir_all)
     isempty(vidlist) && error("No video files found in $folder")
@@ -125,6 +142,10 @@ function _run_contiguous_folders_calibrated(folder,device,res_dir,c_m_s,calibrat
     geometries=[_v2_video_geometry(v) for v in vidlist]
     lens_infos=_clicker_call(:_v2_gpmf_lens_infos,vidlist)   # gpmf_lens_info.py, all chapters in one call
     date=_clicker_call(:_v2_recording_date,vidlist[1];creation_time=geometries[1].creation_time)
+    selection=auto ? _clicker_call(:_v2_auto_select_profile,device,first(lens_infos),date;creation_time=geometries[1].creation_time) : nothing
+    auto && foreach(w->@warn(w),selection.warnings)
+    calibration_path=auto ? selection.path : requested_path
+    profile=auto ? _clicker_call(:load_calibration_2,calibration_path;device=device) : explicit_profile
     for (v,g) in zip(vidlist,geometries)   # every chapter must match the profile; lens mode and date come from the first
         (g.width,g.height)==(Int(profile["width"]),Int(profile["height"])) ||
             error("Video $(basename(v)) is $(g.width)x$(g.height); the calibration profile is $(profile["width"])x$(profile["height"]) (device $device); refusing to run")
@@ -148,6 +169,10 @@ function _run_contiguous_folders_calibrated(folder,device,res_dir,c_m_s,calibrat
             "in_validity_window"=>checks.in_validity_window,"warnings"=>checks.warnings,
             "n_videos"=>length(vidlist),"n_audio"=>length(audlist),
             "git_commit"=>_clicker_call(:_v2_git_commit),"started_utc"=>string(_clicker_call(:_v2_now_utc)))
+        if auto
+            record["profile_selection"]=selection.record
+            record["warnings"]=vcat(selection.warnings,checks.warnings)
+        end
         _clicker_call(:write_json,used_path,record)
         out=nothing
         try
