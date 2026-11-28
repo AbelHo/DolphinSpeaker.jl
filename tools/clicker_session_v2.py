@@ -16,7 +16,8 @@ Subcommands (repo env: .venv/bin/python -I tools/clicker_session_v2.py ...):
   terra-prompt SESSION_DIR [--parent NAME]
       Writes contact sheets of the auto-absent candidates and review_work/terra_prelabel_prompt.txt:
       Terra writes prelabels.csv only (with medium), never annotations.csv.
-  review SESSION_DIR [--port 8765] [--reviewer NAME]
+  review SESSION_DIR [--port 5566] [--reviewer NAME (default <datetime>@<hostname>)]
+      Mouse: click = place centre; press-drag-release = centre at press, radius to release point.
       Local keyboard-driven confirmation UI (stdlib HTTP server, 127.0.0.1 only). Decisions are
       autosaved to review_work/review_state.json after every key press.
   ingest SESSION_DIR --reviewer NAME
@@ -534,7 +535,7 @@ canvas{display:block}#zoom{border:1px solid #444;margin-top:6px}
 <div class="row mut" id="msg"></div>
 <div class="row"><span class="k">Enter</span>/<span class="k">a</span> accept visible
 <span class="k">u</span> uncertain <span class="k">x</span> absent <span class="k">o</span> occluded</div>
-<div class="row"><span class="k">←↑→↓</span> nudge 1px (<span class="k">Shift</span> 10px) · click image/zoom to place</div>
+<div class="row"><span class="k">←↑→↓</span> nudge 1px (<span class="k">Shift</span> 10px) · click image/zoom to place · <b>drag</b>: press at centre, release at edge = radius</div>
 <div class="row"><span class="k">[</span><span class="k">]</span> radius ∓ (Shift ×5) · <span class="k">m</span> medium</div>
 <div class="row"><span class="k">n</span>/<span class="k">p</span> next/prev · <span class="k">g</span> first undecided · <span class="k">z</span> undo · <span class="k">f</span> filter</div>
 <div class="row"><span class="k">B</span> twice: mark all auto-absent undecided frames absent</div>
@@ -553,13 +554,13 @@ function goto(k){if(!S.items.length)return;S.i=Math.max(0,Math.min(S.items.lengt
  S.img=img((it.has_preview?'preview/':'full/')+encodeURIComponent(it.frame_id));S.full=img('full/'+encodeURIComponent(it.frame_id));
  for(let q=1;q<=3;q++){const n=S.items[S.i+q];if(n){img((n.has_preview?'preview/':'full/')+encodeURIComponent(n.frame_id));img('full/'+encodeURIComponent(n.frame_id))}}
  S.img.onload=draw;S.full.onload=draw;draw()}
-function geom(){const it=S.items[S.i];const W=cv.width=cv.parentElement.clientWidth,H=cv.height=cv.parentElement.clientHeight;const s=Math.min(W/it.width,H/it.height);return{s,ox:(W-it.width*s)/2,oy:(H-it.height*s)/2,it}}
-function draw(){const g=geom(),it=g.it;cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height);
+function geom(){const it=S.items[S.i];const W=cv.parentElement.clientWidth,H=cv.parentElement.clientHeight;if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;const s=Math.min(W/it.width,H/it.height);return{s,ox:(W-it.width*s)/2,oy:(H-it.height*s)/2,it}}
+function draw(fast){const g=geom(),it=g.it;cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height);
  if(S.img.complete&&S.img.naturalWidth)cx.drawImage(S.img,g.ox,g.oy,it.width*g.s,it.height*g.s);
  const P=(x,y)=>[g.ox+x*g.s,g.oy+y*g.s];
  if(it.pre&&it.pre.x!=null){const[a,b]=P(it.pre.x,it.pre.y);cx.strokeStyle='#ffbf32';cx.lineWidth=1.5;cx.beginPath();cx.arc(a,b,Math.max(3,(it.pre.r||10)*g.s),0,7);cx.stroke()}
  if(S.pt){const[a,b]=P(S.pt[0],S.pt[1]);cx.strokeStyle='#3ddc84';cx.lineWidth=2;cx.beginPath();cx.arc(a,b,Math.max(3,S.r*g.s),0,7);cx.moveTo(a-8,b);cx.lineTo(a+8,b);cx.moveTo(a,b-8);cx.lineTo(a,b+8);cx.stroke()}
- drawZoom();info()}
+ drawZoom();if(!fast)info()}
 function drawZoom(){const it=S.items[S.i];zx.fillStyle='#000';zx.fillRect(0,0,360,360);const c=S.pt||(it.pre&&it.pre.x!=null?[it.pre.x,it.pre.y]:[it.width/2,it.height/2]);const half=180/S.zf;
  const src=(S.full.complete&&S.full.naturalWidth)?S.full:S.img;const k=src.naturalWidth?src.naturalWidth/it.width:1;
  if(src.naturalWidth){zx.imageSmoothingEnabled=false;zx.drawImage(src,(c[0]-half)*k,(c[1]-half)*k,2*half*k,2*half*k,0,0,360,360)}
@@ -585,7 +586,13 @@ function prev(){const v=view().filter(k=>k<S.i);goto(v.length?v[v.length-1]:S.i)
 function msg(t){document.getElementById('msg').textContent=t}
 function place(e,isZoom){const it=S.items[S.i];if(isZoom){const b=zm.getBoundingClientRect();S.pt=[S.zc[0]-S.zh+(e.clientX-b.left)/S.zf,S.zc[1]-S.zh+(e.clientY-b.top)/S.zf]}else{const g=geom(),b=cv.getBoundingClientRect();S.pt=[(e.clientX-b.left-g.ox)/g.s,(e.clientY-b.top-g.oy)/g.s]}
  S.pt=[Math.max(0,Math.min(it.width-0.01,S.pt[0])),Math.max(0,Math.min(it.height-0.01,S.pt[1]))];draw()}
-cv.addEventListener('mousedown',e=>place(e,false));zm.addEventListener('mousedown',e=>place(e,true));
+function imgXY(e,isZoom){if(isZoom){const b=zm.getBoundingClientRect();return[S.zc[0]-S.zh+(e.clientX-b.left)/S.zf,S.zc[1]-S.zh+(e.clientY-b.top)/S.zf]}const g=geom(),b=cv.getBoundingClientRect();return[(e.clientX-b.left-g.ox)/g.s,(e.clientY-b.top-g.oy)/g.s]}
+function dragTo(e){if(!S.drag||!S.pt)return;const[x,y]=imgXY(e,S.drag.z);const d=Math.hypot(x-S.pt[0],y-S.pt[1]);const minpx=S.drag.z?2/S.zf:3/geom().s;if(d>=minpx||S.drag.moved){S.drag.moved=true;S.r=Math.max(2,Math.round(d*10)/10);if(!S.raf)S.raf=requestAnimationFrame(()=>{S.raf=0;draw(true)})}}
+function startDrag(e,isZoom){if(e.button!==0)return;e.preventDefault();place(e,isZoom);if(isZoom)S.drag={z:true,zc:S.zc.slice(),zh:S.zh,moved:false,r0:S.r};else S.drag={z:false,moved:false,r0:S.r}}
+cv.addEventListener('mousedown',e=>startDrag(e,false));zm.addEventListener('mousedown',e=>startDrag(e,true));
+window.addEventListener('mousemove',e=>{if(S.drag){if(S.drag.z){S.zc=S.drag.zc;S.zh=S.drag.zh}dragTo(e)}});
+window.addEventListener('mouseup',e=>{if(S.drag){if(S.drag.z){S.zc=S.drag.zc;S.zh=S.drag.zh}const[x,y]=imgXY(e,S.drag.z);const minpx=S.drag.z?2/S.zf:3/geom().s;
+ if(S.pt&&Math.hypot(x-S.pt[0],y-S.pt[1])<minpx){S.r=S.drag.r0}else dragTo(e);S.drag=null;draw()}});
 window.addEventListener('resize',draw);
 window.addEventListener('keydown',e=>{const k=e.key,st=e.shiftKey?10:1;if(k!=='B')S.bArm=0;
  if(k==='Enter'||k==='a'||k===' '){e.preventDefault();const it=S.items[S.i];if(!S.pt&&it.pre&&(it.pre.vis==='absent'||it.pre.vis==='occluded'))decide(it.pre.vis);else decide('visible')}
@@ -746,8 +753,8 @@ def main(argv=None):
     a = sub.add_parser("terra-chunks"); a.add_argument("session_dir"); a.add_argument("--size", type=int, default=60)
     a.add_argument("--parent", default="the parent")
     a = sub.add_parser("merge-prelabels"); a.add_argument("session_dir")
-    a = sub.add_parser("review"); a.add_argument("session_dir"); a.add_argument("--port", type=int, default=8765)
-    a.add_argument("--reviewer", default="user")
+    a = sub.add_parser("review"); a.add_argument("session_dir"); a.add_argument("--port", type=int, default=5566)
+    a.add_argument("--reviewer", default=None, help="default: <local datetime>@<hostname>")
     a = sub.add_parser("ingest"); a.add_argument("session_dir"); a.add_argument("--reviewer", required=True)
     args = ap.parse_args(argv)
     if args.cmd == "lens":
@@ -763,6 +770,9 @@ def main(argv=None):
     elif args.cmd == "merge-prelabels":
         out = merge_prelabels(args.session_dir)
     elif args.cmd == "review":
+        if not args.reviewer:
+            import datetime, socket
+            args.reviewer = f"{datetime.datetime.now().strftime('%Y%m%dT%H%M%S')}@{socket.gethostname()}"
         return review(args.session_dir, args.port, args.reviewer)
     else:
         out = ingest(args.session_dir, args.reviewer)
