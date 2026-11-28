@@ -162,6 +162,44 @@ function constrained_v2_protocol_v4()
     return P
 end
 
+"""
+    constrained_v2_protocol_v5() -> Dict{String,Any}
+
+Protocol version 5 (lead amendment, 2026-11-28 evening): version 4 plus a LABEL-FREE acoustic event
+gate applied to the eligible population before selection (cross-device match and GCC closure).
+"""
+function constrained_v2_protocol_v5()
+    P=constrained_v2_protocol_v4()
+    P["version"]="clicker-constrained-v2-protocol/5.0"
+    P["event_gate"]=Dict{String,Any}(
+        "rule"=>"label-free; applied to the eligible population (training and held-out alike) before selection, the held-out replay and the deployment fit. An event passes if (a) it is cross-device matched, i.e. its event_id appears in prepare_v2/<Mode>/cross_device_matches.csv (column event_id_a for A, event_id_b for B), AND (b) |gcc_closure_samples| < closure_threshold_samples (events.csv; GCC pair-closure residual in samples; non-finite fails)",
+        "closure_threshold_samples"=>0.5,"match_columns"=>Dict("A"=>"event_id_a","B"=>"event_id_b"),
+        "no_partner_rule"=>"if the session has no cross_device_matches.csv (no partner rig), only (b) applies (closure-only gate), and the report says so",
+        "primary"=>"gated fits are the primary result; ungated results (the protocol-4 fits) are reported side by side, and both are scored on the gated and on all held-out events",
+        "selection"=>"otherwise exactly protocol 4",
+        "rescoring_20260209"=>"the 2026-02-09 v2 profiles are not refitted; their training-only fits are re-scored on the held-out events that pass the closure-only gate (no cross-device match file exists for those sessions)",
+        "medium_note"=>"visible annotations with medium unknown/mixed remain excluded by the strict underwater rule; the report counts how many gate-passing events that removes")
+    return P
+end
+
+"""
+    constrained_v2_protocol_v6() -> Dict{String,Any}
+
+Protocol version 6 (user decision via the lead, 2026-11-28): version 5 with the marked-only label
+policy. The reviewer does not judge medium; a marked clicker (visible with coordinates) is eligible.
+"""
+function constrained_v2_protocol_v6()
+    P=constrained_v2_protocol_v5()
+    P["version"]="clicker-constrained-v2-protocol/6.0"
+    P["label_policy"]=Dict{String,Any}(
+        "rule"=>"user-requested: a marked clicker (visibility visible with coordinates) is eligible; everything else is excluded; the reviewer does not judge medium",
+        "implementation"=>"the lead re-sealed all six 2026-11-25 sessions: marked frames carry medium=underwater; the previous medium is kept in the annotation note (human_confirmation.json medium_policy); estimator_review.csv rewritten. The fitter's strict underwater rule is unchanged and so admits exactly the marked frames",
+        "decided"=>"by the user before any fit under this policy was seen",
+        "supersedes"=>"protocol 5 event_gate.medium_note (the medium-rule cost report no longer applies; the report gives the eligible and gate-passing events gained instead)")
+    P["event_gate"]["medium_note"]="superseded by label_policy (protocol 6)"
+    return P
+end
+
 function _cf_settings(P::AbstractDict)
     r=P["robust"];f=P["focal_search"];m2=P["m2_shape"];m3=P["m3"];s=P["selection"]
     return (c=Float64(P["sound_speed_m_s"]),floor=deg2rad(Float64(r["scale_floor_deg"])),
@@ -181,7 +219,8 @@ function _cf_settings(P::AbstractDict)
 end
 
 _cf_known_protocols()=(_cf_json_normal(constrained_v2_protocol()),_cf_json_normal(constrained_v2_protocol_v2()),
-    _cf_json_normal(constrained_v2_protocol_v3()),_cf_json_normal(constrained_v2_protocol_v4()))
+    _cf_json_normal(constrained_v2_protocol_v3()),_cf_json_normal(constrained_v2_protocol_v4()),_cf_json_normal(constrained_v2_protocol_v5()),
+    _cf_json_normal(constrained_v2_protocol_v6()))
 
 _cf_json_normal(x)=JSON.parse(JSON.json(json_safe(x)))
 
@@ -220,8 +259,9 @@ returned unchanged; a different one is refused.
 function preregister_constrained_v2_amendment(path::AbstractString;supersedes::AbstractString,reason::AbstractString,
         amendments::AbstractVector,disclosures::AbstractVector,declared_before::AbstractString,
         protocol_version::Integer=2,bound_inputs::AbstractDict=Dict{String,Any}())
-    protocol_version in (2,3,4) || throw(ArgumentError("amendments exist for protocol versions 2 to 4"))
-    protocols=Dict(1=>constrained_v2_protocol,2=>constrained_v2_protocol_v2,3=>constrained_v2_protocol_v3,4=>constrained_v2_protocol_v4)
+    protocol_version in (2,3,4,5,6) || throw(ArgumentError("amendments exist for protocol versions 2 to 6"))
+    protocols=Dict(1=>constrained_v2_protocol,2=>constrained_v2_protocol_v2,3=>constrained_v2_protocol_v3,4=>constrained_v2_protocol_v4,
+        5=>constrained_v2_protocol_v5,6=>constrained_v2_protocol_v6)
     protocol=_cf_json_normal(protocols[protocol_version]())
     abspath(path)==abspath(supersedes) && throw(ArgumentError("the amendment must be a new file; the earlier preregistration is never edited"))
     if isfile(path)
@@ -494,8 +534,18 @@ end
 
 _cf_unproject_px(lens,x,y)=_v2_lens_unproject(Val(Symbol(lens["family"])),_cf_lens_params(lens),Float64(x),Float64(y))
 
-"""Camera ray of a pixel through `lens`; invalid unless it round-trips to 1e-6 px."""
+"""Image-circle check (Off mode): true without a circle; otherwise T13's `_v2_inside_image_circle(circle,
+x_px, y_px)::Bool` (image_circle.jl; true = valid). A circle-bearing prior errors if it is not loaded, so
+Off never runs unmasked."""
+function _cf_circle_ok(lens,x,y)
+    circle=get(lens,"image_circle",nothing);circle===nothing && return true
+    isdefined(@__MODULE__,:_v2_inside_image_circle) || error("lens carries an image_circle but _v2_inside_image_circle (T13, image_circle.jl) is not loaded")
+    return getfield(@__MODULE__,:_v2_inside_image_circle)(circle,Float64(x),Float64(y))===true
+end
+
+"""Camera ray of a pixel through `lens`; invalid unless it round-trips to 1e-6 px and lies inside the image circle."""
 function _cf_pixel_ray(lens,x,y)
+    _cf_circle_ok(lens,x,y) || return (fill(NaN,3),false)
     xn,yn=_cf_unproject_px(lens,x,y)
     (isfinite(xn) && isfinite(yn)) || return (fill(NaN,3),false)
     px,py=_cf_project_px(lens,xn,yn)
@@ -505,7 +555,9 @@ end
 
 function _cf_ray_pixel(lens,v)
     (all(isfinite,v) && v[3]>1e-9) || return (NaN,NaN)
-    return _cf_project_px(lens,v[1]/v[3],v[2]/v[3])
+    x,y=_cf_project_px(lens,v[1]/v[3],v[2]/v[3])
+    (isfinite(x) && _cf_circle_ok(lens,x,y)) || return (NaN,NaN)   # outside the image circle: invalid, never clamped
+    return (x,y)
 end
 
 function _cf_pinhole_lens(width,height,f;k1=0.0,k2=0.0,source="clicker_fit_only")
@@ -579,6 +631,7 @@ function _cf_lens_prior_from_intrinsics(path::AbstractString;width,height)
         error("intrinsics resolution $(resolution) differs from the clicker frames $(width)x$(height)")
     lens=Dict{String,Any}("family"=>family,"params"=>Dict{String,Any}(string(k)=>v for (k,v) in get(model,"params",Dict())),
         "source"=>abspath(path)*" sha256:"*sha256_file(path))
+    haskey(j,"image_circle") && (lens["image_circle"]=j["image_circle"])   # Off mode (T13): rays outside it are invalid
     if family=="pinhole"
         camera=model["camera"]
         for key in ("p1","p2","k3")
@@ -1132,6 +1185,10 @@ function calibration_v2_profile(;device,rotation,lens,width,height,sound_speed_m
         "lens_mode"=>lens_mode,"zfov_deg"=>zfov_deg,"camera_identity"=>camera_identity,"camera_chain"=>camera_chain,
         "valid_from"=>valid_from,"valid_until"=>valid_until,"model_ladder_choice"=>string(model_ladder_choice),
         "fov_degrees"=>[hfov,vfov],"metrics"=>metrics,"provenance"=>provenance)
+    if haskey(lens,"image_circle")   # T13 runtime reads the top-level key (same object as intrinsics.json)
+        profile["image_circle"]=lens["image_circle"]
+        provenance isa AbstractDict && (provenance["image_circle_source"]=string(get(lens,"source","lens prior")))
+    end
     merge!(profile,extra)
     if isdefined(@__MODULE__,:validate_calibration_2)
         checked=_cf_json_normal(profile)
@@ -1574,6 +1631,37 @@ function _cf_session_iori(dir,events,rows)
         orientation_dir=abspath(dir))
 end
 
+"""Per-event pass/fail of the protocol-5 gate (label-free): cross-device match and GCC closure."""
+function _cf_event_gate_mask(dir,events,rows,ids,device,spec)
+    threshold=Float64(spec["closure_threshold_samples"])
+    closure=[hasproperty(events,:gcc_closure_samples) ? _pf_number(events.gcc_closure_samples[r]) : NaN for r in rows]
+    pass_closure=[isfinite(x) && abs(x)<threshold for x in closure]
+    matches=joinpath(dirname(abspath(dir)),"cross_device_matches.csv")
+    if isfile(matches)
+        table=CSV.read(matches,DataFrame;stringtype=String)
+        matched=Set(_pf_text.(table[!,Symbol(spec["match_columns"][device])]))
+        pass_match=[id in matched for id in ids];rule="cross_device_match_and_closure"
+        source=Dict("path"=>matches,"sha256"=>sha256_file(matches))
+    else
+        pass_match=trues(length(ids));rule="closure_only_no_partner_rig";source=nothing
+    end
+    return (pass=pass_closure .& pass_match,pass_closure=pass_closure,pass_match=pass_match,closure=closure,rule=rule,matches=source)
+end
+
+function _cf_apply_event_gate(obs,loaded,events,device,spec)
+    ids=obs["gcc"].event_id;rows=obs["gcc"].event_row
+    g=_cf_event_gate_mask(loaded.dir,events,rows,ids,device,spec)
+    keep=findall(g.pass);train_set=Set(ids[loaded.train]);held_set=Set(ids[loaded.heldout])
+    gated=Dict(m=>_cf_take(obs[m],keep) for m in keys(obs));kept=gated["gcc"].event_id
+    train=findall(in(train_set),kept);heldout=findall(in(held_set),kept)
+    loaded=merge(loaded,(train=train,heldout=heldout,train_blocks=sort(unique(gated["gcc"].block[train]))))
+    report=Dict{String,Any}("rule"=>g.rule,"closure_threshold_samples"=>spec["closure_threshold_samples"],"matches"=>g.matches,
+        "n_eligible"=>length(ids),"n_pass"=>length(keep),"n_fail_match"=>count(.!g.pass_match),"n_fail_closure"=>count(.!g.pass_closure),
+        "n_train_pass"=>length(train),"n_heldout_pass"=>length(heldout),"n_train_eligible"=>length(train_set),"n_heldout_eligible"=>length(held_set),
+        "label_free"=>true)
+    return gated,loaded,report
+end
+
 """A schema-2.0 profile as a fit-like record for the transfer test (no refit)."""
 function _cf_profile_fit(profile)
     family=string(profile["lens"]["family"])
@@ -1599,7 +1687,7 @@ baseline, the cross-session transfer test of each `transfer_profiles` JSON (same
 the lens-coverage report and a candidate schema-2.0 `calibration_v2.json` in `out_dir`.
 """
 function fit_constrained_v2_session(dir;device,out_dir,preregistration,lens_prior,transfer_profiles=String[],
-        fit_status_label=nothing,threads=true)
+        fit_status_label=nothing,threads=true,event_gate=:none)
     try
         prereg=read_json(preregistration);P=prereg["protocol"]
         (P in _cf_known_protocols() && haskey(P,"new_session_protocol")) || error("session fits need a protocol-4 preregistration")
@@ -1614,6 +1702,12 @@ function fit_constrained_v2_session(dir;device,out_dir,preregistration,lens_prio
             error("Off-mode session or prior without an image circle: protocol 4 refuses")
         log_bounds=_cf_focal_bounds(base,W,H,S.hfov_bounds)
         obs=Dict(m=>_cf_observations(loaded.methods[m],events,S.c) for m in ("gcc","srp"))
+        gate=nothing
+        if event_gate!==:none   # protocol 5: label-free gate on the eligible population, before selection
+            event_gate===:primary || throw(ArgumentError("event_gate must be :none or :primary"))
+            haskey(P,"event_gate") || error("event_gate=:primary needs a protocol-5 preregistration")
+            obs,loaded,gate=_cf_apply_event_gate(obs,loaded,events,string(device),P["event_gate"])
+        end
         training=Dict(m=>_cf_take(obs[m],loaded.train) for m in keys(obs))
         blocks=loaded.train_blocks;length(blocks)>=2 || error("fewer than two training blocks with eligible events")
         ev=_cf_session_iori(loaded.dir,events,obs["gcc"].event_row)
@@ -1635,6 +1729,7 @@ function fit_constrained_v2_session(dir;device,out_dir,preregistration,lens_prio
         selection=Dict{String,Any}("schema_version"=>"clicker-constrained-v2-session-selection/1.0","created_utc"=>string(Dates.now(Dates.UTC))*"Z",
             "device"=>string(device),"protocol"=>P,"inputs"=>inputs,"uses_heldout_labels"=>false,"prior_lens"=>base,
             "train_blocks"=>blocks,"rule"=>rule,"selected_model"=>model,"selected_estimator"=>method,"candidates"=>candidates,
+            "event_gate"=>gate,"train_event_ids"=>training["gcc"].event_id,
             "eis_selection"=>stage_b.evidence,"eis_selected_convention"=>eis_name,
             "full_training_fit"=>_cf_fit_dict(stage_b.fit,W,H),"full_training_fit_without_eis"=>_cf_fit_dict(stage_b.fit_none,W,H),
             "full_training_fit_best_selectable_convention"=>_cf_fit_dict(stage_b.fit_best_other,W,H),
@@ -1704,7 +1799,7 @@ function fit_constrained_v2_session(dir;device,out_dir,preregistration,lens_prio
             "lobo_equal_block_mean_median_deg"=>candidates[model*"/"*method]["equal_block_mean_median_deg"],
             "fold_stability"=>stage_b.evidence["selected_fold_spread"],"transfer"=>transfers,"c_sensitivity"=>c_rows,
             "temporal_consensus_pm3s"=>consensus,"lens_coverage"=>Dict(k=>v for (k,v) in coverage if k!="under_covered_event_ids"),
-            "eis"=>evaluation["eis"],"selection_rule"=>rule,"fit_estimator"=>method)
+            "eis"=>evaluation["eis"],"selection_rule"=>rule,"fit_estimator"=>method,"event_gate"=>gate)
         provenance=merge(inputs,Dict{String,Any}("selection_sha256"=>selection_sha,"evaluation_sha256"=>evaluation_sha,
             "software"=>Dict("Julia"=>string(VERSION),"Optim"=>string(pkgversion(Optim))),"git_commit"=>_cf_git_commit(),
             "created_utc"=>string(Dates.now(Dates.UTC))*"Z","session"=>Dict("eis_mode"=>get(session,"eis_mode",nothing),"date"=>session_date)))
@@ -1712,7 +1807,7 @@ function fit_constrained_v2_session(dir;device,out_dir,preregistration,lens_prio
             sound_speed_m_s=S.c,model_ladder_choice=model,metrics=metrics,provenance=provenance,lens_mode=get(session,"lens_mode",nothing),
             zfov_deg=zfov,camera_identity=identity,valid_from=session_date===nothing ? get(_CF_DEFAULT_VALID_FROM,string(device),nothing) : session_date,
             extra=Dict{String,Any}("eis_correction"=>eis_block,"fit_status"=>something(fit_status_label,"fitted_constrained_session"),
-                "eis_mode"=>get(session,"eis_mode",nothing),"deployment_fit"=>_cf_fit_dict(deploy,W,H),
+                "eis_mode"=>get(session,"eis_mode",nothing),"deployment_fit"=>_cf_fit_dict(deploy,W,H),"event_gate"=>gate,
                 "deployment_fit_scope"=>"selected candidate refit on all eligible events after the frozen selection and the single held-out replay"))
         n=length(o.x);dp=_cf_fit_pixels(deploy,o)
         predictions=DataFrame(event_id=o.event_id,frame_id=o.frame,split=[input.split[r] for r in o.event_row],block=o.block,
@@ -1722,6 +1817,7 @@ function fit_constrained_v2_session(dir;device,out_dir,preregistration,lens_prio
         temporary=paths["predictions.csv"]*".tmp."*string(getpid());CSV.write(temporary,predictions);mv(temporary,paths["predictions.csv"];force=true)
         report=Dict{String,Any}("schema_version"=>"clicker-constrained-v2-session-report/1.0","device"=>string(device),
             "selected"=>model*"/"*method,"eis_convention"=>eis_name,"metrics"=>metrics,"deployment_fit"=>_cf_fit_dict(deploy,W,H),
+            "event_gate"=>gate,"protocol_version"=>P["version"],
             "selection_sha256"=>selection_sha,"evaluation_sha256"=>evaluation_sha,"calibration_v2_sha256"=>sha256_file(paths["calibration_v2.json"]),
             "outputs"=>Dict(k=>abspath(v) for (k,v) in paths))
         write_json(paths["report.json"],report)
