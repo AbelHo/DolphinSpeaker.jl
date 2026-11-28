@@ -7,7 +7,7 @@
 const CLICKER_SITE_SOUND_SPEED_M_S = 1530.0   # identical re-definition is a no-op, so repeated includes are safe
 
 const CLICKER_V2_SCHEMA = "clicker-physical-calibration/2.0"
-const CLICKER_V2_FAMILIES = ("pinhole", "fisheye", "superview")
+const CLICKER_V2_FAMILIES = ("pinhole", "fisheye", "superview", "superview2d")
 
 """
     CalibrationV2 <: AbstractDict{String,Any}
