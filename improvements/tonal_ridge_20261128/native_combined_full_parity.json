@@ -1,0 +1,796 @@
+{
+  "field_file": "20260411_020000.flac",
+  "folder": "D1_080426",
+  "excerpt_start_s": 0,
+  "analysis_seconds": 3000.0,
+  "settings": {
+    "review": {
+      "timing_parity": {
+        "python_events": 575,
+        "native_events": 580,
+        "exact_sample_and_scale_pairs": 574,
+        "further_pairs_at_iou_080": 0,
+        "unmatched_python_events": 1,
+        "unmatched_native_events": 6,
+        "delta": {
+          "onset_s": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.0
+          },
+          "offset_s": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.0
+          },
+          "low_hz": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.00048828125
+          },
+          "high_hz": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.00048828125
+          },
+          "center_hz": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.00048828125
+          },
+          "score": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.24471642105505698
+          }
+        },
+        "representative_python_only": [
+          [
+            2519.280029296875,
+            2519.557373046875,
+            1309.2647705078125,
+            4155.60400390625,
+            2881.280517578125,
+            4.747747361304864,
+            1.0,
+            1.0
+          ]
+        ],
+        "representative_native_only": [
+          [
+            2519.269287109375,
+            2519.407958984375,
+            2904.5234375,
+            3819.30517578125,
+            3407.069091796875,
+            4.069885329658778,
+            1.0,
+            2.0
+          ],
+          [
+            2519.30126953125,
+            2519.38671875,
+            4052.909912109375,
+            4420.84521484375,
+            4214.30224609375,
+            4.912966556148742,
+            1.0,
+            2.0
+          ],
+          [
+            2519.482666015625,
+            2519.568115234375,
+            3711.565673828125,
+            4485.36279296875,
+            4244.3134765625,
+            3.9865467689503,
+            1.0,
+            2.0
+          ],
+          [
+            2520.357421875,
+            2520.442626953125,
+            4108.76806640625,
+            4840.919921875,
+            4524.4736328125,
+            3.630880986426786,
+            1.0,
+            2.0
+          ],
+          [
+            2522.789306640625,
+            2522.9599609375,
+            4447.197265625,
+            5217.1611328125,
+            4815.3935546875,
+            3.7122529182613944,
+            1.0,
+            2.0
+          ],
+          [
+            2524.431884765625,
+            2524.709228515625,
+            4258.93310546875,
+            4889.29345703125,
+            4552.84716796875,
+            3.5514457451795516,
+            1.0,
+            2.0
+          ]
+        ]
+      },
+      "python_raven": {
+        "0.3": {
+          "tp": 267,
+          "fp": 308,
+          "fn": 54,
+          "hours": 0.8333333333333334,
+          "recall": 0.8317757009345794,
+          "precision": 0.4643478260869565,
+          "jaccard": 0.424483306836248,
+          "f1": 0.5959821428571429,
+          "unmatched_per_hour": 369.59999999999997,
+          "types": {
+            "chirp": {
+              "rows": 313,
+              "matched": 259,
+              "recall": 0.8274760383386581
+            },
+            "chirp / faint": {
+              "rows": 24,
+              "matched": 12,
+              "recall": 0.5
+            },
+            "chirp / nonfaint": {
+              "rows": 289,
+              "matched": 247,
+              "recall": 0.8546712802768166
+            },
+            "faint": {
+              "rows": 24,
+              "matched": 12,
+              "recall": 0.5
+            },
+            "nonfaint": {
+              "rows": 297,
+              "matched": 255,
+              "recall": 0.8585858585858586
+            },
+            "trill": {
+              "rows": 8,
+              "matched": 8,
+              "recall": 1.0
+            },
+            "trill / nonfaint": {
+              "rows": 8,
+              "matched": 8,
+              "recall": 1.0
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.0020027343748552084,
+              "median_absolute": 0.01961914062485448,
+              "p90_absolute": 0.0672193750000588
+            },
+            "offset_error_s": {
+              "median": 0.004372265621441329,
+              "median_absolute": 0.01924804687814685,
+              "p90_absolute": 0.06047070313125005
+            },
+            "iou": {
+              "median": 0.6824729315075615,
+              "median_absolute": 0.6824729315075615,
+              "p90_absolute": 0.8513786108013051
+            }
+          }
+        },
+        "0.5": {
+          "tp": 224,
+          "fp": 351,
+          "fn": 97,
+          "hours": 0.8333333333333334,
+          "recall": 0.6978193146417445,
+          "precision": 0.38956521739130434,
+          "jaccard": 0.3333333333333333,
+          "f1": 0.5,
+          "unmatched_per_hour": 421.2,
+          "types": {
+            "chirp": {
+              "rows": 313,
+              "matched": 219,
+              "recall": 0.6996805111821086
+            },
+            "chirp / faint": {
+              "rows": 24,
+              "matched": 11,
+              "recall": 0.4583333333333333
+            },
+            "chirp / nonfaint": {
+              "rows": 289,
+              "matched": 208,
+              "recall": 0.7197231833910035
+            },
+            "faint": {
+              "rows": 24,
+              "matched": 11,
+              "recall": 0.4583333333333333
+            },
+            "nonfaint": {
+              "rows": 297,
+              "matched": 213,
+              "recall": 0.7171717171717171
+            },
+            "trill": {
+              "rows": 8,
+              "matched": 5,
+              "recall": 0.625
+            },
+            "trill / nonfaint": {
+              "rows": 8,
+              "matched": 5,
+              "recall": 0.625
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.002185156249879583,
+              "median_absolute": 0.017673632812375217,
+              "p90_absolute": 0.04249511718767282
+            },
+            "offset_error_s": {
+              "median": 0.0016332031223100785,
+              "median_absolute": 0.01718261718337999,
+              "p90_absolute": 0.047404375002452086
+            },
+            "iou": {
+              "median": 0.7092475008844019,
+              "median_absolute": 0.7092475008844019,
+              "p90_absolute": 0.8624363740190177
+            }
+          }
+        }
+      },
+      "native_raven": {
+        "0.3": {
+          "tp": 267,
+          "fp": 313,
+          "fn": 54,
+          "hours": 0.8333333333333334,
+          "recall": 0.8317757009345794,
+          "precision": 0.4603448275862069,
+          "jaccard": 0.42113564668769715,
+          "f1": 0.5926748057713651,
+          "unmatched_per_hour": 375.59999999999997,
+          "types": {
+            "chirp": {
+              "rows": 313,
+              "matched": 259,
+              "recall": 0.8274760383386581
+            },
+            "chirp / faint": {
+              "rows": 24,
+              "matched": 12,
+              "recall": 0.5
+            },
+            "chirp / nonfaint": {
+              "rows": 289,
+              "matched": 247,
+              "recall": 0.8546712802768166
+            },
+            "faint": {
+              "rows": 24,
+              "matched": 12,
+              "recall": 0.5
+            },
+            "nonfaint": {
+              "rows": 297,
+              "matched": 255,
+              "recall": 0.8585858585858586
+            },
+            "trill": {
+              "rows": 8,
+              "matched": 8,
+              "recall": 1.0
+            },
+            "trill / nonfaint": {
+              "rows": 8,
+              "matched": 8,
+              "recall": 1.0
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.0020027343748552084,
+              "median_absolute": 0.01961914062485448,
+              "p90_absolute": 0.0672193750000588
+            },
+            "offset_error_s": {
+              "median": 0.002083984390992555,
+              "median_absolute": 0.01924804687814685,
+              "p90_absolute": 0.05938406249406399
+            },
+            "iou": {
+              "median": 0.6824729315075615,
+              "median_absolute": 0.6824729315075615,
+              "p90_absolute": 0.8513786108013051
+            }
+          }
+        },
+        "0.5": {
+          "tp": 225,
+          "fp": 355,
+          "fn": 96,
+          "hours": 0.8333333333333334,
+          "recall": 0.7009345794392523,
+          "precision": 0.3879310344827586,
+          "jaccard": 0.3328402366863905,
+          "f1": 0.49944506104328523,
+          "unmatched_per_hour": 426.0,
+          "types": {
+            "chirp": {
+              "rows": 313,
+              "matched": 220,
+              "recall": 0.7028753993610224
+            },
+            "chirp / faint": {
+              "rows": 24,
+              "matched": 11,
+              "recall": 0.4583333333333333
+            },
+            "chirp / nonfaint": {
+              "rows": 289,
+              "matched": 209,
+              "recall": 0.7231833910034602
+            },
+            "faint": {
+              "rows": 24,
+              "matched": 11,
+              "recall": 0.4583333333333333
+            },
+            "nonfaint": {
+              "rows": 297,
+              "matched": 214,
+              "recall": 0.7205387205387206
+            },
+            "trill": {
+              "rows": 8,
+              "matched": 5,
+              "recall": 0.625
+            },
+            "trill / nonfaint": {
+              "rows": 8,
+              "matched": 5,
+              "recall": 0.625
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.0020027343748552084,
+              "median_absolute": 0.01769843749980282,
+              "p90_absolute": 0.04240429687515643
+            },
+            "offset_error_s": {
+              "median": 0.0016273437327072315,
+              "median_absolute": 0.017206640622134728,
+              "p90_absolute": 0.04731312500207423
+            },
+            "iou": {
+              "median": 0.7083478188596359,
+              "median_absolute": 0.7083478188596359,
+              "p90_absolute": 0.8619242979543059
+            }
+          }
+        }
+      },
+      "process": {
+        "elapsed_wall_s": 45.292752931,
+        "samples": 144000000,
+        "fs": 48000,
+        "events": 580,
+        "threshold": 3.5,
+        "result_file": "20260411_020000__tonal-ridge-f48cac3b8c51-score3.5_combined.jld2",
+        "memory": {
+          "blocks": 94,
+          "peak_samples_per_channel": 1776000,
+          "peak_context_proposals": 1682,
+          "peak_pending_proposals": 110
+        },
+        "has_impulse": true,
+        "has_train": true,
+        "has_boat": true,
+        "impulse_count": 339057,
+        "boat_count": 7331
+      }
+    },
+    "primary": {
+      "timing_parity": {
+        "python_events": 3796,
+        "native_events": 3800,
+        "exact_sample_and_scale_pairs": 3795,
+        "further_pairs_at_iou_080": 0,
+        "unmatched_python_events": 1,
+        "unmatched_native_events": 5,
+        "delta": {
+          "onset_s": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.0
+          },
+          "offset_s": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.0
+          },
+          "low_hz": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.0006103515625
+          },
+          "high_hz": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.0009765625
+          },
+          "center_hz": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.00048828125
+          },
+          "score": {
+            "median_signed": 0.0,
+            "p95_absolute": 0.0,
+            "max_absolute": 0.2776295489798528
+          }
+        },
+        "representative_python_only": [
+          [
+            2519.280029296875,
+            2519.557373046875,
+            1309.2647705078125,
+            4155.60400390625,
+            2881.280517578125,
+            4.747747361304864,
+            1.0,
+            1.0
+          ]
+        ],
+        "representative_native_only": [
+          [
+            2519.269287109375,
+            2519.407958984375,
+            2904.5234375,
+            3819.30517578125,
+            3407.069091796875,
+            4.069885329658778,
+            1.0,
+            2.0
+          ],
+          [
+            2519.30126953125,
+            2519.38671875,
+            4052.909912109375,
+            4420.84521484375,
+            4214.30224609375,
+            4.912966556148742,
+            1.0,
+            2.0
+          ],
+          [
+            2519.343994140625,
+            2519.413330078125,
+            1469.122802734375,
+            2332.96875,
+            2078.156494140625,
+            -0.24998908294094602,
+            1.0,
+            1.0
+          ],
+          [
+            2519.407958984375,
+            2519.482666015625,
+            2474.302001953125,
+            2733.640625,
+            2605.29736328125,
+            0.585159204347494,
+            1.0,
+            2.0
+          ],
+          [
+            2519.482666015625,
+            2519.568115234375,
+            3711.565673828125,
+            4485.36279296875,
+            4244.3134765625,
+            3.9865467689503,
+            1.0,
+            2.0
+          ]
+        ]
+      },
+      "python_raven": {
+        "0.3": {
+          "tp": 310,
+          "fp": 3486,
+          "fn": 11,
+          "hours": 0.8333333333333334,
+          "recall": 0.9657320872274143,
+          "precision": 0.08166491043203372,
+          "jaccard": 0.08142894667717362,
+          "f1": 0.15059509351469516,
+          "unmatched_per_hour": 4183.2,
+          "types": {
+            "chirp": {
+              "rows": 313,
+              "matched": 302,
+              "recall": 0.9648562300319489
+            },
+            "chirp / faint": {
+              "rows": 24,
+              "matched": 21,
+              "recall": 0.875
+            },
+            "chirp / nonfaint": {
+              "rows": 289,
+              "matched": 281,
+              "recall": 0.972318339100346
+            },
+            "faint": {
+              "rows": 24,
+              "matched": 21,
+              "recall": 0.875
+            },
+            "nonfaint": {
+              "rows": 297,
+              "matched": 289,
+              "recall": 0.9730639730639731
+            },
+            "trill": {
+              "rows": 8,
+              "matched": 8,
+              "recall": 1.0
+            },
+            "trill / nonfaint": {
+              "rows": 8,
+              "matched": 8,
+              "recall": 1.0
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.0017414062499483407,
+              "median_absolute": 0.018266015624931242,
+              "p90_absolute": 0.05236906249988358
+            },
+            "offset_error_s": {
+              "median": 0.002442968752120578,
+              "median_absolute": 0.018647851552941574,
+              "p90_absolute": 0.05738812502122531
+            },
+            "iou": {
+              "median": 0.6908470543172598,
+              "median_absolute": 0.6908470543172598,
+              "p90_absolute": 0.8641540125893358
+            }
+          }
+        },
+        "0.5": {
+          "tp": 263,
+          "fp": 3533,
+          "fn": 58,
+          "hours": 0.8333333333333334,
+          "recall": 0.8193146417445483,
+          "precision": 0.06928345626975764,
+          "jaccard": 0.06824078879086663,
+          "f1": 0.1277629341753704,
+          "unmatched_per_hour": 4239.599999999999,
+          "types": {
+            "chirp": {
+              "rows": 313,
+              "matched": 258,
+              "recall": 0.8242811501597445
+            },
+            "chirp / faint": {
+              "rows": 24,
+              "matched": 18,
+              "recall": 0.75
+            },
+            "chirp / nonfaint": {
+              "rows": 289,
+              "matched": 240,
+              "recall": 0.8304498269896193
+            },
+            "faint": {
+              "rows": 24,
+              "matched": 18,
+              "recall": 0.75
+            },
+            "nonfaint": {
+              "rows": 297,
+              "matched": 245,
+              "recall": 0.8249158249158249
+            },
+            "trill": {
+              "rows": 8,
+              "matched": 5,
+              "recall": 0.625
+            },
+            "trill / nonfaint": {
+              "rows": 8,
+              "matched": 5,
+              "recall": 0.625
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.0011703125001076842,
+              "median_absolute": 0.016151171875208092,
+              "p90_absolute": 0.03899039062498559
+            },
+            "offset_error_s": {
+              "median": 0.002083984390992555,
+              "median_absolute": 0.016944921880167385,
+              "p90_absolute": 0.04612656248582425
+            },
+            "iou": {
+              "median": 0.7160975255311541,
+              "median_absolute": 0.7160975255311541,
+              "p90_absolute": 0.8766824011279368
+            }
+          }
+        }
+      },
+      "native_raven": {
+        "0.3": {
+          "tp": 310,
+          "fp": 3490,
+          "fn": 11,
+          "hours": 0.8333333333333334,
+          "recall": 0.9657320872274143,
+          "precision": 0.08157894736842106,
+          "jaccard": 0.08134347940173182,
+          "f1": 0.1504489201650085,
+          "unmatched_per_hour": 4188.0,
+          "types": {
+            "chirp": {
+              "rows": 313,
+              "matched": 302,
+              "recall": 0.9648562300319489
+            },
+            "chirp / faint": {
+              "rows": 24,
+              "matched": 21,
+              "recall": 0.875
+            },
+            "chirp / nonfaint": {
+              "rows": 289,
+              "matched": 281,
+              "recall": 0.972318339100346
+            },
+            "faint": {
+              "rows": 24,
+              "matched": 21,
+              "recall": 0.875
+            },
+            "nonfaint": {
+              "rows": 297,
+              "matched": 289,
+              "recall": 0.9730639730639731
+            },
+            "trill": {
+              "rows": 8,
+              "matched": 8,
+              "recall": 1.0
+            },
+            "trill / nonfaint": {
+              "rows": 8,
+              "matched": 8,
+              "recall": 1.0
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.0017414062499483407,
+              "median_absolute": 0.018266015624931242,
+              "p90_absolute": 0.05236906249988358
+            },
+            "offset_error_s": {
+              "median": 0.0022267578281116585,
+              "median_absolute": 0.018647851552941574,
+              "p90_absolute": 0.056853828127805185
+            },
+            "iou": {
+              "median": 0.6908470543172598,
+              "median_absolute": 0.6908470543172598,
+              "p90_absolute": 0.8641540125893358
+            }
+          }
+        },
+        "0.5": {
+          "tp": 264,
+          "fp": 3536,
+          "fn": 57,
+          "hours": 0.8333333333333334,
+          "recall": 0.822429906542056,
+          "precision": 0.06947368421052631,
+          "jaccard": 0.06844697951775992,
+          "f1": 0.12812424168891046,
+          "unmatched_per_hour": 4243.2,
+          "types": {
+            "chirp": {
+              "rows": 313,
+              "matched": 259,
+              "recall": 0.8274760383386581
+            },
+            "chirp / faint": {
+              "rows": 24,
+              "matched": 18,
+              "recall": 0.75
+            },
+            "chirp / nonfaint": {
+              "rows": 289,
+              "matched": 241,
+              "recall": 0.8339100346020761
+            },
+            "faint": {
+              "rows": 24,
+              "matched": 18,
+              "recall": 0.75
+            },
+            "nonfaint": {
+              "rows": 297,
+              "matched": 246,
+              "recall": 0.8282828282828283
+            },
+            "trill": {
+              "rows": 8,
+              "matched": 5,
+              "recall": 0.625
+            },
+            "trill / nonfaint": {
+              "rows": 8,
+              "matched": 5,
+              "recall": 0.625
+            }
+          },
+          "timing": {
+            "onset_error_s": {
+              "median": 0.001065429687514552,
+              "median_absolute": 0.01622578125011387,
+              "p90_absolute": 0.03904339843747948
+            },
+            "offset_error_s": {
+              "median": 0.00196503906909129,
+              "median_absolute": 0.01697363281550679,
+              "p90_absolute": 0.04610585936347889
+            },
+            "iou": {
+              "median": 0.7147689788144191,
+              "median_absolute": 0.7147689788144191,
+              "p90_absolute": 0.8765719231830928
+            }
+          }
+        }
+      },
+      "process": {
+        "elapsed_wall_s": 26.021264988,
+        "samples": 144000000,
+        "fs": 48000,
+        "events": 3800,
+        "threshold": -1.5,
+        "result_file": "20260411_020000__tonal-ridge-f48cac3b8c51-score-1.5_combined.jld2",
+        "memory": {
+          "blocks": 94,
+          "peak_samples_per_channel": 1776000,
+          "peak_context_proposals": 1682,
+          "peak_pending_proposals": 370
+        },
+        "has_impulse": true,
+        "has_train": true,
+        "has_boat": true,
+        "impulse_count": 339057,
+        "boat_count": 7331
+      }
+    }
+  }
+}

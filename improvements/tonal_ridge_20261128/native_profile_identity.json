@@ -1,0 +1,17 @@
+{
+  "native_profile_sha256": "f48cac3b8c51dffd9b2a17ce01003c401e9669d44a3b3d8bfdecf68ca38686f8",
+  "frozen_review_model_sha256": "ff5ef9dd3e7ecc323bc5e78c4171371923a6cbb27cdc9746197fbe6dd227e6b8",
+  "identical_trees": 96,
+  "identical_fields": [
+    "trees",
+    "scales",
+    "features",
+    "intercept",
+    "mode",
+    "nms_iou"
+  ],
+  "score_thresholds": {
+    "review": 3.5,
+    "primary": -1.5
+  }
+}

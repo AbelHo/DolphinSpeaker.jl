@@ -1,0 +1,201 @@
+{
+  "julia_version": "1.12.6",
+  "waveform_sample_unit": "PCM frames per channel",
+  "path_artifacts": {
+    "stream_april_pilot": {
+      "maximum_process_rss_kib": 1775160,
+      "wall_process_time": "2:38.29",
+      "settings": {
+        "review": {
+          "elapsed_wall_s": 21.42506369,
+          "samples": 144000000,
+          "fs": 48000,
+          "events": 580,
+          "threshold": 3.5,
+          "result_file": "20260411_020000__tonal-ridge-f48cac3b8c51-score3.5_tonal-only.jld2",
+          "memory": {
+            "blocks": 94,
+            "peak_samples_per_channel": 1776000,
+            "peak_context_proposals": 1682,
+            "peak_pending_proposals": 110
+          },
+          "has_impulse": false,
+          "has_train": false,
+          "has_boat": false,
+          "impulse_count": null,
+          "boat_count": null
+        },
+        "primary": {
+          "elapsed_wall_s": 12.49442144,
+          "samples": 144000000,
+          "fs": 48000,
+          "events": 3800,
+          "threshold": -1.5,
+          "result_file": "20260411_020000__tonal-ridge-f48cac3b8c51-score-1.5_tonal-only.jld2",
+          "memory": {
+            "blocks": 94,
+            "peak_samples_per_channel": 1776000,
+            "peak_context_proposals": 1682,
+            "peak_pending_proposals": 370
+          },
+          "has_impulse": false,
+          "has_train": false,
+          "has_boat": false,
+          "impulse_count": null,
+          "boat_count": null
+        }
+      }
+    },
+    "combined_april_pilot": {
+      "maximum_process_rss_kib": 6253092,
+      "wall_process_time": "3:15.64",
+      "settings": {
+        "review": {
+          "elapsed_wall_s": 45.292752931,
+          "samples": 144000000,
+          "fs": 48000,
+          "events": 580,
+          "threshold": 3.5,
+          "result_file": "20260411_020000__tonal-ridge-f48cac3b8c51-score3.5_combined.jld2",
+          "memory": {
+            "blocks": 94,
+            "peak_samples_per_channel": 1776000,
+            "peak_context_proposals": 1682,
+            "peak_pending_proposals": 110
+          },
+          "has_impulse": true,
+          "has_train": true,
+          "has_boat": true,
+          "impulse_count": 339057,
+          "boat_count": 7331
+        },
+        "primary": {
+          "elapsed_wall_s": 26.021264988,
+          "samples": 144000000,
+          "fs": 48000,
+          "events": 3800,
+          "threshold": -1.5,
+          "result_file": "20260411_020000__tonal-ridge-f48cac3b8c51-score-1.5_combined.jld2",
+          "memory": {
+            "blocks": 94,
+            "peak_samples_per_channel": 1776000,
+            "peak_context_proposals": 1682,
+            "peak_pending_proposals": 370
+          },
+          "has_impulse": true,
+          "has_train": true,
+          "has_boat": true,
+          "impulse_count": 339057,
+          "boat_count": 7331
+        }
+      }
+    },
+    "combined_april_excerpt": {
+      "maximum_process_rss_kib": 1621304,
+      "wall_process_time": "2:22.91",
+      "settings": {
+        "review": {
+          "elapsed_wall_s": 17.241139691,
+          "samples": 1728000,
+          "fs": 48000,
+          "events": 69,
+          "threshold": 3.5,
+          "result_file": "20260411_020000__tonal-ridge-f48cac3b8c51-score3.5_combined.jld2",
+          "memory": {
+            "blocks": 2,
+            "peak_samples_per_channel": 1656000,
+            "peak_context_proposals": 668,
+            "peak_pending_proposals": 104
+          },
+          "has_impulse": true,
+          "has_train": true,
+          "has_boat": true,
+          "impulse_count": 4089,
+          "boat_count": 78
+        },
+        "primary": {
+          "elapsed_wall_s": 1.190563731,
+          "samples": 1728000,
+          "fs": 48000,
+          "events": 194,
+          "threshold": -1.5,
+          "result_file": "20260411_020000__tonal-ridge-f48cac3b8c51-score-1.5_combined.jld2",
+          "memory": {
+            "blocks": 2,
+            "peak_samples_per_channel": 1656000,
+            "peak_context_proposals": 668,
+            "peak_pending_proposals": 249
+          },
+          "has_impulse": true,
+          "has_train": true,
+          "has_boat": true,
+          "impulse_count": 4089,
+          "boat_count": 78
+        }
+      }
+    },
+    "stream_june_fixture": {
+      "maximum_process_rss_kib": 1796588,
+      "wall_process_time": "2:41.14",
+      "settings": {
+        "review": {
+          "elapsed_wall_s": 22.188327028,
+          "samples": 144000000,
+          "fs": 48000,
+          "events": 59,
+          "threshold": 3.5,
+          "result_file": "20260619_020000__tonal-ridge-f48cac3b8c51-score3.5_tonal-only.jld2",
+          "memory": {
+            "blocks": 94,
+            "peak_samples_per_channel": 1776000,
+            "peak_context_proposals": 2077,
+            "peak_pending_proposals": 10
+          },
+          "has_impulse": false,
+          "has_train": false,
+          "has_boat": false,
+          "impulse_count": null,
+          "boat_count": null
+        },
+        "primary": {
+          "elapsed_wall_s": 14.018804546,
+          "samples": 144000000,
+          "fs": 48000,
+          "events": 1650,
+          "threshold": -1.5,
+          "result_file": "20260619_020000__tonal-ridge-f48cac3b8c51-score-1.5_tonal-only.jld2",
+          "memory": {
+            "blocks": 94,
+            "peak_samples_per_channel": 1776000,
+            "peak_context_proposals": 2077,
+            "peak_pending_proposals": 100
+          },
+          "has_impulse": false,
+          "has_train": false,
+          "has_boat": false,
+          "impulse_count": null,
+          "boat_count": null
+        }
+      }
+    }
+  },
+  "byte_equal_pilot_events_between_native_paths": {
+    "review": true,
+    "primary": true
+  },
+  "checks": {
+    "edge_assertions_passed": 16,
+    "legacy_preset_and_smoke_assertions_passed": 38,
+    "custom_branch_hooks": 4,
+    "isolated_native_runtime_events": 69,
+    "atomic_jld2_roundtrip": true
+  },
+  "source_sha256": {
+    "detector.jl": "4c7910ab290ded16da9239ad0e4a051c8218849e248abceaff390469701d84ef",
+    "detector_tonal.jl": "c4d8965219acc3ece3fb359d11d4831baaeef1f45ccb2d7093c8d64b1852605c",
+    "detector_tonal_ridge.jl": "8703d07f50b7781418e6082dcae5609ab1acb002c0612e4e1dc054419cdf0472",
+    "detector_tonal_ridge_path.jl": "d2f4a804ca485e39ff1eb15e9cf565c1d1191b144dbdf61e687d1f74f397cb2e",
+    "detector_tonal_ridge_scan.jl": "fa038aed76fd64b4bae5ba289b6108378e059f3669d9bce054371910cdb72d05",
+    "tonal_ridge_profile.json": "f48cac3b8c51dffd9b2a17ce01003c401e9669d44a3b3d8bfdecf68ca38686f8"
+  }
+}
