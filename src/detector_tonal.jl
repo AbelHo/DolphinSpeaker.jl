@@ -509,7 +509,26 @@ function detect_tonal2(aufname_data_fs::Tuple, res_dir=nothing;
     # return (;pind=, ppeak, pind_good, pind_good_inS, threshold_indices)
 end
 
-function ridge_options(profile, point, threshold, trace)
+"""Resolve available physical hydrophones and an eligible reference for ridge."""
+function ridge_receivers(nchannels, geometry, requested_reference)
+    nchannels > 0 || throw(ArgumentError("The recording has no audio channels"))
+    if isnothing(geometry)
+        reference = isnothing(requested_reference) ? 1 : requested_reference
+        reference isa Integer && 1 <= reference <= nchannels ||
+            throw(ArgumentError("The reference channel is outside the recording"))
+        return (; channels=[Int(reference)], reference=Int(reference))
+    end
+
+    channels = filter(c -> 1 <= c <= nchannels, get_relevant_channels(geometry))
+    isempty(channels) && throw(ArgumentError("rx_vect enables no channels present in the recording"))
+    # For a mono file, a multi-receiver device reference may be unavailable.
+    # Choose another enabled channel, never a channel excluded by geometry.
+    reference = requested_reference isa Integer && requested_reference in channels ?
+        Int(requested_reference) : first(channels)
+    return (; channels, reference)
+end
+
+function ridge_options(profile, point, threshold, trace, receivers)
     point in (:review, :recall_first) ||
         throw(ArgumentError("ridge_operating_point must be :review or :recall_first"))
     model = TonalRidge.load_model(profile)
@@ -517,8 +536,10 @@ function ridge_options(profile, point, threshold, trace)
     threshold = isnothing(threshold) ? default_threshold : Float64(threshold)
     isfinite(threshold) || throw(ArgumentError("Ridge threshold must be finite"))
     identity = first(bytes2hex(open(sha256, profile)), 12)
-    suffix = "__tonal-ridge-$(identity)-score$(threshold)" * (trace ? "-trace" : "")
-    return (;model, threshold, trace, suffix)
+    channel_tag = join(receivers.channels, '_')
+    suffix = "__tonal-ridge-$(identity)-score$(threshold)-ch$(channel_tag)-ref$(receivers.reference)" *
+        (trace ? "-trace" : "")
+    return (;model, threshold, trace, suffix, receivers...)
 end
 
 function ridge_detector_output(aufname, scan, settings, res_dir)
@@ -561,7 +582,8 @@ function ridge_detector_output(aufname, scan, settings, res_dir)
         freqss=frequencies, num_detection=n, percent_quiet=nothing, freq_maxbandwidth=nothing,
         threshold=settings.threshold, ppeak=peaks, quietest=nothing, aufname, fs,
         outfname=stem, pind_good=first_sample, len_data=samples, band_pass=[low_hz, high_hz],
-        output_res=peaks, peak_freqs=frequencies, method=:ridge, events, memory=scan.memory)
+        output_res=peaks, peak_freqs=frequencies, method=:ridge, events, memory=scan.memory,
+        channels=settings.channels, reference_channel=settings.reference)
     res_tonalsegment = (;pind_good_inS=starts, pind_good=first_sample, ppeak=peaks,
         pind=first_sample, train_start=first_sample, train_end=last_sample, num_detection=n,
         num_click_in_trains=n, outfname=segment_stem, start_s=starts, end_s=stops, events)

@@ -63,23 +63,28 @@ impulse and boat branches and their full-recording inputs.
 Ridge operating points are `:review` (score 3.5) and `:recall_first` (score
 −1.5). `ridge_score_threshold` explicitly overrides the acoustic rank score.
 `ridge_trace=true` returns sparse time/frequency points with support flags.
+Ridge uses the available physical channels enabled by `rx_vect`, and
+chooses another enabled reference if `ref_channel` is unavailable. Set
+`rx_vect=nothing` to analyze only the reference channel.
 The fitted April detector missed both thresholds on the independent June
 test and is intended for experimental review.
 """
 function detect_impulseNtonal(aufname::String, res_dir; processed_skip_flag=false, processed_skip_strict=true,
         tonal_method=:legacy, tonal_only=false, ridge_profile=TonalRidge.DEFAULT_PROFILE,
-        ridge_operating_point=:review, ridge_score_threshold=nothing, ridge_trace=false, kwargs...)
+        ridge_operating_point=:review, ridge_score_threshold=nothing, ridge_trace=false,
+        rx_vect=rx_vect, ref_channel=ref_channel, kwargs...)
     if tonal_method === :ridge
-        settings = ridge_options(ridge_profile, ridge_operating_point, ridge_score_threshold, ridge_trace)
-        stem = splitext(basename(aufname))[1] * settings.suffix
-        fname = stem * (tonal_only ? "_tonal-only.jld2" : "_combined.jld2")
-        if processed_skip_flag && !isnothing(res_dir) && isfile(joinpath(res_dir,fname))
-            @info "Skipping existing ridge result" fname
-            return nothing
-        end
         if tonal_only
-            scan = TonalRidge.scan_file(aufname, settings.model;
-                threshold=settings.threshold, include_trace=settings.trace)
+            fs, nchannels = TonalRidge.audio_metadata(aufname, "ffprobe")
+            receivers = ridge_receivers(nchannels, rx_vect, ref_channel)
+            settings = ridge_options(ridge_profile, ridge_operating_point, ridge_score_threshold, ridge_trace, receivers)
+            fname = splitext(basename(aufname))[1] * settings.suffix * "_tonal-only.jld2"
+            if processed_skip_flag && !isnothing(res_dir) && isfile(joinpath(res_dir,fname))
+                @info "Skipping existing ridge result" fname
+                return nothing
+            end
+            scan = TonalRidge.scan_file(aufname, fs, nchannels, settings.model;
+                channels=settings.channels, threshold=settings.threshold, include_trace=settings.trace)
             return ridge_tonal_only_output(aufname, scan, settings, res_dir)
         end
     elseif tonal_method === :legacy
@@ -91,7 +96,8 @@ function detect_impulseNtonal(aufname::String, res_dir; processed_skip_flag=fals
     end
     data, fs, _, opt, timestamp = readAudio(aufname)
     detect_impulseNtonal((aufname, data, fs, timestamp), res_dir; opt=opt, processed_skip_flag, processed_skip_strict,
-        tonal_method, ridge_profile, ridge_operating_point, ridge_score_threshold, ridge_trace, kwargs...)
+        tonal_method, ridge_profile, ridge_operating_point, ridge_score_threshold, ridge_trace,
+        rx_vect, ref_channel, kwargs...)
 end
 function detect_impulseNtonal(aufname_data_fs_timestamp::Tuple, res_dir=nothing;
     threshold_tonal = threshold_tonal, freq_maxbandwidth = freq_maxbandwidth, freq_width_db=freq_width_db,
@@ -106,14 +112,16 @@ function detect_impulseNtonal(aufname_data_fs_timestamp::Tuple, res_dir=nothing;
     )
     aufname, data, fs, timestamp = aufname_data_fs_timestamp
     tonal_method in (:legacy, :ridge) || throw(ArgumentError("tonal_method must be :legacy or :ridge"))
-    ridge = tonal_method === :ridge ?
-        ridge_options(ridge_profile, ridge_operating_point, ridge_score_threshold, ridge_trace) : nothing
+    ridge = if tonal_method === :ridge
+        receivers = ridge_receivers(size(data,2), rx_vect, ref_channel)
+        ridge_options(ridge_profile, ridge_operating_point, ridge_score_threshold, ridge_trace, receivers)
+    end
     if tonal_only
         isnothing(ridge) && throw(ArgumentError("tonal_only requires tonal_method=:ridge"))
         fname = splitext(basename(aufname))[1] * ridge.suffix * "_tonal-only.jld2"
         processed_skip_flag && !isnothing(res_dir) && isfile(joinpath(res_dir,fname)) && return nothing
         scan = TonalRidge.scan_samples(data, fs, ridge.model;
-            threshold=ridge.threshold, include_trace=ridge.trace)
+            channels=ridge.channels, threshold=ridge.threshold, include_trace=ridge.trace)
         return ridge_tonal_only_output(aufname, scan, ridge, res_dir)
     end
     @info "-------"*aufname
@@ -169,8 +177,9 @@ function detect_impulseNtonal(aufname_data_fs_timestamp::Tuple, res_dir=nothing;
 
     res_impulse = nothing
     res_impulsetrain = nothing
+    impulse_reference = isnothing(ridge) ? ref_channel : ridge.reference
     task_impulsive = @async begin
-        res_filt = detect_impulse((aufname, data_filt, fs), branch_res_dir; ref_channel=ref_channel, kwargs...)
+        res_filt = detect_impulse((aufname, data_filt, fs), branch_res_dir; ref_channel=impulse_reference, kwargs...)
         res_impulse=res_filt
         if isnothing(ridge) && isnothing(threshold_impulsive)
             fname = splitext(aufname)[1]*"_t"*string(res_impulse.threshold)*"_d"*string(dist_impulsive) *"__cps"*string((click_train_minlen+1)/click_train_check_interval)*  ".jld2" |> basename
@@ -202,16 +211,19 @@ function detect_impulseNtonal(aufname_data_fs_timestamp::Tuple, res_dir=nothing;
                         percent_quiet=percent_quiet)
             res_tonalsegment = combine_detections_conv(data, res_tonal; res_dir=res_dir)
         else
-            channels = filter(c->c <= size(data,2), get_relevant_channels(rx_vect))
-            isempty(channels) && (channels = [ref_channel])
-            scan = TonalRidge.scan_samples(data, fs, ridge.model; channels,
-                threshold=ridge.threshold, include_trace=ridge.trace)
+            scan = TonalRidge.scan_samples(data, fs, ridge.model;
+                channels=ridge.channels, threshold=ridge.threshold, include_trace=ridge.trace)
             res_tonal, res_tonalsegment = ridge_detector_output(aufname, scan, ridge, res_dir)
         end
         GC.gc()
     end
 
-    res_boat = detect_boat((aufname,data,fs), branch_res_dir)
+    # Existing custom boat hooks keep their positional calling convention.
+    res_boat = if !isnothing(ridge) && detect_boat === getfield(@__MODULE__, :detect_boat)
+        detect_boat((aufname,data,fs), branch_res_dir; ref_channel=ridge.reference)
+    else
+        detect_boat((aufname,data,fs), branch_res_dir)
+    end
 
     wait(task_impulsive)
     wait(task_tonal)

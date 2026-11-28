@@ -2,6 +2,7 @@ using DolphinSpeaker
 using JSON
 using Test
 using Random: MersenneTwister
+using WAV: wavwrite
 
 const DS = DolphinSpeaker
 
@@ -124,6 +125,71 @@ function hooks(source,out)
                   ridge_operating_point=:review,processed_skip_flag=true))
 end
 
+function receiver_checks(out)
+    DS.set_device__hydromoth_dugong()
+    mkpath(out)
+    fs=48000
+    excluded_left = [0.0 NaN; 0.0 NaN; 0.0 NaN]
+    enabled_right = [NaN 0.0; NaN 0.0; NaN 0.0]
+    both = zeros(3,2)
+    rng=MersenneTwister(280426)
+    signal=0.001f0 .* randn(rng,Float32,4fs)
+    tone!(signal,fs,1.45,2.10,2400,2800,.3)
+    pcm = hcat(zeros(Int16,length(signal)),round.(Int16,signal.*32767))
+    wave = joinpath(out,"20260411_020000.wav")
+    wavwrite(pcm,wave;Fs=fs,nbits=16)
+    input = (wave,pcm,fs,nothing)
+    shared = (;tonal_method=:ridge,ridge_score_threshold=-5.0)
+    @testset "Ridge physical receiver selection" begin
+        for (source,name) in ((wave,"file"),(input,"tuple"))
+            stream_dir=joinpath(out,name*"_tonal_only")
+            file_call(geometry,reference;skip=true)=DS.detect_impulseNtonal(source,stream_dir;
+                shared...,tonal_only=true,rx_vect=geometry,ref_channel=reference,processed_skip_flag=skip)
+            excluded=file_call(excluded_left,2)
+            @test isempty(excluded.res_tonalsegment.events)
+            @test excluded.res_tonal.channels==[1]
+            @test excluded.res_tonal.reference_channel==1
+            enabled=file_call(enabled_right,2)
+            @test enabled.res_tonal.channels==[2]
+            @test enabled.res_tonal.reference_channel==2
+            @test any(e->e.start_s < 2 && e.end_s > 1.55, enabled.res_tonalsegment.events)
+            @test all(e->e.channel==2,enabled.res_tonalsegment.events)
+            @test excluded.fname!=enabled.fname
+            @test isnothing(file_call(enabled_right,2))
+            @test isnothing(file_call(excluded_left,2))
+            @test_throws ArgumentError file_call(fill(NaN,3,2),2)
+            nonexistent=hcat(fill(NaN,3,2),zeros(3))
+            @test_throws ArgumentError file_call(nonexistent,2)
+            @test_throws ArgumentError file_call(nothing,3)
+            reference_only=file_call(nothing,2;skip=false)
+            @test reference_only.res_tonalsegment.events==enabled.res_tonalsegment.events
+            preferred_left=file_call(both,1)
+            preferred_right=file_call(both,2)
+            @test preferred_left.res_tonal.channels == preferred_right.res_tonal.channels == [1,2]
+            @test preferred_left.fname!=preferred_right.fname
+            @test preferred_left.res_tonalsegment.events==preferred_right.res_tonalsegment.events
+        end
+        save_dir=joinpath(out,"actual_combined")
+        silent=DS.detect_impulseNtonal(wave,save_dir;shared...,rx_vect=excluded_left,ref_channel=2,
+                                     processed_skip_flag=true)
+        active=DS.detect_impulseNtonal(wave,save_dir;shared...,rx_vect=enabled_right,ref_channel=2,
+                                     processed_skip_flag=true)
+        @test isempty(silent.res_tonalsegment.events)
+        @test silent.res_tonal.channels==[1] && silent.res_boat.ref_channel==1
+        @test active.res_tonal.channels==[2] && active.res_boat.ref_channel==2
+        @test !isempty(active.res_tonalsegment.events)
+        @test all(e->e.channel==2,active.res_tonalsegment.events)
+        @test active.fname!=silent.fname
+        @test isnothing(DS.detect_impulseNtonal(wave,save_dir;shared...,rx_vect=enabled_right,
+                                              ref_channel=2,processed_skip_flag=true))
+        mono=DS.detect_impulseNtonal(("mono.wav",pcm[:,2],fs,nothing),nothing;
+            shared...,tonal_only=true,rx_vect=zeros(3,3),ref_channel=3)
+        @test mono.res_tonal.channels==[1] && mono.res_tonal.reference_channel==1
+        @test !isempty(mono.res_tonalsegment.events)
+        @test all(e->e.channel==1,mono.res_tonalsegment.events)
+    end
+end
+
 if ARGS[1]=="edge"
     edge_checks()
 elseif ARGS[1]=="hooks"
@@ -131,6 +197,10 @@ elseif ARGS[1]=="hooks"
 elseif ARGS[1]=="qa"
     edge_checks(ARGS[4])
     hooks(ARGS[2],ARGS[3])
+elseif ARGS[1]=="receivers"
+    receiver_checks(joinpath(ARGS[3],"receivers"))
+    captures(ARGS[2],joinpath(ARGS[3],"mono_combined"),false)
+    captures(ARGS[4],joinpath(ARGS[3],"mono_pilot"),true)
 else
     captures(ARGS[2],ARGS[3],ARGS[1]=="stream")
 end

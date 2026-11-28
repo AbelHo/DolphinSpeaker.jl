@@ -1,0 +1,50 @@
+{
+  "passing_assertions": 44,
+  "fixture": "16-bit stereo WAV, tonal signal on physical channel 2 only",
+  "checked_routes": [
+    "filename tonal-only",
+    "tuple tonal-only",
+    "filename combined"
+  ],
+  "checked_empty_and_out_of_range_geometry": true,
+  "checked_effective_reference": true,
+  "settings_specific_skip": true,
+  "earlier_mono_captures": {
+    "mono_pilot": {
+      "review": {
+        "event_count": 580,
+        "event_csv_sha256": "3bd6d6ad91b628af8d1b79df243dffa822035b88c6e0c0b299ffdebaa10aaadf",
+        "byte_equal_to_integration_capture": true,
+        "result_file": "20260411_020000__tonal-ridge-f48cac3b8c51-score3.5-ch1-ref1_tonal-only.jld2"
+      },
+      "primary": {
+        "event_count": 3800,
+        "event_csv_sha256": "ce0d5646345f4508f08daaf5aa8b6a30eda7edb057ff75cc9e863fcbdfa1153e",
+        "byte_equal_to_integration_capture": true,
+        "result_file": "20260411_020000__tonal-ridge-f48cac3b8c51-score-1.5-ch1-ref1_tonal-only.jld2"
+      }
+    },
+    "mono_combined": {
+      "review": {
+        "event_count": 69,
+        "event_csv_sha256": "d9321c6adfb8bb174972baec83e20aa7cc57ff008dc83c0e93ed166928474cb5",
+        "byte_equal_to_integration_capture": true,
+        "result_file": "20260411_020000__tonal-ridge-f48cac3b8c51-score3.5-ch1-ref1_combined.jld2"
+      },
+      "primary": {
+        "event_count": 194,
+        "event_csv_sha256": "b87efa2d603d19d212adfc85542d62ab2ccff4fe61d62e20434acb474162a0aa",
+        "byte_equal_to_integration_capture": true,
+        "result_file": "20260411_020000__tonal-ridge-f48cac3b8c51-score-1.5-ch1-ref1_combined.jld2"
+      }
+    }
+  },
+  "native_profile_sha256": "f48cac3b8c51dffd9b2a17ce01003c401e9669d44a3b3d8bfdecf68ca38686f8",
+  "april_freeze_sha256": "1d264db63f37873f834c62a61aafd3259860e23adc0444f75ca880945a956797",
+  "june_final_test_receipt_sha256": "6e5f2df1d3f772e19dba2ab116cac87949d76c6dbef2e4c2b209d47d2a9aa5af",
+  "changed_source_sha256": {
+    "detector.jl": "2acbc7350cf125240ec8c2b4318d8a575e73dcb82500eaaad45620ab0fd4389f",
+    "detector_tonal.jl": "4ba028efed43f945983d2b4421267f458a48d2b8af7f1db4d96f0ca1baabafb8",
+    "detector_tonal_ridge_scan.jl": "410d9abdaf21be06a772f9748a2ae4badb5cd0a7a113eece2a3bb564cfc8e5ce"
+  }
+}
