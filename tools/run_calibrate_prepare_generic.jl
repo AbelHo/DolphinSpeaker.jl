@@ -3,6 +3,7 @@
 #       julia --project=. --startup-file=no --threads=auto tools/run_calibrate_prepare_generic.jl PLAN.json
 # PLAN.json:
 #   {"cross_check": true, "mode": "light"|"full" (default for sessions without their own),
+#    "session_tasks": 1 (sessions prepared at the same time),
 #    "options": {...prepare_session_generic keywords, e.g. "extract_frames": false...},
 #    "sessions": [{"session_dir": "...", "session": "Off", "mode": "light", "rig_path": "rig.json",
 #                  "setting_id": null, "device": null, "audio": [...], "videos": [...],
@@ -18,8 +19,8 @@ function main(args)
     plan = CC.read_json(args[1])
     options = Dict{Symbol,Any}(Symbol(k)=>v for (k,v) in get(plan,"options",Dict()))
     t0 = time()
-    results = prepare_sessions_generic(plan["sessions"]; cross_check=get(plan,"cross_check",true),
-        mode=get(plan,"mode","full"), options...)
+    results = CC.prepare_sessions_generic_2(plan["sessions"]; cross_check=get(plan,"cross_check",true),
+        mode=get(plan,"mode","full"), session_tasks=get(plan,"session_tasks",1), options...)
     keys_ = ("status","mode","message","event_count","frame_count","mapped_count","gate_pass_count","sync_status","sync_method",
              "setting_id","elapsed_s","n_matched","fraction_a_matched","fraction_b_matched")
     summary = Dict(k=>Dict(q=>get(v,q,nothing) for q in keys_ if haskey(v,q)) for (k,v) in results)

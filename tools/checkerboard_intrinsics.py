@@ -732,6 +732,47 @@ def _pattern_probe_task(args):
     return found
 
 
+# Per-frame results are a pure function of the frame's pixels and the sizes tried, so they are kept by content:
+# the data check and the lens measurement look at (mostly) the same frames and the second one reuses the answers.
+# Set FRAME_CACHE_ENV to a folder to switch it on (calibrate_rig does, per calibration); unset, nothing is kept.
+FRAME_CACHE_ENV = "CHECKERBOARD_FRAME_CACHE"
+
+
+def _frame_cached(kind, path, key, fn, arg):
+    root = os.environ.get(FRAME_CACHE_ENV)
+    if not root:
+        return fn(arg)
+    h = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    k = hashlib.sha256(json.dumps([kind, key]).encode()).hexdigest()[:16]
+    f = Path(root) / h[:2] / f"{h}_{kind}_{k}.json"
+    try:
+        return json.loads(f.read_text())["result"]
+    except (OSError, ValueError, KeyError):
+        pass
+    res = fn(arg)
+    try:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_name(f"{f.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps({"result": res}))
+        os.replace(tmp, f)
+    except OSError:
+        pass
+    return res
+
+
+def _pattern_probe_task_cached(args):
+    """_pattern_probe_task, kept by the frame's pixels and the sizes. The sizes stay one task, tried in order:
+    findChessboardCornersSB depends on the earlier calls in its process (the same frame finds 4x4 when the sizes
+    are tried in order and not in reverse), so splitting them across workers would change small sub-sizes."""
+    path, sizes = args
+    return [tuple(x) for x in _frame_cached("probe", path, [list(x) for x in sizes], _pattern_probe_task, args)]
+
+
+def _detect_task_cached(args):
+    path, sizes, subpix_win = args
+    return _frame_cached("detect", path, [[list(x) for x in sizes], subpix_win], _detect_task, args)
+
+
 def grid_regularity(grid):
     """Max |second difference| along rows/cols relative to the local spacing."""
     worst = 0.0
@@ -881,7 +922,7 @@ def stage_detect(ctx, workers, pattern=None):
         found = [[tuple(s) for s in f] for f in cached["found"]]
     else:
         with ProcessPoolExecutor(max_workers=workers) as ex:
-            found = list(ex.map(_pattern_probe_task, [(paths[j][3], sizes) for j in probe]))
+            found = list(ex.map(_pattern_probe_task_cached, [(paths[j][3], sizes) for j in probe]))
         json.dump({"files": probe_files, "sizes": sizes, "found": found}, open(probe_cache, "w"))
     hist = {}
     largest = []
@@ -911,7 +952,7 @@ def stage_detect(ctx, workers, pattern=None):
     todo = [j for j in range(len(paths)) if keep_sharp[j]]
     t0 = time.time()
     with ProcessPoolExecutor(max_workers=workers) as ex:
-        det = list(ex.map(_detect_task, [(paths[j][3], ladder, 11) for j in todo], chunksize=1))
+        det = list(ex.map(_detect_task_cached, [(paths[j][3], ladder, 11) for j in todo], chunksize=1))
     print(f"  detection on {len(todo)} sharp frames in {time.time() - t0:.1f} s")
 
     records = []
@@ -1415,7 +1456,8 @@ def stage_fit(ctx, workers, k_within=5, loss="soft_l1", f_scale=1.0, corner_key=
           f"of {len(views)} views ({gen['seconds']} s)")
     views = [v for v, k in zip(views, keep) if k]
     # refit the generic model on the kept views (its rays initialise every family)
-    gen2 = fit_generic_central(views, D=generic_degree)
+    # with no view rejected the refit would repeat pass 0 on the same views (same function and input): reuse it
+    gen2 = gens[corner_key] if keep.all() else fit_generic_central(views, D=generic_degree)
     gen_light = {k: gen2[k] for k in ("D", "fg", "terms", "p", "q")}
     print(f"  generic refit on {len(views)} kept views: median {gen2['median_err']:.3f} px, rms {gen2['rms']:.3f}, "
           f"p90 {gen2['p90_err']:.3f} ({gen2['seconds']} s)")

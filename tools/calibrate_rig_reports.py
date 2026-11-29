@@ -670,7 +670,10 @@ def precheck_checkerboard(videos, out_dir, rig_id=None, setting_id=None, setting
                 [engine / r["frame_file"] for r in records], width, height, occupancy, fractions, region_rows, circle, t)
             images["regions"] = _rel(picture, out_dir)
         n_used = sum(r["final"] == "used" for r in records)
-        groups.append({**who, "warning": warning, "zfov_deg": quick.get("zfov_deg") if quick else None,
+        winner = None
+        if run_dir and (run_dir / "detections.json").exists():
+            winner = json.load(open(run_dir / "detections.json", encoding="utf-8"))["summary"].get("pattern_winner_cols_rows")
+        groups.append({**who, "warning": warning, "pattern": f"{winner[0]}x{winner[1]}" if winner else None, "zfov_deg": quick.get("zfov_deg") if quick else None,
                        "casn": quick.get("CASN") if quick else None, "frame_size": [int(width), int(height)],
                        "pass_9_regions": passed, "image_circle": circle, "n_views_used": n_used, "n_sampled": len(records),
                        "status_counts": dict(Counter(r["final"] for r in records)),
@@ -1245,14 +1248,18 @@ def run_precheck(out_dir, checkerboard=None, sessions=None, pattern=None, thresh
     out_dir.mkdir(parents=True, exist_ok=True)
     board_groups, declared = [], list(expected or [])
     for item in checkerboard or []:
-        board_groups += precheck_checkerboard(
+        groups = precheck_checkerboard(
             item["videos"], out_dir, rig_id=item.get("rig_id"), setting_id=item.get("setting_id"),
             setting_label=item.get("setting_label"), camera_name=item.get("camera_name"),
             pattern=item.get("pattern", pattern), workers=workers, thresholds=t, on_progress=on_progress)
+        board_groups += groups
+        # one board per calibration: the size found in the first setting is given to the others (no new probe)
+        pattern = pattern or next((g["pattern"] for g in groups if g.get("pattern")), None)
         if item.get("rig_id") and item.get("setting_id"):
             declared.append(item)
     clicker_groups = precheck_clicker(sessions or [], out_dir, thresholds=t, on_progress=on_progress, workers=workers)
     verdict = build_verdict(board_groups, clicker_groups, t, declared)
+    verdict["pattern"] = pattern          # checkerboard inner corners (cols x rows), for the lens measurement
     write_precheck_report(out_dir, board_groups, clicker_groups, verdict)
     _write_json(out_dir / "precheck_groups.json", {"checkerboard": board_groups, "clicker": clicker_groups})
     _progress(on_progress, "PC3", f"report written: {out_dir / 'report.html'}", 1.0)

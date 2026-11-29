@@ -59,7 +59,7 @@ def test_sessions_match_the_hand_made_plans(campaign):
 
 
 def test_checklist_names_what_is_missing(campaign):
-    items = campaign.checklist()
+    items = campaign.detail_items()
     assert not [i for i in items if i["level"] == "MISSING"]
     no_board = {i["title"]: i for i in items if i["title"].startswith("No checkerboard video for GoPro B")}
     assert set(no_board) == {f"No checkerboard video for GoPro B, {s}"

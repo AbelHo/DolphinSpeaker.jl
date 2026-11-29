@@ -13,7 +13,7 @@ import calibrate_rig as cr
 c = cr.open_campaign(paths=["/data/clicker_20261125", "/data/checkerboard_20261127"])   # or work_dir=...
 c.precheck(on_progress=cb)        # "Check my data" (nothing fitted or installed)
 c.advance(on_progress=cb)         # runs until a person is needed, a step fails, or everything is done
-c.checklist()                     # plain-language items, worst first
+c.checklist()                     # one card per camera setting (+ a few general items), worst first
 c.review_targets(); c.finish_review(session_dir, "Abel")
 ```
 
@@ -24,9 +24,10 @@ c.review_targets(); c.finish_review(session_dir, "Abel")
 | `discover(paths, exclude=(), workers=8, on_progress=None)` | `Inventory` (a dict) | Read-only and writes nothing. Takes every file under the paths, with any extension. |
 | `open_campaign(work_dir=None, paths=None, rig=None, options=None)` | `Campaign` | Creates or reopens a campaign. A new campaign needs `paths`. With no `work_dir`, the work dir is `<root>/<campaign>/`, where `<root>` is `$CALIBRATE_RIG_WORK_ROOT`, else `$CALF_ROOT/upload/results/calibrate_rig`, else `~/CalibrationAssistant/calibrations` (any OS, nothing machine-specific), and `<campaign>` is derived from the folder names, so the same folders reopen the same campaign. `rig` is a rig path, rig dict, preset id or a list of them. A work dir inside a source folder is refused (`ValueError`, plain message). |
 | `Campaign.status()` | dict | `{campaign, work_dir, paths, stages:[{id, title, status, message, started, finished, level}], next, needs_person, failed, finished, busy, precheck, counts, rigs, options}`. Cheap; it never walks the folders. |
-| `Campaign.precheck(on_progress=None, force=False)` | verdict dict + `items` | Runs S0, a light prepare of every clicker session (T21), then T22's `run_precheck`. Writes `precheck/report.html` (serve the whole `precheck/` folder: relative links), `precheck/verdict.json` and the checklist. It is cached by an input hash; `force=True` reruns it. On a missing part: `{"status": "failed", "items": [...]}`. |
+| `Campaign.precheck(on_progress=None, force=False)` | verdict dict + `items` | Runs S0, the (full) prepare of every clicker session (T21) in the session dirs S3 uses, then T22's `run_precheck`; the board size it finds is kept for S2. Writes `precheck/report.html` (serve the whole `precheck/` folder: relative links), `precheck/verdict.json` and the checklist. It is cached by an input hash; `force=True` reruns it. On a missing part: `{"status": "failed", "items": [...]}`. |
 | `Campaign.advance(until=None, on_progress=None)` | `status()` | Runs the stages in order. It stops at `needs_person`, at `failed`, or after the stage `until`. Done stages whose inputs did not change are skipped. |
-| `Campaign.checklist()` | `[item]` | Also writes `checklist.json` and `checklist.md`. |
+| `Campaign.checklist()` | `[item]` | General questions first, then one card per camera setting, then the few other general items (section 4). Also writes `checklist.json`, `checklist.md` and `checklist_details.json`. |
+| `Campaign.detail_items()` | `[item]` | Every step item the cards are made from, worst first (also in `checklist_details.json`). |
 | `Campaign.review_targets()` | `[{session_id, rig_id, setting_id, session_dir, label, n_frames, ingested, receipt_sha256, review_command}]` | `review_command` is the argv that starts the review UI (`clicker_session_v2.py review <dir>`; the app adds `--port`/`--reviewer`, or calls T21's functions directly). |
 | `Campaign.finish_review(session_dir, reviewer)` | `{ok, message, remaining, receipt?}` | The "Finish review" button: ingest + seal, then S5 is re-checked. It never raises for a person's mistake (undecided frames, empty name, wrong folder); `message` says what to do. Call `advance()` afterwards to continue. |
 | `Campaign.set_rig(rig, source="user")` | `{rig_id, problems:[str]}` | The rig wizard's Save. `problems` is a list of plain messages from `check_rig`. The rig is stored in `<work>/rigs/<rig_id>.json`. |
@@ -72,7 +73,7 @@ after a crash) is marked `failed` on open with "Press Continue to run it again".
 | `smoke` | `True` | S8: `True` = the first clicker folder of each rig; a folder path; `False` = skip |
 | `registry` | `None` | install target (file or dir); `None` = `CLICKER_REGISTRY_V2`, else the installed registry |
 | `fit_preregistration` | `None` | passed to T17 (its default: preregistration_v6) |
-| `workers` | 8 | parallel ffprobe / detection workers |
+| `workers` | `None` = every core (`default_workers()`: the CPU affinity on Linux) | parallel ffprobe, board detection, lens-fit and data-check workers |
 | `sound_speed_m_s` | `None` | S8 fallback when the rig has none (else 1530) |
 | `simulate` | `False` | **testing and app development only**: `SimulatedHooks` write small fake outputs for every stage within seconds |
 
@@ -91,14 +92,14 @@ Status values: `pending | running | needs_person | done | failed | skipped`.
 | stage | title shown | what it does | output (under `<work>/`) | needs a person when |
 |---|---|---|---|---|
 | `S0_discover` | Find and identify the recordings | ffprobe each file (T21 `media_identity.identify`), link chapters, group folders, match rigs | `inventory.json` | unknown camera; setting not unique; a camera-audio rig whose video has no sound |
-| `S1_board_coverage` | Check the checkerboard and clicker coverage | = `precheck()` (reused when the pre-check is current) | `precheck/` | — |
-| `S2_intrinsics` | Measure the camera lens | `checkerboard_intrinsics.py run` per (rig, setting), then image-circle **detection** (written only when black corners are found, whatever the mode) | `intrinsics/<rig>__<setting>__<hash>/` | — (no boards → `skipped` + MISSING) |
-| `S3_prepare` | Prepare the clicker recordings | T21 full prepare (one job), then T22's `clicker_coverage_verdict` gate per (rig, setting) | `sessions/<group>__<hash>/<rig>/` | sync failed (`needs_sync`), recording refused, or no session |
+| `S1_board_coverage` | Check the checkerboard and clicker coverage | = `precheck()` (reused when the pre-check is current); prepares the sessions fully, in `sessions/` | `precheck/`, `sessions/` | — |
+| `S2_intrinsics` | Measure the camera lens | `checkerboard_intrinsics.py run --pattern <the data check's size>` per (rig, setting), then image-circle **detection** (written only when black corners are found, whatever the mode) | `intrinsics/<rig>__<setting>__<hash>/` | — (no boards → `skipped` + MISSING) |
+| `S3_prepare` | Prepare the clicker recordings | reuses the data check's sessions (T21 reruns only the rough positions, with the measured lens), then T22's `clicker_coverage_verdict` gate per (rig, setting) | `sessions/<group>__<hash>/<rig>/` | sync failed (`needs_sync`), recording refused, or no session |
 | `S4_prelabel` | AI pre-marking of the clicker | T16 `prelabel_runner.run_prelabel` per session; an existing `prelabels.csv` is reused and the AI is NOT run; any failure → manual | `<session>/calibrate_rig_prelabel.json` | — |
 | `S5_review` | Your review of the clicker positions | done when every session has a valid `human_confirmation.json` | — | until every target is ingested |
-| `S6_fit` | Calculate the calibration | T17 runner, stages fit+acceptance, one sealed session per (rig, setting) | `fits/<rig>__<setting>__<hash>/` | no lens for a setting |
-| `S7_install` | Check and install the calibration | T17 runner, stage install (always installs; provisional on failed criteria; never overwrites) | `…/install.json` | — |
-| `S8_smoke` | Test run on one recording | the generic runtime runner (T23) if defined, else the D3 runner with the installed profile | `smoke/<rig>__<hash>/` | — (failures are WARN) |
+| `S6_fit` | Calculate the calibration | T17 runner, stages fit+acceptance, one sealed session per (rig, setting); every setting in ONE Julia process | `fits/<rig>__<setting>__<hash>/` | no lens for a setting |
+| `S7_install` | Check and install the calibration | T17 runner, stage install (always installs; provisional on failed criteria; never overwrites); one Julia process | `…/install.json` | — |
+| `S8_smoke` | Test run on one recording | the generic runtime runner (T23) if defined, else the D3 runner with the installed profile; every rig in one Julia process, no overlay video (the report draws the sounds itself) | `smoke/<rig>__<hash>/` | — (failures are WARN) |
 | `S9_report` | Final report | T22 `build_final_report(out_dir, report_spec())` | `report/index.html` | — |
 
 **Idempotence and invalidation.** Each stage stores `input_hash`, a hash of its own inputs: S0 hashes the
@@ -106,7 +107,21 @@ file listing (path, size, mtime); later stages hash their plan slice, the rig ha
 and the upstream `outputs.fingerprint`. A rerun skips a stage whose hash is unchanged. A change reruns
 exactly the stages it reaches. Session, intrinsics and fit dirs carry a hash of their inputs in their name,
 so changed inputs make a new dir and **old dirs (and a person's review work in them) are never deleted or
-overwritten**. A finished session dir whose manifest says `complete` is reused, never re-prepared.
+overwritten**. A finished session dir whose manifest says `complete` is reused; it is prepared again only when
+its lens prior changed (`calibrate_rig_session.json` `lens_prior_used`), and then T21's stage cache reuses every
+step and only rewrites the pre-check table (rough positions).
+
+**Speed.** Nothing is computed twice and every core is used:
+- `workers` defaults to every core;
+- the data check prepares the sessions once, fully, for S3 (a light prepare cost as much, since both extract the
+  frames), with `session_tasks` sessions at the same time (one per 12 threads and 6 GiB free: frame extraction fills the CPU) and `frame_tasks`
+  ffmpeg jobs (half the cores, shared; each ffmpeg decode already uses about 3 threads);
+- the board size is probed once (T22's data check, first setting) and given to the other settings and to S2;
+- per-frame board results (probe, detection) are cached by the frame's pixels in `<work>/cache/board_frames/`
+  (`CHECKERBOARD_FRAME_CACHE`, set for every job), so S2 reuses the data check's detections exactly;
+- S6, S7 and S8 each start ONE Julia process for all settings / rigs;
+- the test run reads video timestamps from the container packets (`fit_folder_sync_affine_packets`), not by
+  decoding every frame, and writes no overlay video.
 
 **Jobs.** Long stages run through `tools/run_calibrate_job.py`, the portable job runner (Linux, macOS,
 Windows; psutil process trees). It writes the same receipts as `run_clicker_job.py` and shares the same
@@ -118,7 +133,31 @@ skip juliaup's update notice and bare JSON punctuation. The receipt goes to
 `docs/error.log`. Unexpected Python errors in the driver are also appended to `docs/error.log`
 (worker `calibrate_rig`).
 
-## 4. Checklist items
+## 4. Checklist: one card per camera setting
+
+`checklist()` returns (and writes to `checklist.json`, schema `calibrate_rig/checklist/2`):
+1. the general questions (items with a `form`, `blocking` or `session_dir`: unknown camera, setting, sync, review);
+2. ONE CARD per camera setting (rig + setting), worst first;
+3. the few other general items that need attention (e.g. a missing tool, unreadable files, a failed test run),
+   and the final report. Step items that are only "OK" are left out (they are in the reports).
+
+A card is an item (so any item renderer shows it) with a `card` key:
+```json
+{"id": "card.gopro_d3_B/off", "stage": "S7_install", "level": "WARN", "title": "GoPro B, Stabilisation off",
+ "detail": "Installed, marked provisional: the lens was measured on another camera; ...",
+ "action": "<the actions joined>",
+ "card": {"rig_id": "gopro_d3_B", "setting_id": "off", "verdict": "Provisional",
+          "actions": ["Film the checkerboard with GoPro B in this setting: ...", "..."], "report": "<work>/report/index.html"}}
+```
+- `verdict`: `Ready` (PASS) | `Provisional` (WARN) | `Needs more recordings` (MISSING) | `Not installed`
+  (WARN while not calculated yet, FAIL when refused or failed).
+- `actions`: at most 3, deduplicated, each under 200 characters, built from the structured results (the data
+  check's low regions, T17's failed criteria, a borrowed lens) by `tools/calibrate_rig_cards.py`.
+- A step item belongs to a card when its id names `<rig_id>/<setting_id>`; data-check items are therefore
+  replaced by the card, which uses the fit and install results as soon as they exist.
+- The details (every step item) stay in `checklist_details.json`, `detail_items()` and the reports.
+
+Step items (the input of the cards, and the general items):
 
 ```json
 {"id": "S0.camera.TestCam_X1", "stage": "S0_discover", "level": "MISSING",
@@ -182,15 +221,15 @@ skip juliaup's update notice and bare JSON punctuation. The receipt goes to
 | hook | called as | owner |
 |---|---|---|
 | identity | `media_identity.identify(path)`, `match_rig`, `setting_matches`, `camera_matches` | T21 |
-| prepare | `julia tools/run_calibrate_prepare_generic.jl PLAN.json` (via run_calibrate_job), PLAN `{sessions:[{session_dir, session, mode, rig_path, setting_id, videos, audio, sync?, lens_prior?}], cross_check, mode}`; reads `<session_dir>/prepare_generic_manifest.json` `{status: complete \| light_complete \| needs_sync \| refused \| failed, message}` | T21 |
+| prepare | `julia tools/run_calibrate_prepare_generic.jl PLAN.json` (via run_calibrate_job), PLAN `{sessions:[{session_dir, session, mode, rig_path, setting_id, videos, audio, sync?, lens_prior?}], cross_check, mode, session_tasks, options:{frame_tasks}}` (`prepare_sessions_generic_2`); reads `<session_dir>/prepare_generic_manifest.json` `{status: complete \| light_complete \| needs_sync \| refused \| failed, message}` | T21 |
 | pre-check | `calibrate_rig_reports.run_precheck(out_dir, checkerboard=[{rig_id, setting_id, setting_label, videos}], sessions=[dirs], pattern, thresholds, workers, on_progress, expected=[{rig_id, setting_id, setting_label}])` | T22 |
 | S3 gate | `calibrate_rig_reports.clicker_coverage_verdict(rows, width, height, thresholds)` with the rows of `<session>/precheck_events.csv` | T22 |
 | final report | `calibrate_rig_reports.build_final_report(out_dir, spec)`; `spec = Campaign.report_spec()`. Falls back to a short built-in page | T22 |
 | intrinsics | `checkerboard_intrinsics.py run --device <rig_id> --eis-mode <eis or setting> --clips clips.csv --out <dir>`, then `calibrate_rig.py _image-circle RUN_DIR` (detection-based) | existing |
 | pre-labels | `prelabel_runner.run_prelabel(session_dir, choice, on_progress=None) -> {status: done \| manual \| skipped, harness, model, message}`; `choice` = `"default"` or `{harness, model, effort}` (`"off"` never reaches it). **Expected file `tools/prelabel_runner.py`: tell T15/the lead if you name it differently.** | T16 |
 | ingest | `clicker_session_v2.ingest(session_dir, reviewer)` (SystemExit messages translated) | T21 |
-| fit / install | `julia tools/run_clicker_fit_install_v2.jl CONFIG.json`; CONFIG `calibrate_rig/fit_install_config/1` with `stages` `["fit","acceptance"]` (S6), then `["install"]` (S7); reads `acceptance.json`, `install.json`, `fit_install_log.json` | T17 |
-| smoke | a generated `smoke_run.jl` with no paths in its code (they come from `smoke_config.json` = `ARGS[1]`; on Windows every path handed to Julia uses forward slashes): `run_contiguous_folders_calibrated_2_1(folder, rig_path; res_dir, c_m_s)` if defined (T23), else `run_contiguous_folders_calibrated(folder, :A/:B; calibration_path=<installed file>)` for the D3 presets | T23 / existing |
+| fit / install | `julia tools/run_clicker_fit_install_v2.jl CONFIG.json [CONFIG.json ...]` (all settings of a stage in one process; exit 1 when any failed, each CONFIG's `fit_install_log.json` says which); CONFIG `calibrate_rig/fit_install_config/1` with `stages` `["fit","acceptance"]` (S6), then `["install"]` (S7); reads `acceptance.json`, `install.json`, `fit_install_log.json` | T17 |
+| smoke | a generated `smoke_run.jl` with no paths in its code (they come from the `smoke_config.json` files in `ARGS`, one per rig, run one after the other; each writes `smoke_status.json`; on Windows every path handed to Julia uses forward slashes): `run_contiguous_folders_calibrated_2_1(folder, rig_path; res_dir, c_m_s)` if defined (T23), else `run_contiguous_folders_calibrated(folder, :A/:B; calibration_path=<installed file>)` for the D3 presets | T23 / existing |
 
 ## 7. Tests
 
@@ -201,7 +240,9 @@ skip juliaup's update notice and bare JSON punctuation. The receipt goes to
   video with audio plus a 4-channel FLAC, GoPro-named video-only chapters, a BWF recording in two parts,
   junk files with odd extensions, a still image, an mp3 with cover art, and a video with a `.weird`
   extension. It covers discovery, grouping, resume, invalidation, the simulated full flow with review,
-  stub failures, lock and crash recovery, checklist wording, and the CLI.
+  stub failures, lock and crash recovery, checklist wording, the CLI, and (T25) every-core workers, the data
+  check's prepare reused by S3, the board size handed to S2, one Julia job per stage, the per-setting cards and
+  the board frame cache.
 - `test/calibrate_rig/driver/test_driver_portable.py`, about 7 s: per-OS venv python, forward slashes, the
   default work root (no machine paths), import without `fcntl`, `FileLock` on POSIX across processes and
   the Windows branch through a fake `msvcrt`, the job runner (env, failure logging, timeout kills the whole
