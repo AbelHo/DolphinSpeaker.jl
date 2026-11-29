@@ -129,16 +129,16 @@ preregistrations, A's checkerboard intrinsics, the 2026-02-09 sessions and orien
 
 | mode | rig | model | held-out v2 / baseline (n) | all clean clicks v2 / baseline (n) | within 5° |
 |---|---|---|---|---|---|
-| Off | A | M1/srp | 28.15 / 30.92 (10)* | **1.49 / 6.32 (61)** | 69% |
-| Off | B | M1/srp | 15.44 / 7.99 (10)* | **1.40 / 6.25 (57)** | 74% |
+| Off | A | M1/srp | 28.66 / 32.28 (10)* | **1.49 / 6.32 (61)** | 69% |
+| Off | B | M1/srp | 27.08 / 24.68 (10)* | **1.40 / 6.25 (57)** | 74% |
 | On (HS EIS) | A | M0/gcc | 1.53 / 4.57 (18) | 2.08 / 4.69 (74) | 61% |
 | On (HS EIS) | B | M0/srp | 3.13 / 6.50 (17) | 2.54 / 5.27 (54) | 61% |
 | Boost | A | M0/gcc | 3.60 / 3.44 (12) | 1.97 / 2.33 (68) | 65% |
 | Boost | B | M1/srp | 1.87 / 1.67 (13) | 3.01 / 2.56 (71) | 65% |
 
 \* Off held-out is dominated by one 5 s window (block 19, 574–579 s). There, both rigs agree acoustically
-but point about 40° away from the marked clicker, and the uncalibrated baseline is equally wrong: an
-acoustic anomaly (reflection or another source), not a calibration error. Outside it, the Off held-out
+but point about 40–49° away from the marked clicker, and the uncalibrated baseline is equally wrong: an
+acoustic anomaly (reflection or another source), not a calibration error. Off A also has two 28–29° clicks in block 24. Outside it, the Off held-out
 clicks are mostly 0.2–2°.
 
 Open findings:
@@ -155,9 +155,12 @@ Open findings:
   In the frame plot, the large errors point mostly upward, towards the water surface: probably surface
   reflections (a hypothesis to test, e.g. by depth and range).
 - In HS Boost, v2 is no better than the uncalibrated baseline (A 1.97° vs 2.33°; B 3.01° vs 2.56°; held-out
-  A 3.40° vs 3.44°, B 2.33° vs 1.63°). In Off and On, v2 is 2–4× better.
-- Figures: `calibration_records/fit_reports/figures/` (error CDFs, frame coverage, rollout overlay frames),
-  made by `calibration_records/fit_drivers/plot_gated_results_20261125.py`.
+  A 3.60° vs 3.44°, B 1.87° vs 1.67°). In Off and On, v2 is 2–4× better.
+- Figures: `calibration_records/fit_reports/figures/` (error CDFs, frame coverage, rollout overlay frames with
+  the detection dots drawn), made by `tools/calibrate_rig_reports.py figures OUT FIT_DIR...` and
+  `result-frame RESULTS_DIR FRAME OUT.png`. Held-out = training-only fit; unplaced clicks count as misses
+  (from `evaluation.json`). The older `calibration_records/fit_drivers/plot_gated_results_20261125.py` took its
+  held-out numbers from the final refit, which was wrong; it is superseded.
 - The per-frame EIS correction cannot be identified at the clicker events so far.
 
 **First real rollout, Tutti 2026-11-13 (HS Boost, both rigs; 2026-11-28).** Driver
