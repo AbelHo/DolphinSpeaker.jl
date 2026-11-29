@@ -736,17 +736,17 @@ def _pattern_probe_task(args):
 # the data check and the lens measurement look at (mostly) the same frames and the second one reuses the answers.
 # Set FRAME_CACHE_ENV to a folder to switch it on (calibrate_rig does, per calibration); unset, nothing is kept.
 FRAME_CACHE_ENV = "CHECKERBOARD_FRAME_CACHE"
-# Optional reproducible board detection (off by default). OpenCV's findChessboardCornersSB depends on the earlier
+# Reproducible board detection (ON by default since 2026-11-30; the shared pool stays available). OpenCV's findChessboardCornersSB depends on the earlier
 # calls in its process, so with a shared worker pool a borderline frame can be found in one run and not the next
 # (frames reach workers in a timing-dependent order). With this set, every probe/detection frame runs in a fresh
 # worker process (max_tasks_per_child=1): bit-identical results on every run, at the cost of a process start per
-# frame. Set by `run --isolated-detection` or by the env var (the calibrate_rig driver option
-# isolated_board_detection sets it for its jobs).
+# frame (~3% slower). Turn it off with `run --shared-detection` or CHECKERBOARD_ISOLATED_DETECTION=0 (the
+# calibrate_rig driver option isolated_board_detection=False sets that for its jobs).
 ISOLATED_ENV = "CHECKERBOARD_ISOLATED_DETECTION"
 
 
 def _isolated():
-    return os.environ.get(ISOLATED_ENV, "") not in ("", "0", "false", "False")
+    return os.environ.get(ISOLATED_ENV, "1").strip().lower() not in ("0", "false", "no", "off")
 
 
 def _board_pool(workers):
@@ -2182,11 +2182,16 @@ def main(argv=None):
     ap.add_argument("--generic-degree", type=int, default=5)
     ap.add_argument("--loss", default="soft_l1", choices=["soft_l1", "huber", "linear", "cauchy"])
     ap.add_argument("--f-scale", type=float, default=1.0)
-    ap.add_argument("--isolated-detection", action="store_true",
-                    help="reproducible board detection: one fresh process per frame (slower; default: shared workers)")
+    det = ap.add_mutually_exclusive_group()
+    det.add_argument("--isolated-detection", action="store_true",
+                     help="reproducible board detection, one fresh process per frame (the default)")
+    det.add_argument("--shared-detection", action="store_true",
+                     help="shared worker processes: ~3%% faster, but borderline frames may differ between runs")
     args = ap.parse_args(argv)
-    if args.isolated_detection:
-        os.environ[ISOLATED_ENV] = "1"   # inherited by the worker processes
+    if args.shared_detection:
+        os.environ[ISOLATED_ENV] = "0"   # inherited by the worker processes
+    elif args.isolated_detection:
+        os.environ[ISOLATED_ENV] = "1"
     ctx = make_context(args)
     ctx.run_dir.mkdir(parents=True, exist_ok=True)
     pattern = tuple(int(x) for x in args.pattern.lower().split("x")) if args.pattern else None

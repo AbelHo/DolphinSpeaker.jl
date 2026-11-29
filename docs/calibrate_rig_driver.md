@@ -74,7 +74,7 @@ after a crash) is marked `failed` on open with "Press Continue to run it again".
 | `registry` | `None` | install target (file or dir); `None` = `CLICKER_REGISTRY_V2`, else the installed registry |
 | `fit_preregistration` | `None` | passed to T17 (its default: preregistration_v6) |
 | `workers` | `None` = every core (`default_workers()`: the CPU affinity on Linux) | parallel ffprobe, board detection, lens-fit and data-check workers |
-| `isolated_board_detection` | `False` | `True` (CLI `--isolated-board-detection`): one fresh process per checkerboard frame, so board detection is bit-identical on every run. OpenCV's `findChessboardCornersSB` depends on earlier calls in its process; with shared workers ~7% of borderline frames can change between runs. Measured cost on 107 frames: ~+3% detection time. Default off (shared workers). Also `checkerboard_intrinsics.py run --isolated-detection` / env `CHECKERBOARD_ISOLATED_DETECTION=1`. |
+| `isolated_board_detection` | `True` | default: one fresh process per checkerboard frame, so board detection is bit-identical on every run (OpenCV's `findChessboardCornersSB` depends on earlier calls in its process; with shared workers ~7% of borderline frames changed between two runs; cost ~+3% detection time). `False` (CLI `--shared-board-detection`): the shared worker pool. Lens tool: `checkerboard_intrinsics.py run --shared-detection` / env `CHECKERBOARD_ISOLATED_DETECTION=0`. |
 | `sound_speed_m_s` | `None` | S8 fallback when the rig has none (else 1530) |
 | `simulate` | `False` | **testing and app development only**: `SimulatedHooks` write small fake outputs for every stage within seconds |
 
