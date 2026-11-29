@@ -22,7 +22,7 @@ c.review_targets(); c.finish_review(session_dir, "Abel")
 | call | returns | notes |
 |---|---|---|
 | `discover(paths, exclude=(), workers=8, on_progress=None)` | `Inventory` (a dict) | Read-only and writes nothing. Takes every file under the paths, with any extension. |
-| `open_campaign(work_dir=None, paths=None, rig=None, options=None)` | `Campaign` | Creates or reopens a campaign. A new campaign needs `paths`. With no `work_dir`, the work dir is `$CALF_ROOT/upload/results/calibrate_rig/<campaign>/`, and `<campaign>` is derived from the folder names, so the same folders reopen the same campaign. `rig` is a rig path, rig dict, preset id or a list of them. A work dir inside a source folder is refused (`ValueError`, plain message). |
+| `open_campaign(work_dir=None, paths=None, rig=None, options=None)` | `Campaign` | Creates or reopens a campaign. A new campaign needs `paths`. With no `work_dir`, the work dir is `<root>/<campaign>/`, where `<root>` is `$CALIBRATE_RIG_WORK_ROOT`, else `$CALF_ROOT/upload/results/calibrate_rig`, else `~/CalibrationAssistant/calibrations` (any OS, nothing machine-specific), and `<campaign>` is derived from the folder names, so the same folders reopen the same campaign. `rig` is a rig path, rig dict, preset id or a list of them. A work dir inside a source folder is refused (`ValueError`, plain message). |
 | `Campaign.status()` | dict | `{campaign, work_dir, paths, stages:[{id, title, status, message, started, finished, level}], next, needs_person, failed, finished, busy, precheck, counts, rigs, options}`. Cheap; it never walks the folders. |
 | `Campaign.precheck(on_progress=None, force=False)` | verdict dict + `items` | Runs S0, a light prepare of every clicker session (T21), then T22's `run_precheck`. Writes `precheck/report.html` (serve the whole `precheck/` folder: relative links), `precheck/verdict.json` and the checklist. It is cached by an input hash; `force=True` reruns it. On a missing part: `{"status": "failed", "items": [...]}`. |
 | `Campaign.advance(until=None, on_progress=None)` | `status()` | Runs the stages in order. It stops at `needs_person`, at `failed`, or after the stage `until`. Done stages whose inputs did not change are skipped. |
@@ -39,6 +39,10 @@ c.review_targets(); c.finish_review(session_dir, "Abel")
 | `list_rig_presets()` | `{rig_id: rig}` | T20's `src/clicker_calibration/rigs/*.json`. A built-in copy of the A/B presets is used only when those files are missing. |
 | `new_rig_template(identity, rig_id=None, n_channels=None)` | rig dict | The wizard's prefilled skeleton (camera match and one setting, taken from a video's identity). Sensors are left empty. |
 | `check_rig(rig)` | `[str]` | Plain-language problems (contract §1.3); `[]` means usable. |
+| `launch(work_dir, action="advance" \| "precheck", until=None, force=False)` | `BackgroundRun` | **Recommended for the app.** Runs the whole precheck or advance in a separate, detached process. Raises `CampaignBusy` at once when the campaign is running, and `ValueError` for an unknown action or campaign. |
+| `BackgroundRun.poll()` / `.wait(timeout=None)` | dict | `{run_id, action, state: starting \| running \| done \| failed \| busy \| cancelled, pid, started, finished, progress: {stage, message, fraction} \| None, result, message (plain), detail (technical)}`. `result`: for precheck `{settings: {key: verdict}, report_path, verdict_path, items, status}`; for advance, `status()`. A worker that died without finishing reads as `failed` ("Press Continue to run it again"). |
+| `BackgroundRun.cancel()` | dict | Stops the worker and everything it started (Julia, ffmpeg); the interrupted stage is marked failed, so Continue resumes it. |
+| `latest_run(work_dir)` | `BackgroundRun \| None` | Re-attaches after the app restarts. Status file: `<work>/runs/<run_id>.json` (written atomically by the worker; the pid sits beside it in `<run_id>.pid`). |
 
 Errors the app should catch: `CampaignBusy` (another window holds `<work>/.lock`; show its message) and
 `ValueError` (bad input; plain message). Every other failure is turned into a `failed` stage plus a FAIL
@@ -47,9 +51,13 @@ checklist item.
 **Progress callback:** `on_progress({"stage": id, "message": str, "fraction": float | None})`, the same
 shape as T22's. A callback that raises is ignored. A long job reports the last line of its log as the message.
 
-**Concurrency:** `precheck`, `advance` and `finish_review` take an exclusive non-blocking lock. The app may
-run `advance` in a worker thread: jobs run as subprocesses, so no signal handlers are installed in the
-caller. `status()` reads the in-memory state. After a background run, reopen with
+**Concurrency:** `precheck`, `advance` and `finish_review` take an exclusive non-blocking OS lock on
+`<work>/.lock`: `fcntl` on POSIX, `msvcrt` on Windows, one `FileLock` class in `tools/run_calibrate_job.py`.
+The OS releases it when the process dies. Called in-process, they are safe from a worker thread of a
+threaded server. Every part that forks or is heavy runs in a CHILD process through the job runner, and no
+signal handlers are installed in the caller. This covers T22's `run_precheck` (its board engine forks),
+`build_final_report`, Julia, and the lens measurement, all through `Campaign.call_in_process`. `launch()`
+isolates the whole run as well. `status()` reads the in-memory state. After a background run, reopen with
 `open_campaign(work_dir)` to read the file. A stage left `running` when nobody holds the lock (for example
 after a crash) is marked `failed` on open with "Press Continue to run it again".
 
@@ -100,7 +108,9 @@ exactly the stages it reaches. Session, intrinsics and fit dirs carry a hash of 
 so changed inputs make a new dir and **old dirs (and a person's review work in them) are never deleted or
 overwritten**. A finished session dir whose manifest says `complete` is reused, never re-prepared.
 
-**Jobs.** Long stages run through `tools/run_clicker_job.py` as a subprocess. The receipt goes to
+**Jobs.** Long stages run through `tools/run_calibrate_job.py`, the portable job runner (Linux, macOS,
+Windows; psutil process trees). It writes the same receipts as `run_clicker_job.py` and shares the same
+heavy-job lock file, so the two runners queue behind each other. The receipt goes to
 `<work>/jobs/<name>__<time>/result.json`, the job log to `process.log`, and failures are appended to
 `docs/error.log`. Unexpected Python errors in the driver are also appended to `docs/error.log`
 (worker `calibrate_rig`).
@@ -169,7 +179,7 @@ overwritten**. A finished session dir whose manifest says `complete` is reused, 
 | hook | called as | owner |
 |---|---|---|
 | identity | `media_identity.identify(path)`, `match_rig`, `setting_matches`, `camera_matches` | T21 |
-| prepare | `julia tools/run_calibrate_prepare_generic.jl PLAN.json` (via run_clicker_job), PLAN `{sessions:[{session_dir, session, mode, rig_path, setting_id, videos, audio, sync?, lens_prior?}], cross_check, mode}`; reads `<session_dir>/prepare_generic_manifest.json` `{status: complete \| light_complete \| needs_sync \| refused \| failed, message}` | T21 |
+| prepare | `julia tools/run_calibrate_prepare_generic.jl PLAN.json` (via run_calibrate_job), PLAN `{sessions:[{session_dir, session, mode, rig_path, setting_id, videos, audio, sync?, lens_prior?}], cross_check, mode}`; reads `<session_dir>/prepare_generic_manifest.json` `{status: complete \| light_complete \| needs_sync \| refused \| failed, message}` | T21 |
 | pre-check | `calibrate_rig_reports.run_precheck(out_dir, checkerboard=[{rig_id, setting_id, setting_label, videos}], sessions=[dirs], pattern, thresholds, workers, on_progress, expected=[{rig_id, setting_id, setting_label}])` | T22 |
 | S3 gate | `calibrate_rig_reports.clicker_coverage_verdict(rows, width, height, thresholds)` with the rows of `<session>/precheck_events.csv` | T22 |
 | final report | `calibrate_rig_reports.build_final_report(out_dir, spec)`; `spec = Campaign.report_spec()`. Falls back to a short built-in page | T22 |
@@ -177,7 +187,7 @@ overwritten**. A finished session dir whose manifest says `complete` is reused, 
 | pre-labels | `prelabel_runner.run_prelabel(session_dir, choice, on_progress=None) -> {status: done \| manual \| skipped, harness, model, message}`; `choice` = `"default"` or `{harness, model, effort}` (`"off"` never reaches it). **Expected file `tools/prelabel_runner.py`: tell T15/the lead if you name it differently.** | T16 |
 | ingest | `clicker_session_v2.ingest(session_dir, reviewer)` (SystemExit messages translated) | T21 |
 | fit / install | `julia tools/run_clicker_fit_install_v2.jl CONFIG.json`; CONFIG `calibrate_rig/fit_install_config/1` with `stages` `["fit","acceptance"]` (S6), then `["install"]` (S7); reads `acceptance.json`, `install.json`, `fit_install_log.json` | T17 |
-| smoke | a generated `smoke_run.jl`: `run_contiguous_folders_calibrated_2_1(folder, rig_path; res_dir, c_m_s)` if defined (T23), else `run_contiguous_folders_calibrated(folder, :A/:B; calibration_path=<installed file>)` for the D3 presets | T23 / existing |
+| smoke | a generated `smoke_run.jl` with no paths in its code (they come from `smoke_config.json` = `ARGS[1]`; on Windows every path handed to Julia uses forward slashes): `run_contiguous_folders_calibrated_2_1(folder, rig_path; res_dir, c_m_s)` if defined (T23), else `run_contiguous_folders_calibrated(folder, :A/:B; calibration_path=<installed file>)` for the D3 presets | T23 / existing |
 
 ## 7. Tests
 
@@ -189,5 +199,11 @@ overwritten**. A finished session dir whose manifest says `complete` is reused, 
   junk files with odd extensions, a still image, an mp3 with cover art, and a video with a `.weird`
   extension. It covers discovery, grouping, resume, invalidation, the simulated full flow with review,
   stub failures, lock and crash recovery, checklist wording, and the CLI.
+- `test/calibrate_rig/driver/test_driver_portable.py`, about 7 s: per-OS venv python, forward slashes, the
+  default work root (no machine paths), import without `fcntl`, `FileLock` on POSIX across processes and
+  the Windows branch through a fake `msvcrt`, the job runner (env, failure logging, timeout kills the whole
+  tree, safe from a thread, serialised), `call_in_process`, `launch`/`poll`/`wait`, dead-worker detection,
+  `cancel` killing the tree, and a smoke script with no pasted paths. A real Windows or macOS run still
+  needs a machine of that OS.
 - `test/calibrate_rig/driver/test_driver_real_dry_run.py`: discovery + S0 on the real A/B folders,
   read-only (it checks that the source folders are unchanged); skipped when the data is absent.

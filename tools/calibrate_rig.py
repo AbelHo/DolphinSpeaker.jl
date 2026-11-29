@@ -14,8 +14,12 @@ API (plan "Interfaces fixed by the lead"; reference: docs/calibrate_rig_driver.m
 
 Stages S0_discover ... S9_report (state.json, schema calibrate_rig/1). Every stage is idempotent: it
 stores a hash of its inputs and a rerun skips it unless the inputs changed. Long stages run through
-tools/run_clicker_job.py (receipts; errors appended to docs/error.log). Outputs go to the work dir,
-default $CALF_ROOT/upload/results/calibrate_rig/<campaign>/, never into the source folders.
+tools/run_calibrate_job.py (portable; receipts; errors appended to docs/error.log), and every part that
+forks (T22's pre-check and report, Julia, the lens measurement) runs in a child process, so the API is safe
+to call from a worker thread of a threaded web server. launch() runs a whole precheck/advance in a separate
+process (BackgroundRun). Outputs go to the work dir, never into the source folders: default
+$CALIBRATE_RIG_WORK_ROOT, else $CALF_ROOT/upload/results/calibrate_rig/<campaign>/, else
+~/CalibrationAssistant/calibrations/<campaign>/. Works on Linux, macOS and Windows.
 
 Stage implementations belong to other tasks. Each is called through `Hooks`; when the implementing
 file does not exist yet, the hook raises HookUnavailable (the stage fails with a plain message) or, for
@@ -37,7 +41,6 @@ import contextlib
 import copy
 import csv
 import datetime as _dt
-import fcntl
 import hashlib
 import html
 import json
@@ -47,6 +50,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -54,6 +58,8 @@ REPO = Path(__file__).resolve().parents[1]
 TOOLS = REPO / "tools"
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
+
+import run_calibrate_job as rcj  # noqa: E402  (portable job runner, FileLock, venv_python)
 
 STATE_SCHEMA = "calibrate_rig/1"
 INVENTORY_SCHEMA = "calibrate_rig/inventory/1"
@@ -137,7 +143,14 @@ def atomic_write(path, text: str) -> None:
         f.write(text)
         f.flush()
         os.fsync(f.fileno())
-    tmp.replace(path)
+    for i in range(20):              # Windows: the rename fails while a reader has the file open
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if i == 19:
+                raise
+            time.sleep(0.05)
 
 
 def write_json(path, obj) -> None:
@@ -156,18 +169,26 @@ def read_csv_rows(path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
-def calf_root() -> Path:
+def calf_root() -> Path | None:
+    """The lab data root ($CALF_ROOT) or None. Nothing machine-specific is assumed."""
     env = os.environ.get("CALF_ROOT")
-    if env:
-        return Path(env)
-    for cand in ("/media/spin/anas2/data/calf", "/media/spin/anas/data/calf"):
-        if os.path.isdir(cand):
-            return Path(cand)
-    return Path("/media/spin/anas2/data/calf")
+    return Path(env).expanduser() if env else None
+
+
+def user_home_root() -> Path:
+    """Per-user folder of the calibration assistant (any OS)."""
+    return Path.home() / "CalibrationAssistant"
 
 
 def default_work_root() -> Path:
-    return calf_root() / "upload" / "results" / "calibrate_rig"
+    """$CALIBRATE_RIG_WORK_ROOT, else $CALF_ROOT/upload/results/calibrate_rig, else ~/CalibrationAssistant/calibrations."""
+    env = os.environ.get("CALIBRATE_RIG_WORK_ROOT")
+    if env:
+        return Path(env).expanduser()
+    root = calf_root()
+    if root is not None:
+        return root / "upload" / "results" / "calibrate_rig"
+    return user_home_root() / "calibrations"
 
 
 def campaign_name_for(paths) -> str:
@@ -179,13 +200,20 @@ def campaign_name_for(paths) -> str:
     return name or "campaign"
 
 
-def python_exe() -> str:
-    venv = REPO / ".venv" / "bin" / "python"
+def python_exe(os_name: str | None = None) -> str:
+    """The repo venv's python (.venv/bin/python, or .venv/Scripts/python.exe on Windows), else this python."""
+    venv = rcj.venv_python(REPO / ".venv", os_name)
     return str(venv) if venv.is_file() else sys.executable
 
 
 def julia_cmd(script, *args) -> list[str]:
-    return ["julia", "--project=.", "--startup-file=no", "--threads=auto", str(script), *map(str, args)]
+    """Julia command line; paths go in as ARGS (never pasted into code), with forward slashes."""
+    return ["julia", "--project=.", "--startup-file=no", "--threads=auto", _fwd(script), *map(_fwd, args)]
+
+
+def _fwd(p, os_name: str | None = None) -> str:
+    """A path with forward slashes on Windows (valid for Julia and Python there); unchanged on POSIX."""
+    return str(p).replace("\\", "/") if (os_name or os.name) == "nt" else str(p)
 
 
 def _is_within(child: Path, parent: Path) -> bool:
@@ -241,6 +269,52 @@ class StageFailed(RuntimeError):
 
 class CampaignBusy(RuntimeError):
     pass
+
+
+BUSY_MESSAGE = ("This calibration is already running (in another window or terminal). "
+                "Wait for it to finish, or close the other window.")
+
+
+def campaign_lock(work_dir) -> "rcj.FileLock":
+    """The campaign's exclusive lock (<work_dir>/.lock), portable (fcntl on POSIX, msvcrt on Windows)."""
+    Path(work_dir).mkdir(parents=True, exist_ok=True)
+    return rcj.FileLock(Path(work_dir) / ".lock")
+
+
+def campaign_busy(work_dir) -> bool:
+    p = Path(work_dir) / ".lock"
+    return p.exists() and rcj.FileLock(p).held_elsewhere()
+
+
+def _read_progress_lines(path, pos):
+    """New JSON lines of a progress file from byte `pos`: (new_pos, [dict])."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(pos)
+            data = f.read()
+    except OSError:
+        return pos, []
+    end = data.rfind(b"\n")
+    if end < 0:
+        return pos, []
+    out = []
+    for line in data[:end].splitlines():
+        try:
+            out.append(json.loads(line))
+        except ValueError:
+            continue
+    return pos + end + 1, out
+
+
+def _progress_writer(path):
+    """on_progress callback appending JSON lines to `path` (used inside child processes)."""
+    lock = threading.Lock()
+
+    def cb(p):
+        with lock, open(path, "a") as f:
+            f.write(json.dumps({k: p.get(k) for k in ("stage", "message", "fraction")}, default=str) + "\n")
+            f.flush()
+    return cb
 
 
 # ====================================================================== rigs
@@ -763,17 +837,24 @@ class Hooks:
 
     # --- T22: pre-check, coverage gate, final report
     def run_precheck(self, out_dir, checkerboard, sessions, pattern, thresholds, workers, on_progress, expected=None):
-        mod = _load_module("calibrate_rig_reports", "calibrate_rig_reports.py")  # STUB until T22 lands
-        return mod.run_precheck(out_dir, checkerboard=checkerboard, sessions=sessions, pattern=pattern,
-                                thresholds=thresholds, workers=workers, on_progress=on_progress, expected=expected)
+        """T22 run_precheck, in its OWN process (its board engine forks; forking from a threaded server can deadlock)."""
+        _load_module("calibrate_rig_reports", "calibrate_rig_reports.py")  # HookUnavailable until T22 lands
+        return self.c.call_in_process("calibrate_rig_reports", "run_precheck",
+                                      dict(out_dir=str(out_dir), checkerboard=checkerboard, sessions=sessions,
+                                           pattern=pattern, thresholds=thresholds, workers=workers, expected=expected),
+                                      name="precheck_report", stage="precheck", on_progress=on_progress,
+                                      progress_kw="on_progress", timeout_s=4 * 3600)
 
     def clicker_coverage_verdict(self, rows, width, height, thresholds):
         mod = _load_module("calibrate_rig_reports", "calibrate_rig_reports.py")
         return mod.clicker_coverage_verdict(rows, width, height, thresholds)
 
     def final_report(self, out_dir, spec):
-        mod = _load_module("calibrate_rig_reports", "calibrate_rig_reports.py")
-        return mod.build_final_report(out_dir, spec)
+        """T22 build_final_report, in its own process (matplotlib, any forking stays out of the caller)."""
+        _load_module("calibrate_rig_reports", "calibrate_rig_reports.py")
+        return self.c.call_in_process("calibrate_rig_reports", "build_final_report",
+                                      dict(out_dir=str(out_dir), spec=spec), name="final_report", stage="S9_report",
+                                      timeout_s=3600, lightweight=True)
 
     # --- S2: checkerboard intrinsics + image circle (existing tools)
     def intrinsics(self, group, out_root, pattern, on_progress=None):
@@ -837,27 +918,39 @@ class Hooks:
 
     # --- T23 / existing runner: smoke run
     def smoke(self, rig_path, rig, folder, res_dir, profile_path, on_progress=None):
-        script = Path(res_dir) / "smoke_run.jl"
-        script.parent.mkdir(parents=True, exist_ok=True)
+        """S8. The generated script holds no paths: everything comes from smoke_config.json (ARGS[1])."""
+        res_dir = Path(res_dir)
+        res_dir.mkdir(parents=True, exist_ok=True)
         c = rig.get("sound_speed_m_s") or self.c.options.get("sound_speed_m_s") or 1530.0
         dev = rig.get("device") or (rig["rig_id"][-1] if rig["rig_id"].startswith("gopro_d3_") else None)
-        prof = f'"{profile_path}"' if profile_path else ":auto"
-        script.write_text(f"""# generated by tools/calibrate_rig.py (S8 smoke run)
-cd(joinpath("{REPO}", "src")) do
+        cfg = {"repo": _fwd(REPO), "folder": _fwd(folder), "rig_path": _fwd(rig_path), "res_dir": _fwd(res_dir),
+               "c_m_s": float(c), "device": dev, "profile_path": _fwd(profile_path) if profile_path else None}
+        write_json(res_dir / "smoke_config.json", cfg)
+        script = res_dir / "smoke_run.jl"
+        atomic_write(script, SMOKE_SCRIPT)
+        self.c.run_job(f"smoke_{rig['rig_id']}", julia_cmd(script, res_dir / "smoke_config.json"), timeout_s=3 * 3600,
+                       on_progress=on_progress, stage="S8_smoke")
+        return {"res_dir": str(res_dir)}
+
+
+SMOKE_SCRIPT = """# generated by tools/calibrate_rig.py (S8 smoke run); all paths come from ARGS[1] (JSON)
+import JSON
+const CFG = JSON.parsefile(ARGS[1])
+const REPO = CFG["repo"]
+cd(joinpath(REPO, "src")) do
     include(joinpath(pwd(), "run_example.jl"))
 end
-include(joinpath("{REPO}", "src", "run_example_2.jl"))
+include(joinpath(REPO, "src", "run_example_2.jl"))
 if isdefined(Main, :run_contiguous_folders_calibrated_2_1)
-    run_contiguous_folders_calibrated_2_1("{folder}", "{rig_path}"; res_dir="{res_dir}", c_m_s={c})
-elseif {('true' if dev else 'false')}
-    run_contiguous_folders_calibrated("{folder}", :{dev or 'A'}; res_dir="{res_dir}", c_m_s={c}, calibration_path={prof})
+    run_contiguous_folders_calibrated_2_1(CFG["folder"], CFG["rig_path"]; res_dir=CFG["res_dir"], c_m_s=CFG["c_m_s"])
+elseif CFG["device"] !== nothing
+    prof = CFG["profile_path"] === nothing ? :auto : CFG["profile_path"]
+    run_contiguous_folders_calibrated(CFG["folder"], Symbol(CFG["device"]); res_dir=CFG["res_dir"],
+                                      c_m_s=CFG["c_m_s"], calibration_path=prof)
 else
     error("The test run for this kind of rig is not installed yet (run_contiguous_folders_calibrated_2_1).")
 end
-""")
-        self.c.run_job(f"smoke_{rig['rig_id']}", julia_cmd(script), timeout_s=3 * 3600, on_progress=on_progress,
-                       stage="S8_smoke")
-        return {"res_dir": str(res_dir)}
+"""
 
 
 def _intrinsics_slug(eis):
@@ -1032,34 +1125,19 @@ class Campaign:
 
     @contextlib.contextmanager
     def _locked(self):
-        self.work_dir.mkdir(parents=True, exist_ok=True)
-        f = (self.work_dir / ".lock").open("a+")
-        try:
-            fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            f.close()
-            raise CampaignBusy("This calibration is already running (in another window or terminal). "
-                               "Wait for it to finish, or close the other window.")
+        lock = campaign_lock(self.work_dir)
+        if not lock.try_acquire():
+            raise CampaignBusy(BUSY_MESSAGE)
         try:
             disk = read_json(self.work_dir / "state.json")
             if disk:
                 self.state = disk
             yield
         finally:
-            fcntl.flock(f.fileno(), fcntl.LOCK_UN)
-            f.close()
+            lock.release()
 
     def is_busy(self) -> bool:
-        p = self.work_dir / ".lock"
-        if not p.exists():
-            return False
-        with p.open("a+") as f:
-            try:
-                fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-                fcntl.flock(f.fileno(), fcntl.LOCK_UN)
-                return False
-            except BlockingIOError:
-                return True
+        return campaign_busy(self.work_dir)
 
     def _recover_interrupted(self):
         """A stage left 'running' with no lock holder was interrupted (crash, reboot): mark it failed."""
@@ -1079,34 +1157,71 @@ class Campaign:
             self.save()
 
     # ---------------------------------------------------------------- jobs
-    def run_job(self, name, command, *, timeout_s, on_progress=None, stage=None, lightweight=False, env=None):
-        """Run a long command through tools/run_clicker_job.py (receipt in <work>/jobs/<name>__<time>/result.json,
-        failures appended to docs/error.log). Raises StageFailed with a plain message on failure."""
+    def run_job(self, name, command, *, timeout_s, on_progress=None, stage=None, lightweight=False, env=None,
+                progress_file=None, job_dir=None):
+        """Run a long command through tools/run_calibrate_job.py (portable; receipt in
+        <work>/jobs/<name>__<time>/result.json, failures appended to docs/error.log), from any thread.
+        Progress: JSON lines {stage, message, fraction} in `progress_file` when given, else the log's last line.
+        Raises StageFailed with a plain message on failure."""
         stamp = _dt.datetime.now().strftime("%Y%m%dT%H%M%S%f")
-        job_dir = self.work_dir / "jobs" / f"{slug(name, 70)}__{stamp}"
+        job_dir = Path(job_dir) if job_dir else self.work_dir / "jobs" / f"{slug(name, 70)}__{stamp}"
         job_dir.parent.mkdir(parents=True, exist_ok=True)
-        cmd = [python_exe(), "-I", str(TOOLS / "run_clicker_job.py"), "--job-dir", str(job_dir),
-               "--timeout-s", str(int(timeout_s)), "--error-log", str(REPO / "docs" / "error.log")]
-        if lightweight:
-            cmd.append("--lightweight")
-        cmd += ["--", *command]
-        full_env = {**os.environ, **(env or {})}
-        with (self.work_dir / "jobs" / "launcher.log").open("ab") as log:
-            proc = subprocess.Popen(cmd, cwd=REPO, stdout=log, stderr=subprocess.STDOUT, env=full_env)
-            last = None
-            while proc.poll() is None:
-                time.sleep(1.0)
-                line = _last_line(job_dir / "process.log")
-                if line and line != last:
-                    last = line
-                    _emit(on_progress, stage or name, line[:200], None)
-        receipt = read_json(job_dir / "result.json", {})
+        box = {}
+
+        def target():
+            try:
+                box["receipt"] = rcj.run_job(command, job_dir, timeout_s=timeout_s, serialize=not lightweight,
+                                             error_log=REPO / "docs" / "error.log",
+                                             env={**os.environ, **(env or {})})
+            except BaseException as e:  # noqa: BLE001  (reported through the receipt below)
+                box["error"] = e
+
+        t = threading.Thread(target=target, name=f"job-{name}", daemon=True)
+        t.start()
+        last, pos = None, 0
+        while t.is_alive():
+            t.join(1.0)
+            if progress_file is not None:
+                pos, ev = _read_progress_lines(progress_file, pos)
+                if ev:
+                    p = ev[-1]
+                    _emit(on_progress, p.get("stage") or stage or name, str(p.get("message", ""))[:200], p.get("fraction"))
+                continue
+            line = _last_line(job_dir / "process.log")
+            if line and line != last:
+                last = line
+                _emit(on_progress, stage or name, line[:200], None)
+        if "error" in box:
+            raise StageFailed("A calculation step could not be started. The details were saved for the maintainer.",
+                              f"job {job_dir}: {type(box['error']).__name__}: {box['error']}")
+        receipt = box.get("receipt") or read_json(job_dir / "result.json", {})
         self.state.setdefault("jobs", []).append({"name": name, "job_dir": str(job_dir),
                                                   "status": receipt.get("status"), "finished": now()})
         if receipt.get("status") != "complete":
             raise StageFailed("A calculation step stopped with an error. The details were saved for the maintainer.",
                               f"job {job_dir}: {receipt.get('exception') or 'no receipt'}; log {job_dir / 'process.log'}")
         return receipt
+
+    def call_in_process(self, module, func, kwargs, *, name, stage, on_progress=None, progress_kw=None,
+                        timeout_s=3600, lightweight=False):
+        """Call tools/<module>.<func>(**kwargs) in a CHILD process (through the job runner) and return its
+        JSON result. Used for code that forks or is heavy, so nothing forks inside the caller's process."""
+        stamp = _dt.datetime.now().strftime("%Y%m%dT%H%M%S%f")
+        job_dir = self.work_dir / "jobs" / f"{slug(name, 70)}__{stamp}"
+        io_dir = self.work_dir / "jobs" / "io" / f"{slug(name, 70)}__{stamp}"
+        io_dir.mkdir(parents=True, exist_ok=True)
+        write_json(io_dir / "kwargs.json", kwargs)
+        cmd = [python_exe(), "-I", str(Path(__file__).resolve()), "_call", module, func,
+               "--kwargs", str(io_dir / "kwargs.json"), "--out", str(io_dir / "result.json")]
+        if progress_kw:
+            cmd += ["--progress", str(io_dir / "progress.jsonl"), "--progress-kw", progress_kw]
+        try:
+            self.run_job(name, cmd, timeout_s=timeout_s, on_progress=on_progress, stage=stage, lightweight=lightweight,
+                         progress_file=(io_dir / "progress.jsonl") if progress_kw else None, job_dir=job_dir)
+        except StageFailed as e:
+            err = (read_json(io_dir / "result.json") or {}).get("error")
+            raise StageFailed(e.message, (err or "") + " " + e.detail)
+        return (read_json(io_dir / "result.json") or {}).get("result")
 
     # ---------------------------------------------------------------- rigs and overrides (app API)
     def rigs(self) -> dict:
@@ -2300,6 +2415,219 @@ def open_campaign(work_dir=None, paths=None, rig=None, options=None) -> Campaign
     return c
 
 
+# ====================================================================== background runs (separate process)
+
+RUN_SCHEMA = "calibrate_rig/run/1"
+_RUN_ACTIONS = ("precheck", "advance")
+
+
+def _runs_dir(work_dir) -> Path:
+    return Path(work_dir).resolve() / "runs"
+
+
+class BackgroundRun:
+    """A precheck/advance running in its own process (started by launch()). The status file
+    <work>/runs/<run_id>.json is written atomically by the worker; poll() reads it."""
+
+    def __init__(self, work_dir, run_id):
+        self.work_dir = Path(work_dir).resolve()
+        self.run_id = run_id
+        self.status_path = _runs_dir(work_dir) / f"{run_id}.json"
+        self.log_path = _runs_dir(work_dir) / f"{run_id}.log"
+        self.pid_path = _runs_dir(work_dir) / f"{run_id}.pid"
+
+    def _read(self):
+        for _ in range(20):
+            try:
+                return json.loads(self.status_path.read_text())
+            except FileNotFoundError:
+                return None
+            except (ValueError, PermissionError):  # a half-visible file on some OSes: try again
+                time.sleep(0.05)
+        return None
+
+    def poll(self) -> dict:
+        """{run_id, action, state: starting|running|done|failed|busy|cancelled, pid, started, finished,
+        progress, result, message, detail}. A worker that died without finishing reads as failed."""
+        st = self._read() or {"schema": RUN_SCHEMA, "run_id": self.run_id, "state": "starting"}
+        if st.get("pid") is None:
+            st.update(read_json(self.pid_path) or {})
+        if st.get("state") in ("starting", "running"):
+            pid = st.get("pid")
+            if pid and not _pid_alive(pid, st.get("pid_create_time")):
+                st = self._read() or st          # it may have finished between the two reads
+                if st.get("state") in ("starting", "running"):
+                    st.update(state="failed", finished=now(),
+                              message="The calculation stopped unexpectedly (the computer may have run out of "
+                                      "memory or been restarted). Press Continue to run it again.",
+                              detail=f"worker pid {pid} is gone; log {self.log_path}")
+                    write_json(self.status_path, st)
+        return st
+
+    def wait(self, timeout=None, poll_s=0.5) -> dict:
+        t0 = time.monotonic()
+        while True:
+            st = self.poll()
+            if st.get("state") not in ("starting", "running"):
+                return st
+            if timeout is not None and time.monotonic() - t0 > timeout:
+                return st
+            time.sleep(poll_s)
+
+    def cancel(self) -> dict:
+        """Stop the worker and everything it started (Julia, ffmpeg, ...). The campaign can be resumed."""
+        st = self.poll()
+        if st.get("state") == "starting" and st.get("pid") is None:
+            time.sleep(1.0)
+            st = self.poll()
+        pid = st.get("pid")
+        if st.get("state") in ("starting", "running") and pid and _pid_alive(pid, st.get("pid_create_time")):
+            import psutil
+            try:
+                root = psutil.Process(pid)
+                rcj.kill_tree([root] + root.children(recursive=True))
+            except psutil.Error:
+                pass
+            st = self._read() or st
+            st.update(state="cancelled", finished=now(), message="Stopped. Press Continue to resume from where it stopped.")
+            write_json(self.status_path, st)
+            # the stage the worker was in is left 'running' with no lock holder: mark it interrupted
+            c = open_campaign(self.work_dir)
+            if not c.is_busy():
+                c._recover_interrupted()
+        return st
+
+
+def _pid_alive(pid, create_time=None) -> bool:
+    import psutil
+    try:
+        p = psutil.Process(pid)
+        if create_time is not None and abs(p.create_time() - create_time) > 1.0:
+            return False                 # the pid was reused by another program
+        return p.is_running() and p.status() != psutil.STATUS_ZOMBIE
+    except psutil.Error:
+        return False
+
+
+def launch(work_dir, action="advance", until=None, force=False) -> BackgroundRun:
+    """Start `precheck` or `advance` for an existing campaign in a separate, detached process.
+    Raises CampaignBusy at once when the campaign is running; ValueError for a bad action/campaign."""
+    if action not in _RUN_ACTIONS:
+        raise ValueError(f"action must be one of {_RUN_ACTIONS}")
+    if until is not None and until not in STAGES:
+        raise ValueError(f"until must be one of {STAGES}")
+    work_dir = Path(work_dir).resolve()
+    if read_json(work_dir / "state.json") is None:
+        raise ValueError(f"There is no calibration in {work_dir} yet. Choose the folders with your recordings.")
+    if campaign_busy(work_dir):
+        raise CampaignBusy(BUSY_MESSAGE)
+    run_id = _dt.datetime.now().strftime("%Y%m%dT%H%M%S%f") + f"_{action}"
+    run = BackgroundRun(work_dir, run_id)
+    run.status_path.parent.mkdir(parents=True, exist_ok=True)
+    write_json(run.status_path, {"schema": RUN_SCHEMA, "run_id": run_id, "action": action, "until": until,
+                                 "state": "starting", "pid": None, "started": now(), "finished": None,
+                                 "progress": None, "result": None, "message": "Starting.", "detail": None})
+    cmd = [python_exe(), "-I", str(Path(__file__).resolve()), "_worker", "--work-dir", str(work_dir),
+           "--action", action, "--status", str(run.status_path)]
+    if until:
+        cmd += ["--until", until]
+    if force:
+        cmd.append("--force")
+    flags = (dict(creationflags=subprocess.CREATE_NEW_PROCESS_GROUP | getattr(subprocess, "CREATE_NO_WINDOW", 0))
+             if os.name == "nt" else dict(start_new_session=True))
+    with run.log_path.open("ab") as log:
+        proc = subprocess.Popen(cmd, cwd=REPO, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, **flags)
+    import psutil
+    try:
+        ct = psutil.Process(proc.pid).create_time()
+    except psutil.Error:
+        ct = None
+    # the launcher never rewrites the status file (the worker owns it): the pid goes beside it
+    write_json(run.pid_path, {"pid": proc.pid, "pid_create_time": ct})
+    return run
+
+
+def latest_run(work_dir) -> BackgroundRun | None:
+    """The most recent background run of a campaign (to re-attach after the app restarts)."""
+    d = _runs_dir(work_dir)
+    files = sorted(p for p in d.glob("*.json")) if d.is_dir() else []
+    return BackgroundRun(work_dir, files[-1].stem) if files else None
+
+
+def _cli_worker(argv):
+    ap = argparse.ArgumentParser(prog="calibrate_rig.py _worker")
+    ap.add_argument("--work-dir", required=True)
+    ap.add_argument("--action", choices=_RUN_ACTIONS, required=True)
+    ap.add_argument("--status", required=True)
+    ap.add_argument("--until", choices=STAGES)
+    ap.add_argument("--force", action="store_true")
+    a = ap.parse_args(argv)
+    path = Path(a.status)
+    st = read_json(path) or {"schema": RUN_SCHEMA, "run_id": path.stem, "action": a.action}
+    import psutil
+    st.update(state="running", pid=os.getpid(), pid_create_time=psutil.Process().create_time(), message="Running.")
+    write_json(path, st)
+    last = [0.0]
+    lock = threading.Lock()
+
+    def on_progress(p):
+        with lock:
+            st["progress"] = {k: p.get(k) for k in ("stage", "message", "fraction")}
+            t = time.monotonic()
+            if t - last[0] >= 0.5:
+                last[0] = t
+                write_json(path, st)
+
+    try:
+        c = open_campaign(a.work_dir)
+        if a.action == "precheck":
+            v = c.precheck(on_progress=on_progress, force=a.force)
+            pc = c.state.get("precheck") or {}
+            result = {"settings": {k: x.get("verdict") for k, x in (v.get("settings") or {}).items()},
+                      "report_path": pc.get("report_path"), "verdict_path": pc.get("verdict_path"),
+                      "items": v.get("items", []), "status": pc.get("status")}
+            ok = pc.get("status") == "done"
+        else:
+            result = c.advance(until=a.until, on_progress=on_progress)
+            ok = not result.get("failed")
+        st.update(state="done", result=result, finished=now(),
+                  message="Finished." if ok else "Finished with problems: see the checklist.")
+    except CampaignBusy as e:
+        st.update(state="busy", finished=now(), message=str(e))
+    except ValueError as e:
+        st.update(state="failed", finished=now(), message=str(e))
+    except Exception as e:  # noqa: BLE001
+        _log_error(f"worker {a.action}", e, a.work_dir)
+        st.update(state="failed", finished=now(), detail=f"{type(e).__name__}: {e}",
+                  message="An unexpected error stopped the calculation. The details were saved for the maintainer.")
+    write_json(path, st)
+    return 0 if st["state"] == "done" else 1
+
+
+def _cli_call(argv):
+    """calibrate_rig.py _call MODULE FUNC --kwargs K.json --out R.json [--progress P.jsonl --progress-kw NAME]"""
+    ap = argparse.ArgumentParser(prog="calibrate_rig.py _call")
+    ap.add_argument("module")
+    ap.add_argument("func")
+    ap.add_argument("--kwargs", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--progress")
+    ap.add_argument("--progress-kw")
+    a = ap.parse_args(argv)
+    kwargs = read_json(a.kwargs) or {}
+    if a.progress and a.progress_kw:
+        kwargs[a.progress_kw] = _progress_writer(a.progress)
+    import importlib
+    try:
+        res = getattr(importlib.import_module(a.module), a.func)(**kwargs)
+    except Exception as e:  # noqa: BLE001  (the parent reads the error; the job runner logs it)
+        import traceback
+        write_json(a.out, {"error": f"{type(e).__name__}: {e}", "traceback": traceback.format_exc()})
+        raise
+    write_json(a.out, {"result": res if isinstance(res, (dict, list, str, int, float, bool, type(None))) else str(res)})
+    return 0
+
+
 # ====================================================================== CLI
 
 def _cli_image_circle(argv):
@@ -2332,6 +2660,10 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["_image-circle"]:
         return _cli_image_circle(argv[1:])
+    if argv[:1] == ["_worker"]:
+        return _cli_worker(argv[1:])
+    if argv[:1] == ["_call"]:
+        return _cli_call(argv[1:])
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     d = sub.add_parser("discover", help="print the inventory (writes nothing)")

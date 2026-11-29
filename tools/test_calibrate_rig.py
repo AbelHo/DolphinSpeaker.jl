@@ -3,7 +3,6 @@
 Run:  .venv/bin/python -I -m pytest -q tools/test_calibrate_rig.py test/calibrate_rig/driver
 Needs ffmpeg/ffprobe. No real data, no Julia; the stage implementations are SimulatedHooks or fakes.
 """
-import fcntl
 import re
 import json
 import os
@@ -212,6 +211,7 @@ def test_work_dir_never_inside_sources(data_root):
 
 
 def test_default_work_dir_under_calf_root(data_root, tmp_path, monkeypatch):
+    monkeypatch.delenv("CALIBRATE_RIG_WORK_ROOT", raising=False)
     monkeypatch.setenv("CALF_ROOT", str(tmp_path / "calf"))
     c = cr.open_campaign(paths=[data_root], options={"simulate": True})
     assert c.work_dir == (tmp_path / "calf/upload/results/calibrate_rig" / cr.campaign_name_for([data_root])).resolve()
@@ -328,11 +328,16 @@ def test_interrupted_stage_recovers(tmp_path, data_root):
 
 def test_busy_lock(tmp_path, data_root):
     c = sim_campaign(tmp_path, data_root)
-    with (c.work_dir / ".lock").open("a+") as f:
-        fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+    lock = cr.campaign_lock(c.work_dir)
+    assert lock.try_acquire()
+    try:
         assert c.is_busy()
         with pytest.raises(cr.CampaignBusy, match="already running"):
             c.advance()
+        with pytest.raises(cr.CampaignBusy):
+            cr.launch(c.work_dir, "advance")
+    finally:
+        lock.release()
     assert not c.is_busy()
 
 
