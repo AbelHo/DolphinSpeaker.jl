@@ -270,6 +270,8 @@ def test_full_simulated_flow_resume_and_review(tmp_path, data_root):
     assert status["S5_review"] == "done" and status["S6_fit"] == "done" and status["S7_install"] == "done"
     assert status["S8_smoke"] == "skipped" and status["S9_report"] == "done" and st["finished"]
     assert (c2.work_dir / "report" / "index.html").is_file()
+    page = (c2.work_dir / "report" / "index.html").read_text(encoding="utf-8")
+    assert "<tr><td>Final report</td><td>Done</td>" in page and ">running<" not in page and ".." not in page
     cfgs = list((c2.work_dir / "fits").rglob("config_fit_acceptance.json"))
     assert cfgs and all(json.loads(p.read_text())["schema_version"] == cr.FIT_CONFIG_SCHEMA for p in cfgs)
     cfg = json.loads(cfgs[0].read_text())

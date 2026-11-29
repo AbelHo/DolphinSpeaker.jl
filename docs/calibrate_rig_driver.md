@@ -37,7 +37,7 @@ c.review_targets(); c.finish_review(session_dir, "Abel")
 | `Campaign.set_options(**opts)` | — | Changes options. Only the stages that read an option rerun. |
 | `Campaign.inventory()`, `.rigs()`, `.resolve()`, `.report_spec()` | dicts | Read-only views. `resolve()` gives `{videos, boards, clickers, rigs}`: which rig and setting each recording belongs to. |
 | `list_rig_presets()` | `{rig_id: rig}` | T20's `src/clicker_calibration/rigs/*.json`. A built-in copy of the A/B presets is used only when those files are missing. |
-| `new_rig_template(identity, rig_id=None, n_channels=None)` | rig dict | The wizard's prefilled skeleton (camera match and one setting, taken from a video's identity). Sensors are left empty. |
+| `new_rig_template(identity, rig_id=None, n_channels=None)` | rig dict | The wizard's prefilled skeleton (camera match and one setting, taken from a video's identity). Sensors are left empty. In the "Unknown camera" form, the template comes from a video paired with a recorder file (with `n_channels` from that recorder), else from a video with its own sound, else from the first video. |
 | `check_rig(rig)` | `[str]` | Plain-language problems (contract §1.3); `[]` means usable. |
 | `launch(work_dir, action="advance" \| "precheck", until=None, force=False)` | `BackgroundRun` | **Recommended for the app.** Runs the whole precheck or advance in a separate, detached process. Raises `CampaignBusy` at once when the campaign is running, and `ValueError` for an unknown action or campaign. |
 | `BackgroundRun.poll()` / `.wait(timeout=None)` | dict | `{run_id, action, state: starting \| running \| done \| failed \| busy \| cancelled, pid, started, finished, progress: {stage, message, fraction} \| None, result, message (plain), detail (technical)}`. `result`: for precheck `{settings: {key: verdict}, report_path, verdict_path, items, status}`; for advance, `status()`. A worker that died without finishing reads as `failed` ("Press Continue to run it again"). |
@@ -110,7 +110,10 @@ overwritten**. A finished session dir whose manifest says `complete` is reused, 
 
 **Jobs.** Long stages run through `tools/run_calibrate_job.py`, the portable job runner (Linux, macOS,
 Windows; psutil process trees). It writes the same receipts as `run_clicker_job.py` and shares the same
-heavy-job lock file, so the two runners queue behind each other. The receipt goes to
+heavy-job lock file, so the two runners queue behind each other. Every child Python is started as
+`python -X utf8 -I ...` (`py_cmd`), because on Windows `-I` ignores `PYTHONUTF8` and the default code page
+would break non-ASCII names. The driver's own files are read and written as UTF-8. Progress messages
+skip juliaup's update notice and bare JSON punctuation. The receipt goes to
 `<work>/jobs/<name>__<time>/result.json`, the job log to `process.log`, and failures are appended to
 `docs/error.log`. Unexpected Python errors in the driver are also appended to `docs/error.log`
 (worker `calibrate_rig`).
