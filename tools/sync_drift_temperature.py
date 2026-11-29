@@ -9,7 +9,7 @@ import media_identity as m
 O=Path(os.environ.get('SYNC_DRIFT_OUTPUT','calibration_runs/sync_drift_study'))
 def log(op,e):
     try:
-        with open('docs/error.log','a') as f:f.write(f'\n{datetime.datetime.now(datetime.timezone.utc).isoformat()} pid={os.getpid()} sync_drift_temperature {op}: {type(e).__name__}: {e}\n{traceback.format_exc()}\n')
+        with open(os.environ.get('SYNC_DRIFT_ERROR_LOG','docs/error.log'),'a') as f:f.write(f'\n{datetime.datetime.now(datetime.timezone.utc).isoformat()} pid={os.getpid()} sync_drift_temperature {op}: {type(e).__name__}: {e}\n{traceback.format_exc()}\n')
     except Exception as le:print('Cannot log error:',le,file=sys.stderr)
 def main():
     inv=list(csv.DictReader(open(O/'inventory.csv')));cache=O/'temperature_proxy.csv';previous={}
