@@ -122,6 +122,13 @@ end
             other=deepcopy(ident);other["container"]["width"]=1280
             @test_throws ErrorException C.select_profile_v2_1(;rig_id="testcam_tetra",camera_identity=other,recording_date="2026-03-01")
             @test_throws ErrorException C.select_profile_v2_1(;rig_id="testcam_tetra",camera_identity=ident,recording_date="2025-12-01")
+            # a superseded duplicate is skipped (T17: re-install within a campaign); the listing still shows it
+            sup=merge(entry,Dict("status"=>"superseded","superseded_by"=>file,"superseded_utc"=>"2026-11-29T00:00:00Z"))
+            C.write_json(joinpath(dir,"registry_v2_1.json"),Dict("schema_version"=>"clicker-profile-registry/2.1","profiles"=>[sup,entry]))
+            @test basename(C.select_profile_v2_1(;rig_id="testcam_tetra",camera_identity=ident,recording_date="2026-03-01").path)==file
+            C.write_json(joinpath(dir,"registry_v2_1.json"),Dict("schema_version"=>"clicker-profile-registry/2.1","profiles"=>[sup]))
+            e3=try C.select_profile_v2_1(;rig_id="testcam_tetra",camera_identity=ident,recording_date="2026-03-01") catch x x end
+            @test e3 isa ErrorException && occursin("[superseded]",e3.msg)
             # ambiguous windows
             C.write_json(joinpath(dir,"registry_v2_1.json"),Dict("schema_version"=>"clicker-profile-registry/2.1","profiles"=>[entry,entry]))
             e2=try C.select_profile_v2_1(;rig_id="testcam_tetra",camera_identity=ident,recording_date="2026-03-01") catch x x end
