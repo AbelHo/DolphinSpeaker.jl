@@ -810,13 +810,49 @@ function pg_project(cam, R, u)
     (x=x, y=y, status=inside ? "ok" : "outside_image")
 end
 
-const PG_GATE_RULE = "gate_pass = rough_status ok AND single-rig quality (3 sensors: GCC triplet closure <= {closure} samples; more sensors: delay-fit residual <= {residual} samples) AND, when another rig recorded the same session, heard by both rigs (cross-device match)"
+const PG_GATE_RULE = "gate_pass = rough_status ok AND single-rig quality (3 sensors: |GCC triplet closure| < {closure} samples, non-finite fails (preregistration protocol 5); more sensors: delay-fit residual <= {residual} samples) AND, when another rig recorded the same session, heard by both rigs (cross-device match)"
+
+"""The closure threshold of the pre-registered event gate (protocol 5: |closure| < 0.5 samples)."""
+pg_gate_closure_samples() = try
+    Float64(constrained_v2_protocol_v5()["event_gate"]["closure_threshold_samples"])
+catch
+    0.5
+end
+
+"""The rig's previous installed profile for rough pre-check positions: `select_profile_v2_1` with the rig id, the
+first chapter's camera identity (camera_identity.json) and its recording date. Returns (profile, path, note), or
+(nothing, nothing, why) when none applies. `previous_profile` may also be a path (used as given) or `false`."""
+function pg_previous_profile(dir, rig; previous_profile=:auto, setting_id=nothing)
+    previous_profile === false && return (nothing, nothing, "previous profile not requested")
+    try
+        if previous_profile isa AbstractString
+            return (load_calibration_2_1(previous_profile), abspath(previous_profile), "given previous profile")
+        end
+        idents = read_json(joinpath(dir,"camera_identity.json"))
+        ident = idents[1]; ci = get(ident,"camera_identity",nothing)
+        ci === nothing && return (nothing, nothing, "no camera identity")
+        date = _v2_recording_date(ident["path"]; creation_time=get(ident,"creation_time",nothing))
+        sel = select_profile_v2_1(; rig_id=rig["rig_id"], camera_identity=ci, recording_date=date, setting_id=setting_id)
+        return (load_calibration_2_1(sel.path), sel.path, "installed profile selected for rig $(rig["rig_id"]) on $(date)")
+    catch err
+        return (nothing, nothing, "no installed profile applies: " * first(sprint(showerror, err), 300))
+    end
+end
 
 """Write `precheck_events.csv` + `precheck_session.json` (T22 contract) for a prepared
-session directory. Rough positions: uncalibrated direction through the nominal camera and
-the mount prior; gate as PG_GATE_RULE; screening from review_work/screening.csv."""
+session directory. Rough positions: the rig's previous installed profile when one applies
+(`pg_previous_profile`; T20's project_tdoas_2_1 with its lens and rotation), else the
+uncalibrated direction through the nominal camera and the mount prior; `rough_source` says
+which. Gate as PG_GATE_RULE (closure threshold of preregistration protocol 5 unless given);
+screening from review_work/screening.csv."""
 function pg_write_precheck(dir; rig, am, camera_info, session, setting_id=nothing, lens_prior=nothing, rotation_prior=nothing,
-        nominal_hfov_deg=90.0, gate_closure_samples=2.0, gate_residual_samples=1.0, cross=nothing, cross_side=nothing)
+        nominal_hfov_deg=90.0, gate_closure_samples=nothing, gate_residual_samples=1.0, cross=nothing, cross_side=nothing,
+        previous_profile=:auto)
+    gate_closure_samples = Float64(something(gate_closure_samples, pg_gate_closure_samples()))
+    prof, prof_path, prof_note = (lens_prior === nothing && rotation_prior === nothing) ?
+        pg_previous_profile(dir, rig; previous_profile=previous_profile, setting_id=setting_id) :
+        (nothing, nothing, "lens/rotation prior given")
+    projector = nothing
     events = CSV.read(joinpath(dir,"events.csv"), DataFrame; stringtype=String)
     videos = read_json(joinpath(dir,"videos.json"))
     fs = Float64(events.fs[1]); c = pg_sound_speed(rig)
@@ -835,6 +871,14 @@ function pg_write_precheck(dir; rig, am, camera_info, session, setting_id=nothin
         matched = Set(String.(cross_side == "a" ? m.event_id_a : m.event_id_b))
     end
     cams = Dict{String,Any}(); model = rig_array(rig)
+    if prof !== nothing
+        W0 = Int(videos[1]["width"]); H0 = Int(videos[1]["height"])
+        if (Int(prof["width"]), Int(prof["height"])) == (W0, H0)
+            projector = profile_projector(prof; c_m_s=c)
+        else
+            prof_note = "previous profile $(basename(prof_path)) is $(prof["width"])x$(prof["height"]), the videos are $(W0)x$(H0): not used"
+        end
+    end
     rows = NamedTuple[]
     for r in eachrow(events)
         d = [Float64(coalesce(r[Symbol("gcc_d$j")], NaN)) for j in 1:am.N]
@@ -844,9 +888,14 @@ function pg_write_precheck(dir; rig, am, camera_info, session, setting_id=nothin
         cam = get!(cams, "$W×$H") do
             pg_nominal_camera(W, H; lens_prior=lens_prior, zfov_deg=zfov, nominal_hfov_deg=nominal_hfov_deg)
         end
-        px = dir_.status == "ok" ? pg_project(cam, rot.R, dir_.u) : (x=NaN, y=NaN, status=dir_.status)
+        px = if projector !== nothing && (!mapped || (W, H) == (Int(prof["width"]), Int(prof["height"])))
+            pr = project_tdoas_2_1(projector, d; fs=fs, units="samples")
+            (x=pr.x, y=pr.y, status=pr.status)
+        else
+            dir_.status == "ok" ? pg_project(cam, rot.R, dir_.u) : (x=NaN, y=NaN, status=dir_.status)
+        end
         if am.N == 3
-            q = Float64(coalesce(r.gcc_closure_samples, NaN)); single = isfinite(q) ? q <= gate_closure_samples : true
+            q = Float64(coalesce(r.gcc_closure_samples, NaN)); single = isfinite(q) && abs(q) < gate_closure_samples
         else
             res = dir_.status == "ok" ? dir_.residual_s*fs : Inf
             single = res <= gate_residual_samples
@@ -858,7 +907,7 @@ function pg_write_precheck(dir; rig, am, camera_info, session, setting_id=nothin
         level = Float64(r.peak_envelope)
         push!(rows, (event_id=String(r.event_id), video=mapped ? String(r.video_file) : "", frame=mapped ? Int(r.frame_index) : missing,
             t_s=mapped ? Float64(r.video_time_s) : missing, rough_x=px.x, rough_y=px.y, rough_status=px.status, gate_pass=gate,
-            screening=screening, image=s === nothing ? (mapped ? String(r.image_path) : "") : string(s.preview),
+            screening=screening, image=s !== nothing ? string(s.preview) : (mapped && isfile(String(r.image_path))) ? String(r.image_path) : "",
             level_db=level > 0 ? 20log10(level) : NaN, width=W, height=H,
             frame_id=mapped ? String(r.frame_id) : "", sync_status=String(r.sync_status), recording_time_s=Float64(r.recording_time_s),
             single_rig_ok=single, heard_by_other_rig=matched === nothing ? missing : String(r.event_id) in matched,
@@ -871,7 +920,10 @@ function pg_write_precheck(dir; rig, am, camera_info, session, setting_id=nothin
         "setting_label"=>(sid = setting_id; s = [x for x in get(rig["camera"],"settings",Any[]) if get(x,"id",nothing)==sid];
             isempty(s) ? setting_id : get(s[1],"label",setting_id)),
         "camera"=>get(rig["camera"],"name",nothing),"session"=>session,"width"=>cam1.width,"height"=>cam1.height,
-        "rough_source"=>"uncalibrated array direction ($(am.planar ? "planar, front hemisphere" : "non-planar")) through $(cam1.source); rotation: $(rot.source); sound speed $(pg_sound_speed(rig)) m/s",
+        "rough_source"=>projector !== nothing ?
+            "previous calibration profile $(prof_path) ($(prof_note); fit status $(get(prof,"fit_status","?"))); sound speed $(c) m/s" :
+            "uncalibrated array direction ($(am.planar ? "planar, front hemisphere" : "non-planar")) through $(cam1.source); rotation: $(rot.source); sound speed $(c) m/s ($(prof_note))",
+        "rough_profile"=>projector !== nothing ? Dict("path"=>prof_path,"sha256"=>sha256_file(prof_path),"note"=>prof_note) : nothing,
         "gate_rule"=>rule,"cross_device"=>cross === nothing ? nothing : Dict("summary"=>get(cross,"status",nothing),"n_matched"=>get(cross,"n_matched",nothing)),
         "events"=>length(rows),"mapped"=>count(r->r.video != "", rows),"gate_pass"=>count(r->r.gate_pass, rows),
         "created_utc"=>_p2_now())
@@ -913,7 +965,7 @@ end
 function _prepare_session_generic(spec; output_dir, mode="full", resume=true, verify=false, ffmpeg=pg_ffmpeg(),
         ffprobe=pg_ffprobe(), sync_min_score=0.08, sync_min_ambiguity=1.15, sync_residual_limit_s=0.015,
         assumed_drift_ppm=100.0, extract_frames=true, frame_tasks=6, lens=:auto, previews=true,
-        nominal_hfov_deg=90.0, gate_closure_samples=2.0, gate_residual_samples=1.0)
+        nominal_hfov_deg=90.0, gate_closure_samples=nothing, gate_residual_samples=1.0, previous_profile=:auto)
     mode in ("light","full") || error("mode must be light or full")
     T0 = time()
     rigsrc = something(_pg_get(spec,:rig), _pg_get(spec,:rig_path), nothing)
@@ -1082,7 +1134,8 @@ function _prepare_session_generic(spec; output_dir, mode="full", resume=true, ve
     # 9. pre-check table (light mode; full mode writes it too, it is cheap)
     pre = pg_write_precheck(dir; rig=rig, am=am, camera_info=camera_info, session=session, setting_id=setting_id,
         lens_prior=_pg_get(spec,:lens_prior), rotation_prior=_pg_get(spec,:rotation_prior), nominal_hfov_deg=nominal_hfov_deg,
-        gate_closure_samples=gate_closure_samples, gate_residual_samples=gate_residual_samples)
+        gate_closure_samples=gate_closure_samples, gate_residual_samples=gate_residual_samples,
+        previous_profile=something(_pg_get(spec,:previous_profile), previous_profile))
 
     # 10. session.json, prepare_metadata.json, manifest
     lensinfo = uselens ? read_json(joinpath(dir,"lens_chapters.json")) : Dict{String,Any}()
@@ -1184,7 +1237,8 @@ function prepare_sessions_generic(specs; output_root=nothing, cross_check=true, 
                 ci = Dict{String,Any}("zfov_deg"=>s["zfov_deg"] isa Number ? s["zfov_deg"] : nothing)
                 pg_write_precheck(d; rig=rig, am=am, camera_info=ci, session=ses, setting_id=s["setting_id"],
                     lens_prior=_pg_get(spec,:lens_prior), rotation_prior=_pg_get(spec,:rotation_prior),
-                    cross=cross, cross_side=side, (k=>v for (k,v) in kwargs if k in (:nominal_hfov_deg,:gate_closure_samples,:gate_residual_samples))...)
+                    cross=cross, cross_side=side, previous_profile=something(_pg_get(spec,:previous_profile), :auto),
+                    (k=>v for (k,v) in kwargs if k in (:nominal_hfov_deg,:gate_closure_samples,:gate_residual_samples))...)
             end
         end
     end
