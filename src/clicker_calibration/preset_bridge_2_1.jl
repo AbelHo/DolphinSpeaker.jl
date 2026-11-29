@@ -325,23 +325,29 @@ chosen by `select_profile_v2_1` from the rig id, the first chapter's camera iden
 GPMF when present, else container metadata), `setting_id` (else the registry entry's setting match) and the
 recording date; a refusal is written to calibration_used.json (status "refused", plain message) and rethrown.
 Every chapter must have the profile's resolution; the recorder must have the profile's sample rate and channel map.
-`c_m_s` defaults to the rig's sound speed, else the site default. After the run, detection_pixels_status.csv names
+`c_m_s` defaults to the rig's sound speed, else the site default. With `sync=:affine` the folder sync is fitted
+first by `fit_folder_sync_affine_2` with ffmpeg/ffprobe resolved from FFMPEG/FFPROBE, else the PATH (the D3 case
+is the D3 runner's own fit; any other rig uses the generic camera-audio / marked-event / offset sync, `sync_spec`
+overriding rig.json `sync`); a missing tool or a failed sync is a plain refusal, unless
+`allow_constant_fallback=true` keeps the pipeline's constant delay (with a warning). After the run, detection_pixels_status.csv names
 the reason of every row (§5.4; T6's original is kept as detection_pixels_status_t6.csv) and
 validity_summary.csv/.png summarise validity over time. Returns what `run_contiguous_folders_2` returns
 (flag_return=true) plus `calibration_used` and `status_counts`.
 """
 function run_contiguous_folders_calibrated_2_1(folder::AbstractString, rig; res_dir, c_m_s=nothing, calibration_path=:auto,
-        setting_id=nothing, detection=:dolphin, sync=:affine, registry_location=nothing, kwargs...)
+        setting_id=nothing, detection=:dolphin, sync=:affine, registry_location=nothing, sync_spec=nothing,
+        allow_constant_fallback=false, kwargs...)
     isempty(res_dir) && throw(ArgumentError("res_dir is required so calibration_used.json has a home"))
     _ensure_clicker_module(); _c21_ensure_t17()
     return Base.invokelatest(_run_contiguous_folders_calibrated_2_1, folder, rig, res_dir, c_m_s, calibration_path, setting_id,
-        detection, sync, registry_location, kwargs)
+        detection, sync, registry_location, sync_spec, allow_constant_fallback, kwargs)
 end
 
-function _run_contiguous_folders_calibrated_2_1(folder, rigsrc, res_dir, c_m_s, requested_path, setting_id, detection, sync, registry_location, kwargs)
+function _run_contiguous_folders_calibrated_2_1(folder, rigsrc, res_dir, c_m_s, requested_path, setting_id, detection, sync, registry_location,
+        sync_spec, allow_constant_fallback, kwargs)
     T0 = time()
     rig = rigsrc isa AbstractString ? _clicker_call(:load_rig, rigsrc) : Dict{String,Any}(_clicker_call(:validate_rig, rigsrc))
-    results_dir = joinpath(res_dir, basename(normpath(folder)))
+    results_dir = joinpath(res_dir, basename(folder))   # the same folder run_analysis_split_vidau writes to
     mkpath(results_dir)
     used_path = joinpath(results_dir, "calibration_used.json")
     rig_path = joinpath(results_dir, "rig.json"); _clicker_call(:write_json, rig_path, rig)
@@ -402,6 +408,27 @@ function _run_contiguous_folders_calibrated_2_1(folder, rigsrc, res_dir, c_m_s, 
     cms = Float64(something(c_m_s, get(rig, "sound_speed_m_s", nothing), CLICKER_SITE_SOUND_SPEED_M_S))
     record["c_m_s"] = cms; record["detection_preset"] = string(detection); record["sync"] = string(sync)
     write_used()
+
+    # sync with explicitly resolved tools (FFMPEG/FFPROBE, else PATH); the pipeline then reuses this
+    # sync_affine.json (its inputs match), so it never refits with a hard-coded ffmpeg path or falls back silently
+    ff, fp = try
+        (_clicker_call(:pg_ffmpeg), _clicker_call(:pg_ffprobe))
+    catch err
+        refuse(err isa getfield(getfield(@__MODULE__, :ClickerCalibration), :PGRefusal) ? err.message : sprint(showerror, err))
+    end
+    if sync === :affine
+        spec = merge(Dict{String,Any}(get(rig, "sync", Dict())), Dict{String,Any}(something(sync_spec, Dict())))
+        fsync = _clicker_call(:fit_folder_sync_affine_2, vidlist, audlist; out_path=joinpath(results_dir, "sync_affine.json"),
+            ffmpeg=ff, ffprobe=fp, sync_spec=spec)
+        record["sync_fit"] = Dict("status"=>fsync["status"], "method"=>get(fsync, "method_id", nothing), "path_used"=>get(fsync, "path_used", nothing),
+            "scale"=>get(fsync, "scale", nothing), "offset_s"=>get(fsync, "offset_s", nothing), "drift_ppm"=>get(fsync, "drift_ppm", nothing))
+        if fsync["status"] != "valid"
+            msg = get(fsync, "message", "The recorder and the camera could not be lined up (sync status $(fsync["status"]): $(get(fsync, "error", ""))). " *
+                getglobal(getfield(@__MODULE__, :ClickerCalibration), :PG_NEXT_TIME_SYNC))
+            allow_constant_fallback ? push!(record["warnings"], "sync failed; the constant delay is used as requested: " * msg) : refuse(msg)
+        end
+        write_used()
+    end
 
     run_kwargs = [kv for kv in kwargs if first(kv) !== :flag_return]
     detection_types = get(Dict(kwargs), :detection_types, 1:2)

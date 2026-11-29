@@ -137,6 +137,13 @@ class Session(unittest.TestCase):
         self.assertEqual(ann["A-x-f1"]["x"], "")
         self.assertIn("human:tester", ann["A-x-f0"]["annotator"])
         self.assertTrue((self.d / "annotations.complete.json").is_file())
+        # ingest_2 (UTF-8 seal child) gives the same annotations and counts on the same review
+        before = read_text(self.d / "annotations.csv")
+        receipt2 = tool.ingest_2(self.d, "tester")
+        self.assertEqual(read_text(self.d / "annotations.csv"), before)
+        self.assertEqual(receipt2["counts"], receipt["counts"])
+        untimed = lambda seal: {k: v for k, v in seal.items() if not any(w in k for w in ("utc", "time", "created"))}
+        self.assertEqual(untimed(receipt2["seal"]), untimed(receipt["seal"]))
 
     def test_chunks_and_merge(self):
         tool.previews(self.d, workers=2, min_blob_px=50)
@@ -169,6 +176,38 @@ class Session(unittest.TestCase):
         self.assertIn("cal2-test", text)
         self.assertIn("prelabels.csv", text)
         self.assertIn("Do NOT write annotations.csv", text)
+
+
+class Portable2(unittest.TestCase):
+    """T23 follow-ups: prompts use the session's real sizes; the seal child is UTF-8; the UI guards resize."""
+
+    def _session(self, W, H, pw, ph):
+        d = Path(tempfile.mkdtemp(dir=SCRATCH))
+        (d / "review_work" / "previews").mkdir(parents=True)
+        write_csv(d / "frames.csv", [{"frame_id": "F-1", "video_file": "v.mp4", "frame_index": 0, "frame_pts_s": 0.0,
+                                      "video_global_time_s": 0.0, "image_path": str(d / "F-1.png"), "width": W, "height": H}])
+        Image.new("RGB", (pw, ph)).save(d / "review_work" / "previews" / "F-1.jpg")
+        return d
+
+    def test_prompt_sizes_from_session(self):
+        d = self._session(1920, 1080, 960, 540)
+        text = tool.terra_prompt_2(d, write=False)
+        self.assertIn("(960x540: multiply coordinates by 2)", text)
+        self.assertIn("ORIGINAL 1920x1080 pixels", text)
+        self.assertNotIn("2704x1520", text)
+        self.assertNotIn("1352x760", text)
+        d2 = self._session(1280, 720, 320, 360)
+        self.assertIn("multiply x by 4 and y by 2", tool.terra_prompt_2(d2, write=False))
+
+    def test_seal_command_is_utf8(self):
+        cmd = tool._seal_command_2("python3", Path("/x"))
+        self.assertEqual(cmd[:4], ["python3", "-X", "utf8", "-I"])
+        self.assertTrue(cmd[4].endswith("annotation_tools.py") and cmd[-2:] == ["seal", str(Path("/x"))])
+
+    def test_resize_handler_guarded(self):
+        src = (REPO / "tools" / "clicker_session_v2.py").read_text()
+        self.assertIn("window.addEventListener('resize',()=>{if(!S.items.length)return;draw()});", src)
+        self.assertNotIn("window.addEventListener('resize',draw);", src)
 
 
 if __name__ == "__main__":

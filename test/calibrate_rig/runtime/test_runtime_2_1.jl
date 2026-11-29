@@ -107,6 +107,11 @@ end
     @test used["preset"]["relevant_channels"] == [1, 2, 3, 4] && used["preset"]["ref_channel"] == 1
     @test haskey(used["tools"], "ffmpeg") && used["tools"]["ffmpeg"]["version"] != "unknown"
     @test used["rows_without_logged_reason"] == 0
+    # the generic sync was fitted (FLAC + non-GoPro video), not the silent constant-delay fallback
+    @test used["sync_fit"]["status"] == "valid" && used["sync_fit"]["method"] == "camera_audio"
+    @test abs(used["sync_fit"]["offset_s"] - OFFSET) < 2e-3
+    sj = CC.read_json(joinpath(res, "rec_synthetic", "sync_affine.json"))
+    @test sj["status"] == "valid" && sj["path_used"] == "generic (pg_sync_session)" && length(sj["video_timeline"]["files"]) == 1
 
     dp = CC.CSV.read(joinpath(out.res_dir2, "detection_pixels.csv"), CC.DataFrame)
     st = CC.CSV.read(joinpath(out.res_dir2, "detection_pixels_status.csv"), CC.DataFrame)
@@ -139,4 +144,10 @@ end
     u2 = CC.read_json(joinpath(res2, "rec_synthetic", "calibration_used.json"))
     @test u2["status"] == "refused" && occursin("What to do", u2["message"])
     @test rx_vect === rx_before && active_clicker_calibration() === nothing
+    # a missing ffmpeg is a plain refusal before any work (never a silent constant-delay fallback)
+    res3 = joinpath(SCRATCH, "results_noffmpeg"); rm(res3; recursive=true, force=true)
+    @test_throws ErrorException withenv(() -> run_contiguous_folders_calibrated_2_1(folder, rigfile; res_dir=res3, flag_overlayvideo=false),
+        "CLICKER_REGISTRY_V2"=>regdir, "FFMPEG"=>joinpath(SCRATCH, "no_such_ffmpeg"))
+    u3 = CC.read_json(joinpath(res3, "rec_synthetic", "calibration_used.json"))
+    @test u3["status"] == "refused" && occursin("FFMPEG", u3["message"])
 end
