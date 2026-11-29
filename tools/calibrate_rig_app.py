@@ -44,7 +44,7 @@ REPO = Path(__file__).resolve().parents[1]
 TOOLS = REPO / "tools"
 STATIC = TOOLS / "calibrate_rig_app"
 GUIDE = REPO / "docs" / "calibrate_rig_biologist_guide.md"
-GUIDE_SCREENS = REPO / "calibration_runs" / "t16_screens"     # local only; the guide links to them
+GUIDE_SCREENS = REPO / "docs" / "images" / "calibrate_rig"   # committed demo screenshots the guide links to
 LAUNCHERS = TOOLS / "launchers"
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))

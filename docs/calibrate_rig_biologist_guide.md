@@ -24,16 +24,16 @@ Double-click **Calibration Assistant** (Linux and Windows: desktop icon; macOS: 
 
 | Screen | What you do | Picture |
 |---|---|---|
-| Home | Start a new calibration or open an earlier one. Its label says what it is waiting for. | [start](../calibration_runs/t16_screens/demo_01_home.png), [later](../calibration_runs/t16_screens/demo_14_home_finished.png) |
-| Choose recordings | Tick the folders with your videos and sound. Folder names do not matter. Under "Where to save the results", open a folder with free space and press the button (default: CalibrationAssistant in your home folder). | [choose](../calibration_runs/t16_screens/demo_02_choose_recordings.png) |
-| 1. Recordings | Check what was found. A camera the program does not know shows "Describe this rig". | [new camera](../calibration_runs/t16_screens/demo_03_unknown_camera.png), [known](../calibration_runs/t16_screens/demo_06_recordings_known.png) |
-| Describe this rig | Pick a rig you already use, or type each sensor's position (cm) and recorder channel. Compare the drawings with the real array. | [empty](../calibration_runs/t16_screens/demo_04_rig_wizard_empty.png), [filled](../calibration_runs/t16_screens/demo_05_rig_wizard_filled.png) |
-| 2. Check my data | Press the button, read each card, look at the pictures. Nothing is calibrated yet. | [before](../calibration_runs/t16_screens/demo_07_check_before.png), [result](../calibration_runs/t16_screens/demo_08_check_green.png) |
-| 3. Calculate | Press Start or Continue. It stops by itself when it needs you. | [your turn](../calibration_runs/t16_screens/demo_09_run_waiting_review.png), [done](../calibration_runs/t16_screens/demo_12_run_finished.png) |
-| 4. Your review | Type your name, "Open review", mark the clicker, "Finish review". | [review](../calibration_runs/t16_screens/demo_10_review_tab.png), [saved](../calibration_runs/t16_screens/demo_11_reviews_done.png) |
-| 5. Results | Read the report; print it or save it as PDF. | [results](../calibration_runs/t16_screens/demo_13_results.png) |
-| AI settings | Optional AI suggestions before your review. You always decide; "Off" is fine. | [AI](../calibration_runs/t16_screens/demo_15_ai_settings.png), [choose](../calibration_runs/t16_screens/demo_16_ai_choose_tool.png) |
-| Setup check | What is missing on this computer, for the person who installs software. | [setup](../calibration_runs/t16_screens/demo_17_setup_check.png) |
+| Home | Start a new calibration or open an earlier one. Its label says what it is waiting for. | [start](images/calibrate_rig/demo_01_home.png), [later](images/calibrate_rig/demo_14_home_finished.png) |
+| Choose recordings | Tick the folders with your videos and sound. Folder names do not matter. Under "Where to save the results", open a folder with free space and press the button (default: CalibrationAssistant in your home folder). | [choose](images/calibrate_rig/demo_02_choose_recordings.png) |
+| 1. Recordings | Check what was found. A camera the program does not know shows "Describe this rig". | [new camera](images/calibrate_rig/demo_03_unknown_camera.png), [known](images/calibrate_rig/demo_06_recordings_known.png) |
+| Describe this rig | Pick a rig you already use, or type each sensor's position (cm) and recorder channel. Compare the drawings with the real array. | [empty](images/calibrate_rig/demo_04_rig_wizard_empty.png), [filled](images/calibrate_rig/demo_05_rig_wizard_filled.png) |
+| 2. Check my data | Press the button, read each card, look at the pictures. Nothing is calibrated yet. | [before](images/calibrate_rig/demo_07_check_before.png), [result](images/calibrate_rig/demo_08_check_green.png) |
+| 3. Calculate | Press Start or Continue. It stops by itself when it needs you. | [your turn](images/calibrate_rig/demo_09_run_waiting_review.png), [done](images/calibrate_rig/demo_12_run_finished.png) |
+| 4. Your review | Type your name, "Open review", mark the clicker, "Finish review". | [review](images/calibrate_rig/demo_10_review_tab.png), [saved](images/calibrate_rig/demo_11_reviews_done.png) |
+| 5. Results | Read the report; print it or save it as PDF. | [results](images/calibrate_rig/demo_13_results.png) |
+| AI settings | Optional AI suggestions before your review. You always decide; "Off" is fine. | [AI](images/calibrate_rig/demo_15_ai_settings.png), [choose](images/calibrate_rig/demo_16_ai_choose_tool.png) |
+| Setup check | What is missing on this computer, for the person who installs software. | [setup](images/calibrate_rig/demo_17_setup_check.png) |
 
 The **Checklist** on the right starts with any question for you, then has one card per camera setting (for example "GoPro B, Stabilisation off"). Each card says **Ready**, **Provisional**, **Needs more recordings** or **Not installed**, and lists at most three things to do next. **Details in the report** opens the full explanation.
 
