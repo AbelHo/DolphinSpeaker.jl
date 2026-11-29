@@ -1,0 +1,45 @@
+{
+  "schema_version": "clicker-outlier-study-preregistration/1.0",
+  "id": "preregistration_v7",
+  "frozen": "2026-11-29",
+  "author": "T17 (cal2-t17-accept-1129); plan reviews/plans/calibrate-rig-turnkey-driver-2026-11-29.md rev 3, item 6 'Acoustic outlier tail'",
+  "note": "Not a fit protocol (the fitter's protocol pre-registrations are v1-v6). This file fixes the analysis of the gated-click outlier tail and the rule that picks a single-rig quality flag, before any feature is compared with the outlier labels. Report: calibration_records/fit_reports/outlier_study_20261129.md; driver: calibration_records/fit_drivers/outlier_study_20261129.jl.",
+  "data": {
+    "fits": "calibration_runs/clicker_20261125/constrained_v2_gated_r2/{Off,On,Boost}/{A,B} (protocol 6, label-free event gate v5: heard by both rigs and GCC closure < 0.5 sample)",
+    "sessions": "calibration_runs/clicker_20261125/prepare_v2/{Off,On,Boost}/{A,B}",
+    "population": "every row of each fit's predictions.csv (gated, marked events, training and held-out) with a finite v2_deploy_angle_deg, joined by event_id to events.csv (gcc_closure_samples, peak_envelope, snippet) and estimator_review.csv (gcc, srp, minmax2 delays). No new data.",
+    "independence": "A and B events of one mode are the same clicks heard by two rigs (the gate requires it), so they are not independent; modes are separate recordings."
+  },
+  "labels": {
+    "outlier": "v2_deploy_angle_deg > 15 (the deployment profile misses the marked clicker by more than 15 deg)",
+    "acoustic_outlier": "v2_deploy_angle_deg > 15 AND d3_baseline_angle_deg > 15 (secondary: calibrated and uncalibrated both miss)",
+    "inlier": "v2_deploy_angle_deg <= 15 (the false-reject rate is computed on these); also reported on the clean set v2_deploy_angle_deg <= 5"
+  },
+  "a_direction": {
+    "error_vector": "Both the predicted pixel (v2_deploy_x, v2_deploy_y) and the marked pixel (annotation_x, annotation_y) are unprojected through the profile lens of that fit (calibration_v2.json, _v2_lens_unproject) to camera rays [xn, yn, 1] (camera frame x right, y up). Elevation error d_el = el(pred) - el(marked), azimuth error d_az = az(pred) - az(marked), with el = atan(y, hypot(x, z)), az = atan(x, z). Rows whose predicted pixel cannot be unprojected use the sign of (annotation_y - v2_deploy_y) for 'up' and are counted separately.",
+    "hypothesis_H1": "Among outliers, the prediction lies ABOVE the marked clicker (d_el > 0) more often than not: exact one-sided binomial test of P(d_el > 0) > 0.5, alpha 0.05, pooled over the six fits; per-fit counts reported. Control: the same fraction among inliers with 2 < error <= 15 deg.",
+    "frame_caveat": "Up is the camera's up. The camera's tilt to gravity is not used, so 'up' means 'towards the top of the picture', which is towards the surface only if the camera was roughly level.",
+    "descriptive": "Fraction of upward outliers by received level tertile (peak_envelope, a range proxy) and by image row third of the marked clicker; the size of |d_el| vs |d_az|."
+  },
+  "b_features": {
+    "list": [
+      {"id": "closure_abs", "worse": "higher", "definition": "|gcc_closure_samples| from events.csv (GCC triplet closure). The gate already kept only < 0.5, so this feature is truncated in this population."},
+      {"id": "estimator_disagreement_deg", "worse": "higher", "definition": "angle between the array-frame directions from the gcc and the srp delays (estimator_review.csv), each with the planar D3 formula u = [uv; sqrt(1-|uv|^2)], uv = -c B^-1 dt, c 1530 m/s, fs 192 kHz; an impossible ray (|uv| > 1) makes the feature +Inf"},
+      {"id": "minmax_disagreement_deg", "worse": "higher", "definition": "angle between the minmax2 direction and the direction of the fit's estimator (predictions.csv 'estimator'); impossible -> +Inf"},
+      {"id": "disk", "worse": "higher", "definition": "|uv|^2 of the fit estimator's delays (near 1 = grazing ray, poorly conditioned)"},
+      {"id": "angle_gain_deg_per_sample", "worse": "higher", "definition": "T20 angle_gain_deg_per_sample(ArrayModel of the D3 geometry, u; c 1530, fs 192000): degrees of direction error per sample of delay error at that direction"},
+      {"id": "sharpness", "worse": "lower", "definition": "min over the 3 channels of (max envelope / median envelope) in the stored snippet (event_snippets.f64, 1001 samples, peak index 300, already 1 kHz high-passed), envelope = |analytic signal| (DSP.hilbert)"},
+      {"id": "echo_ratio", "worse": "higher", "definition": "max over the 3 channels of (largest envelope value at least 24 samples (0.125 ms) away from that channel's envelope maximum) / (envelope maximum); a strong second arrival (echo) gives a value near 1"},
+      {"id": "level", "worse": "lower", "definition": "log10(peak_envelope) from events.csv (received level; a range proxy)"}
+    ],
+    "redundancy_note": "For the planar 3-sensor D3 the least-squares residual of T20's array_model is identically 0 (no redundancy), so it is not a feature here; for arrays with N >= 4 it would be added.",
+    "metric": "ROC AUC (Mann-Whitney, ties 1/2) of outlier vs inlier, with each feature oriented so that 'worse' predicts outlier; pooled over the six fits, per rig, and leave-one-mode-out (LOMO: train on two of Off/On/Boost, test on the third; A and B kept together).",
+    "separates": "A feature 'separates the outliers' when its pooled AUC >= 0.75 AND its AUC is >= 0.70 in each of the three LOMO test modes."
+  },
+  "c_flag_rule": {
+    "choice": "The recommended single-rig flag is the feature with the highest mean LOMO test AUC among the features that separate the outliers (ties: the order of the list). If none separates, no flag is recommended; the best feature is reported as 'not good enough'.",
+    "threshold": "On the training modes: the threshold that flags the largest fraction of outliers while flagging at most 10% of inliers (false-reject rate <= 10%). Its false-reject rate and outlier recall are then measured on the held-out mode (the honest estimate). The deployment threshold is chosen by the same rule on all six fits, and reported with both the LOMO and the all-data rates.",
+    "exploratory": "Any two-feature combination is exploratory and reported as such; it cannot become the recommendation in this study."
+  },
+  "disclosure": "Frozen before any feature was computed or compared with the labels. Known beforehand: process doc section 5 (12-35% of gated clicks > 15 deg for v2 and baseline; the gate keeps about half), calibration_records/fit_reports/figures/results_frame_coverage.png (large errors seem to point upward: the source of H1), the predictions.csv columns, the Off held-out block 19 anomaly, and (from the acceptance step) each fit's summary metrics. The closure < 0.5 gate was itself chosen after seeing errors (v5 disclosure), which limits closure_abs here."
+}

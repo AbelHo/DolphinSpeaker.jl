@@ -1,0 +1,167 @@
+# S6/S7 of calibrate_rig: fit -> acceptance -> install for ONE (rig, setting) (T17).
+#   julia --project=. --startup-file=no --threads=auto tools/run_clicker_fit_install_v2.jl CONFIG.json
+# CONFIG (schema "calibrate_rig/fit_install_config/1"; docs/calibrate_rig_contract.md, section sent by T17):
+#   rig_path, rig_id, setting_id, device?, campaign, campaign_date, sessions [one dir], lens_prior | intrinsics_dir,
+#   fit_preregistration?, event_gate?, transfer_profiles?, precheck_verdict?, lens_coverage_verdict?, clicker_coverage?,
+#   remount_declared?, out_dir, stages? | install?, registry?, valid_from?, note?, dry_run?
+# Writes <out_dir>/fit/, acceptance.json, install.json and fit_install_log.json. Exit code 0 when the stages ran
+# (fitted OR provisional), 1 on an error (the plain-language message is also in fit_install_log.json).
+using Dates
+const REPO = normpath(joinpath(@__DIR__, ".."))
+isdefined(Main, :ClickerCalibration) || include(joinpath(REPO, "src", "clicker_calibration", "ClickerCalibration.jl"))
+const C = ClickerCalibration
+for (sym, file) in ((:pixel_status_reasons_2, "pixel_status_2.jl"), (:acceptance_v2, "acceptance_v2.jl"), (:install_profile_v2_1, "install_v2.jl"))
+    isdefined(C, sym) || Base.include(C, joinpath(REPO, "src", "clicker_calibration", file))
+end
+
+const FIT_INSTALL_SCHEMA = "calibrate_rig/fit_install_config/1"
+const DEFAULT_FIT_PREREG = joinpath(REPO, "calibration_runs", "clicker_20260209", "constrained_v2", "preregistration_v6.json")
+const FIT_PRODUCTS = ("selection.json", "evaluation.json", "report.json", "comparison.md", "predictions.csv")   # + the profile
+const FIT_PROFILES = ("calibration_v2_1.json", "calibration_v2.json")   # generic fit / D3 fit
+
+struct PlainError <: Exception; msg::String; end
+Base.showerror(io::IO, e::PlainError) = print(io, e.msg)
+plain(msg) = throw(PlainError(msg))
+_abs(p, base) = p === nothing ? nothing : isabspath(p) ? String(p) : normpath(joinpath(base, p))
+
+"""Resolve and check a CONFIG dict. Paths are relative to the CONFIG file's folder."""
+function fit_install_config(cfg::AbstractDict, base::AbstractString)
+    get(cfg, "schema_version", get(cfg, "schema", nothing)) == FIT_INSTALL_SCHEMA ||
+        plain("The settings file is not a fit/install configuration (schema_version must be \"$FIT_INSTALL_SCHEMA\").")
+    for k in ("setting_id", "campaign_date", "sessions", "out_dir")
+        haskey(cfg, k) && cfg[k] !== nothing || plain("The settings file is missing \"$k\".")
+    end
+    rig_path = _abs(get(cfg, "rig_path", nothing), base)
+    rig = rig_path === nothing ? nothing : (isdefined(C, :load_rig) ? getfield(C, :load_rig)(rig_path) : C.read_json(rig_path))
+    rig_id = something(get(cfg, "rig_id", nothing), rig === nothing ? nothing : get(rig, "rig_id", nothing), Some(nothing))
+    rig_id === nothing && plain("The settings file names no rig (rig_id or rig_path).")
+    rig !== nothing && get(rig, "rig_id", rig_id) != rig_id && plain("rig_id \"$rig_id\" differs from the rig file's \"$(rig["rig_id"])\".")
+    device = get(cfg, "device", nothing)
+    device === nothing && (m = match(r"^gopro_d3_([AB])$", rig_id); m === nothing || (device = m.captures[1]))
+    sessions = [_abs(s, base) for s in cfg["sessions"]]
+    length(sessions) == 1 || plain("This step fits one recording session at a time, but $(length(sessions)) were given. " *
+        "Make one settings file per session (pooling several sessions is not supported yet).")
+    isdir(only(sessions)) || plain("The clicker session folder $(only(sessions)) does not exist.")
+    lens = _abs(get(cfg, "lens_prior", nothing), base)
+    lens === nothing && get(cfg, "intrinsics_dir", nothing) !== nothing && (lens = joinpath(_abs(cfg["intrinsics_dir"], base), "intrinsics.json"))
+    stages = haskey(cfg, "stages") ? String.(cfg["stages"]) : get(cfg, "install", true) === false ? ["fit", "acceptance"] : ["fit", "acceptance", "install"]
+    all(in(("fit", "acceptance", "install")), stages) || plain("Unknown stage in \"stages\": $(join(stages, ", ")).")
+    remount = get(cfg, "remount_declared", nothing)
+    remount === nothing && (remount = rig === nothing ? false : get(something(get(rig, "mount", nothing), Dict()), "remount_declared", false) === true)
+    return (; cfg, rig, rig_path, rig_id=String(rig_id), device, setting_id=String(cfg["setting_id"]), session=only(sessions),
+        lens_prior=lens, out_dir=_abs(cfg["out_dir"], base), stages, remount_declared=remount === true,
+        campaign=get(cfg, "campaign", nothing), campaign_date=C._v2_registry_date(cfg["campaign_date"]),
+        valid_from=C._v2_registry_date(something(get(cfg, "valid_from", nothing), cfg["campaign_date"])),
+        fit_prereg=something(_abs(get(cfg, "fit_preregistration", nothing), base), DEFAULT_FIT_PREREG),
+        event_gate=Symbol(something(get(cfg, "event_gate", nothing), "primary")),
+        transfer=[_abs(p, base) for p in something(get(cfg, "transfer_profiles", nothing), String[])],
+        precheck=_abs(get(cfg, "precheck_verdict", nothing), base), lens_cov=_abs(get(cfg, "lens_coverage_verdict", nothing), base),
+        clicker_cov=_abs(get(cfg, "clicker_coverage", nothing), base), registry=_abs(get(cfg, "registry", nothing), base),
+        note=string(something(get(cfg, "note", nothing), "")), dry_run=get(cfg, "dry_run", false) === true)
+end
+
+function stage_fit(c, fit_dir)
+    have = [f for f in (FIT_PRODUCTS..., FIT_PROFILES...) if isfile(joinpath(fit_dir, f))]
+    length(intersect(have, FIT_PRODUCTS)) == length(FIT_PRODUCTS) && any(in(have), FIT_PROFILES) &&
+        return "skipped: the fit results already exist in $fit_dir"
+    isempty(have) || plain("The folder $fit_dir holds an unfinished fit ($(join(have, ", "))). Move it away, then run this step again.")
+    c.lens_prior !== nothing && isfile(c.lens_prior) || plain("No lens measurement (intrinsics.json) was found for this setting: " *
+        "$(something(c.lens_prior, "none given")). Run the checkerboard step for this camera setting first.")
+    if c.rig_path !== nothing && isdefined(C, :fit_constrained_v2_1_session)
+        getfield(C, :fit_constrained_v2_1_session)(c.session; rig=c.rig_path, setting_id=c.setting_id, out_dir=fit_dir,
+            preregistration=c.fit_prereg, lens_prior=c.lens_prior, transfer_profiles=c.transfer, event_gate=c.event_gate)
+        return "fitted with the generic array fit (fit_constrained_v2_1_session)"
+    end
+    c.device in ("A", "B") || plain("Rig $(c.rig_id) needs the generic array fit, which is not available in this version yet.")
+    C.fit_constrained_v2_session(c.session; device=c.device, out_dir=fit_dir, preregistration=c.fit_prereg, lens_prior=c.lens_prior,
+        transfer_profiles=c.transfer, event_gate=c.event_gate)
+    return "fitted with the D3 fit (fit_constrained_v2_session, device $(c.device))"
+end
+
+function camera_key_and_match(c, profile)
+    key = nothing; match_ = nothing
+    if c.rig !== nothing
+        m = get(get(c.rig, "camera", Dict()), "match", Dict())
+        key = something(get(m, "casn", nothing), get(m, "serial", nothing), Some(nothing))
+        for s in get(get(c.rig, "camera", Dict()), "settings", [])
+            get(s, "id", nothing) == c.setting_id && (match_ = get(s, "match", Dict()))
+        end
+    end
+    key === nothing && (key = C._acc_camera_key(profile))
+    if match_ === nothing
+        match_ = Dict{String,Any}(k => profile[k] for k in ("eis_mode", "zfov_deg") if get(profile, k, nothing) !== nothing)
+    end
+    return key, match_
+end
+
+function stage_acceptance(c, fit_dir, path)
+    isfile(path) && return "skipped: $path already exists"
+    profile = C.read_json(C.acceptance_candidate_path_v2(fit_dir))
+    key, _ = camera_key_and_match(c, profile)
+    prev = c.remount_declared ? nothing :
+        C.previous_profile_v2_1(; rig_id=c.rig_id, setting_id=c.setting_id, camera_key=key, before=c.valid_from, registry=c.registry)
+    a = C.acceptance_v2(fit_dir; previous_profile=prev, remount_declared=c.remount_declared, lens_coverage_verdict=c.lens_cov,
+        clicker_coverage=c.clicker_cov, out_path=nothing)
+    a["precheck_verdict"] = c.precheck === nothing ? nothing :
+        Dict("path" => c.precheck, "sha256" => isfile(c.precheck) ? C.sha256_file(c.precheck) : nothing)
+    a["rig_id"] = c.rig_id; a["setting_id"] = c.setting_id; a["campaign"] = c.campaign
+    C.write_json(path, a)
+    return a["summary"]
+end
+
+function stage_install(c, fit_dir, acc_path, path)
+    if isfile(path) && get(C.read_json(path), "action", "") in ("installed", "already_installed")
+        return "skipped: already installed ($(C.read_json(path)["profile_path"]))"
+    end
+    isfile(acc_path) || plain("The acceptance step has not run yet ($acc_path is missing); it must run before the install.")
+    a = C.read_json(acc_path)
+    candidate = C.acceptance_candidate_path_v2(fit_dir)
+    key, match_ = camera_key_and_match(c, C.read_json(candidate))
+    note = isempty(c.note) ? "calibrate_rig campaign $(something(c.campaign, "?")) $(c.campaign_date)" : c.note
+    r = C.install_profile_v2_1(candidate; rig_id=c.rig_id, setting_id=c.setting_id, camera_key=key, setting_match=match_,
+        valid_from=c.valid_from, status=a["status"], reasons=String.(a["reasons"]), note=note, acceptance_path=acc_path,
+        registry=c.registry, dry_run=c.dry_run, out_path=nothing)
+    C.write_json(path, r)
+    return get(r, "message", "install plan written (dry run, nothing installed)")
+end
+
+"""Run the configured stages; returns the log dict (also written to <out_dir>/fit_install_log.json)."""
+function run_fit_install(config_path::AbstractString)
+    config_path = abspath(config_path)
+    log = Dict{String,Any}("config" => config_path, "started_utc" => string(now(UTC)) * "Z", "stages" => Dict{String,Any}())
+    out_dir = nothing
+    try
+        cfg = C.read_json(config_path)
+        out_dir = _abs(get(cfg, "out_dir", nothing), dirname(config_path))
+        c = fit_install_config(cfg, dirname(config_path))
+        mkpath(c.out_dir)
+        fit_dir = joinpath(c.out_dir, "fit"); acc = joinpath(c.out_dir, "acceptance.json"); ins = joinpath(c.out_dir, "install.json")
+        for stage in ("fit", "acceptance", "install")
+            log["stages"][stage] = Dict{String,Any}("status" => stage in c.stages ? "pending" : "not_requested")
+        end
+        for stage in ("fit", "acceptance", "install")
+            stage in c.stages || continue
+            log["stages"][stage] = Dict("status" => "running")
+            msg = stage == "fit" ? stage_fit(c, fit_dir) : stage == "acceptance" ? stage_acceptance(c, fit_dir, acc) : stage_install(c, fit_dir, acc, ins)
+            log["stages"][stage] = Dict("status" => "done", "message" => msg)
+            println("[$stage] ", msg)
+        end
+        isfile(acc) && (log["acceptance_status"] = C.read_json(acc)["status"])
+        log["status"] = "done"
+    catch err
+        msg = err isa PlainError ? err.msg : "The fit/install step stopped with an error: " * sprint(showerror, err)
+        log["status"] = "failed"; log["message"] = msg
+        for (k, v) in log["stages"]; v["status"] == "running" && (v["status"] = "failed"; v["message"] = msg); end
+        err isa PlainError || C.log_failure("run_clicker_fit_install_v2 $(config_path)", err, catch_backtrace())
+        println(stderr, msg)
+    finally
+        log["finished_utc"] = string(now(UTC)) * "Z"
+        out_dir === nothing || (mkpath(out_dir); C.write_json(joinpath(out_dir, "fit_install_log.json"), log))
+    end
+    return log
+end
+
+if abspath(PROGRAM_FILE) == @__FILE__
+    length(ARGS) == 1 || (println(stderr, "usage: julia --project=. tools/run_clicker_fit_install_v2.jl CONFIG.json"); exit(2))
+    exit(run_fit_install(ARGS[1])["status"] == "done" ? 0 : 1)
+end
