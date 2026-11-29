@@ -201,7 +201,9 @@ def job_env(scratch: Path, error_log: Path, cpu_count: int, base: dict | None = 
                JULIA_NUM_THREADS=str(cpu_count), OPENBLAS_NUM_THREADS=str(cpu_count),
                OMP_NUM_THREADS=str(cpu_count), MKL_NUM_THREADS=str(cpu_count),
                CLICKER_ERROR_LOG=str(Path(error_log).resolve()))
-    python = venv_python(REPO / "dolphin-whisper" / ".venv")
+    # the repo's own uv environment has every package the calibration tools need (matplotlib, opencv, ...);
+    # dolphin-whisper/.venv (used by the older run_clicker_job) lacks matplotlib
+    python = venv_python(REPO / ".venv")
     if python.is_file():
         env.setdefault("CLICKER_PYTHON", str(python))
     return env
