@@ -1,6 +1,7 @@
 # DATA CHECK: A's measured checkerboard intrinsics: coverage regions as tools/checkerboard_coverage_check.py
 # reports them, and superview2d round trips on the measured parameters. From smoke t3_final_candidates/t3_sv2d.
-# Needs: calibration_runs/intrinsics/A/{hs_eis,hs_boost__2025-09,off,hs_boost}/intrinsics.json
+# Needs: calibration_records/intrinsics/A/{hs_eis,hs_boost__2025-09,off,hs_boost}/intrinsics.json (committed copies;
+#   falls back to calibration_runs/intrinsics/A/ when the records are absent)
 #   julia --project=. --startup-file=no --threads=auto test/clicker_calibration/data/test_v2_data_intrinsics.jl
 include(joinpath(@__DIR__,"v2_data_common.jl"))
 using Random
@@ -9,7 +10,9 @@ let C=ClickerCalibration
     # failing regions per mode, as of the 2026-11-27 checkerboards (update if A is recalibrated)
     expected=Dict("hs_eis"=>Set(["bottom_left","bottom_centre","bottom_right"]),"hs_boost__2025-09"=>Set{String}(),
         "off"=>Set(["mid_right","bottom_left","bottom_centre","bottom_right"]),"hs_boost"=>Set(["top_left","bottom_right"]))
-    intr(mode)=joinpath(V2_RUNS,"intrinsics","A",mode,"intrinsics.json")
+    records=joinpath(V2_REPO_ROOT,"calibration_records","intrinsics","A")
+    root=isdir(records) ? records : joinpath(V2_RUNS,"intrinsics","A")
+    intr(mode)=joinpath(root,mode,"intrinsics.json")
     v2_data_check("coverage regions and measured-lens round trips (A)",intr.(keys(expected))) do
         for (mode,low) in expected
             _,regions=C._cf_coverage_regions(intr(mode))
