@@ -397,3 +397,16 @@ def write_rig(tmp_path):
     p = tmp_path / "rig.json"
     p.write_text(json.dumps(RIG4))
     return p
+
+
+def test_existing_prelabels_are_reused_without_ai(tmp_path, data_root):
+    c = sim_campaign(tmp_path, data_root)
+    c.advance(until="S3_prepare")
+    sessions = c.stage("S3_prepare")["outputs"]["sessions"]
+    (Path(sessions[0]["session_dir"]) / "prelabels.csv").write_text("frame_id,x,y,visibility\n")
+    calls = []
+    c.hooks.prelabel = lambda d, choice, on_progress=None: calls.append(d) or {"status": "manual", "message": "x"}
+    c.advance(until="S4_prelabel")
+    res = c.stage("S4_prelabel")["outputs"]["results"]
+    assert res[sessions[0]["session_id"]]["reused"] is True
+    assert calls == [sessions[1]["session_dir"]]       # the AI hook ran only where no pre-marks exist
