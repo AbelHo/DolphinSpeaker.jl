@@ -24,6 +24,13 @@ const V2_TEST_FILES=[
     ("test_profile_registry.jl",true),
     ("test_prepare_v2.jl",false),
     ("test_presets.jl",true),        # v1 presets: unchanged behaviour
+    ("test_v2_acceptance.jl",true),
+    ("test_v2_install.jl",true),
+    ("test_v2_pixel_status.jl",true),
+    ("test_v2_registry_installed.jl",true),
+    ("test_v2_1_array.jl",true),     # T20 generic array model
+    ("test_v2_1_profile.jl",true),   # T20 schema 2.1 + registry 2.1
+    ("test_v2_1_fit.jl",true),       # T20 generic fit entry (synthetic tetra/penta/D3)
 ]
 
 """Include `path` in a fresh module, so that globals and constants of the test files cannot collide."""

@@ -25,10 +25,21 @@ include("folder_sync.jl")
 export fit_folder_sync_affine, video_time_from_recorder
 include("constrained_fit.jl")
 export fit_constrained_v2, fit_constrained_v2_session, preregister_constrained_v2, preregister_constrained_v2_amendment, constrained_v2_protocol, constrained_v2_protocol_v2, constrained_v2_protocol_v3, constrained_v2_protocol_v4, constrained_v2_protocol_v5, constrained_v2_protocol_v6, write_calibration_v2, calibration_v2_profile
+include("array_model.jl")   # T20; before prepare_generic.jl, which uses ArrayModel
 include("sound_speed.jl")
 export sound_speed_water, sound_speed_mackenzie, sound_speed_fresh
 include("prepare_v2.jl")
 export prepare_session_v2, prepare_sessions_v2, p2_cross_device_match, p2_write_estimator_review
 include("image_circle.jl")
 include("profile_registry.jl")
+include("calibration_v2_1.jl")
+include("profile_registry_v2_1.jl")
+include("fit_v2_1.jl")
+include("pixel_status_2.jl")   # T17: per-click status reasons
+include("acceptance_v2.jl")    # T17: pre-registered acceptance criteria
+include("install_v2.jl")       # T17: never-overwrite auto-install (needs profile_registry*.jl)
+# after array_model.jl: prepare_generic uses ArrayModel
+include("prepare_generic.jl")
+export prepare_session_generic, prepare_sessions_generic, pg_sync_from_marks, pg_sync_from_offset, pg_write_estimator_review, pg_write_precheck
+export ArrayModel, load_rig, validate_rig, rig_array, rig_preset_path, array_from_profile, delays_to_direction, click_quality, angle_gain_deg_per_sample, load_calibration_2_1, validate_calibration_2_1, lift_calibration_2_0, profile_projector, project_tdoas_2_1, project_angles_2_1, write_calibration_v2_1, calibration_v2_1_profile, select_profile_v2_1, load_registry_v2_1, fit_constrained_v2_1_session
 end

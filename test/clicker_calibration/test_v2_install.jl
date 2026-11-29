@@ -1,0 +1,174 @@
+# Automatic install (T17): registry 2.1 beside the untouched 1.0 registry, the one allowed close of valid_until,
+# backups, change log, refusals, idempotence, CLICKER_REGISTRY_V2, and tools/run_clicker_fit_install_v2.jl
+# (acceptance + install stages on a synthetic fit). Scratch registries only; the installed registry is only read.
+#   julia --project=. --startup-file=no --threads=auto test/clicker_calibration/test_v2_install.jl
+using Test, Dates
+include(joinpath(@__DIR__, "t17_test_helpers.jl"))
+include(joinpath(V2_REPO_ROOT, "tools", "run_clicker_fit_install_v2.jl"))
+
+@testset "install_v2" begin
+C = ClickerCalibration
+CAL = joinpath(V2_REPO_ROOT, "src", "clicker_calibration", "calibrations")
+installed = Dict(e["file"] => e for e in C.load_registry_v2(joinpath(CAL, "registry_v2.json")))
+FEB, NOV = "clicker_20260209_A_v2.json", "clicker_20261125_A_hs_boost_v2.json"
+installed_before = C.sha256_file(joinpath(CAL, "registry_v2.json"))
+
+"""A scratch registry dir with the Feb A (closed) and Nov A HS Boost (open-ended) profiles in a 1.0 registry."""
+function scratch_registry(dir)
+    mkpath(dir)
+    for f in (FEB, NOV); cp(joinpath(CAL, f), joinpath(dir, f)); end
+    C.write_json(joinpath(dir, "registry_v2.json"), Dict("schema_version" => "clicker-profile-registry/1.0",
+        "profiles" => [installed[FEB], installed[NOV]]))
+    return dir
+end
+files(dir) = sort(filter(f -> isfile(joinpath(dir, f)), readdir(dir)))
+loglines(dir) = isfile(joinpath(dir, "registry_changes.log")) ? readlines(joinpath(dir, "registry_changes.log")) : String[]
+install(cand, reg; kw...) = C.install_profile_v2_1(cand; rig_id="gopro_d3_A", setting_id="hs_boost", camera_key=T17_CASN,
+    setting_match=Dict("eis_mode" => "HS Boost", "zfov_deg" => 122.113), registry=reg, kw...)
+msg(f) = try f(); "" catch e sprint(showerror, e) end
+
+v2_scratch() do root
+    reg = scratch_registry(joinpath(root, "reg"))
+    cand = joinpath(t17_fit_dir(joinpath(root, "fit")), "calibration_v2.json")
+    cand_sha = C.sha256_file(cand)
+
+    @testset "registry location and lifted entries" begin
+        loc = C.registry_location_v2_1(reg)
+        @test loc.mode == :dir && loc.v1_path == joinpath(reg, "registry_v2.json") && loc.v2_1_path == joinpath(reg, "registry_v2_1.json")
+        withenv("CLICKER_REGISTRY_V2" => reg) do
+            @test C.registry_location_v2_1().dir == reg
+        end
+        @test C.registry_location_v2_1(joinpath(reg, "registry_v2.json")).v2_1_path === nothing
+        @test C.registry_location_v2_1(joinpath(root, "new_registry.json")).v2_1_path == joinpath(root, "new_registry.json")
+        E = C.registry_entries_v2_1(reg)
+        @test length(E) == 2 && all(x -> x.origin == :v1, E)
+        @test E[2].lifted["rig_id"] == "gopro_d3_A" && E[2].lifted["setting_id"] == "hs_boost" && E[2].lifted["camera_key"] == T17_CASN
+        @test isempty(C.registry_overlaps_v2_1(E))
+        @test C.setting_id_from_eis_mode("N/A") == "off" && C.setting_id_from_eis_mode("HS EIS") == "hs_eis"
+    end
+
+    @testset "previous profile" begin
+        p(set, before; rig="gopro_d3_A") = C.previous_profile_v2_1(; rig_id=rig, setting_id=set, camera_key=T17_CASN, before=before, registry=reg)
+        @test basename(p("hs_boost", "2026-12-10")) == NOV          # same setting, valid the day before
+        @test basename(p("hs_boost", "2026-11-25")) == FEB          # the Feb era ends 11-24
+        @test basename(p("off", "2026-12-10")) == NOV               # no Off profile: most recent of the rig
+        @test p("hs_boost", "2026-12-10"; rig="gopro_d3_B") === nothing
+        @test p("hs_boost", "2025-01-01") === nothing
+    end
+
+    @testset "dry run and refusals write nothing" begin
+        before = Dict(f => C.sha256_file(joinpath(reg, f)) for f in files(reg))
+        r = install(cand, reg; valid_from="2026-12-10", status="fitted", dry_run=true, out_path=joinpath(root, "dry.json"))
+        @test r["action"] == "dry_run" && r["closed_entry"]["file"] == NOV && r["closed_entry"]["valid_until_after"] == "2026-12-09"
+        @test !isfile(joinpath(root, "dry.json"))
+        @test_throws ArgumentError install(cand, reg; valid_from="2026-12-10", status="provisional")            # no reasons
+        @test_throws ArgumentError install(cand, reg; valid_from="2026-12-10", status="maybe")
+        @test_throws ArgumentError C.install_profile_v2_1(cand; rig_id="gopro_d3_A", setting_id="HS Boost", camera_key=nothing,
+            setting_match=Dict(), valid_from="2026-12-10", status="fitted", registry=reg)
+        @test occursin("already has a profile valid on or after", msg(() -> install(cand, reg; valid_from="2026-11-20", status="fitted")))
+        @test occursin("2.1 registry", msg(() -> install(cand, joinpath(reg, "registry_v2.json"); valid_from="2026-12-10", status="fitted")))
+        @test occursin("does not exist", msg(() -> install(joinpath(root, "none.json"), reg; valid_from="2026-12-10", status="fitted")))
+        broken = joinpath(root, "broken.json"); p = C.read_json(cand); delete!(p, "rotation_array_to_camera"); C.write_json(broken, p)
+        @test_throws ErrorException install(broken, reg; valid_from="2026-12-10", status="fitted")
+        @test Dict(f => C.sha256_file(joinpath(reg, f)) for f in files(reg)) == before
+    end
+
+    @testset "install: new file + 2.1 entry, previous 1.0 entry closed, backup, log" begin
+        v1_before = read(joinpath(reg, "registry_v2.json"))
+        acc = joinpath(root, "acceptance.json"); C.write_json(acc, Dict("status" => "fitted"))
+        r = install(cand, reg; valid_from=Date(2026, 12, 10), status="fitted", note="test", acceptance_path=acc,
+            out_path=joinpath(root, "install.json"))
+        @test r["action"] == "installed" && basename(r["profile_path"]) == "gopro_d3_A__hs_boost__20261210.json"
+        @test C.read_json(joinpath(root, "install.json"))["entry"]["sha256"] == r["entry"]["sha256"]
+        prof = r["profile_path"]
+        @test isfile(prof) && C.sha256_file(cand) == cand_sha                       # the run output is never edited
+        p = C.read_json(prof); c = C.read_json(cand)
+        @test p["valid_from"] == "2026-12-10" && p["valid_until"] === nothing && p["install"]["status"] == "fitted"
+        @test p["install"]["source"]["sha256"] == cand_sha && p["install"]["acceptance"]["sha256"] == C.sha256_file(acc)
+        @test all(p[k] == c[k] for k in keys(c) if !(k in ("valid_from", "valid_until")))
+        C.load_calibration_2(prof)
+        v21 = C.read_json(joinpath(reg, "registry_v2_1.json"))
+        @test v21["schema_version"] == "clicker-profile-registry/2.1" && length(v21["profiles"]) == 1
+        e = only(v21["profiles"])
+        @test all(haskey(e, k) for k in C.CLICKER_REGISTRY_V2_1_KEYS)
+        @test e["sha256"] == C.sha256_file(prof) && e["status"] == "fitted" && e["reasons"] == [] && e["source_sha256"] == cand_sha
+        # the only change to the 1.0 registry: Nov's valid_until
+        old = C.JSON.parse(String(copy(v1_before))); new = C.read_json(joinpath(reg, "registry_v2.json"))
+        @test new["profiles"][2]["valid_until"] == "2026-12-09"
+        new["profiles"][2]["valid_until"] = nothing
+        @test new == old
+        backups = readdir(joinpath(reg, "registry_backups"); join=true)
+        @test length(backups) == 1
+        @test read(only(backups)) == v1_before
+        L = C.JSON.parse.(loglines(reg))
+        @test [l["action"] for l in L] == ["close_valid_until", "install"] && L[1]["valid_until"] == "2026-12-09" && L[2]["file"] == basename(prof)
+        @test isempty(C.registry_overlaps_v2_1(C.registry_entries_v2_1(reg)))
+        # the 1.0 selection still works for the closed window, and the new profile is reachable by 2.1 selection
+        @test basename(C.select_profile_v2("A"; eis_mode="HS Boost", zfov_deg=122.113, recording_date="2026-12-01",
+            registry_path=joinpath(reg, "registry_v2.json")).path) == NOV
+        if isdefined(C, :select_profile_v2_1)
+            withenv("CLICKER_REGISTRY_V2" => reg) do
+                s = C.select_profile_v2_1(; rig_id="gopro_d3_A", camera_identity=Dict("CASN" => T17_CASN), setting_id="hs_boost",
+                    recording_date="2027-01-01")
+                @test basename(s.path) == basename(prof)
+            end
+        end
+    end
+
+    @testset "idempotent; never replaces" begin
+        snap = Dict(f => C.sha256_file(joinpath(reg, f)) for f in files(reg)); nlog = length(loglines(reg))
+        r = install(cand, reg; valid_from="2026-12-10", status="fitted")
+        @test r["action"] == "already_installed" && occursin("already installed", r["message"])
+        other = joinpath(root, "other.json"); t17_rotated(cand, 0.5, other)
+        @test occursin("never replaced", msg(() -> install(other, reg; valid_from="2026-12-10", status="fitted")))
+        @test Dict(f => C.sha256_file(joinpath(reg, f)) for f in files(reg)) == snap && length(loglines(reg)) == nlog
+    end
+
+    @testset "a later provisional install closes the 2.1 entry; orphan names get __r2" begin
+        other = joinpath(root, "later.json"); t17_rotated(cand, 0.7, other)
+        r = install(other, reg; valid_from="2027-01-05", status="provisional", reasons=["The lens was measured on another camera."])
+        @test r["action"] == "installed" && r["closed_entry"]["registry"] == joinpath(reg, "registry_v2_1.json")
+        v21 = C.read_json(joinpath(reg, "registry_v2_1.json"))["profiles"]
+        @test v21[1]["valid_until"] == "2027-01-04" && v21[2]["status"] == "provisional" && v21[2]["reasons"] == ["The lens was measured on another camera."]
+        @test C.read_json(r["profile_path"])["install"]["reasons"] == ["The lens was measured on another camera."]
+        @test occursin("PROVISIONAL", r["message"])
+        orphan = joinpath(reg, "gopro_d3_A__hs_eis__20270201.json"); write(orphan, "{}"); osha = C.sha256_file(orphan)
+        r = C.install_profile_v2_1(other; rig_id="gopro_d3_A", setting_id="hs_eis", camera_key=T17_CASN,
+            setting_match=Dict("eis_mode" => "HS EIS"), valid_from="2027-02-01", status="fitted", registry=reg)
+        @test basename(r["profile_path"]) == "gopro_d3_A__hs_eis__20270201__r2.json" && C.sha256_file(orphan) == osha
+        @test r["closed_entry"] === nothing
+        @test isempty(C.registry_overlaps_v2_1(C.registry_entries_v2_1(reg)))
+        @test length(readdir(joinpath(reg, "registry_backups"))) == 4   # 1.0 once, 2.1 three times
+    end
+
+    @testset "tools/run_clicker_fit_install_v2.jl: acceptance + install stages" begin
+        reg2 = scratch_registry(joinpath(root, "reg2"))
+        out = joinpath(root, "job"); t17_fit_dir(joinpath(out, "fit"); rotation_deg=0.5)
+        for f in ("selection.json", "comparison.md"); write(joinpath(out, "fit", f), "{}"); end   # a finished fit is skipped
+        session = mkpath(joinpath(root, "session"))
+        cfg = Dict("schema_version" => "calibrate_rig/fit_install_config/1", "rig_id" => "gopro_d3_A", "setting_id" => "hs_boost",
+            "campaign" => "test", "campaign_date" => "2026-12-10", "sessions" => [session], "lens_prior" => nothing,
+            "out_dir" => out, "registry" => reg2)
+        path = joinpath(root, "config.json"); C.write_json(path, cfg)
+        log = run_fit_install(path)
+        @test log["status"] == "done" && log["acceptance_status"] == "fitted"
+        @test startswith(log["stages"]["fit"]["message"], "skipped")
+        a = C.read_json(joinpath(out, "acceptance.json")); i = C.read_json(joinpath(out, "install.json"))
+        @test a["rig_id"] == "gopro_d3_A" && basename(a["inputs"]["previous_profile"]["path"]) == NOV
+        @test i["action"] == "installed" && i["status"] == "fitted" && i["closed_entry"]["file"] == NOV
+        @test isfile(joinpath(out, "fit_install_log.json"))
+        log = run_fit_install(path)                                    # rerun: nothing redone
+        @test log["status"] == "done" && all(startswith(log["stages"][s]["message"], "skipped") for s in ("fit", "acceptance", "install"))
+        # install:false -> fit + acceptance only; plain errors are reported, not thrown
+        cfg2 = merge(cfg, Dict("install" => false, "out_dir" => joinpath(root, "job2"), "sessions" => [session, session]))
+        C.write_json(path, cfg2)
+        log = run_fit_install(path)
+        @test log["status"] == "failed" && occursin("one recording session at a time", log["message"])
+        cfg3 = merge(cfg, Dict("install" => false, "out_dir" => joinpath(root, "job3")))
+        C.write_json(path, cfg3)
+        log = run_fit_install(path)
+        @test log["status"] == "failed" && occursin("No lens measurement", log["message"]) && log["stages"]["install"]["status"] == "not_requested"
+    end
+end
+@test C.sha256_file(joinpath(CAL, "registry_v2.json")) == installed_before   # the installed registry was only read
+end
