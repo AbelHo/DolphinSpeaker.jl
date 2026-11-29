@@ -117,8 +117,10 @@ v2_scratch() do root
 
     @testset "idempotent; never replaces" begin
         snap = Dict(f => C.sha256_file(joinpath(reg, f)) for f in files(reg)); nlog = length(loglines(reg))
-        r = install(cand, reg; valid_from="2026-12-10", status="fitted")
+        r = install(cand, reg; valid_from="2026-12-10", status="fitted", acceptance_path=joinpath(root, "acceptance.json"))
         @test r["action"] == "already_installed" && occursin("already installed", r["message"])
+        # the same candidate with another verdict is a new install: refused here (no campaign to supersede)
+        @test occursin("never replaced", msg(() -> install(cand, reg; valid_from="2026-12-10", status="fitted")))
         other = joinpath(root, "other.json"); t17_rotated(cand, 0.5, other)
         @test occursin("never replaced", msg(() -> install(other, reg; valid_from="2026-12-10", status="fitted")))
         @test Dict(f => C.sha256_file(joinpath(reg, f)) for f in files(reg)) == snap && length(loglines(reg)) == nlog
@@ -141,6 +143,48 @@ v2_scratch() do root
         @test length(readdir(joinpath(reg, "registry_backups"))) == 4   # 1.0 once, 2.1 three times
     end
 
+    @testset "same campaign again: supersede its own entry only" begin
+        reg3 = scratch_registry(joinpath(root, "reg3"))
+        c(n) = t17_rotated(cand, n, joinpath(root, "camp_$n.json"))
+        r1 = install(cand, reg3; valid_from="2026-12-10", status="fitted", campaign="camp1")
+        @test r1["action"] == "installed" && r1["entry"]["campaign"] == "camp1" && r1["closed_entry"]["file"] == NOV
+        v1_after_first = read(joinpath(reg3, "registry_v2.json"))
+        r2 = install(c(0.4), reg3; valid_from="2026-12-10", status="provisional", reasons=["A remount was declared."], campaign="camp1")
+        @test r2["action"] == "installed" && basename(r2["profile_path"]) == "gopro_d3_A__hs_boost__20261210__r2.json"
+        @test r2["superseded_entries"] == [basename(r1["profile_path"])] && r2["closed_entry"] === nothing
+        @test occursin("no longer used", r2["message"])
+        @test read(joinpath(reg3, "registry_v2.json")) == v1_after_first            # 1.0 entries are never superseded or re-closed
+        v21 = C.read_json(joinpath(reg3, "registry_v2_1.json"))["profiles"]
+        @test v21[1]["status"] == "superseded" && v21[1]["superseded_by"] == basename(r2["profile_path"]) && haskey(v21[1], "superseded_utc")
+        @test C.sha256_file(r1["profile_path"]) == v21[1]["sha256"]                  # the superseded file is untouched
+        @test C.read_json(r2["profile_path"])["install"]["supersedes"] == [basename(r1["profile_path"])]
+        @test any(l -> C.JSON.parse(l)["action"] == "supersede", loglines(reg3))
+        E = C.registry_entries_v2_1(reg3)
+        @test isempty(C.registry_overlaps_v2_1(E)) && count(C.registry_entry_active_v2_1, E) == 3
+        @test basename(C.previous_profile_v2_1(; rig_id="gopro_d3_A", setting_id="hs_boost", camera_key=T17_CASN, before="2027-01-10",
+            registry=reg3)) == basename(r2["profile_path"])
+        if isdefined(C, :select_profile_v2_1)
+            s = C.select_profile_v2_1(; rig_id="gopro_d3_A", camera_identity=Dict("CASN" => T17_CASN), setting_id="hs_boost",
+                recording_date="2027-01-01", registry_location=reg3)
+            @test s.path == r2["profile_path"]
+        end
+        # another campaign, or no campaign, is refused; nothing is written
+        snap = Dict(f => C.sha256_file(joinpath(reg3, f)) for f in files(reg3))
+        m = msg(() -> install(c(0.6), reg3; valid_from="2026-12-10", status="fitted", campaign="camp2"))
+        @test occursin("only a profile of the same campaign", m)
+        @test occursin("names no campaign", msg(() -> install(c(0.6), reg3; valid_from="2026-12-10", status="fitted")))
+        @test Dict(f => C.sha256_file(joinpath(reg3, f)) for f in files(reg3)) == snap
+        # the same active candidate again is still a no-op; a superseded one comes back as a new revision
+        @test install(c(0.4), reg3; valid_from="2026-12-10", status="provisional", reasons=["A remount was declared."], campaign="camp1")["action"] == "already_installed"
+        r3 = install(cand, reg3; valid_from="2026-12-10", status="fitted", campaign="camp1")
+        @test basename(r3["profile_path"]) == "gopro_d3_A__hs_boost__20261210__r3.json" && r3["superseded_entries"] == [basename(r2["profile_path"])]
+        v21 = C.read_json(joinpath(reg3, "registry_v2_1.json"))["profiles"]
+        @test [e["status"] for e in v21] == ["superseded", "superseded", "fitted"] && v21[1]["superseded_by"] == basename(r2["profile_path"])
+        # a 1.0 entry with the same start date is never superseded, whatever the campaign
+        reg4 = scratch_registry(joinpath(root, "reg4"))
+        @test occursin("already has a profile valid on or after", msg(() -> install(cand, reg4; valid_from="2026-11-25", status="fitted", campaign="x")))
+    end
+
     @testset "tools/run_clicker_fit_install_v2.jl: acceptance + install stages" begin
         reg2 = scratch_registry(joinpath(root, "reg2"))
         out = joinpath(root, "job"); t17_fit_dir(joinpath(out, "fit"); rotation_deg=0.5)
@@ -159,6 +203,21 @@ v2_scratch() do root
         @test isfile(joinpath(out, "fit_install_log.json"))
         log = run_fit_install(path)                                    # rerun: nothing redone
         @test log["status"] == "done" && all(startswith(log["stages"][s]["message"], "skipped") for s in ("fit", "acceptance", "install"))
+        # acceptance redone (a remount declared): the new verdict is installed and supersedes this campaign's entry
+        first_file = basename(i["profile_path"])
+        C.write_json(path, merge(cfg, Dict("redo" => ["acceptance"], "remount_declared" => true)))
+        log = run_fit_install(path)
+        @test log["status"] == "done" && occursin("acceptance redone", log["stages"]["acceptance"]["message"])
+        @test occursin("replaces $first_file", log["stages"]["install"]["message"])
+        a = C.read_json(joinpath(out, "acceptance.json")); i = C.read_json(joinpath(out, "install.json"))
+        @test a["remount_declared"] && isfile(a["previous_acceptance"])
+        @test basename(i["profile_path"]) == "gopro_d3_A__hs_boost__20261210__r2.json" && i["superseded_entries"] == [first_file]
+        @test i["closed_entry"] === nothing                              # the 1.0 entry was closed once, by the first install
+        @test length(filter(f -> startswith(f, "install.") && f != "install.json", readdir(out))) == 1   # the earlier record is kept
+        v21 = C.read_json(joinpath(reg2, "registry_v2_1.json"))["profiles"]
+        @test [e["status"] for e in v21] == ["superseded", "fitted"] && v21[1]["superseded_by"] == basename(i["profile_path"])
+        @test isfile(joinpath(reg2, first_file)) && C.sha256_file(joinpath(reg2, first_file)) == v21[1]["sha256"]
+        @test_throws PlainError fit_install_config(merge(cfg, Dict("redo" => ["fit"])), root)
         # install:false -> fit + acceptance only; plain errors are reported, not thrown
         cfg2 = merge(cfg, Dict("install" => false, "out_dir" => joinpath(root, "job2"), "sessions" => [session, session]))
         C.write_json(path, cfg2)

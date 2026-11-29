@@ -3,7 +3,7 @@
 # CONFIG (schema "calibrate_rig/fit_install_config/1"; docs/calibrate_rig_contract.md, section sent by T17):
 #   rig_path, rig_id, setting_id, device?, campaign, campaign_date, sessions [one dir], lens_prior | intrinsics_dir,
 #   fit_preregistration?, event_gate?, transfer_profiles?, precheck_verdict?, lens_coverage_verdict?, clicker_coverage?,
-#   remount_declared?, out_dir, stages? | install?, registry?, valid_from?, note?, dry_run?
+#   remount_declared?, out_dir, stages? | install?, redo?, registry?, valid_from?, note?, dry_run?
 # Writes <out_dir>/fit/, acceptance.json, install.json and fit_install_log.json. Exit code 0 when the stages ran
 # (fitted OR provisional), 1 on an error (the plain-language message is also in fit_install_log.json).
 using Dates
@@ -23,6 +23,21 @@ struct PlainError <: Exception; msg::String; end
 Base.showerror(io::IO, e::PlainError) = print(io, e.msg)
 plain(msg) = throw(PlainError(msg))
 _abs(p, base) = p === nothing ? nothing : isabspath(p) ? String(p) : normpath(joinpath(base, p))
+
+function _redo_stages(cfg)
+    redo = String.(something(get(cfg, "redo", nothing), String[]))
+    "fit" in redo && plain("A finished fit is never redone in place. Use a new out_dir to fit again.")
+    all(in(("acceptance", "install")), redo) || plain("\"redo\" may list only \"acceptance\" and \"install\".")
+    return redo
+end
+
+"""Keep an earlier stage output (never deleted): <name>.<UTC stamp>.json beside it."""
+function _archive(path)
+    isfile(path) || return nothing
+    dest = replace(path, r"\.json$" => "") * "." * Dates.format(now(UTC), "yyyymmddTHHMMSS") * "Z.json"
+    mv(path, dest)
+    return dest
+end
 
 """Resolve and check a CONFIG dict. Paths are relative to the CONFIG file's folder."""
 function fit_install_config(cfg::AbstractDict, base::AbstractString)
@@ -57,7 +72,8 @@ function fit_install_config(cfg::AbstractDict, base::AbstractString)
         transfer=[_abs(p, base) for p in something(get(cfg, "transfer_profiles", nothing), String[])],
         precheck=_abs(get(cfg, "precheck_verdict", nothing), base), lens_cov=_abs(get(cfg, "lens_coverage_verdict", nothing), base),
         clicker_cov=_abs(get(cfg, "clicker_coverage", nothing), base), registry=_abs(get(cfg, "registry", nothing), base),
-        note=string(something(get(cfg, "note", nothing), "")), dry_run=get(cfg, "dry_run", false) === true)
+        note=string(something(get(cfg, "note", nothing), "")), dry_run=get(cfg, "dry_run", false) === true,
+        redo=_redo_stages(cfg))
 end
 
 function stage_fit(c, fit_dir)
@@ -95,7 +111,8 @@ function camera_key_and_match(c, profile)
 end
 
 function stage_acceptance(c, fit_dir, path)
-    isfile(path) && return "skipped: $path already exists"
+    isfile(path) && !("acceptance" in c.redo) && return "skipped: $path already exists"
+    old = "acceptance" in c.redo ? _archive(path) : nothing
     profile = C.read_json(C.acceptance_candidate_path_v2(fit_dir))
     key, _ = camera_key_and_match(c, profile)
     prev = c.remount_declared ? nothing :
@@ -105,21 +122,27 @@ function stage_acceptance(c, fit_dir, path)
     a["precheck_verdict"] = c.precheck === nothing ? nothing :
         Dict("path" => c.precheck, "sha256" => isfile(c.precheck) ? C.sha256_file(c.precheck) : nothing)
     a["rig_id"] = c.rig_id; a["setting_id"] = c.setting_id; a["campaign"] = c.campaign
+    a["previous_acceptance"] = old
     C.write_json(path, a)
-    return a["summary"]
+    return a["summary"] * (old === nothing ? "" : " (acceptance redone; the earlier result is kept as $(basename(old)))")
 end
 
 function stage_install(c, fit_dir, acc_path, path)
-    if isfile(path) && get(C.read_json(path), "action", "") in ("installed", "already_installed")
-        return "skipped: already installed ($(C.read_json(path)["profile_path"]))"
-    end
     isfile(acc_path) || plain("The acceptance step has not run yet ($acc_path is missing); it must run before the install.")
-    a = C.read_json(acc_path)
     candidate = C.acceptance_candidate_path_v2(fit_dir)
+    if isfile(path)
+        r = C.read_json(path)
+        same = get(r, "action", "") in ("installed", "already_installed") &&
+            get(something(get(r, "candidate", nothing), Dict()), "sha256", nothing) == C.sha256_file(candidate) &&
+            get(something(get(r, "acceptance", nothing), Dict()), "sha256", nothing) == C.sha256_file(acc_path)
+        same && !("install" in c.redo) && return "skipped: already installed ($(r["profile_path"]))"
+        get(r, "action", "") == "dry_run" || _archive(path)   # a new acceptance result: install again (supersedes this campaign's entry)
+    end
+    a = C.read_json(acc_path)
     key, match_ = camera_key_and_match(c, C.read_json(candidate))
     note = isempty(c.note) ? "calibrate_rig campaign $(something(c.campaign, "?")) $(c.campaign_date)" : c.note
     r = C.install_profile_v2_1(candidate; rig_id=c.rig_id, setting_id=c.setting_id, camera_key=key, setting_match=match_,
-        valid_from=c.valid_from, status=a["status"], reasons=String.(a["reasons"]), note=note, acceptance_path=acc_path,
+        valid_from=c.valid_from, status=a["status"], reasons=String.(a["reasons"]), note=note, campaign=c.campaign, acceptance_path=acc_path,
         registry=c.registry, dry_run=c.dry_run, out_path=nothing)
     C.write_json(path, r)
     return get(r, "message", "install plan written (dry run, nothing installed)")
