@@ -123,7 +123,7 @@ def write_json(path: Path, value: dict, retries: int = 20) -> None:
     """Atomic JSON write; retries the rename on Windows while a reader has the file open."""
     path = Path(path)
     tmp = path.with_name(path.name + f".tmp.{os.getpid()}.{threading.get_ident()}")
-    with tmp.open("w") as f:
+    with tmp.open("w", encoding="utf-8") as f:
         json.dump(value, f, indent=2, allow_nan=False, default=str)
         f.write("\n")
         f.flush()
@@ -145,7 +145,7 @@ def log_error(path: Path, operation: str, error: BaseException, **context) -> No
                   context=context)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a") as f:
+        with path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(record, default=str) + "\n")
             f.flush()
             os.fsync(f.fileno())
@@ -196,7 +196,7 @@ def job_env(scratch: Path, error_log: Path, cpu_count: int, base: dict | None = 
     depot = RUNTIME / "julia_depot"
     depot.mkdir(parents=True, exist_ok=True)
     tmp = str(scratch)
-    env.update(TMPDIR=tmp, TEMP=tmp, TMP=tmp,
+    env.update(TMPDIR=tmp, TEMP=tmp, TMP=tmp, PYTHONUTF8="1", PYTHONIOENCODING="utf-8",
                JULIA_DEPOT_PATH=os.pathsep.join([str(depot), str(Path.home() / ".julia")]),
                JULIA_NUM_THREADS=str(cpu_count), OPENBLAS_NUM_THREADS=str(cpu_count),
                OMP_NUM_THREADS=str(cpu_count), MKL_NUM_THREADS=str(cpu_count),

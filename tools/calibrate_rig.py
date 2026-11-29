@@ -139,7 +139,7 @@ def atomic_write(path, text: str) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + f".tmp.{os.getpid()}")
-    with tmp.open("w") as f:
+    with tmp.open("w", encoding="utf-8") as f:
         f.write(text)
         f.flush()
         os.fsync(f.fileno())
@@ -161,11 +161,11 @@ def read_json(path, default=None):
     p = Path(path)
     if not p.is_file():
         return default
-    return json.loads(p.read_text())
+    return json.loads(p.read_text(encoding="utf-8"))
 
 
 def read_csv_rows(path) -> list[dict]:
-    with open(path, newline="") as f:
+    with open(path, newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
@@ -204,6 +204,11 @@ def python_exe(os_name: str | None = None) -> str:
     """The repo venv's python (.venv/bin/python, or .venv/Scripts/python.exe on Windows), else this python."""
     venv = rcj.venv_python(REPO / ".venv", os_name)
     return str(venv) if venv.is_file() else sys.executable
+
+
+def py_cmd(*args) -> list[str]:
+    """A child Python: the repo venv, UTF-8 mode (Windows would otherwise use cp1252), isolated."""
+    return [python_exe(), "-X", "utf8", "-I", *map(str, args)]
 
 
 def julia_cmd(script, *args) -> list[str]:
@@ -311,7 +316,7 @@ def _progress_writer(path):
     lock = threading.Lock()
 
     def cb(p):
-        with lock, open(path, "a") as f:
+        with lock, open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps({k: p.get(k) for k in ("stage", "message", "fraction")}, default=str) + "\n")
             f.flush()
     return cb
@@ -357,7 +362,7 @@ def list_rig_presets() -> dict:
     if RIG_DIR.is_dir():
         for p in sorted(RIG_DIR.glob("*.json")):
             try:
-                rig = json.loads(p.read_text())
+                rig = json.loads(p.read_text(encoding="utf-8"))
                 if rig.get("schema_version") == RIG_SCHEMA and rig.get("rig_id"):
                     out[rig["rig_id"]] = rig
             except (OSError, ValueError):
@@ -374,7 +379,7 @@ def load_rig(rig) -> dict:
         if str(rig) in presets:
             return presets[str(rig)]
         raise ValueError(f"The rig file {rig} does not exist. Pick a rig preset or create the rig in the rig settings.")
-    return json.loads(p.read_text())
+    return json.loads(p.read_text(encoding="utf-8"))
 
 
 def check_rig(rig: dict) -> list[str]:
@@ -542,7 +547,7 @@ def listing_fingerprint(paths, exclude=()) -> list:
 def _probe_tags(path):
     try:
         res = subprocess.run(["ffprobe", "-v", "error", "-print_format", "json", "-show_format", path],
-                             capture_output=True, text=True, timeout=60)
+                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
         return (json.loads(res.stdout or "{}").get("format") or {}).get("tags") or {}
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return {}
@@ -866,14 +871,14 @@ class Hooks:
         ident = group["identity"]
         gp = ((ident.get("camera_identity") or {}).get("gpmf")) or {}
         eis = group["eis_mode"]
-        with clips.open("w", newline="") as f:
+        with clips.open("w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=["path", "device", "session", "duration_s", "ZFOV", "CASN", "LINF", "EISA"])
             w.writeheader()
             for v in group["files"]:
                 w.writerow({"path": v["path"], "device": group["rig_id"], "session": slug(Path(v["path"]).parent.name),
                             "duration_s": v.get("duration_s") or "", "ZFOV": gp.get("ZFOV") or "",
                             "CASN": gp.get("CASN") or "", "LINF": gp.get("LINF") or "", "EISA": eis})
-        cmd = [python_exe(), "-I", str(TOOLS / "checkerboard_intrinsics.py"), "run", "--device", group["rig_id"],
+        cmd = py_cmd(TOOLS / "checkerboard_intrinsics.py") + ["run", "--device", group["rig_id"],
                "--eis-mode", eis, "--clips", str(clips), "--out", str(out_root),
                "--workers", str(self.c.options["workers"])]
         if pattern:
@@ -885,8 +890,7 @@ class Hooks:
             raise StageFailed("The lens measurement finished but wrote no result.", str(run_dir))
         circ_out = out_root / "image_circle.json"
         self.c.run_job(f"image_circle_{group['rig_id']}_{group['setting_id']}",
-                       [python_exe(), "-I", str(Path(__file__).resolve()), "_image-circle", str(run_dir),
-                        "--out", str(circ_out)], timeout_s=1800, on_progress=on_progress, stage="S2_intrinsics",
+                       py_cmd(Path(__file__).resolve(), "_image-circle", run_dir, "--out", circ_out), timeout_s=1800, on_progress=on_progress, stage="S2_intrinsics",
                        lightweight=True)
         return {"run_dir": str(run_dir), "intrinsics_json": str(run_dir / "intrinsics.json"),
                 "image_circle": read_json(circ_out)}
@@ -901,7 +905,7 @@ class Hooks:
     # --- T21 review UI (existing): ingest + seal
     def ingest(self, session_dir, reviewer):
         import clicker_session_v2
-        return clicker_session_v2.ingest(session_dir, reviewer, python=python_exe())
+        return clicker_session_v2.ingest(session_dir, reviewer, python=python_exe())  # it adds -I; env sets UTF-8 below
 
     # --- T17: fit, acceptance, install
     def fit_install(self, config_path, name, stage, on_progress=None):
@@ -968,18 +972,18 @@ class SimulatedHooks(Hooks):
             d = Path(s["session_dir"])
             d.mkdir(parents=True, exist_ok=True)
             frames = [{"frame_id": f"f{i:03d}", "video": s["videos"][0], "frame": i * 30} for i in range(6)]
-            with (d / "frames.csv").open("w", newline="") as f:
+            with (d / "frames.csv").open("w", newline="", encoding="utf-8") as f:
                 w = csv.DictWriter(f, fieldnames=list(frames[0]))
                 w.writeheader()
                 w.writerows(frames)
             ev = [{"event_id": i, "video": s["videos"][0], "frame": i * 30, "t_s": i * 0.5,
                    "rough_x": 100 + 400 * (i % 3), "rough_y": 80 + 300 * ((i // 3) % 3), "rough_status": "ok",
                    "gate_pass": "true", "screening": "likely_visible"} for i in range(60)]
-            with (d / "precheck_events.csv").open("w", newline="") as f:
+            with (d / "precheck_events.csv").open("w", newline="", encoding="utf-8") as f:
                 w = csv.DictWriter(f, fieldnames=list(ev[0]))
                 w.writeheader()
                 w.writerows(ev)
-            (d / "events.csv").write_text("event_id\n" + "\n".join(str(i) for i in range(60)) + "\n")
+            (d / "events.csv").write_text("event_id\n" + "\n".join(str(i) for i in range(60)) + "\n", encoding="utf-8")
             write_json(d / "split.json", {"events_sha256": sha_file(d / "events.csv")})
             man = {"status": "light_complete" if mode == "light" else "complete", "message": "Simulated.",
                    "simulated": True, "width": 1280, "height": 720}
@@ -1023,7 +1027,7 @@ class SimulatedHooks(Hooks):
 
     def ingest(self, session_dir, reviewer):
         d = Path(session_dir)
-        (d / "annotations.csv").write_text("frame_id,x,y\n")
+        (d / "annotations.csv").write_text("frame_id,x,y\n", encoding="utf-8")
         receipt = {"schema": "clicker-human-confirmation-v1", "reviewer": reviewer, "created_utc": now(),
                    "annotations_sha256": sha_file(d / "annotations.csv"), "split_sha256": sha_file(d / "split.json"),
                    "simulated": True}
@@ -1052,12 +1056,17 @@ class SimulatedHooks(Hooks):
         return {"res_dir": str(res_dir)}
 
 
+_STATUS_WORDS = {"pending": "Not started", "running": "Running", "needs_person": "Waiting for you", "done": "Done",
+                 "failed": "Failed", "skipped": "Skipped"}
+
+
 def write_minimal_report(out_dir, spec) -> dict:
     """Fallback final report (used until T22's build_final_report exists): inventory, stages, checklist."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     esc = html.escape
-    rows = "".join(f"<tr><td>{esc(s['title'])}</td><td>{esc(s['status'])}</td><td>{esc(s.get('message') or '')}</td></tr>"
+    rows = "".join(f"<tr><td>{esc(s['title'])}</td><td>{esc(s.get('status_text') or _STATUS_WORDS.get(s['status'], s['status']))}</td>"
+                   f"<td>{esc(s.get('message') or '')}</td></tr>"
                    for s in spec.get("stages", []))
     items = "".join(f"<li class='{esc(i['level'])}'><b>{esc(i['level'])}</b> {esc(i['title'])}. "
                     f"{esc(i['detail'])} <i>Next: {esc(i['action'])}</i></li>" for i in spec.get("checklist", []))
@@ -1183,6 +1192,7 @@ class Campaign:
             t.join(1.0)
             if progress_file is not None:
                 pos, ev = _read_progress_lines(progress_file, pos)
+                ev = [e for e in ev if not _is_noise(str(e.get("message", "")))]
                 if ev:
                     p = ev[-1]
                     _emit(on_progress, p.get("stage") or stage or name, str(p.get("message", ""))[:200], p.get("fraction"))
@@ -1211,8 +1221,8 @@ class Campaign:
         io_dir = self.work_dir / "jobs" / "io" / f"{slug(name, 70)}__{stamp}"
         io_dir.mkdir(parents=True, exist_ok=True)
         write_json(io_dir / "kwargs.json", kwargs)
-        cmd = [python_exe(), "-I", str(Path(__file__).resolve()), "_call", module, func,
-               "--kwargs", str(io_dir / "kwargs.json"), "--out", str(io_dir / "result.json")]
+        cmd = py_cmd(Path(__file__).resolve(), "_call", module, func,
+                     "--kwargs", io_dir / "kwargs.json", "--out", io_dir / "result.json")
         if progress_kw:
             cmd += ["--progress", str(io_dir / "progress.jsonl"), "--progress-kw", progress_kw]
         try:
@@ -1228,7 +1238,7 @@ class Campaign:
         """{rig_id: rig dict} of the rigs this campaign uses."""
         out = {}
         for rid, meta in self.state["rigs"].items():
-            out[rid] = json.loads(Path(meta["path"]).read_text())
+            out[rid] = json.loads(Path(meta["path"]).read_text(encoding="utf-8"))
         return out
 
     def set_rig(self, rig, source="user") -> dict:
@@ -1894,7 +1904,7 @@ class Campaign:
             prov = inst.get("status") == "provisional"
             items.append(item(f"S7.{key}", "S7_install", "WARN" if prov else "PASS",
                               f"Calibration installed for {label}" + (" (provisional)" if prov else ""),
-                              ("It is marked provisional because: " + "; ".join(inst.get("reasons") or ["see the report"]) + "."
+                              ("It is marked provisional because: " + _join_reasons(inst.get("reasons")) + "."
                                if prov else "It passed every check and is ready to use.")
                               + (" Nothing was overwritten." if not inst.get("dry_run") else " (Trial run: nothing was written.)"),
                               "Read 'what to record next' in the final report to replace it with a full calibration."
@@ -1939,6 +1949,9 @@ class Campaign:
     def _S9_report(self, plan, on_progress):
         out_dir = self.work_dir / "report"
         spec = self.report_spec(plan)
+        for s in spec["stages"]:          # the report describes itself as done (it is being written now)
+            if s["id"] == "S9_report":
+                s.update(status="done", status_text=_STATUS_WORDS["done"], message="Report written.")
         try:
             res = self.hooks.final_report(str(out_dir), spec)
         except HookUnavailable:
@@ -1972,8 +1985,9 @@ class Campaign:
                 "smoke": [{"rig_id": k, **v} for k, v in (outs("S8_smoke").get("runs") or {}).items()],
                 "checklist_path": str(self.work_dir / "checklist.json"),
                 "checklist": self._collect_items(),
-                "stages": [{"id": s, "title": STAGE_TITLES[s], "status": st[s]["status"], "message": st[s]["message"]}
-                           for s in STAGES]}
+                "stages": [{"id": s, "title": STAGE_TITLES[s], "status": st[s]["status"],
+                            "status_text": _STATUS_WORDS.get(st[s]["status"], st[s]["status"]),
+                            "message": st[s]["message"]} for s in STAGES]}
 
     def _campaign_date(self, plan, rid, sid):
         starts = [c["start"] for c in plan["clickers"] if c["rig_id"] == rid and c["setting_id"] == sid and c["start"]]
@@ -1998,13 +2012,13 @@ class Campaign:
                 and rec.get("split_sha256") in (None, sha_file(d / "split.json"))
             n = None
             if (d / "frames.csv").is_file():
-                with (d / "frames.csv").open() as f:
+                with (d / "frames.csv").open(encoding="utf-8", errors="replace") as f:
                     n = max(0, sum(1 for _ in f) - 1)
             rig = plan_rigs.get(s["rig_id"], {})
             label = f"{(rig.get('camera') or {}).get('name') or s['rig_id']}, {_setting_label(rig, s['setting_id'])} ({s['session_id']})"
             out.append({**s, "label": label, "n_frames": n, "ingested": ok,
                         "receipt_sha256": sha_file(d / "human_confirmation.json") if ok else None,
-                        "review_command": [python_exe(), "-I", str(TOOLS / "clicker_session_v2.py"), "review", str(d)]})
+                        "review_command": py_cmd(TOOLS / "clicker_session_v2.py", "review", d)})
         return out
 
     def finish_review(self, session_dir, reviewer) -> dict:
@@ -2165,10 +2179,19 @@ def _log_error(operation, error, work_dir):
            "exception_type": type(error).__name__, "exception": str(error),
            "traceback": traceback.format_exc(), "context": {"work_dir": str(work_dir)}}
     try:
-        with (REPO / "docs" / "error.log").open("a") as f:
+        with (REPO / "docs" / "error.log").open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec) + "\n")
     except OSError:
         pass
+
+
+_NOISE = re.compile(r"juliaup|`release` channel|in your terminal shell to install Julia|You currently have `|"
+                    r"^\s*[{}\[\],]*\s*$")
+
+
+def _is_noise(line) -> bool:
+    """Lines that mean nothing to the user as progress (juliaup's update notice, bare JSON punctuation)."""
+    return bool(_NOISE.search(line))
 
 
 def _last_line(path):
@@ -2177,8 +2200,8 @@ def _last_line(path):
             f.seek(0, 2)
             size = f.tell()
             f.seek(max(0, size - 4096))
-            lines = [x for x in f.read().decode(errors="replace").splitlines() if x.strip()]
-            return lines[-1] if lines else None
+            lines = [x for x in f.read().decode("utf-8", errors="replace").splitlines() if not _is_noise(x)]
+            return lines[-1].strip() if lines else None
     except OSError:
         return None
 
@@ -2232,16 +2255,28 @@ def _precheck_items(verdict, plan):
     return items
 
 
+def _join_reasons(reasons, empty="see the report") -> str:
+    """Reasons (strings or {reason|message}) as one clause: no empty parts, no doubled full stops."""
+    out = []
+    for r in reasons or []:
+        t = r if isinstance(r, str) else ((r or {}).get("reason") or (r or {}).get("message") or "")
+        t = str(t).strip().rstrip(".;").strip()
+        if t:
+            out.append(t)
+    return "; ".join(out) or empty
+
+
 def _acceptance_item(key, label, acc):
     st = acc.get("status")
-    reasons = [r if isinstance(r, str) else (r.get("reason") or r.get("message") or str(r)) for r in acc.get("reasons") or []]
     if st == "fitted":
         return item(f"S6.{key}", "S6_fit", "PASS", f"Calibration passed every check: {label}",
                     "The accuracy criteria were met.", "Nothing to do; it will be installed.")
+    actions = [str(a).strip() for a in acc.get("actions") or [] if a and str(a).strip()]
+    action = " ".join(a if a.endswith(".") else a + "." for a in actions) + " " if actions else ""
     return item(f"S6.{key}", "S6_fit", "WARN", f"Calibration is provisional: {label}",
-                "It did not pass every check: " + ("; ".join(reasons) or "see the report") + ".",
-                "It is still installed, marked provisional. To improve it, record what the final report lists "
-                "under 'what to record next'.")
+                "It did not pass every check: " + _join_reasons(acc.get("reasons")) + ".",
+                action + "It is still installed, marked provisional. To improve it, record what the final report "
+                "lists under 'what to record next'.")
 
 
 def _discovery_items(inv, plan, campaign):
@@ -2272,12 +2307,11 @@ def _discovery_items(inv, plan, campaign):
         if a["rig_id"] is None:
             unknown.setdefault(rec["camera_key"], []).append(rec)
     for key, recs in sorted(unknown.items()):
-        ident = recs[0].get("identity") or {}
-        aud = next((r.get("channels") for s in inv.sessions if s["kind"] == "clicker" and recs[0]["id"] in s["videos"]
-                    for r in (inv.recording(x) for x in s["audio"])), None)
+        best, aud = _template_source(inv, recs)
+        ident = best.get("identity") or {}
         items.append(item(f"S0.camera.{slug(key)}", S, "MISSING", "Unknown camera: please name it",
                           f"{len(recs)} video recording(s) come from a camera this program does not know "
-                          f"({_describe_camera(ident)}), e.g. {recs[0]['names'][0]}.",
+                          f"({_describe_camera(ident)}), e.g. {best['names'][0]}.",
                           "Open 'Rig settings' and either pick the rig this camera belongs to, or create a new rig: "
                           "give the camera a name and enter the positions of the sound recorder's sensors.",
                           blocking=True, form={"kind": "new_rig", "camera_key": key,
@@ -2355,6 +2389,27 @@ def _discovery_items(inv, plan, campaign):
                           "Known rig (preset)." if meta["source"] == "preset" else "Rig entered by you.",
                           "Nothing to do, unless this is the wrong rig: then change it in 'Rig settings'."))
     return items
+
+
+def _template_source(inv, recs):
+    """(video recording, recorder channel count) to prefill the rig wizard for one unknown camera.
+    Prefers a video paired with a recorder file (clicker session), then one with its own sound track;
+    a silent checkerboard video would otherwise give a 'clap' sync and no channel count."""
+    paired = {}
+    for s in inv.sessions:
+        if s["kind"] == "clicker":
+            for v in s["videos"]:
+                chans = [inv.recording(a).get("channels") for a in s["audio"]]
+                chans = [c for c in chans if c]
+                if chans:
+                    paired[v] = max(chans)
+    for r in recs:
+        if r["id"] in paired:
+            return r, paired[r["id"]]
+    for r in recs:
+        if r.get("has_audio"):
+            return r, None
+    return recs[0], None
 
 
 def _describe_camera(ident):
@@ -2439,7 +2494,7 @@ class BackgroundRun:
     def _read(self):
         for _ in range(20):
             try:
-                return json.loads(self.status_path.read_text())
+                return json.loads(self.status_path.read_text(encoding="utf-8"))
             except FileNotFoundError:
                 return None
             except (ValueError, PermissionError):  # a half-visible file on some OSes: try again
@@ -2527,8 +2582,8 @@ def launch(work_dir, action="advance", until=None, force=False) -> BackgroundRun
     write_json(run.status_path, {"schema": RUN_SCHEMA, "run_id": run_id, "action": action, "until": until,
                                  "state": "starting", "pid": None, "started": now(), "finished": None,
                                  "progress": None, "result": None, "message": "Starting.", "detail": None})
-    cmd = [python_exe(), "-I", str(Path(__file__).resolve()), "_worker", "--work-dir", str(work_dir),
-           "--action", action, "--status", str(run.status_path)]
+    cmd = py_cmd(Path(__file__).resolve(), "_worker", "--work-dir", work_dir, "--action", action,
+                 "--status", run.status_path)
     if until:
         cmd += ["--until", until]
     if force:

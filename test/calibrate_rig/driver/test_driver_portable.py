@@ -250,3 +250,76 @@ def test_smoke_script_has_no_pasted_paths(tmp_path, monkeypatch):
     cfg = json.loads((tmp_path / "smoke" / "smoke_config.json").read_text())
     assert cfg["device"] == "A" and cfg["folder"] == str(tmp_path / "rec")
     assert calls[0][-1] == str(tmp_path / "smoke" / "smoke_config.json")
+
+
+# ---------------------------------------------------------------- T16 audit fixes (2026-11-29)
+
+def test_every_child_python_runs_in_utf8_mode(tmp_path):
+    cmd = cr.py_cmd("x.py", "arg")
+    assert cmd[1:4] == ["-X", "utf8", "-I"]
+    src = (REPO / "tools" / "calibrate_rig.py").read_text(encoding="utf-8")
+    assert 'python_exe(), "-I"' not in src                       # every child python goes through py_cmd
+    out = subprocess.run(cr.py_cmd("-c", "import sys; print(sys.flags.utf8_mode)")[:4] + ["-c",
+                         "import sys; print(sys.flags.utf8_mode)"], capture_output=True, text=True)
+    assert out.stdout.strip() == "1"
+    env = rcj.job_env(tmp_path, tmp_path / "e.log", 2, base={})
+    assert env["PYTHONUTF8"] == "1"
+
+
+def make_clip(path, audio, tags=(), seconds=1):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    cmd = ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc=size=320x240:rate=25:duration={seconds}"]
+    cmd += (["-f", "lavfi", "-i", f"sine=frequency=900:duration={seconds}", "-c:a", "aac", "-shortest"] if audio else ["-an"])
+    for k, v in tags:
+        cmd += ["-metadata", f"{k}={v}"]
+    subprocess.run(cmd + ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "use_metadata_tags", str(path)], check=True)
+
+
+def test_non_ascii_names_and_rig_template_from_the_clicker_video(tmp_path):
+    root = tmp_path / "Séance_ü"
+    tags = (("make", "Kaméra"), ("model", "Z9"), ("creation_time", "2026-01-01T10:00:00Z"))
+    make_clip(root / "a_board_é" / "planche.mp4", audio=False, tags=tags)       # silent board, listed first
+    make_clip(root / "b_clic_ø" / "clic.mp4", audio=True, tags=tags, seconds=2)
+    expr = "|".join(f"0.1*sin(2*PI*{f}*t)" for f in (440, 550, 660, 770))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"aevalsrc={expr}:s=48000:d=2",
+                    "-metadata", "creation_time=2026-01-01T10:00:00", str(root / "b_clic_ø" / "hydro_ß.flac")], check=True)
+    c = cr.open_campaign(tmp_path / "wörk", paths=[root], options={"simulate": True, "smoke": False})
+    c.advance(until="S0_discover")
+    unk = [i for i in c.checklist() if i["title"] == "Unknown camera: please name it"]
+    assert len(unk) == 1
+    tm = unk[0]["form"]["template"]
+    assert tm["array"]["recorder"]["n_channels"] == 4                  # from the recorder file, not the board video
+    assert tm["sync"]["method"] == "camera_audio"
+    assert tm["camera"]["match"] == {"make": "Kaméra", "model": "Z9"}
+    assert "clic.mp4" in unk[0]["detail"]
+    md = (c.work_dir / "checklist.md").read_text(encoding="utf-8")
+    assert "Kaméra" in md
+
+
+def test_progress_filters_juliaup_notice(tmp_path):
+    notice = ["The latest version of Julia in the `release` channel is 1.13.4+0.x64.linux.gnu. "
+              "You currently have `1.12.6+0.x64.linux.gnu` installed. Run:", "", "  juliaup update", "",
+              "in your terminal shell to install Julia 1.13.4+0.x64.linux.gnu and update the `release` channel "
+              "to that version.", "{", "},"]
+    assert all(cr._is_noise(x) for x in notice)
+    assert not cr._is_noise("[precheck] detecting the checkerboard in video 3 of 7")
+    log = tmp_path / "process.log"
+    log.write_text("\n".join(["preparing session Off/A"] + notice) + "\n", encoding="utf-8")
+    assert cr._last_line(log) == "preparing session Off/A"
+
+
+def test_reasons_and_report_wording(tmp_path):
+    assert cr._join_reasons(["Held-out median 3.4° is above 3°.", "", "  ", {"reason": "Too few regions."}]) == \
+        "Held-out median 3.4° is above 3°; Too few regions"
+    assert cr._join_reasons([]) == "see the report"
+    it = cr._acceptance_item("r/s", "Cam, Off", {"status": "provisional", "reasons": ["A.", "B."],
+                                                  "actions": ["Record the clicker in the top third"]})
+    assert ".." not in it["detail"] and it["detail"].endswith("A; B.")
+    assert it["action"].startswith("Record the clicker in the top third. ")
+    c = sim_work(tmp_path)
+    spec = c.report_spec()
+    assert all(s["status_text"] for s in spec["stages"])
+    res = cr.write_minimal_report(tmp_path / "rep", {**spec, "stages": [
+        {"id": "S9_report", "title": "Final report", "status": "running"}]})
+    page = Path(res["index_html"]).read_text(encoding="utf-8")
+    assert "<td>Running</td>" in page and "<td>running</td>" not in page
