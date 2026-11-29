@@ -168,7 +168,7 @@ angle_deg(a,b) = rad2deg(acos(clamp(dot(a,b)/(norm(a)*norm(b)), -1, 1)))
         @test of["status"] == "light_complete" && of["sync_method"] == "offset"
         bad = prepare_session_generic(Dict("rig"=>rig,"session"=>"syn","audio"=>[fx.flac],"videos"=>[fx.silent],
                 "sync"=>Dict("offset_s"=>500.0)); output_dir=joinpath(SCRATCH,"offset_bad"), mode="light", resume=false)
-        @test bad["status"] == "needs_sync" && occursin("Check the marked times or the offset", bad["message"])
+        @test bad["status"] == "needs_sync" && occursin("Check the marked times", bad["message"]) && occursin("clap twice", bad["message"])
     end
 
     @testset "marks: drift fit and uncertainty" begin
@@ -201,6 +201,80 @@ angle_deg(a,b) = rad2deg(acos(clamp(dot(a,b)/(norm(a)*norm(b)), -1, 1)))
         @test all(pre.gate_pass .<= coalesce.(pre.heard_by_other_rig, false))
         @test read_json(joinpath(root,"syn","R1","precheck_session.json"))["cross_device"]["n_matched"] > 0
         @test_throws ErrorException pg_write_estimator_review(joinpath(SCRATCH,"full_camera_audio"))   # not sealed yet
+    end
+
+    @testset "two rigs prepared at the same time == one after the other (T25)" begin
+        root = joinpath(SCRATCH,"two_rigs_parallel")
+        specs = [Dict("rig"=>rig,"device"=>d,"session"=>"syn","mode"=>"light","audio"=>[fx.flac],"videos"=>[fx.vid],
+                      "session_dir"=>joinpath(root,"syn",d)) for d in ("R1","R2")]
+        res = CC.prepare_sessions_generic_2(specs; session_tasks=2, resume=false)
+        @test res["syn/R1"]["status"] == "light_complete" && res["syn/R2"]["status"] == "light_complete"
+        @test res["syn/cross"]["status"] == "matched"
+        for d in ("R1","R2"), f in ("events.csv","precheck_events.csv")
+            a = CSV.read(joinpath(SCRATCH,"two_rigs","syn",d,f), DataFrame); b = CSV.read(joinpath(root,"syn",d,f), DataFrame)
+            @test names(a) == names(b) && nrow(a) == nrow(b)
+            @test all(isequal(a[!,c], b[!,c]) for c in names(a) if !occursin("path", c) && !occursin("image", c))
+        end
+    end
+
+    @testset "lens prior: checkerboard intrinsics.json, bad prior falls back" begin
+        intr = Dict{String,Any}("schema"=>"x","resolution"=>[640, 480],"pinhole"=>Dict("note"=>"no fx here"),
+            "selection"=>Dict("selected_variant"=>"superview2d_pinhole",
+                "variants_central_focal_px"=>Dict("superview2d_pinhole"=>Dict("horizontal"=>400.0,"vertical"=>390.0))))
+        p = joinpath(SCRATCH,"intrinsics_test.json"); write_json(p, intr)
+        cam = CC.pg_nominal_camera_2(320, 240; lens_prior=p)
+        @test cam.model == "pinhole" && cam.fx ≈ 200.0 && cam.fy ≈ 195.0 && cam.cx ≈ 159.5 && occursin("superview2d_pinhole", cam.source)
+        bad = joinpath(SCRATCH,"bad_prior.json"); write_json(bad, Dict("pinhole"=>Dict()))
+        cb = CC.pg_nominal_camera_2(320, 240; lens_prior=bad, zfov_deg=120.0)
+        @test cb.model == "equidistant" && occursin("not usable", cb.source)
+        @test CC.pg_nominal_camera_2(320, 240).source == CC.pg_nominal_camera(320, 240).source
+    end
+
+    @testset "single / double clap and typed offset with a drift prior" begin
+        infos = [Dict{String,Any}("path"=>"r","duration_s"=>1200.0,"fs"=>FS,"start_sample"=>0)]
+        vids = [Dict{String,Any}("path"=>"v","audio_duration_s"=>1200.0,"fps"=>30.0)]
+        drift = 61.7e-6; a0 = 1.0; tv(t) = a0 + (1 + drift)*t        # truth: t_video = a0 + (1+drift) t_rec
+        rigA = Dict{String,Any}("rig_id"=>"gopro_d3_A"); rigU = Dict{String,Any}("rig_id"=>"someone_else")
+        @test CC.pg_drift_prior_2(rigA, Dict())[1:2] == (61.7, 3.0)
+        @test CC.pg_drift_prior_2(rigU, Dict())[1:2] == (0.0, 100.0)
+        @test CC.pg_drift_prior_2(rigA, Dict("drift_ppm"=>50.0,"drift_ppm_bound"=>2.0))[1:2] == (50.0, 2.0)
+        @test CC.pg_drift_prior_2(Dict{String,Any}("rig_id"=>"x","sync"=>Dict("drift_ppm"=>40.0)), Dict())[1] == 40.0
+        err(s, t) = abs(s["offset_s"] + s["scale"]*t - tv(t))
+        # single clap at 5 s: the device prior removes the drift error (61.7 ppm × 600 s = 37 ms without it)
+        one = [Dict("t_video_s"=>tv(5.0),"t_rec_s"=>5.0)]
+        sA = CC.pg_sync_from_marks_2(one, infos, vids; prior=CC.pg_drift_prior_2(rigA, Dict()))
+        sU = CC.pg_sync_from_marks_2(one, infos, vids; prior=CC.pg_drift_prior_2(rigU, Dict()))
+        @test sA["status"] == "valid" && sA["mark_kind"] == "single clap"
+        @test err(sA, 605.0) < 1e-6 && err(sU, 605.0) > 0.03
+        @test CC.pg_sync_uncertainty(sA, 605.0) < CC.pg_sync_uncertainty(sU, 605.0)          # tighter with the prior
+        @test CC.pg_sync_uncertainty(sU, 605.0) >= err(sU, 605.0)
+        # double clap 10 min apart on an unknown device measures the drift from the marks
+        two = [Dict("t_video_s"=>tv(5.0),"t_rec_s"=>5.0), Dict("t_video_s"=>tv(605.0),"t_rec_s"=>605.0)]
+        # (precise marks: the marks dominate the 0 ± 100 ppm prior)
+        d2 = CC.pg_sync_from_marks_2(two, infos, vids; prior=CC.pg_drift_prior_2(rigU, Dict()), mark_uncertainty_s=1e-4)
+        @test d2["status"] == "valid" && d2["mark_kind"] == "double clap" && abs(d2["drift_ppm"] - 61.7) < 0.1
+        @test err(d2, 1100.0) < 1e-4
+        # (frame-quantised marks, sd half a frame: drift known to ~39 ppm from the marks, so it is shrunk towards the
+        #  0 ± 100 ppm prior by their precisions; the uncertainty still covers the error)
+        d2q = CC.pg_sync_from_marks_2(two, infos, vids; prior=CC.pg_drift_prior_2(rigU, Dict()))
+        @test 0 < d2q["drift_ppm"] < 61.7 && CC.pg_sync_uncertainty(d2q, 1100.0) >= err(d2q, 1100.0)
+        # ... and with the device prior it stays at least as good
+        d2A = CC.pg_sync_from_marks_2(two, infos, vids; prior=CC.pg_drift_prior_2(rigA, Dict()))
+        @test err(d2A, 1100.0) < 1e-4
+        # mis-marked second clap (1 s off): flagged in plain language, not silently fitted
+        bad2 = [two[1], Dict("t_video_s"=>tv(605.0)+1.0,"t_rec_s"=>605.0)]
+        b2 = CC.pg_sync_from_marks_2(bad2, infos, vids; prior=CC.pg_drift_prior_2(rigA, Dict()))
+        @test b2["status"] == "marks_inconsistent" && occursin("two marked claps", b2["message"])
+        three = [two..., Dict("t_video_s"=>tv(300.0)+0.5,"t_rec_s"=>300.0)]
+        @test CC.pg_sync_from_marks_2(three, infos, vids; prior=CC.pg_drift_prior_2(rigU, Dict()))["status"] == "marks_inconsistent"
+        # typed offset valid at a given recorder time, clock running at the prior from there
+        o = CC.pg_sync_from_offset_2(tv(100.0)-100.0, infos, vids; prior=CC.pg_drift_prior_2(rigA, Dict()), at_recorder_s=100.0)
+        @test o["status"] == "valid" && err(o, 700.0) < 1e-6
+        # the session chooser uses the prior and accepts `claps`
+        s2, _ = CC.pg_sync_session_2(infos, [Dict{String,Any}(vids[1]..., "has_audio"=>false)], Dict("claps"=>two); rig=rigA)
+        @test s2["method_id"] == "marked_event" && s2["mark_kind"] == "double clap"
+        n2, _ = CC.pg_sync_session_2(infos, [Dict{String,Any}(vids[1]..., "has_audio"=>false)], Dict(); rig=rigA)
+        @test n2["status"] == "needs_sync" && occursin("clap twice", n2["message"])
     end
 
     @testset "missing ffmpeg is a plain refusal" begin
