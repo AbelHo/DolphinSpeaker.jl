@@ -93,7 +93,9 @@ DEFAULT_OPTIONS = {
     "pattern": None,           # checkerboard inner corners, e.g. "9x6" (None: detected)
     "thresholds": None,        # pre-check thresholds passed to T22 (None: T22 defaults)
     "prelabel": "default",     # "default" | "off" | {"harness", "model", "effort"}
-    "smoke": True,             # S8 test run (True: the first clicker folder of each rig; False: skip; a folder; {rig_id: folder})
+    "smoke": False,            # S8 test run on a recording, OPTIONAL (off by default since 2026-11-30: slow and ~22 GB per
+                               # 15-min recording). A folder or {rig_id: folder} = a dolphin recording to test; True = the
+                               # first clicker folder of each rig; False = skip. To be replaced by the multitdoa spot check.
     "workers": None,           # parallel workers for board detection, lens fits and the data check (None: every core)
     "registry": None,          # install target (file/dir); None: CLICKER_REGISTRY_V2, else the installed registry
     "fit_preregistration": None,
@@ -2232,10 +2234,11 @@ class Campaign:
                                                                    "items": items}, f"{len(installs)} profile(s) installed."
 
     def _S8_smoke(self, plan, on_progress):
-        opt = self.options.get("smoke", True)
+        opt = self.options.get("smoke", False)
         installs = (self.stage("S7_install")["outputs"] or {}).get("installs") or {}
         if not opt or not installs:
-            return "skipped", {"runs": {}}, {"level": "PASS", "items": []}, "Test run skipped."
+            return "skipped", {"runs": {}}, {"level": "PASS", "items": []}, (
+                "Optional test on a dolphin recording: not run." if not opt else "Test run skipped: no profile was installed.")
         items, runs, todo = [], {}, []
         rigs_done = set()
         for key, inst in sorted(installs.items()):
@@ -3199,7 +3202,9 @@ def main(argv=None):
         p.add_argument("--prelabel-model")
         p.add_argument("--prelabel-effort")
         p.add_argument("--registry", help="install into this registry file/dir instead of the default")
-        p.add_argument("--no-smoke", action="store_true")
+        p.add_argument("--no-smoke", action="store_true", help="skip the optional S8 test run (the default)")
+        p.add_argument("--smoke", nargs="?", const="clicker", default=None, metavar="FOLDER",
+                       help="run the optional S8 test on FOLDER (a dolphin recording; without FOLDER: the clicker folders)")
         p.add_argument("--shared-board-detection", action="store_true",
                        help="shared workers for checkerboard detection (~3%% faster, not bit-repeatable); "
                             "default: one fresh process per frame")
@@ -3238,6 +3243,8 @@ def main(argv=None):
             opts["registry"] = a.registry
         if a.no_smoke:
             opts["smoke"] = False
+        elif getattr(a, "smoke", None):
+            opts["smoke"] = True if a.smoke == "clicker" else a.smoke
         if getattr(a, "shared_board_detection", False):
             opts["isolated_board_detection"] = False
         if a.simulate:
