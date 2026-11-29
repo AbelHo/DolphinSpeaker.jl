@@ -10,6 +10,9 @@ const CALF = get(ENV, "CALF_ROOT", "/media/spin/anas2/data/calf")
 const FOLDER = joinpath(CALF, "upload", "Single_dolphin_target", "13_11_2026_Tutti", "A")
 const REF = joinpath(CALF, "upload", "results", "calibrated_v2_rollout_20261128", "tutti_20261113", "A_auto", "A")
 const OUT = joinpath(CALF, "upload", "results", "calibrate_rig_dev", "t23_tutti", "A_2_1")
+# the tools the reference run used (the D3 runner defaults); FFmpeg versions can decode camera AAC differently
+isfile("/usr/bin/ffmpeg") && !haskey(ENV, "FFMPEG") && (ENV["FFMPEG"] = "/usr/bin/ffmpeg")
+isfile("/usr/bin/ffprobe") && !haskey(ENV, "FFPROBE") && (ENV["FFPROBE"] = "/usr/bin/ffprobe")
 
 const HAVE = isdir(FOLDER) && isfile(joinpath(REF, "detection_pixels.csv"))
 if HAVE   # load at top level, so the test body runs in the world that has the pipeline's methods

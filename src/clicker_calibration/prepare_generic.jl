@@ -1280,3 +1280,65 @@ function pg_write_estimator_review(dir)
     write_json(joinpath(dir,"estimator_review_v2.json"), receipt)
     receipt
 end
+
+# ------------------------------------------------------------------------------------------
+# Runtime sync for the generic calibrated runner (T23): the folder-sync JSON of fit_folder_sync_affine for any rig
+
+"""True when `fit_folder_sync_affine` (prep_wav_info + prep_video_info: integer WAV recorder, 2704x1520 video with
+48 kHz camera audio, recorder channel 1) can fit this folder exactly as the D3 runner does."""
+function pg_folder_sync_is_d3(infos, videos; recorder_channel=1)
+    recorder_channel == 1 && all(q->q["reader"]=="wav_pcm", infos) &&
+        all(v->v["has_audio"] && (v["width"],v["height"]) == (2704,1520) && v["audio_sample_rate_hz"] == 48000, videos)
+end
+
+"""
+    fit_folder_sync_affine_2(vidlist, audlist; out_path=nothing, ffmpeg=pg_ffmpeg(), ffprobe=pg_ffprobe(),
+                             sync_spec=nothing, assumed_drift_ppm=100.0) -> Dict
+
+Folder sync (`clicker-folder-sync-v1`, the JSON `run_contiguous_folders_2` reads and caches) for ANY rig, with the
+ffmpeg/ffprobe given explicitly (a missing tool is a plain error before any work, never a silent fallback):
+- the D3 case (`pg_folder_sync_is_d3`) is `fit_folder_sync_affine` itself, so the result equals the D3 runner's;
+- otherwise the generic sync of `pg_sync_session` (camera audio of any format/resolution/sync channel, then marked
+  events, then an entered offset; `sync_spec` as in rig.json `sync`), assembled with the same timeline blocks.
+Status `valid`, else the method's status (`needs_sync` with a plain `message` when nothing could line them up).
+"""
+function fit_folder_sync_affine_2(vidlist::AbstractVector{<:AbstractString}, audlist::AbstractVector{<:AbstractString};
+        out_path=nothing, ffmpeg=pg_ffmpeg(), ffprobe=pg_ffprobe(), sync_spec=nothing, assumed_drift_ppm=100.0)
+    spec = Dict{String,Any}(something(sync_spec, Dict()))
+    ch = Int(get(spec,"recorder_channel",1))
+    infos = [pg_audio_info(p; ffprobe=ffprobe) for p in audlist]
+    videos = [pg_video_info(p; ffprobe=ffprobe) for p in vidlist]
+    settings = Dict{String,Any}("ffmpeg"=>ffmpeg,"ffmpeg_version"=>_pg_tool_version(ffmpeg),"ffprobe"=>ffprobe,
+        "ffprobe_version"=>_pg_tool_version(ffprobe),"sync_spec"=>spec)
+    if pg_folder_sync_is_d3(infos, videos; recorder_channel=ch) && get(spec,"only","camera_audio") == "camera_audio"
+        r = fit_folder_sync_affine(vidlist, audlist; out_path=out_path, ffprobe=ffprobe, ffmpeg=ffmpeg)
+        r["method_id"] = "camera_audio"; r["path_used"] = "fit_folder_sync_affine (D3: integer WAV, 2704x1520, 48 kHz camera audio)"
+        r["tools"] = settings
+        out_path === nothing || write_json(string(out_path), r)
+        return r
+    end
+    # exact recorder sample counts (ffmpeg-decoded formats only know an estimate until decoded)
+    start = 0
+    for q in infos
+        if q["reader"] != "wav_pcm"
+            x = pg_decode_audio(q, [min(ch, q["channels"])]; ffmpeg=ffmpeg)
+            q["samples"] = size(x,1); q["duration_s"] = size(x,1)/q["fs"]; q["samples_exact"] = true
+        end
+        q["start_sample"] = start; start += q["samples"]
+    end
+    length(unique(q["fs"] for q in infos)) == 1 || throw(PGRefusal("mixed_fs","The recorder files of this folder have different sample rates. Give only the files of one recording."))
+    sync, attempts = pg_sync_session(infos, [Dict{String,Any}(v) for v in videos], spec; ffmpeg=ffmpeg, assumed_drift_ppm=assumed_drift_ppm)
+    bases = haskey(sync,"chapter_bases") ? [b["exact_start_s"] for b in sync["chapter_bases"]] : _pg_bases(videos)
+    vs = [merge(Dict{String,Any}(v), Dict{String,Any}("global_start_s"=>b)) for (v,b) in zip(videos, bases)]
+    s = Dict{String,Any}(sync); s["status"] = sync["status"]
+    result = _fsync_assemble(infos, vs, Any[], merge(s, Dict{String,Any}("anchors"=>get(sync,"anchors",Any[])));
+        vidlist=vidlist, audlist=audlist, settings=settings)
+    result["status"] = sync["status"] == "valid" && get(sync,"offset_s",nothing) isa Real ? "valid" : sync["status"]
+    result["method_id"] = sync["method_id"]; result["path_used"] = "generic (pg_sync_session)"
+    result["recorder_timeline"]["sync_physical_channel"] = ch; result["recorder_sync_physical_channel"] = ch
+    result["generic_sync"] = Dict(k=>v for (k,v) in sync if !(k in ("anchors","approximate","coarse_anchors","inputs")))
+    haskey(sync,"message") && (result["message"] = sync["message"])
+    result["attempts"] = [Dict("method"=>a["method"],"status"=>a["status"]) for a in attempts]
+    out_path === nothing || write_json(string(out_path), result)
+    result
+end

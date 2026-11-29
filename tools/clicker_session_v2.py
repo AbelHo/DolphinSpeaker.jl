@@ -596,7 +596,7 @@ cv.addEventListener('mousedown',e=>startDrag(e,false));zm.addEventListener('mous
 window.addEventListener('mousemove',e=>{if(S.drag){if(S.drag.z){S.zc=S.drag.zc;S.zh=S.drag.zh}dragTo(e)}});
 window.addEventListener('mouseup',e=>{if(S.drag){if(S.drag.z){S.zc=S.drag.zc;S.zh=S.drag.zh}const[x,y]=imgXY(e,S.drag.z);const minpx=S.drag.z?2/S.zf:3/geom().s;
  if(S.pt&&Math.hypot(x-S.pt[0],y-S.pt[1])<minpx){S.r=S.drag.r0}else dragTo(e);S.drag=null;draw()}});
-window.addEventListener('resize',draw);
+window.addEventListener('resize',()=>{if(!S.items.length)return;draw()});
 window.addEventListener('keydown',e=>{const k=e.key,st=e.shiftKey?10:1;if(k!=='B')S.bArm=0;
  if(k==='Enter'||k==='a'||k===' '){e.preventDefault();const it=S.items[S.i];if(!S.pt&&it.pre&&(it.pre.vis==='absent'||it.pre.vis==='occluded'))decide(it.pre.vis);else decide('visible')}
  else if(k==='u')decide('uncertain');else if(k==='x')decide('absent');else if(k==='o')decide('occluded');
@@ -745,6 +745,112 @@ def ingest(session_dir, reviewer, python=sys.executable):
     return receipt
 
 
+# ------------------------------------------------------------------ portable / size-aware versions (T23 follow-ups)
+
+def _session_sizes_2(d):
+    """(width, height) of the original frames (frames.csv) and of the review previews (first existing preview JPG;
+    else half size, as _preview_one makes them)."""
+    frames = read_csv(Path(d) / "frames.csv")
+    W, H = (int(float(frames[0]["width"])), int(float(frames[0]["height"]))) if frames else (None, None)
+    pw, ph = (W // 2, H // 2) if W else (None, None)
+    for f in frames[:50]:
+        pv = Path(d) / "review_work" / "previews" / (f["frame_id"] + ".jpg")
+        if pv.is_file():
+            from PIL import Image
+            with Image.open(pv) as im:
+                pw, ph = im.size
+            break
+    return W, H, pw, ph
+
+
+def _prompt_with_sizes_2(text, d):
+    """Replace terra_prompt's fixed 2704x1520 / 1352x760 wording with this session's real sizes."""
+    W, H, pw, ph = _session_sizes_2(d)
+    if not W:
+        return text
+    sx, sy = W / pw, H / ph
+    scale = f"multiply coordinates by {sx:g}" if abs(sx - sy) < 1e-9 else f"multiply x by {sx:g} and y by {sy:g}"
+    text = text.replace("(1352x760: multiply coordinates by 2)", f"({pw}x{ph}: {scale})")
+    text = text.replace("(2704x1520) or crops of them", f"({W}x{H}) or crops of them")
+    return text.replace("ORIGINAL 2704x1520 pixels", f"ORIGINAL {W}x{H} pixels")
+
+
+def terra_prompt_2(session_dir, parent="the parent", only=None, out_csv=None, sheets=None, write=True, model="gpt-6.1-terra", effort="high"):
+    """terra_prompt with the frame and preview sizes read from the session (any camera resolution)."""
+    d = Path(session_dir).resolve()
+    text = _prompt_with_sizes_2(terra_prompt(d, parent, only=only, out_csv=out_csv, sheets=sheets, write=False, model=model, effort=effort), d)
+    if not write:
+        return text
+    out = d / "review_work" / "terra_prelabel_prompt.txt"
+    atomic_write(out, text)
+    return {"prompt": str(out), "frames": len(read_csv(d / "frames.csv")), "sizes": _session_sizes_2(d)}
+
+
+def terra_chunks_2(session_dir, size=60, parent="the parent"):
+    """terra_chunks with every chunk prompt rewritten for this session's real frame and preview sizes."""
+    d = Path(session_dir).resolve()
+    res = terra_chunks(d, size, parent)
+    for c in res["chunks"]:
+        atomic_write(Path(c["prompt"]), _prompt_with_sizes_2(Path(c["prompt"]).read_text(), d))
+    return res
+
+
+def _seal_command_2(python, d):
+    """The seal child process, UTF-8 on every OS: with -I, Python ignores PYTHONUTF8, so -X utf8 is passed."""
+    return [python, "-X", "utf8", "-I", str(REPO / "src" / "clicker_calibration" / "annotation_tools.py"), "seal", str(d)]
+
+
+def ingest_2(session_dir, reviewer, python=sys.executable):
+    """ingest with a portable seal child (-X utf8, output decoded as UTF-8). Same checks, rows and receipt."""
+    d = Path(session_dir).resolve()
+    if not (d / "split.json").is_file():
+        raise SystemExit("split.json must exist before sealing (prepare_session_v2 writes it)")
+    split = json.loads((d / "split.json").read_text(encoding="utf-8"))
+    if split.get("events_sha256") != sha(d / "events.csv"):
+        raise SystemExit("split.json does not bind the current events.csv")
+    state = _load_state(d)
+    if state.get("frames_sha256") != sha(d / "frames.csv"):
+        raise SystemExit("review_state.json belongs to a different frames.csv")
+    frames = read_csv(d / "frames.csv")
+    pre = {r["frame_id"]: r for r in read_csv(d / "prelabels.csv")} if (d / "prelabels.csv").is_file() else {}
+    missing = [f["frame_id"] for f in frames if f["frame_id"] not in state["decisions"]]
+    if missing:
+        raise SystemExit(f"{len(missing)} frames are still undecided, e.g. {missing[:3]}")
+    rows, counts, changed = [], {}, 0
+    for f in frames:
+        dec = state["decisions"][f["frame_id"]]
+        p = pre.get(f["frame_id"])
+        coords = dec["vis"] in ("visible", "uncertain")
+        moved = None
+        if p and coords and number(p.get("x")) is not None:
+            moved = math.hypot(dec["x"] - float(p["x"]), dec["y"] - float(p["y"]))
+        if p and (p.get("visibility") != dec["vis"] or (moved is not None and moved > 0.5)):
+            changed += 1
+        note = f"prelabel {p.get('visibility')}" + (f", moved {moved:.1f}px" if moved is not None else "") if p else "no prelabel"
+        if dec.get("bulk"):
+            note += ", bulk auto-absent"
+        if dec.get("medium"):
+            note += f", reviewed medium {dec['medium']} (not used)"
+        rows.append({"frame_id": f["frame_id"],
+                     "x": f"{dec['x']:.2f}" if coords else "", "y": f"{dec['y']:.2f}" if coords else "",
+                     "visibility": dec["vis"], "medium": "underwater" if coords else "unknown",
+                     "uncertainty_px": f"{dec['r']:.2f}" if coords else "", "note": note,
+                     "annotator": f"human:{reviewer}" + ("+prelabel:" + p.get("annotator", "") if p else "")})
+        counts[dec["vis"]] = counts.get(dec["vis"], 0) + 1
+    write_csv(d / "annotations.csv", rows, FIELDS)
+    res = subprocess.run(_seal_command_2(python, d), capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if res.returncode != 0:
+        raise SystemExit("seal failed: " + res.stderr[-2000:])
+    receipt = {"schema": "clicker-human-confirmation-v1", "reviewer": reviewer, "created_utc": now(),
+               "counts": counts, "changed_from_prelabel": changed, "n_frames": len(frames),
+               "review_state_sha256": sha(_state_path(d)), "annotations_sha256": sha(d / "annotations.csv"),
+               "prelabels_sha256": sha(d / "prelabels.csv") if (d / "prelabels.csv").is_file() else None,
+               "split_sha256": sha(d / "split.json"), "seal": json.loads(res.stdout),
+               "medium_policy": MEDIUM_POLICY}
+    atomic_json(d / "human_confirmation.json", receipt)
+    return receipt
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -770,9 +876,9 @@ def main(argv=None):
     elif args.cmd == "previews":
         out = previews(args.session_dir, args.workers, args.min_blob_px)
     elif args.cmd == "terra-prompt":
-        out = terra_prompt(args.session_dir, args.parent, model=args.model, effort=args.effort)
+        out = terra_prompt_2(args.session_dir, args.parent, model=args.model, effort=args.effort)
     elif args.cmd == "terra-chunks":
-        out = terra_chunks(args.session_dir, args.size, args.parent)
+        out = terra_chunks_2(args.session_dir, args.size, args.parent)
     elif args.cmd == "merge-prelabels":
         out = merge_prelabels(args.session_dir)
     elif args.cmd == "review":
@@ -781,7 +887,7 @@ def main(argv=None):
             args.reviewer = f"{datetime.datetime.now().strftime('%Y%m%dT%H%M%S')}@{socket.gethostname()}"
         return review(args.session_dir, args.port, args.reviewer)
     else:
-        out = ingest(args.session_dir, args.reviewer)
+        out = ingest_2(args.session_dir, args.reviewer)
     print(json.dumps(out, sort_keys=True))
 
 
