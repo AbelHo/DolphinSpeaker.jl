@@ -97,6 +97,24 @@ tools honour `$CALF_ROOT`.
 - Report angular error (deg), not pixel RMS. Invalid and impossible rays count as failures, never as clamped pixels.
 - Compare against the uncalibrated D3 baseline and against the rig's other profiles (the transfer test).
 
+### Tests
+
+Run both after any change to the v2 code. Both use synthetic data and committed fixtures only.
+
+```sh
+julia --project=. --startup-file=no --threads=auto test/clicker_calibration/runtests_v2.jl   # about 3.5-4.5 min
+test/clicker_calibration/run_v2_python_tests.sh                                             # about 30 s
+```
+
+They need `uv sync` (`.venv`) and ffmpeg. The Julia suite also runs the v1 preset test, to show v1 is
+unchanged. Names after `runtests_v2.jl` (e.g. `fit session`) run only the matching files.
+
+Data-dependent checks are separate: `test/clicker_calibration/data/runtests_v2_data.jl`. They need the frozen
+preregistrations, A's checkerboard intrinsics, the 2026-02-09 sessions and orientation CSVs under
+`calibration_runs/`; a check whose inputs are absent is skipped. The real folder sync also needs the
+2026-02-09 recording under `$CALF_ROOT` and `CLICKER_DATA_HEAVY=1` (about 13 min). Exact paths are in
+`test/clicker_calibration/data/README.md`.
+
 ## 5. Results so far
 
 | Profile / session | Lens | Held-out median | Notes |
