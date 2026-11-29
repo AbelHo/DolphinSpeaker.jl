@@ -152,6 +152,8 @@ Open findings:
 - **Heavy tail after the gate (2026-11-29):** 12–35% of the gated clicks are still > 15° off, for v2 and
   the uncalibrated baseline alike (acoustic outliers, not calibration). Medians are reliable, single clicks
   are not. Deployment output needs a per-click quality flag that works with one rig.
+  In the frame plot, the large errors point mostly upward, towards the water surface: probably surface
+  reflections (a hypothesis to test, e.g. by depth and range).
 - In HS Boost, v2 is no better than the uncalibrated baseline (A 1.97° vs 2.33°; B 3.01° vs 2.56°; held-out
   A 3.40° vs 3.44°, B 2.33° vs 1.63°). In Off and On, v2 is 2–4× better.
 - Figures: `calibration_records/fit_reports/figures/` (error CDFs, frame coverage, rollout overlay frames),
