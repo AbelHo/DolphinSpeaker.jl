@@ -217,12 +217,14 @@ refused with a plain message ("does not support the lens family ... yet"): loadi
  "setting_match": {"eis_mode": "HS Boost", "zfov_deg": 122.113},
  "valid_from": "2026-11-25", "valid_until": null,
  "file": "gopro_d3_A__hs_boost__20261125.json", "sha256": "...",
- "status": "fitted" | "provisional", "reasons": ["..."], "note": "...", "source": "...", "installed": "ISO datetime"}
+ "status": "fitted" | "provisional" | "superseded", "reasons": ["..."], "note": "...", "source": "...", "installed": "ISO datetime"}
 ```
 
 ### 3.3 Selection
 
 `select_profile_v2_1(; rig_id, camera_identity, setting_id=nothing, recording_date, registry_path=env/default)`:
+0. Drop entries with `status` `superseded` (re-installed within the same campaign, §7.3); the error listing still
+   shows them, marked `[superseded]`.
 1. Keep entries with the same `rig_id` and the same camera key (an entry's `camera_key` null matches any).
 2. Setting:
    - when `setting_id` is given, keep entries with that id;
@@ -420,7 +422,7 @@ test fixtures `test/clicker_calibration/fixtures/rig_tetra_testcam.json` (4-hydr
 
 ## 7. Fit, acceptance and install (S6/S7; T17)
 
-Owner: T17 (cal2-t17-accept-1129); pasted by T20 on 2026-11-29 from `calibration_runs/t17/contract_section_fit_install.md`.
+Owner: T17 (cal2-t17-accept-1129); pasted by T20 on 2026-11-29 from `calibration_runs/t17/contract_section_fit_install.md` (updated version: supersede rule and redo).
 
 ### 7.1 `tools/run_clicker_fit_install_v2.jl CONFIG.json`
 
@@ -433,7 +435,7 @@ One CONFIG per (rig, setting, session). Paths are relative to the CONFIG file's 
 | `rig_id` | string | required unless `rig_path` gives it; must equal the rig file's |
 | `device` | `"A"`/`"B"` or null | only for the 2.0 D3 fit path; derived from `gopro_d3_X` when absent |
 | `setting_id` | string | required; `[a-z0-9_]+` |
-| `campaign`, `campaign_date` | string, ISO date | `campaign_date` required; the default `valid_from` |
+| `campaign`, `campaign_date` | string, ISO date | `campaign_date` required; the default `valid_from`. `campaign` is the campaign id recorded in every registry entry; without it a re-install cannot supersede (§7.3) |
 | `sessions` | [path] | exactly ONE sealed session for now (several are refused, with a message) |
 | `lens_prior` / `intrinsics_dir` | path | intrinsics.json, or `<intrinsics_dir>/intrinsics.json`; required when the fit runs |
 | `fit_preregistration` | path | default `calibration_runs/clicker_20260209/constrained_v2/preregistration_v6.json` |
@@ -445,12 +447,14 @@ One CONFIG per (rig, setting, session). Paths are relative to the CONFIG file's 
 | `remount_declared` | bool | default: rig.json `mount.remount_declared`, else false |
 | `out_dir` | path | writes `fit/`, `acceptance.json`, `install.json`, `fit_install_log.json` |
 | `stages` | ["fit","acceptance","install"] subset | default all; `install: false` = fit + acceptance |
+| `redo` | ["acceptance","install"] subset | re-run these stages although they are done (e.g. after declaring a remount); the earlier `acceptance.json`/`install.json` is kept as `<name>.<UTC stamp>.json`; `"fit"` is refused (use a new `out_dir`) |
 | `registry` | path or null | file or directory (§3.1); null = `CLICKER_REGISTRY_V2`, else the installed `calibrations/` |
 | `valid_from`, `note`, `dry_run` | ISO date, string, bool | `valid_from` defaults to `campaign_date`; `dry_run` writes the install plan only |
 
 Behaviour:
-- Resumable. A complete `fit/` is reused, an existing `acceptance.json` is kept, and an install already done is
-  not redone. A half-written `fit/` is refused, with a message.
+- Resumable. A complete `fit/` is reused and an existing `acceptance.json` is kept (unless `redo`). The install
+  is skipped only when `install.json` records the same candidate and acceptance sha256. A changed verdict installs
+  again, which supersedes this campaign's earlier entry (§7.3). A half-written `fit/` is refused, with a message.
 - Fit: `fit_constrained_v2_1_session(session; rig, setting_id, out_dir, preregistration, lens_prior,
   transfer_profiles, event_gate)` when a rig file is given; otherwise `fit_constrained_v2_session` (D3).
 - Exit code 0 when the requested stages ran, whether the result is fitted or provisional; 1 on an error.
@@ -475,23 +479,36 @@ The criterion ids are `lens_coverage`, `heldout_accuracy`, `beats_baseline`, `cl
 
 ### 7.3 Install (`install_profile_v2_1`, `install.json`)
 
-- The profile file is new: `<rig_id>__<setting_id>__<yyyymmdd>.json` (`__r2`, `__r3`… only if an unlisted file
-  already has that name). Its content is the candidate plus `valid_from`, `valid_until = null` and an `install`
-  block `{status, reasons, rig_id, setting_id, source {path, sha256}, acceptance {path, sha256}, installed_utc}`.
-- The 2.1 entry has the §3.2 keys plus `source_sha256` and `acceptance_sha256`.
+- The profile file is new: `<rig_id>__<setting_id>__<yyyymmdd>.json`, or the next free `__r2`, `__r3`… when the
+  name is taken (a same-campaign revision, or an unlisted file). Its content is the candidate plus `valid_from`,
+  `valid_until = null` and an `install` block `{status, reasons, rig_id, setting_id, source {path, sha256},
+  acceptance {path, sha256}, campaign, supersedes, installed_utc}`.
+- The 2.1 entry has the §3.2 keys plus `source_sha256`, `acceptance_sha256`, `campaign` and `supersedes` (files).
 - The only edit of an existing entry: the previous open-ended entry of the same rig + setting + camera key that
   starts before `valid_from` gets `valid_until = valid_from − 1 day`. This applies to `registry_v2.json` or
   `registry_v2_1.json`.
-- Any other overlap is refused before anything is written. The same candidate installed again is a no-op
-  (`already_installed`).
+- **Same campaign again** (acceptance re-run after a remount declaration or a fixed bug):
+  - the ACTIVE 2.1 entries of the same rig + setting + camera key whose `campaign` equals the install's get
+    `status: "superseded"`, `superseded_by` (the new file) and `superseded_utc`;
+  - the new profile gets the next revision file (`…__r2.json`, `__r3`, …);
+  - superseded entries are never selected (`select_profile_v2_1` skips them, and so do the overlap check and the
+    previous-profile lookup);
+  - profile files are never overwritten or deleted;
+  - entries of other campaigns, entries without a campaign, and 1.0 entries are never superseded: they follow the
+    close rule above, or the install is refused.
+- Any other overlap is refused before anything is written.
+- The same candidate with the same verdict (source and acceptance sha256, status, reasons) installed again is a
+  no-op (`already_installed`). A superseded candidate installed again comes back as a new revision.
 - Each registry write is preceded by a copy in `registry_backups/<name>.<UTC stamp>.json`, and each change is
   appended to `registry_changes.log` (one JSON object per line).
 - `install.json` keys:
   - `action` (`installed` | `already_installed` | `dry_run`), `status`, `reasons`, `message`;
   - `profile_path`, `registry_path`, `entry`;
-  - `closed_entry` `{file, registry, index, valid_until_after}` or null;
+  - `closed_entry` `{file, registry, index, valid_until_after}` or null; `superseded_entries` (files);
   - `backups`, `candidate`, `acceptance`.
-- Helpers: `registry_location_v2_1`, `registry_entries_v2_1`, `registry_overlaps_v2_1`, `previous_profile_v2_1`.
+- Helpers: `registry_location_v2_1`, `registry_entries_v2_1`, `registry_entry_active_v2_1`, `registry_overlaps_v2_1`
+  (active entries only), `previous_profile_v2_1` (active entries only).
+- Change-log actions: `close_valid_until`, `install`, `supersede`.
 
 ### 7.4 Pixel status reasons (`pixel_status_2.jl`; names of §5.4)
 
