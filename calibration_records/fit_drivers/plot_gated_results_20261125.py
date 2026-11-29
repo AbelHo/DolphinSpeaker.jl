@@ -13,6 +13,14 @@ def f(x):
         v = float(x); return v if math.isfinite(v) else None
     except ValueError:
         return None
+def clip_end(x0, y0, x1, y1, xmin, xmax, ymin, ymax):
+    """End point of the segment (x0,y0)->(x1,y1) clipped to the box; cut=True when it was shortened."""
+    t = 1.0
+    for d, lo, hi, o in ((x1 - x0, xmin, xmax, x0), (y1 - y0, ymin, ymax, y0)):
+        if d > 0: t = min(t, (hi - o) / d)
+        elif d < 0: t = min(t, (lo - o) / d)
+    t = max(t, 0.0)
+    return x0 + t * (x1 - x0), y0 + t * (y1 - y0), t < 1.0
 # --- Figure 1: error distributions
 fig, axes = plt.subplots(3, 2, figsize=(9.5, 9), sharex=True, sharey=True)
 for i, (m, label) in enumerate(modes):
@@ -58,13 +66,16 @@ for i, (m, label) in enumerate(modes):
             if None in (ax_, ay): continue
             held = q['split'] == 'heldout'
             if px is not None and py is not None:
-                ax.plot([ax_, px], [ay, py], color=BLUE, lw=1.2, alpha=0.9)
+                ex, ey, cut = clip_end(ax_, ay, px, py, -150, W + 150, -150, H + 150)
+                ax.annotate('', xy=(ex, ey), xytext=(ax_, ay),
+                            arrowprops=dict(arrowstyle='-|>', color=BLUE, lw=1.1, mutation_scale=8, shrinkA=0, shrinkB=0,
+                                            linestyle='--' if cut else '-'))
             ax.plot(ax_, ay, 'o', ms=4.5 if not held else 6, mfc='white' if held else INK, mec=INK, mew=1)
         for k in (1, 2): ax.axvline(W * k / 3, color=GRID, lw=0.6); ax.axhline(H * k / 3, color=GRID, lw=0.6)
-        ax.set_xlim(-150, W + 150); ax.set_ylim(H + 150, -150); ax.set_aspect('equal'); ax.set_xticks([]); ax.set_yticks([])
+        ax.set_xlim(-150, W + 150); ax.set_ylim(H + 150, -150); ax.set_clip_on(True); ax.set_aspect('equal'); ax.set_xticks([]); ax.set_yticks([])
         for s in ax.spines.values(): s.set_visible(False)
         ax.set_title(f'{label}, rig {r} ({W}×{H})', loc='left', color=INK, fontsize=10)
-fig.suptitle('Marked clicker positions (● train, ○ held-out) and the v2 prediction (blue line = error). Grid = 3×3 coverage regions.',
+fig.suptitle('Marked clicker positions (● train, ○ held-out); blue arrow: marked clicker → v2 prediction (length = error;\ndashed arrow = continues off-panel). Grid = 3×3 coverage regions; dashed grey circle = Off image circle.',
              x=0.01, ha='left', color=INK, fontsize=10.5)
 fig.tight_layout(rect=(0, 0, 1, 0.96)); fig.savefig(f'{OUT}/results_frame_coverage.png', dpi=130); plt.close(fig)
 print('ok')
