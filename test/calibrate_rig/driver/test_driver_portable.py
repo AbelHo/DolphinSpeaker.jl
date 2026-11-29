@@ -244,7 +244,8 @@ def test_smoke_script_has_no_pasted_paths(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(c, "run_job", lambda name, cmd, **kw: calls.append(cmd))
     rig = cr.list_rig_presets()["gopro_d3_A"]
-    hooks.smoke(str(tmp_path / "rig.json"), rig, str(tmp_path / "rec"), str(tmp_path / "smoke"), None)
+    out = hooks.smoke_many([(str(tmp_path / "rig.json"), rig, str(tmp_path / "rec"), str(tmp_path / "smoke"), None)])
+    assert isinstance(out[str(tmp_path / "smoke")], cr.StageFailed)       # the fake job wrote no smoke_status.json
     script = (tmp_path / "smoke" / "smoke_run.jl").read_text()
     assert str(tmp_path) not in script and str(REPO) not in script and "ARGS[1]" in script
     cfg = json.loads((tmp_path / "smoke" / "smoke_config.json").read_text())

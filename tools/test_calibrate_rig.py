@@ -280,7 +280,9 @@ def test_full_simulated_flow_resume_and_review(tmp_path, data_root):
     cfg = json.loads(cfgs[0].read_text())
     assert len(cfg["sessions"]) == 1 and cfg["lens_prior"] and cfg["stages"] == ["fit", "acceptance"]
     assert cfg["valid_from"] == cfg["campaign_date"] == "2026-01-01"   # no re-mount: the earliest clicker recording
-    assert any(i["title"].startswith("Calibration installed") for i in c2.checklist())
+    assert any(i["title"].startswith("Calibration installed") for i in c2.detail_items())
+    cards = [i for i in c2.checklist() if i.get("card")]
+    assert cards and all(i["card"]["verdict"] == "Provisional" for i in cards)    # simulated installs are provisional
 
 
 def test_input_change_invalidation(tmp_path, data_root):
@@ -380,11 +382,16 @@ def test_checklist_wording(tmp_path, data_root):
         assert not any(j in text for j in JARGON), i
         assert not re.search(r"\bS\d_[a-z]", i["title"] + " " + i["action"]), i
     md = (c.work_dir / "checklist.md").read_text()
-    assert "What to do next" in md
     saved = json.loads((c.work_dir / "checklist.json").read_text())
     assert saved["schema"] == cr.CHECKLIST_SCHEMA and saved["items"]
-    levels = [cr.LEVEL_ORDER[i["level"]] for i in saved["items"]]
+    cards = [i for i in saved["items"] if i.get("card")]
+    levels = [cr.LEVEL_ORDER[i["level"]] for i in cards]
     assert levels == sorted(levels)              # worst first
+    for i in cards:                               # one verdict, at most 3 short actions
+        assert i["card"]["verdict"] in {w for w, _ in cr.cards.VERDICTS.values()}
+        assert len(i["card"]["actions"]) <= 3 and all(len(a) < 200 for a in i["card"]["actions"])
+    assert len({i["id"] for i in cards}) == len(cards) and all(f"**{i['card']['verdict']}**" in md for i in cards)
+    assert json.loads((c.work_dir / "checklist_details.json").read_text())["items"]
 
 
 # ---------------------------------------------------------------- CLI
@@ -438,7 +445,7 @@ def test_lens_borrowed_from_another_rig_in_the_same_setting(tmp_path, data_root)
     cfg = json.loads(next(Path(fits["test_rig4_b/s320"]["out_dir"]).glob("config_fit_acceptance.json")).read_text())
     a_lens = c.stage("S2_intrinsics")["outputs"]["runs"]["test_rig4/s320"]["intrinsics_json"]
     assert cfg["lens_prior"] == a_lens and "borrowed" in cfg["note"]
-    it = next(i for i in c.checklist() if i["id"] == "S6.test_rig4_b/s320.borrowed_lens")
+    it = next(i for i in c.detail_items() if i["id"] == "S6.test_rig4_b/s320.borrowed_lens")
     assert it["level"] == "WARN" and "Test camera" in it["detail"]
     c.set_options(borrow_lens=False)
     c.advance()
@@ -521,9 +528,12 @@ def test_install_refusal_is_not_an_error(tmp_path, data_root):
     st = c.advance()
     status = {s["id"]: s["status"] for s in st["stages"]}
     assert status["S7_install"] == "done" and status["S8_smoke"] == "skipped" and status["S9_report"] == "done"
-    it = next(i for i in c.checklist() if i["id"].endswith(".refused"))
+    it = next(i for i in c.detail_items() if i["id"].endswith(".refused"))
     assert it["level"] == "FAIL" and it["title"].startswith("Not installed: ")
     assert not it["detail"].startswith("The fit/install step") and "Press Continue to try again" not in it["action"]
+    card = next(i for i in c.checklist() if i["id"] == "card.test_rig4/s320")
+    assert card["level"] == "FAIL" and card["card"]["verdict"] == "Not installed"
+    assert card["card"]["actions"] == [cr.cards.RETIRE]
 
 
 def test_acceptance_actions_deduplicated():
@@ -562,3 +572,140 @@ def test_new_lens_does_not_lose_the_review(tmp_path, data_root):
     st = c.advance()
     assert st["finished"] and c.stage("S2_intrinsics")["runs"] == 2
     assert {t["session_dir"] for t in c.review_targets()} == dirs and all(t["ingested"] for t in c.review_targets())
+
+
+# ---------------------------------------------------------------- T25: speed and the per-setting checklist
+
+def test_workers_default_to_every_core(tmp_path, data_root):
+    c = sim_campaign(tmp_path, data_root)
+    assert c.options["workers"] is None and c.workers() == cr.default_workers() >= 1
+    if hasattr(os, "sched_getaffinity"):
+        assert cr.default_workers() == len(os.sched_getaffinity(0))
+    c.set_options(workers=3)
+    assert c.workers() == 3
+
+
+def test_data_check_prepares_once_for_s3(tmp_path, data_root):
+    c = sim_campaign(tmp_path, data_root)
+    calls, orig = [], c.hooks.prepare
+    c.hooks.prepare = lambda plan, sessions, mode, on_progress=None, stage=None: (
+        calls.append((mode, [s["session_dir"] for s in sessions], json.loads(Path(plan).read_text()))),
+        orig(plan, sessions, mode, on_progress, stage))[1]
+    c.precheck()
+    assert len(calls) == 1 and calls[0][0] == "full"
+    dirs = calls[0][1]
+    assert all(Path(d).is_relative_to(c.work_dir / "sessions") for d in dirs)
+    assert calls[0][2]["session_tasks"] >= 1 and calls[0][2]["options"]["frame_tasks"] >= 2
+    events = {d: (Path(d) / "events.csv").read_bytes() for d in dirs}
+    c.advance(until="S3_prepare")
+    # S3 uses the same dirs; it prepares again only to add the measured lens to the rough positions
+    assert [s["session_dir"] for s in c.stage("S3_prepare")["outputs"]["sessions"]] == dirs
+    assert all(m == "full" and d == dirs for m, d, _ in calls[1:]) and len(calls) <= 2
+    assert all((Path(d) / "events.csv").read_bytes() == events[d] for d in dirs)
+    used = [json.loads((Path(d) / "calibrate_rig_session.json").read_text())["lens_prior_used"] for d in dirs]
+    c.advance(until="S3_prepare")
+    assert len(calls) <= 2 and used == [json.loads((Path(d) / "calibrate_rig_session.json").read_text())["lens_prior_used"]
+                                         for d in dirs]
+
+
+def test_board_size_found_by_the_data_check_goes_to_the_lens_step(tmp_path, data_root):
+    c = sim_campaign(tmp_path, data_root)
+    orig_pc, orig_in, seen = c.hooks.run_precheck, c.hooks.intrinsics, []
+
+    def precheck(*a, **k):
+        v = orig_pc(*a, **k)
+        v["pattern"] = "9x6"
+        return v
+    c.hooks.run_precheck = precheck
+    c.hooks.intrinsics = lambda g, root, pattern, on_progress=None: seen.append(pattern) or orig_in(g, root, pattern, on_progress)
+    c.advance(until="S2_intrinsics")
+    assert seen and set(seen) == {"9x6"} and c.state["precheck"]["pattern"] == "9x6"
+
+
+def test_fits_and_installs_run_in_one_julia_process(tmp_path, monkeypatch):
+    (tmp_path / "rec").mkdir()
+    c = cr.open_campaign(tmp_path / "work", paths=[tmp_path / "rec"], options={"simulate": True})
+    hooks, calls = cr.Hooks(c), []
+    cfgs = []
+    for n in range(3):
+        out = tmp_path / f"fit{n}"
+        cr.write_json(out / "fit_install_log.json", {"status": "done"})        # stale: must not be read as new
+        cr.write_json(tmp_path / f"cfg{n}.json", {"out_dir": str(out), "registry": str(tmp_path / "reg")})
+        cfgs.append(str(tmp_path / f"cfg{n}.json"))
+
+    def job(name, cmd, **kw):
+        calls.append((cmd, kw.get("env")))
+        for n, p in enumerate(cfgs[:2]):                                     # the third CONFIG wrote no log
+            cr.write_json(tmp_path / f"fit{n}" / "fit_install_log.json", {"status": "done" if n == 0 else "failed",
+                                                                         "message": "Not installed: x"})
+        raise cr.StageFailed("A calculation step stopped with an error.", "job")
+    monkeypatch.setattr(c, "run_job", job)
+    out = hooks.fit_install_many(cfgs, "fit", "S6_fit")
+    assert len(calls) == 1 and calls[0][0][-3:] == cfgs and calls[0][1] == {"CLICKER_REGISTRY_V2": str(tmp_path / "reg")}
+    assert out[cfgs[0]][1] is None and out[cfgs[1]][0]["message"] == "Not installed: x"
+    assert isinstance(out[cfgs[1]][1], cr.StageFailed) and isinstance(out[cfgs[2]][1], cr.StageFailed)
+    smoke = tmp_path / "s"
+    runs = [(str(tmp_path / "rig.json"), cr.list_rig_presets()[r], str(tmp_path), str(smoke / r), None)
+            for r in ("gopro_d3_A", "gopro_d3_B")]
+    calls.clear()
+    monkeypatch.setattr(c, "run_job", lambda name, cmd, **kw: calls.append(cmd) or
+                        cr.write_json(smoke / "gopro_d3_A" / "smoke_status.json", {"status": "done"}))
+    res = hooks.smoke_many(runs)
+    assert len(calls) == 1 and calls[0][-2:] == [str(smoke / r / "smoke_config.json") for r in ("gopro_d3_A", "gopro_d3_B")]
+    assert res[str(smoke / "gopro_d3_A")] is None and isinstance(res[str(smoke / "gopro_d3_B")], cr.StageFailed)
+    assert "flag_overlayvideo=false" in cr.SMOKE_SCRIPT and "for path in ARGS" in cr.SMOKE_SCRIPT
+
+
+def test_setting_cards():
+    C = cr.cards
+    acc = {"status": "provisional", "criteria": [
+        {"id": "lens_coverage", "result": "fail", "value": {"lens_camera_key": "A1", "camera_key": "B1",
+                                                            "low_regions": ["bottom_left", "bottom_centre", "bottom_right"]}},
+        {"id": "heldout_accuracy", "result": "fail", "value": {"statistic": "leave_block_out", "leave_block_out_median_deg": 5.16}},
+        {"id": "rotation_stability", "result": "fail", "value": {"angle_deg": 3.13}},
+        {"id": "beats_baseline", "result": "pass"}]}
+    items = [{"id": "S6.cam_b/off.borrowed_lens", "stage": "S6_fit", "level": "WARN"},
+             {"id": "S7.cam_b/off", "stage": "S7_install", "level": "WARN"}]
+    card = C.build_card("cam_b/off", "GoPro B", "Stabilisation off", items=items, acceptance=acc,
+                        install={"status": "provisional"}, lens_run=None, finished=True, report="/r/report/index.html")
+    c = card["card"]
+    assert c["verdict"] == "Provisional" and card["level"] == "WARN" and card["stage"] == "S7_install"
+    assert c["actions"] == [C.board_own("GoPro B"), C.CLICKER_NEW, C.MOUNT]
+    assert all(len(a) < 200 for a in c["actions"]) and "another camera" in card["detail"] and "5.2°" in card["detail"]
+    ready = C.build_card("cam_a/off", "GoPro A", "Stabilisation off", items=[], acceptance={"criteria": []},
+                         install={"status": "fitted"}, lens_run={"x": 1}, finished=True)
+    assert ready["card"]["verdict"] == "Ready" and ready["card"]["actions"] == [] and ready["level"] == "PASS"
+    more = C.build_card("cam_a/on", "GoPro A", "On", items=[], precheck={"verdict": "insufficient",
+                        "checkerboard": {"status": "marginal", "low_regions": ["top_left"]},
+                        "clicker": {"thin_regions": ["mid_right", "top_right"]}})
+    assert more["card"]["verdict"] == "Needs more recordings" and more["level"] == "MISSING"
+    assert more["card"]["actions"] == [C.board_regions(["top_left"]), C.clicker_regions(["mid_right", "top_right"])]
+    assert "top-right and middle-right parts" in more["card"]["actions"][1]
+    refused = C.build_card("cam_a/off", "GoPro A", "Off", items=[{"id": "S7.cam_a/off.refused", "stage": "S7_install",
+                                                                   "level": "FAIL", "title": "Not installed"}],
+                           acceptance={"criteria": []}, finished=True)
+    assert refused["card"]["verdict"] == "Not installed" and refused["card"]["actions"] == [C.RETIRE]
+    # a data-check item of the setting is replaced by its card; a general question stays, first
+    q = {"id": "S0.camera.x", "stage": "S0_discover", "level": "MISSING", "title": "Unknown camera", "detail": "",
+         "action": "Name it.", "form": {"kind": "new_rig"}}
+    pc = {"id": "S1.cam_a/on", "stage": "S1_board_coverage", "level": "MISSING", "title": "Not enough data"}
+    ok = {"id": "S0.found", "stage": "S0_discover", "level": "PASS", "title": "files found"}
+    out = C.build_checklist([pc, q, ok], {"cam_a/on": dict(camera="GoPro A", setting="On", precheck={"verdict": "marginal"})})
+    assert [i["id"] for i in out] == ["S0.camera.x", "card.cam_a/on"]
+    assert C.regions_phrase(["bottom_left", "bottom_centre", "bottom_right", "top_left"]) == "the bottom third and the top-left part"
+
+
+def test_board_frame_cache(tmp_path, monkeypatch):
+    import checkerboard_intrinsics as ci
+    img = tmp_path / "f.png"
+    img.write_bytes(b"not really a png")
+    calls = []
+    fn = lambda a: calls.append(a) or {"ok": False, "n": len(calls)}  # noqa: E731
+    monkeypatch.delenv(ci.FRAME_CACHE_ENV, raising=False)
+    assert ci._frame_cached("detect", img, [1], fn, 1) == {"ok": False, "n": 1}
+    monkeypatch.setenv(ci.FRAME_CACHE_ENV, str(tmp_path / "cache"))
+    assert ci._frame_cached("detect", img, [1], fn, 2) == {"ok": False, "n": 2}
+    assert ci._frame_cached("detect", img, [1], fn, 3) == {"ok": False, "n": 2}       # same pixels, same sizes
+    assert ci._frame_cached("detect", img, [2], fn, 4)["n"] == 3                     # other sizes: computed
+    img.write_bytes(b"other pixels")
+    assert ci._frame_cached("detect", img, [1], fn, 5)["n"] == 4                     # other pixels: computed

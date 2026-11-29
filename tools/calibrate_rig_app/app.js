@@ -403,12 +403,13 @@ function tabResults(d) {
       p.reasons.length ? [h("h3", {}, "Why provisional"), h("ul", {}, p.reasons.map(x => h("li", {}, x)))] : null,
       p.file ? h("div", {cls: "muted small mono"}, p.file) : null);
   });
-  const todo = d.checklist.filter(i => i.level === "MISSING" || i.level === "WARN");
+  const todo = d.checklist.filter(i => i.level !== "PASS")
+    .flatMap(i => i.card ? i.card.actions.map(a => `${i.title}: ${a}`) : [`${i.title}: ${i.action}`]);
   if (!r.report_url) return [profiles, card(h("p", {}, "The report is written at the end of step 3."))];
   const frame = h("iframe", {cls: "report", src: r.report_url, title: "Calibration report"});
   return [r.final ? null : h("div", {cls: "warnbox"}, "This report is from an earlier run; press Continue in step 3 to update it."),
     profiles,
-    todo.length ? card(h("h3", {}, "What to record or check next"), h("ul", {}, todo.map(i => h("li", {}, `${i.title}: ${i.action}`)))) : null,
+    todo.length ? card(h("h3", {}, "What to record or check next"), h("ul", {}, todo.map(x => h("li", {}, x)))) : null,
     card(h("div", {cls: "row"}, h("h3", {cls: "grow"}, "Final report"),
         act("Print / save as PDF", () => { frame.contentWindow.focus(); frame.contentWindow.print(); }),
         act("Open report folder", () => api("/api/open_folder", {id: d.id, which: "report"})),
@@ -418,8 +419,18 @@ function tabResults(d) {
 
 // ---------------------------------------------------------------- checklist side panel
 const LEVELS = {FAIL: ["Problem", "bad"], MISSING: ["Needed", "borderline"], WARN: ["Check", "borderline"], PASS: ["OK", "good"]};
+/* one camera setting: its verdict, at most 3 actions, and where the details are */
+function settingCard(d, i) {
+  const c = i.card, tone = (LEVELS[i.level] || LEVELS.WARN)[1];
+  const final = c.report && /report[\/\\]index\.html$/.test(c.report);
+  return h("div", {cls: "item setting " + tone}, h("div", {cls: "row"}, h("span", {cls: "title grow"}, i.title), badge(c.verdict, tone)),
+    h("div", {cls: "small"}, i.detail),
+    c.actions.length ? h("ol", {cls: "small actions"}, c.actions.map(a => h("li", {}, a))) : null,
+    c.report ? h("a", {cls: "small", href: `#c/${d.id}/${final ? "results" : "check"}`}, "Details in the report") : null);
+}
 function checklist(d) {
   const one = i => {
+    if (i.card) return settingCard(d, i);
     const [word, tone] = LEVELS[i.level] || LEVELS.WARN;
     let button = null;
     if (i.form && i.form.kind === "new_rig") button = h("a", {cls: "button", href: `#rig/${d.id}/${encodeURIComponent(i.form.camera_key)}`}, "Describe this rig");
@@ -433,8 +444,8 @@ function checklist(d) {
       button,
       i.detail_technical ? h("div", {}, h("button", {type: "button", cls: "link small", onclick: ev => copyText(`${i.title}\n${i.detail}\n${i.detail_technical}`, ev.target)}, "Copy details for support")) : null);
   };
-  const open = d.checklist.filter(i => i.level !== "PASS");
-  const ok = d.checklist.filter(i => i.level === "PASS");
+  const open = d.checklist.filter(i => i.card || i.level !== "PASS");     // every camera setting is shown
+  const ok = d.checklist.filter(i => !i.card && i.level === "PASS");
   return card(h("h3", {}, "Checklist"),
     open.length ? open.map(one) : h("p", {cls: "muted"}, d.checklist.length ? "Nothing needs your attention." : "Nothing yet."),
     ok.length ? h("details", {}, h("summary", {}, `${ok.length} item(s) OK`), ok.map(one)) : null);

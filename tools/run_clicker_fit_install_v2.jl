@@ -1,5 +1,5 @@
 # S6/S7 of calibrate_rig: fit -> acceptance -> install for ONE (rig, setting) (T17).
-#   julia --project=. --startup-file=no --threads=auto tools/run_clicker_fit_install_v2.jl CONFIG.json
+#   julia --project=. --startup-file=no --threads=auto tools/run_clicker_fit_install_v2.jl CONFIG.json [CONFIG.json ...]
 # CONFIG (schema "calibrate_rig/fit_install_config/1"; docs/calibrate_rig_contract.md, section sent by T17):
 #   rig_path, rig_id, setting_id, device?, campaign, campaign_date, sessions [one dir], lens_prior | intrinsics_dir,
 #   fit_preregistration?, event_gate?, transfer_profiles?, precheck_verdict?, lens_coverage_verdict?, clicker_coverage?,
@@ -194,6 +194,9 @@ function run_fit_install(config_path::AbstractString)
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
-    length(ARGS) == 1 || (println(stderr, "usage: julia --project=. tools/run_clicker_fit_install_v2.jl CONFIG.json"); exit(2))
-    exit(run_fit_install(ARGS[1])["status"] == "done" ? 0 : 1)
+    # several CONFIGs run one after the other in this one process (Julia starts and compiles once); each writes its own
+    # log, and one failure does not stop the others. Exit code 1 when any of them failed.
+    isempty(ARGS) && (println(stderr, "usage: julia --project=. tools/run_clicker_fit_install_v2.jl CONFIG.json [CONFIG.json ...]"); exit(2))
+    statuses = [run_fit_install(a)["status"] for a in ARGS]   # a list, not a generator: every CONFIG runs
+    exit(all(==("done"), statuses) ? 0 : 1)
 end

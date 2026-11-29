@@ -35,7 +35,7 @@ Double-click **Calibration Assistant** (Linux and Windows: desktop icon; macOS: 
 | AI settings | Optional AI suggestions before your review. You always decide; "Off" is fine. | [AI](../calibration_runs/t16_screens/demo_15_ai_settings.png), [choose](../calibration_runs/t16_screens/demo_16_ai_choose_tool.png) |
 | Setup check | What is missing on this computer, for the person who installs software. | [setup](../calibration_runs/t16_screens/demo_17_setup_check.png) |
 
-The **Checklist** on the right lists what needs attention, worst first, and what to do next.
+The **Checklist** on the right starts with any question for you, then has one card per camera setting (for example "GoPro B, Stabilisation off"). Each card says **Ready**, **Provisional**, **Needs more recordings** or **Not installed**, and lists at most three things to do next. **Details in the report** opens the full explanation.
 
 **In the review** (about 5 s a picture, saved as you go): click the middle of the clicker's body (drag to show how sure you are) and press **Enter**. An orange circle is an AI suggestion: check it. Not in the picture: **x**. Hidden: **o**. Not sure: click your best guess, press **u**. Next, back, undo: **n**, **p**, **z**. Empty-looking pictures come last: after checking some, press **B** twice to mark the rest.
 

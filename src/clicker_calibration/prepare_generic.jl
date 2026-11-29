@@ -1344,8 +1344,8 @@ function fit_folder_sync_affine_2(vidlist::AbstractVector{<:AbstractString}, aud
     settings = Dict{String,Any}("ffmpeg"=>ffmpeg,"ffmpeg_version"=>_pg_tool_version(ffmpeg),"ffprobe"=>ffprobe,
         "ffprobe_version"=>_pg_tool_version(ffprobe),"sync_spec"=>spec)
     if pg_folder_sync_is_d3(infos, videos; recorder_channel=ch) && get(spec,"only","camera_audio") == "camera_audio"
-        r = fit_folder_sync_affine(vidlist, audlist; out_path=out_path, ffprobe=ffprobe, ffmpeg=ffmpeg)
-        r["method_id"] = "camera_audio"; r["path_used"] = "fit_folder_sync_affine (D3: integer WAV, 2704x1520, 48 kHz camera audio)"
+        r = fit_folder_sync_affine_packets(vidlist, audlist; out_path=out_path, ffprobe=ffprobe, ffmpeg=ffmpeg)
+        r["method_id"] = "camera_audio"; r["path_used"] = "fit_folder_sync_affine_packets (D3: integer WAV, 2704x1520, 48 kHz camera audio)"
         r["tools"] = settings
         out_path === nothing || write_json(string(out_path), r)
         return r
@@ -1374,6 +1374,99 @@ function fit_folder_sync_affine_2(vidlist::AbstractVector{<:AbstractString}, aud
     result["attempts"] = [Dict("method"=>a["method"],"status"=>a["status"]) for a in attempts]
     out_path === nothing || write_json(string(out_path), result)
     result
+end
+
+# ------------------------------------------------------------------------------------------
+# Speed (T25): video timestamps without decoding, and several sessions at once
+
+"""`prep_video_info` with the frame PTS read from the container packets (`p2_video_info`: no picture decode,
+sorted, checked against `nb_frames`) instead of decoding every frame; the same keys and checks (2704x1520 video,
+48 kHz camera audio). For H.264/HEVC camera files the sorted packet PTS are the decoded frames' timestamps."""
+function prep_video_info_packets(path; ffprobe="/usr/bin/ffprobe")
+    v = p2_video_info(path; ffprobe=ffprobe)
+    Dict{String,Any}(k=>v[k] for k in ("path","width","height","pts","duration_s","audio_duration_s","audio_start_s","video_start_s"))
+end
+
+"""`fit_folder_sync_affine` with `prep_video_info_packets` (no frame decode; a 2.7K video took about 5 min of one
+core for its timestamps). Same arguments, result and failure handling."""
+function fit_folder_sync_affine_packets(vidlist::AbstractVector{<:AbstractString}, audlist::AbstractVector{<:AbstractString};
+        out_path=nothing, ffprobe="/usr/bin/ffprobe", kwargs...)
+    settings = Dict{String,Any}(string(k)=>v for (k,v) in kwargs); settings["ffprobe"] = ffprobe
+    settings["video_pts"] = "container packet pts (prep_video_info_packets)"
+    local result
+    try
+        unknown = [k for k in keys(kwargs) if !(k in FOLDER_SYNC_SYNC_KEYS)]
+        isempty(unknown) || throw(ArgumentError("unknown keywords $(unknown); allowed: $(FOLDER_SYNC_SYNC_KEYS)"))
+        isempty(vidlist) && throw(ArgumentError("empty vidlist"))
+        isempty(audlist) && throw(ArgumentError("empty audlist"))
+        for p in vcat(collect(vidlist), collect(audlist))
+            isfile(p) || throw(ArgumentError("missing input file: $p"))
+        end
+        infos = prep_wav_info.(audlist)
+        length(unique(q["fs"] for q in infos)) == 1 || throw(ErrorException("recorder files differ in sample rate: $(unique(q["fs"] for q in infos))"))
+        all(q["channels"] >= FOLDER_SYNC_RECORDER_CHANNEL for q in infos) || throw(ErrorException("recorder WAV without channel $(FOLDER_SYNC_RECORDER_CHANNEL)"))
+        boundaries = prep_boundaries(infos)
+        videos = asyncmap(p->prep_video_info_packets(p; ffprobe=ffprobe), vidlist; ntasks=4)
+        sync = prep_synchronize(infos, videos; (k=>v for (k,v) in kwargs)...)
+        result = _fsync_assemble(infos, videos, boundaries, sync; vidlist=vidlist, audlist=audlist, settings=settings)
+    catch exception
+        result = _fsync_failed(vidlist, audlist, exception, catch_backtrace(), settings)
+    end
+    if out_path !== nothing
+        try
+            write_json(string(out_path), result)
+            result["out_path"] = abspath(string(out_path))
+        catch exception
+            log_failure("fit_folder_sync_affine_packets write $(out_path)", exception, catch_backtrace())
+            result["status"] == "failed" || (result["write_error"] = sprint(showerror, exception))
+        end
+    end
+    result
+end
+
+"""`prepare_sessions_generic` with up to `session_tasks` sessions prepared at the same time (threads; each session
+writes only its own directory), then the same cross-checks. A failed session still stops the whole call."""
+function prepare_sessions_generic_2(specs; output_root=nothing, cross_check=true, mode="full", session_tasks=1, kwargs...)
+    jobs = map(specs) do spec
+        ses = string(something(_pg_get(spec,:session),"session"))
+        rig = pg_load_rig(something(_pg_get(spec,:rig), _pg_get(spec,:rig_path)))
+        dev = string(something(_pg_get(spec,:device), rig["rig_id"]))
+        out = something(_pg_get(spec,:session_dir), output_root === nothing ? nothing : joinpath(output_root, ses, dev))
+        out === nothing && error("session_dir or output_root is required")
+        (; spec, ses, dev, out)
+    end
+    sem = Base.Semaphore(max(1, Int(session_tasks)))
+    tasks = [Threads.@spawn Base.acquire(sem) do
+                 prepare_session_generic(j.spec; output_dir=j.out, mode=string(something(_pg_get(j.spec,:mode), mode)), kwargs...)
+             end for j in jobs]
+    results = Dict{String,Any}(); dirs = Dict{String,Vector{Tuple{String,Any}}}()
+    for (j, t) in zip(jobs, tasks)
+        m = try fetch(t) catch e; throw(e isa TaskFailedException ? t.result : e) end
+        results["$(j.ses)/$(j.dev)"] = m
+        get(m,"status","") in ("complete","light_complete","bounded_or_unmapped") && push!(get!(dirs, j.ses, Tuple{String,Any}[]), (abspath(j.out), j.spec))
+    end
+    if cross_check
+        for (ses, ds) in dirs
+            length(ds) == 2 || continue
+            (a, sa), (b, sb) = ds
+            cross = try
+                p2_cross_device_match(a, b; out_dir=dirname(a) == dirname(b) ? dirname(a) : a)
+            catch e
+                Dict{String,Any}("status"=>"unavailable","reason"=>sprint(showerror, e)[1:min(end,300)])
+            end
+            results["$ses/cross"] = cross
+            get(cross,"status","") == "matched" || continue
+            for (d, spec, side) in ((a, sa, "a"), (b, sb, "b"))
+                s = read_json(joinpath(d,"session.json")); rig = read_json(joinpath(d,"rig.json")); am = pg_array(rig)
+                ci = Dict{String,Any}("zfov_deg"=>s["zfov_deg"] isa Number ? s["zfov_deg"] : nothing)
+                pg_write_precheck(d; rig=rig, am=am, camera_info=ci, session=ses, setting_id=s["setting_id"],
+                    lens_prior=_pg_get(spec,:lens_prior), rotation_prior=_pg_get(spec,:rotation_prior),
+                    cross=cross, cross_side=side, previous_profile=something(_pg_get(spec,:previous_profile), :auto),
+                    (k=>v for (k,v) in kwargs if k in (:nominal_hfov_deg,:gate_closure_samples,:gate_residual_samples))...)
+            end
+        end
+    end
+    results
 end
 
 # ------------------------------------------------------------------------------------------

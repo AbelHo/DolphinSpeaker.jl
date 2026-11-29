@@ -60,10 +60,11 @@ if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
 import run_calibrate_job as rcj  # noqa: E402  (portable job runner, FileLock, venv_python)
+import calibrate_rig_cards as cards  # noqa: E402  (the checklist: one card per camera setting)
 
 STATE_SCHEMA = "calibrate_rig/1"
 INVENTORY_SCHEMA = "calibrate_rig/inventory/1"
-CHECKLIST_SCHEMA = "calibrate_rig/checklist/1"
+CHECKLIST_SCHEMA = "calibrate_rig/checklist/2"   # 2: one card per camera setting
 RIG_SCHEMA = "calibrate_rig/rig/1"
 FIT_CONFIG_SCHEMA = "calibrate_rig/fit_install_config/1"
 DRIVER_VERSION = "1"
@@ -93,7 +94,7 @@ DEFAULT_OPTIONS = {
     "thresholds": None,        # pre-check thresholds passed to T22 (None: T22 defaults)
     "prelabel": "default",     # "default" | "off" | {"harness", "model", "effort"}
     "smoke": True,             # S8 test run (True: the first clicker folder of each rig; False: skip; a folder; {rig_id: folder})
-    "workers": 8,
+    "workers": None,           # parallel workers for board detection, lens fits and the data check (None: every core)
     "registry": None,          # install target (file/dir); None: CLICKER_REGISTRY_V2, else the installed registry
     "fit_preregistration": None,
     "simulate": False,         # True: SimulatedHooks (fake outputs, for tests and app development)
@@ -201,6 +202,14 @@ def campaign_name_for(paths) -> str:
     if len(name) > 90:
         name = name[:80] + "_" + hash_obj(sorted(str(Path(p).resolve()) for p in paths))[:8]
     return name or "campaign"
+
+
+def default_workers() -> int:
+    """Every CPU thread this process may use (on Linux: its CPU affinity), at least 1."""
+    try:
+        return max(1, len(os.sched_getaffinity(0)))
+    except (AttributeError, OSError):
+        return max(1, os.cpu_count() or 1)
 
 
 def python_exe(os_name: str | None = None) -> str:
@@ -830,7 +839,7 @@ class Hooks:
     def identify(self, path):
         return _media_identity().identify(path)
 
-    def prepare(self, plan_path, sessions, mode, on_progress=None):
+    def prepare(self, plan_path, sessions, mode, on_progress=None, stage=None):
         """T21 tools/run_calibrate_prepare_generic.jl PLAN.json (mode light|full), one job for all sessions.
         Returns {session_dir: prepare_generic_manifest.json dict}."""
         script = TOOLS / "run_calibrate_prepare_generic.jl"
@@ -838,7 +847,7 @@ class Hooks:
             raise HookUnavailable("tools/run_calibrate_prepare_generic.jl")
         timeout = 1800 + 900 * len(sessions) if mode == "light" else 3600 + 1800 * len(sessions)
         self.c.run_job(f"prepare_{mode}", julia_cmd(script, plan_path), timeout_s=timeout, on_progress=on_progress,
-                       stage="S3_prepare" if mode == "full" else "precheck")
+                       stage=stage or ("S3_prepare" if mode == "full" else "precheck"))
         return {s["session_dir"]: read_json(Path(s["session_dir"]) / "prepare_generic_manifest.json",
                                             {"status": "failed", "message": "The preparation wrote no result."})
                 for s in sessions}
@@ -883,7 +892,7 @@ class Hooks:
                             "CASN": gp.get("CASN") or "", "LINF": gp.get("LINF") or "", "EISA": eis})
         cmd = py_cmd(TOOLS / "checkerboard_intrinsics.py") + ["run", "--device", group["rig_id"],
                "--eis-mode", eis, "--clips", str(clips), "--out", str(out_root),
-               "--workers", str(self.c.options["workers"])]
+               "--workers", str(self.c.workers())]
         if pattern:
             cmd += ["--pattern", pattern]
         self.c.run_job(f"intrinsics_{group['rig_id']}_{group['setting_id']}", cmd, timeout_s=4 * 3600,
@@ -934,22 +943,67 @@ class Hooks:
             log = read_json(Path(cfg["out_dir"]) / "fit_install_log.json")
         return log or {}
 
+    def fit_install_many(self, config_paths, name, stage, on_progress=None):
+        """Several CONFIGs in ONE Julia process (T17's runner takes several; Julia starts and compiles once).
+        Returns {config_path: (log, problem)}: problem is None when that CONFIG's stages ran, else a StageFailed."""
+        script = TOOLS / "run_clicker_fit_install_v2.jl"
+        if not script.is_file():
+            raise HookUnavailable("tools/run_clicker_fit_install_v2.jl")
+        cfgs = {str(p): read_json(p) for p in config_paths}
+        for c in cfgs.values():                  # a log left by an earlier run must not be read as this run's
+            Path(c["out_dir"], "fit_install_log.json").unlink(missing_ok=True)
+        reg = next((c["registry"] for c in cfgs.values() if c.get("registry")), None)
+        err = None
+        try:
+            self.c.run_job(name, julia_cmd(script, *cfgs), timeout_s=4 * 3600 * max(1, len(cfgs)), on_progress=on_progress,
+                           stage=stage, env={"CLICKER_REGISTRY_V2": reg} if reg else None)
+        except StageFailed as e:                 # exit 1 when any CONFIG failed: each log says which
+            err = e
+        out = {}
+        for p, c in cfgs.items():
+            log = read_json(Path(c["out_dir"]) / "fit_install_log.json") or {}
+            out[p] = (log, None if log.get("status") == "done" else
+                      (err or StageFailed("A calculation step wrote no result.", str(c["out_dir"]))))
+        return out
+
     # --- T23 / existing runner: smoke run
     def smoke(self, rig_path, rig, folder, res_dir, profile_path, on_progress=None):
-        """S8. The generated script holds no paths: everything comes from smoke_config.json (ARGS[1])."""
-        res_dir = Path(res_dir)
-        res_dir.mkdir(parents=True, exist_ok=True)
-        c = rig.get("sound_speed_m_s") or self.c.options.get("sound_speed_m_s") or 1530.0
-        dev = rig.get("device") or (rig["rig_id"][-1] if rig["rig_id"].startswith("gopro_d3_") else None)
-        cfg = {"repo": _fwd(REPO), "folder": _fwd(folder), "rig_path": _fwd(rig_path), "res_dir": _fwd(res_dir),
-               "c_m_s": float(c), "device": dev, "profile_path": _fwd(profile_path) if profile_path else None,
-               "registry": _fwd(self.c.options["registry"]) if self.c.options.get("registry") else None}
-        write_json(res_dir / "smoke_config.json", cfg)
-        script = res_dir / "smoke_run.jl"
-        atomic_write(script, SMOKE_SCRIPT)
-        self.c.run_job(f"smoke_{rig['rig_id']}", julia_cmd(script, res_dir / "smoke_config.json"), timeout_s=3 * 3600,
-                       on_progress=on_progress, stage="S8_smoke")
+        """S8 for one rig (see smoke_many)."""
+        problem = self.smoke_many([(rig_path, rig, folder, res_dir, profile_path)], on_progress)[str(Path(res_dir))]
+        if problem:
+            raise problem
         return {"res_dir": str(res_dir)}
+
+    def smoke_many(self, runs, on_progress=None):
+        """S8 test runs [(rig_path, rig, folder, res_dir, profile_path)] in ONE Julia process. The generated script
+        holds no paths: each run's smoke_config.json is an argument. Returns {res_dir: None | StageFailed}."""
+        paths = []
+        for rig_path, rig, folder, res_dir, profile_path in runs:
+            res_dir = Path(res_dir)
+            res_dir.mkdir(parents=True, exist_ok=True)
+            c = rig.get("sound_speed_m_s") or self.c.options.get("sound_speed_m_s") or 1530.0
+            dev = rig.get("device") or (rig["rig_id"][-1] if rig["rig_id"].startswith("gopro_d3_") else None)
+            cfg = {"repo": _fwd(REPO), "folder": _fwd(folder), "rig_path": _fwd(rig_path), "res_dir": _fwd(res_dir),
+                   "c_m_s": float(c), "device": dev, "profile_path": _fwd(profile_path) if profile_path else None,
+                   "registry": _fwd(self.c.options["registry"]) if self.c.options.get("registry") else None}
+            write_json(res_dir / "smoke_config.json", cfg)
+            Path(res_dir, "smoke_status.json").unlink(missing_ok=True)
+            atomic_write(res_dir / "smoke_run.jl", SMOKE_SCRIPT)
+            paths.append(res_dir)
+        err = None
+        try:
+            self.c.run_job("smoke_" + "_".join(r[1]["rig_id"] for r in runs)[:60],
+                           julia_cmd(paths[0] / "smoke_run.jl", *[d / "smoke_config.json" for d in paths]),
+                           timeout_s=3 * 3600 * len(paths), on_progress=on_progress, stage="S8_smoke")
+        except StageFailed as e:
+            err = e
+        out = {}
+        for d in paths:
+            st = read_json(d / "smoke_status.json") or {}
+            out[str(d)] = None if st.get("status") == "done" else \
+                StageFailed(st.get("message") or (err.message if err else "The test run wrote no result."),
+                            err.detail if err else str(d))
+        return out
 
 
 DELAY_TABLES_SCRIPT = """# generated by tools/calibrate_rig.py (S6): delay tables of sealed sessions.
@@ -961,25 +1015,43 @@ for d in ARGS[2:end]
 end
 """
 
-SMOKE_SCRIPT = """# generated by tools/calibrate_rig.py (S8 smoke run); all paths come from ARGS[1] (JSON)
+SMOKE_SCRIPT = """# generated by tools/calibrate_rig.py (S8 smoke runs); all paths come from the JSON files in ARGS
+# (one per run, run one after the other in this process); each run writes <res_dir>/smoke_status.json
 import JSON
-const CFG = JSON.parsefile(ARGS[1])
-const REPO = CFG["repo"]
+const REPO = JSON.parsefile(ARGS[1])["repo"]
 cd(joinpath(REPO, "src")) do
     include(joinpath(pwd(), "run_example.jl"))
 end
 include(joinpath(REPO, "src", "run_example_2.jl"))
-if isdefined(Main, :run_contiguous_folders_calibrated_2_1)
+function smoke_one(CFG)
     prof = CFG["profile_path"] === nothing ? :auto : CFG["profile_path"]
-    run_contiguous_folders_calibrated_2_1(CFG["folder"], CFG["rig_path"]; res_dir=CFG["res_dir"], c_m_s=CFG["c_m_s"],
-                                          calibration_path=prof, registry_location=get(CFG, "registry", nothing))
-elseif CFG["device"] !== nothing
-    prof = CFG["profile_path"] === nothing ? :auto : CFG["profile_path"]
-    run_contiguous_folders_calibrated(CFG["folder"], Symbol(CFG["device"]); res_dir=CFG["res_dir"],
-                                      c_m_s=CFG["c_m_s"], calibration_path=prof)
-else
-    error("The test run for this kind of rig is not installed yet (run_contiguous_folders_calibrated_2_1).")
+    if isdefined(Main, :run_contiguous_folders_calibrated_2_1)
+        # no overlay video: the final report draws the sounds on frames of the joined source video itself, and
+        # encoding the overlay took about as long as the recording
+        Base.invokelatest(run_contiguous_folders_calibrated_2_1, CFG["folder"], CFG["rig_path"]; res_dir=CFG["res_dir"],
+                          c_m_s=CFG["c_m_s"], calibration_path=prof, registry_location=get(CFG, "registry", nothing),
+                          flag_overlayvideo=false)
+    elseif CFG["device"] !== nothing
+        Base.invokelatest(run_contiguous_folders_calibrated, CFG["folder"], Symbol(CFG["device"]); res_dir=CFG["res_dir"],
+                          c_m_s=CFG["c_m_s"], calibration_path=prof)
+    else
+        error("The test run for this kind of rig is not installed yet (run_contiguous_folders_calibrated_2_1).")
+    end
 end
+failed = false
+for path in ARGS
+    CFG = JSON.parsefile(path)
+    status = try
+        smoke_one(CFG)
+        Dict("status" => "done")
+    catch err
+        global failed = true
+        Base.showerror(stderr, err, catch_backtrace()); println(stderr)
+        Dict("status" => "failed", "message" => "The test run stopped with an error: " * first(sprint(showerror, err), 300))
+    end
+    open(joinpath(CFG["res_dir"], "smoke_status.json"), "w") do io; JSON.print(io, status); end
+end
+exit(failed ? 1 : 0)
 """
 
 
@@ -992,11 +1064,15 @@ class SimulatedHooks(Hooks):
     """Fast fake implementations (options simulate=True): every stage writes small plausible files.
     For tests and for developing the app; never for a real calibration."""
 
-    def prepare(self, plan_path, sessions, mode, on_progress=None):
+    def prepare(self, plan_path, sessions, mode, on_progress=None, stage=None):
         out = {}
         for s in sessions:
             d = Path(s["session_dir"])
             d.mkdir(parents=True, exist_ok=True)
+            old = read_json(d / "prepare_generic_manifest.json") or {}
+            if old.get("status") == ("light_complete" if mode == "light" else "complete"):
+                out[str(d)] = old            # T21's stage cache: nothing changes but the rough positions
+                continue
             frames = [{"frame_id": f"f{i:03d}", "video": s["videos"][0], "frame": i * 30} for i in range(6)]
             with (d / "frames.csv").open("w", newline="", encoding="utf-8") as f:
                 w = csv.DictWriter(f, fieldnames=list(frames[0]))
@@ -1085,6 +1161,25 @@ class SimulatedHooks(Hooks):
         write_json(Path(res_dir) / "smoke.json", {"simulated": True, "folder": folder})
         return {"res_dir": str(res_dir)}
 
+    def smoke_many(self, runs, on_progress=None):
+        out = {}
+        for r in runs:
+            try:
+                self.smoke(*r, on_progress=on_progress)
+                out[str(Path(r[3]))] = None
+            except StageFailed as e:
+                out[str(Path(r[3]))] = e
+        return out
+
+    def fit_install_many(self, config_paths, name, stage, on_progress=None):
+        out = {}
+        for p in config_paths:
+            try:
+                out[str(p)] = (self.fit_install(p, name, stage, on_progress), None)
+            except StageFailed as e:
+                out[str(p)] = (read_json(Path(read_json(p)["out_dir"]) / "fit_install_log.json", {}), e)
+        return out
+
 
 _STATUS_WORDS = {"pending": "Not started", "running": "Running", "needs_person": "Waiting for you", "done": "Done",
                  "failed": "Failed", "skipped": "Skipped"}
@@ -1144,6 +1239,9 @@ class Campaign:
     @property
     def options(self):
         return self.state["options"]
+
+    def workers(self) -> int:
+        return int(self.options.get("workers") or default_workers())
 
     @property
     def paths(self):
@@ -1211,7 +1309,8 @@ class Campaign:
             try:
                 box["receipt"] = rcj.run_job(command, job_dir, timeout_s=timeout_s, serialize=not lightweight,
                                              error_log=REPO / "docs" / "error.log",
-                                             env={**os.environ, **(env or {})})
+                                             env={"CHECKERBOARD_FRAME_CACHE": str(self.work_dir / "cache" / "board_frames"),
+                                                  **os.environ, **(env or {})})
             except BaseException as e:  # noqa: BLE001  (reported through the receipt below)
                 box["error"] = e
 
@@ -1527,7 +1626,7 @@ class Campaign:
 
     # ---------------------------------------------------------------- public: precheck
     def precheck(self, on_progress=None, force=False) -> dict:
-        """'Check my data': discovery, light preparation of the clicker sessions, then T22's PC1-PC3.
+        """'Check my data': discovery, preparation of the clicker sessions (kept for S3), then T22's PC1-PC3.
         Nothing is fitted or installed. Writes precheck/report.html + precheck/verdict.json.
         Returns the verdict dict (plus 'items', the plain-language checklist lines of the data check)."""
         with self._locked():
@@ -1550,15 +1649,17 @@ class Campaign:
         self.save()
         items = []
         try:
-            light_dirs = []
+            light_dirs = []     # (the name is kept: these are now the fully prepared sessions S3 uses)
             ready = [c for c in plan["clickers"] if c["rig_id"] and c["setting_id"]]
             if ready:
-                _emit(on_progress, "precheck", "Preparing the clicker recordings (quick mode)", 0.05)
-                specs = self._prepare_specs(ready, plan, mode="light", root=out_dir / "sessions")
-                mans = self._prepare_cached(specs, "light", on_progress)
+                # a light preparation costs as much as the full one (both extract the frames), so the data check
+                # prepares fully, in the session dirs of S3, which then only adds the lens to the rough positions
+                _emit(on_progress, "precheck", "Preparing the clicker recordings", 0.05)
+                specs = self._prepare_specs(ready, plan, mode="full", root=self.work_dir / "sessions")
+                mans = self._prepare_cached(specs, "full", on_progress, stage="precheck")
                 for s in specs:
                     m = mans.get(s["session_dir"], {})
-                    if m.get("status") in ("light_complete", "complete"):
+                    if m.get("status") == "complete":
                         light_dirs.append(s["session_dir"])
                     else:
                         items.append(_prepare_item("precheck", s, m))
@@ -1567,7 +1668,7 @@ class Campaign:
             expected = [{"rig_id": r, "setting_id": s, "setting_label": _setting_label(plan["rigs"][r], s)} for r, s in expected]
             _emit(on_progress, "precheck", "Checking the checkerboard and clicker coverage", 0.5)
             verdict = self.hooks.run_precheck(str(out_dir), groups, light_dirs, self.options.get("pattern"),
-                                              self.options.get("thresholds"), self.options.get("workers", 8),
+                                              self.options.get("thresholds"), self.workers(),
                                               lambda p: _emit(on_progress, "precheck", p.get("message", ""),
                                                               None if p.get("fraction") is None else 0.5 + 0.5 * p["fraction"]),
                                               expected=expected)
@@ -1588,7 +1689,7 @@ class Campaign:
         if not vpath.is_file():
             write_json(vpath, verdict)
         items += _precheck_items(verdict, plan)
-        pc.update(status="done", finished=now(), input_hash=h, verdict_path=str(vpath),
+        pc.update(status="done", finished=now(), input_hash=h, verdict_path=str(vpath), pattern=verdict.get("pattern"),
                   report_path=str(out_dir / "report.html"), light_sessions=light_dirs, items=items,
                   fingerprint=sha_file(vpath))
         self.save()
@@ -1662,7 +1763,7 @@ class Campaign:
             if _is_within(self.work_dir, Path(p)):
                 raise StageFailed("The work folder is inside one of your recording folders. Choose a work folder "
                                   "somewhere else: the program never writes into the recording folders.")
-        inv = discover(self.paths, exclude=[self.work_dir], workers=self.options.get("workers", 8),
+        inv = discover(self.paths, exclude=[self.work_dir], workers=self.workers(),
                        on_progress=on_progress, identify=self.hooks.identify)
         write_json(self.work_dir / "inventory.json", inv)
         self._inventory = inv
@@ -1708,7 +1809,7 @@ class Campaign:
             res = read_json(done_marker)
             if res is None:
                 try:
-                    res = self.hooks.intrinsics(g, root, self.options.get("pattern"), on_progress)
+                    res = self.hooks.intrinsics(g, root, self._pattern(), on_progress)
                 except StageFailed as e:
                     items.append(item(f"S2.{key}.failed", "S2_intrinsics", "FAIL",
                                       f"Lens measurement failed for {g['setting_label']}", e.message, _RETRY_ACTION,
@@ -1724,6 +1825,23 @@ class Campaign:
         status = "failed" if any(i["level"] == "FAIL" for i in items) and not runs else "done"
         return status, {"runs": runs, "fingerprint": hash_obj({k: sha_file(v["intrinsics_json"]) for k, v in runs.items()})}, \
             {"level": _worst(items), "items": items}, f"{len(runs)} lens measurement(s) ready."
+
+    def _pattern(self):
+        """The checkerboard size: the user's, else the one the data check found (probed once per calibration)."""
+        return self.options.get("pattern") or (self.state.get("precheck") or {}).get("pattern")
+
+    def _prepare_parallelism(self, n_sessions):
+        """(sessions at the same time, ffmpeg frame tasks per session). Frame extraction (ffmpeg decodes, ~3 threads
+        each) fills the CPU: on 12 threads two sessions at once took as long as one after the other and needed
+        8.7 GiB instead of 5.5, so a second session starts only from 24 threads (and 6 GiB free per session)."""
+        cores = self.workers()
+        try:
+            import psutil
+            avail = psutil.virtual_memory().available / 2 ** 30
+        except Exception:  # noqa: BLE001
+            avail = 6.0
+        tasks = max(1, min(n_sessions, cores // 12, int(avail // 6)))
+        return tasks, max(2, cores // 2 // tasks)
 
     def _prepare_specs(self, clickers, plan, mode, root):
         """T21 specs. Sessions recorded together (same group label: different rigs, same setting, overlapping
@@ -1765,22 +1883,36 @@ class Campaign:
             specs.append(spec)
         return specs
 
-    def _prepare_cached(self, specs, mode, on_progress):
+    def _prepare_cached(self, specs, mode, on_progress, stage="S3_prepare"):
         """Run T21's prepare for the specs whose session dir has no finished manifest (one job)."""
         ok_status = ("light_complete", "complete") if mode == "light" else ("complete",)
         # needs_sync / refused are answers about unchanged inputs (an answer makes a new session dir): not retried
         final = ok_status + ("needs_sync", "refused")
-        todo = [s for s in specs if (read_json(Path(s["session_dir"]) / "prepare_generic_manifest.json") or {}).get("status")
-                not in final]
+        status = {s["session_dir"]: (read_json(Path(s["session_dir"]) / "prepare_generic_manifest.json") or {}).get("status")
+                  for s in specs}
+        record = {s["session_dir"]: read_json(Path(s["session_dir"]) / "calibrate_rig_session.json", {}) for s in specs}
+        # a finished session is prepared again only for a new lens prior (rough positions); T21's stage cache
+        # then reuses every step and only rewrites the pre-check table
+        todo = [s for s in specs if status[s["session_dir"]] not in final or
+                (status[s["session_dir"]] in ok_status and record[s["session_dir"]].get("lens_prior_used", "?") != s.get("lens_prior"))]
         for s in specs:
             write_json(Path(s["session_dir"]) / "calibrate_rig_session.json",
                        {"session_id": s["_session_id"], "rig_id": s["_rig_id"], "setting_id": s["setting_id"],
-                        "videos": s["videos"], "audio": s["audio"], "mode": mode})
+                        "videos": s["videos"], "audio": s["audio"], "mode": mode,
+                        "lens_prior_used": record[s["session_dir"]].get("lens_prior_used", "?")})
         if todo:
+            tasks, frame_tasks = self._prepare_parallelism(len(todo))
             plan_path = self.work_dir / "plans" / f"prepare_{mode}_{hash_obj([s['session_dir'] for s in todo])[:10]}.json"
             write_json(plan_path, {"sessions": [{k: v for k, v in s.items() if not k.startswith("_")} for s in todo],
-                                   "cross_check": True, "mode": mode, "options": {}})
-            self.hooks.prepare(str(plan_path), todo, mode, on_progress)
+                                   "cross_check": True, "mode": mode, "session_tasks": tasks,
+                                   "options": {"frame_tasks": frame_tasks}})
+            self.hooks.prepare(str(plan_path), todo, mode, on_progress, stage=stage)
+            for s in todo:
+                m = read_json(Path(s["session_dir"]) / "prepare_generic_manifest.json") or {}
+                if m.get("status") in ok_status:
+                    rec = read_json(Path(s["session_dir"]) / "calibrate_rig_session.json", {})
+                    write_json(Path(s["session_dir"]) / "calibrate_rig_session.json",
+                               {**rec, "lens_prior_used": s.get("lens_prior")})
         return {s["session_dir"]: read_json(Path(s["session_dir"]) / "prepare_generic_manifest.json", {}) for s in specs}
 
     def _S3_prepare(self, plan, on_progress):
@@ -1992,7 +2124,7 @@ class Campaign:
 
     def _S6_fit(self, plan, on_progress):
         units, items = self._fit_units(plan)
-        fits = {}
+        fits, todo = {}, []
         # delay tables (estimator_review.csv) of the sealed sessions: T21's pg_write_estimator_review, after
         # the review and before the fit (the hand pipeline's p2_write_estimator_review step)
         need = [u["session"]["session_dir"] for u in units if u["lens"]
@@ -2005,7 +2137,7 @@ class Campaign:
                 items.append(item("S6.delay_tables", "S6_fit", "FAIL", "The delay tables could not be written",
                                   e.message, _RETRY_ACTION, detail_technical=e.detail))
                 return "failed", {}, {"level": "FAIL", "items": items}, e.message
-        for n, u in enumerate(units):
+        for u in units:
             key = f"{u['rig_id']}/{u['setting_id']}"
             label = f"{_rig_name(plan, u['rig_id'])}, {_setting_label(plan['rigs'][u['rig_id']], u['setting_id'])}"
             if not u["lens"]:
@@ -2021,7 +2153,6 @@ class Campaign:
                                   "The result is marked provisional.",
                                   "Record the checkerboard with this camera in this setting and add the folder, "
                                   "then press Continue to recalculate."))
-            _emit(on_progress, "S6_fit", f"Calculating: {label}", n / max(1, len(units)))
             vf, problem = self._valid_from(plan, u["rig_id"])
             if problem:
                 items.append(item(f"S6.{key}.mount_date", "S6_fit", "FAIL", f"Re-mount date does not fit: {label}",
@@ -2029,11 +2160,13 @@ class Campaign:
                                   "then press Continue."))
                 continue
             self._reuse_fit_products(u)
-            cfg = self._fit_config(u, plan, ["fit", "acceptance"])
-            try:
-                log = self.hooks.fit_install(str(cfg), f"fit_{key}", "S6_fit", on_progress)
-            except StageFailed as e:
-                log = read_json(Path(u["out_dir"]) / "fit_install_log.json", {})
+            todo.append((u, key, label, str(self._fit_config(u, plan, ["fit", "acceptance"]))))
+        if todo:
+            _emit(on_progress, "S6_fit", f"Calculating {len(todo)} calibration(s)", 0.1)
+            logs = self.hooks.fit_install_many([t[3] for t in todo], "fit", "S6_fit", on_progress)
+        for u, key, label, cfg in todo:
+            log, e = logs[cfg]
+            if e is not None:
                 items.append(item(f"S6.{key}.failed", "S6_fit", "FAIL", f"The calculation failed for {label}",
                                   _log_message(log) or e.message, _RETRY_ACTION, detail_technical=e.detail))
                 continue
@@ -2053,16 +2186,13 @@ class Campaign:
         fits = (self.stage("S6_fit")["outputs"] or {}).get("fits") or {}
         units = {f"{u['rig_id']}/{u['setting_id']}": u for u in self._fit_units(plan)[0]}
         items, installs, refused = [], {}, []
-        for key, f in sorted(fits.items()):
-            u = units.get(key)
-            if u is None:
-                continue
+        todo = [(key, f, units[key], str(self._fit_config(units[key], plan, ["install"])))
+                for key, f in sorted(fits.items()) if key in units]
+        logs = self.hooks.fit_install_many([t[3] for t in todo], "install", "S7_install", on_progress) if todo else {}
+        for key, f, u, cfg in todo:
             label = f"{_rig_name(plan, f['rig_id'])}, {_setting_label(plan['rigs'][f['rig_id']], f['setting_id'])}"
-            cfg = self._fit_config(u, plan, ["install"])
-            try:
-                self.hooks.fit_install(str(cfg), f"install_{key}", "S7_install", on_progress)
-            except StageFailed as e:
-                log = read_json(Path(u["out_dir"]) / "fit_install_log.json", {})
+            log, e = logs[cfg]
+            if e is not None:
                 msg = _log_message(log) or e.message
                 if msg.startswith("Not installed"):        # a refusal by the never-overwrite rule, not an error
                     refused.append(key)
@@ -2099,7 +2229,7 @@ class Campaign:
         installs = (self.stage("S7_install")["outputs"] or {}).get("installs") or {}
         if not opt or not installs:
             return "skipped", {"runs": {}}, {"level": "PASS", "items": []}, "Test run skipped."
-        items, runs = [], {}
+        items, runs, todo = [], {}, []
         rigs_done = set()
         for key, inst in sorted(installs.items()):
             rid, sid = key.split("/")
@@ -2120,15 +2250,21 @@ class Campaign:
                 sid, inst = fsid, installs[f"{rid}/{fsid}"]
             rigs_done.add(rid)
             res_dir = self.work_dir / "smoke" / f"{slug(rid)}__{hash_obj([folder, inst.get('file')])[:10]}"
+            todo.append((rid, folder, res_dir, (self.state["rigs"][rid]["path"], plan["rigs"][rid], folder, str(res_dir),
+                                                inst.get("file"))))
+        try:
+            problems = self.hooks.smoke_many([t[3] for t in todo], on_progress) if todo else {}
+        except HookUnavailable as e:
+            problems = {str(t[2]): e for t in todo}
+        for rid, folder, res_dir, _ in todo:
             label = _rig_name(plan, rid)
-            try:
-                self.hooks.smoke(self.state["rigs"][rid]["path"], plan["rigs"][rid], folder, str(res_dir),
-                                 inst.get("file"), on_progress)
+            e = problems.get(str(res_dir))
+            if e is None:
                 runs[rid] = {"res_dir": str(res_dir), "folder": folder}
                 items.append(item(f"S8.{rid}", "S8_smoke", "PASS", f"Test run finished: {label}",
                                   f"The new calibration was used on {Path(folder).name}.",
                                   "Look at the marked video frames in the final report: the dots should sit on the clicker."))
-            except (StageFailed, HookUnavailable) as e:
+            else:
                 items.append(item(f"S8.{rid}", "S8_smoke", "WARN", f"Test run did not work: {label}",
                                   getattr(e, "message", str(e)), "Not needed for the calibration itself. "
                                   "Tell the maintainer if it keeps failing."))
@@ -2275,16 +2411,48 @@ class Campaign:
         return out
 
     def checklist(self) -> list[dict]:
-        """Plain-language items {id, stage, level, title, detail, action} (+ optional form/session_dir/path),
-        worst first. Also written to checklist.json and checklist.md."""
+        """The checklist: general questions first, then ONE CARD per camera setting (rig + setting; verdict Ready /
+        Provisional / Needs more recordings / Not installed, at most 3 short actions in item['card']['actions']),
+        then the few other general items. Every entry has the item keys {id, stage, level, title, detail, action}
+        (+ optional form/session_dir/path/card). Written to checklist.json and checklist.md; the step-by-step items
+        it is made from are in checklist_details.json (see detail_items)."""
         return self._write_checklist()
+
+    def detail_items(self) -> list[dict]:
+        """Every step item, worst first (what the cards are made from)."""
+        return self._collect_items()
+
+    def _card_inputs(self, plan):
+        st = self.state["stages"]
+        outs = lambda s: st[s].get("outputs") or {}  # noqa: E731
+        pc = self.state.get("precheck") or {}
+        settings = (read_json(pc["verdict_path"], {}) if pc.get("verdict_path") else {}).get("settings") or {}
+        fits, installs = outs("S6_fit").get("fits") or {}, outs("S7_install").get("installs") or {}
+        runs = outs("S2_intrinsics").get("runs") or {}
+        clickers = {f"{c['rig_id']}/{c['setting_id']}" for c in plan["clickers"] if c["rig_id"] and c["setting_id"]}
+        keys = clickers | {f"{g['rig_id']}/{g['setting_id']}" for g in plan["boards"]} | set(settings) | set(fits)
+        finished = st["S7_install"]["status"] in ("done", "skipped", "failed")
+        out = {}
+        for k in sorted(keys):
+            rid, sid = k.split("/", 1)
+            if rid not in plan["rigs"]:
+                continue
+            out[k] = dict(camera=_rig_name(plan, rid), setting=_setting_label(plan["rigs"][rid], sid),
+                          precheck=settings.get(k), acceptance=read_json(fits[k]["acceptance_json"]) if k in fits else None,
+                          install=installs.get(k), lens_run=runs.get(k), has_clicker=k in clickers, finished=finished)
+        return out
 
     def _write_checklist(self):
         items = self._collect_items()
-        write_json(self.work_dir / "checklist.json", {"schema": CHECKLIST_SCHEMA, "campaign": self.state["campaign"],
-                                                      "updated": now(), "items": items})
-        atomic_write(self.work_dir / "checklist.md", render_checklist_md(self.state["campaign"], items))
-        return items
+        plan = self._plan_or_none()
+        report = self.work_dir / ("report/index.html" if self.stage("S9_report")["status"] == "done" else "precheck/report.html")
+        out = cards.build_checklist(items, self._card_inputs(plan) if plan else {},
+                                    report=str(report) if report.is_file() else None)
+        head = {"schema": CHECKLIST_SCHEMA, "campaign": self.state["campaign"], "updated": now()}
+        write_json(self.work_dir / "checklist.json", {**head, "items": out})
+        write_json(self.work_dir / "checklist_details.json", {**head, "items": items})
+        atomic_write(self.work_dir / "checklist.md", render_checklist_md(self.state["campaign"], out))
+        return out
 
 
 # ====================================================================== checklist builders
@@ -2300,10 +2468,16 @@ def render_checklist_md(campaign, items) -> str:
     if not items:
         lines.append("Nothing to report yet.")
     for i in items:
-        lines.append(f"- **{_LEVEL_WORDS[i['level']]}** ({i['level']}): {i['title']}.  ")
+        c = i.get("card")
+        lines.append(f"- **{c['verdict'] if c else _LEVEL_WORDS[i['level']]}**: {i['title']}.  ")
         if i.get("detail"):
             lines.append(f"  {i['detail']}  ")
-        lines.append(f"  *What to do next:* {i['action']}")
+        if c:
+            lines += [f"  {n}. {a}  " for n, a in enumerate(c["actions"], 1)]
+            if c.get("report"):
+                lines.append(f"  Details: {c['report']}")
+        else:
+            lines.append(f"  *What to do next:* {i['action']}")
     return "\n".join(lines) + "\n"
 
 
