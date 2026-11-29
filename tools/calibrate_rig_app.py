@@ -124,6 +124,22 @@ def plain_message(text) -> str:
     return re.sub(r"^\u250c\s*|^\[\s*|^(Info|Warning):\s*", "", re.sub(r"^\u250c\s*", "", line))[:160]
 
 
+def rig_without_mount(rig) -> dict:
+    """The rig apart from its mounting facts, ignoring empty values (to see whether only 'mount' changed)."""
+    def clean(v):
+        if isinstance(v, dict):
+            return {k: clean(x) for k, x in v.items() if x is not None and x != ""}
+        return [clean(x) for x in v] if isinstance(v, list) else v
+    return clean({k: v for k, v in (rig or {}).items() if k != "mount"})
+
+
+def remount_of(rig) -> tuple:
+    """(re-mounting declared?, its date) of a rig."""
+    mount = (rig or {}).get("mount") or {}
+    declared = bool(mount.get("remount_declared"))
+    return declared, mount.get("mounted_on") if declared else None
+
+
 def folder_label(paths) -> str:
     parts = [Path(p).name or str(p) for p in paths or []]
     return ", ".join(parts[:3]) + (f" and {len(parts) - 3} more" if len(parts) > 3 else "")
@@ -798,7 +814,8 @@ class App:
         return {"presets": [{"rig_id": rid, "label": e["rig"].get("label") or (e["rig"].get("camera") or {}).get("name")
                              or rid, **e} for rid, e in sorted(out.items())]}
 
-    def check_rig(self, rig) -> dict:
+    def check_rig(self, rig, cid=None, camera_key=None) -> dict:
+        """{problems: [must be fixed before saving], warnings: [worth reading, saving is allowed]}."""
         try:
             problems = self.cr.check_rig(rig)
         except (TypeError, AttributeError, KeyError, ValueError) as e:
@@ -806,7 +823,42 @@ class App:
         sync = rig.get("sync") or {}
         if sync.get("method") == "offset" and not isinstance(sync.get("offset_s"), (int, float)):
             problems.append("Type the time offset between the sound recorder and the camera (in seconds).")
-        return {"problems": problems}
+        declared, date = remount_of(rig)
+        if declared:
+            try:
+                if _dt.date.fromisoformat(str(date)) > _dt.date.today():
+                    problems.append("The date of the move or re-mounting is in the future. Check it.")
+            except ValueError:
+                problems.append("Type the date when the camera or hydrophones were moved or re-mounted.")
+        warnings = self.remount_warnings(cid, rig, camera_key) if cid and declared and not problems else []
+        return {"problems": problems, "warnings": warnings}
+
+    def remount_warnings(self, cid, rig, camera_key=None) -> list[str]:
+        """What a declared re-mounting means for this calibration."""
+        date = str(remount_of(rig)[1])
+        out = []
+        with self.lock:
+            wd = self.work_dir(cid)
+            c = self._view(wd, True)
+            inv = c.inventory()
+            videos = (self.found_cache.get(str(wd)) or {}).get("videos", [])
+            mine = {v["recording_id"] for v in videos if (camera_key and v.get("camera_key") == camera_key)
+                    or v.get("rig_id") == rig.get("rig_id")}
+            old = set()
+            for session in [] if inv is None else inv.sessions:
+                for vid in session["videos"] if session["kind"] == "clicker" else []:
+                    start = (inv.recording(vid) or {}).get("start")
+                    if vid in mine and start and start[:10] < date:
+                        old.add(f"{'/'.join(Path(session['folder']).parts[-2:])} ({start[:10]})")
+            if old:
+                out.append("These clicker recordings were made before that date, so they show the old mounting: "
+                           f"{', '.join(sorted(old))}. Check the date, or record the clicker again after re-mounting.")
+            changed = rig.get("rig_id") not in c.state["rigs"] or remount_of(c.rigs()[rig["rig_id"]]) != remount_of(rig)
+            if changed and (c.state["stages"]["S7_install"].get("outputs") or {}).get("installs"):
+                out.append("A calibration from these recordings is already installed, and a new result cannot yet be "
+                           "installed over it: the install step will stop. You can save this, then ask the maintainer "
+                           "to retire the old entry.")
+        return out
 
     def save_rig(self, cid, rig, camera_key=None, preset_id=None) -> dict:
         with self.lock:
@@ -819,14 +871,25 @@ class App:
             if problems:
                 return {"ok": False, "problems": problems}
             c = self._open(self.work_dir(cid))
-            res = c.set_rig(rig, source="preset" if preset_id else "user")
+            current = c.rigs()[rig["rig_id"]] if rig.get("rig_id") in c.state["rigs"] else None
+            # set_mount keeps the stored rig as it is, so harmless differences of the form never redo the work
+            mount_only = (current is not None and not preset_id
+                          and rig_without_mount(current) == rig_without_mount(rig))
+            if mount_only:
+                mount = rig.get("mount") or {}
+                res = c.set_mount(rig["rig_id"], mount.get("mounted_on"), bool(mount.get("remount_declared")))
+            else:
+                res = c.set_rig(rig, source="preset" if preset_id else "user")
             if res["problems"]:
                 return {"ok": False, "problems": res["problems"]}
             if camera_key:
                 c.assign_camera(camera_key, res["rig_id"])
             if not preset_id:
-                write_json(self.home / "rigs" / f"{res['rig_id']}.json", rig)
-            self._after_answer(c)
+                # a re-mounting is a fact of this calibration, not of the rig saved for later ones
+                reusable = {**rig, "mount": {**(rig.get("mount") or {}), "remount_declared": False}}
+                write_json(self.home / "rigs" / f"{res['rig_id']}.json", reusable)
+            if not mount_only:
+                self._after_answer(c)
             return {"ok": True, "problems": [], "rig_id": res["rig_id"]}
 
     def new_rig_template(self, cid, camera_key=None) -> dict:
@@ -1121,7 +1184,7 @@ POST_ROUTES = {
     "/api/continue": lambda app, b: app.advance(b["id"]),
     "/api/stop": lambda app, b: app.stop(b["id"]),
     "/api/park": lambda app, b: app.park(b["id"]),
-    "/api/rig/check": lambda app, b: app.check_rig(b.get("rig") or {}),
+    "/api/rig/check": lambda app, b: app.check_rig(b.get("rig") or {}, b.get("id"), b.get("camera_key")),
     "/api/rig/save": lambda app, b: app.save_rig(b["id"], b.get("rig"), b.get("camera_key"), b.get("preset_id")),
     "/api/setting": lambda app, b: app.set_setting(b["id"], b["recording_id"], b.get("setting_id")),
     "/api/sync": lambda app, b: app.set_sync(b["id"], b["session_id"], b.get("method"), b.get("offset_s"), b.get("events")),

@@ -260,6 +260,88 @@ def test_next_action_for_missing_data():
     assert "Continue to full calibration" in text
 
 
+# ---------------------------------------------------------------- camera or hydrophones moved / re-mounted
+
+def remounted(date, rig=RIG4):
+    return {**rig, "mount": {"mounted_on": date, "remount_declared": True}}
+
+
+def finish_all(served, cid):
+    """Continue to the review, confirm every session (simulated) and continue to the end."""
+    served.post("/api/continue", {"id": cid})
+    served.wait(cid)
+    for r in served.get(f"/api/campaign?id={cid}")["reviews"]:
+        assert served.post("/api/review/finish", {"id": cid, "session_dir": r["session_dir"], "reviewer": "Ana"})["ok"]
+    served.post("/api/continue", {"id": cid})
+    served.wait(cid)
+
+
+@needs_ffmpeg
+def test_remount_reaches_acceptance_and_is_not_kept_for_later(served, recordings):
+    cid = served.post("/api/new", {"paths": [str(recordings)]})["id"]
+    served.wait(cid)
+    key = next(i["form"]["camera_key"] for i in served.get(f"/api/campaign?id={cid}")["checklist"] if i.get("form"))
+    served.get(f"/api/campaign?id={cid}")
+
+    def check(rig):
+        return served.post("/api/rig/check", {"rig": rig, "id": cid, "camera_key": key})
+
+    assert any("Type the date" in p for p in check(remounted(None))["problems"])
+    assert any("future" in p for p in check(remounted("2999-01-01"))["problems"])
+    late = check(remounted("2026-02-01"))                          # the clicker was recorded on 2026-01-01
+    assert not late["problems"] and "before that date" in late["warnings"][0] and "2026-01-01" in late["warnings"][0]
+    assert check(remounted("2025-12-20")) == {"problems": [], "warnings": []}
+    assert check(RIG4) == {"problems": [], "warnings": []}
+
+    assert served.post("/api/rig/save", {"id": cid, "rig": remounted("2025-12-20"), "camera_key": key})["ok"]
+    served.wait(cid)
+    mount = served.get(f"/api/campaign?id={cid}")["rigs"]["test_rig4"]["mount"]
+    assert mount == {"mounted_on": "2025-12-20", "remount_declared": True}
+    saved = {p["rig_id"]: p["rig"] for p in served.get("/api/presets")["presets"]}["test_rig4"]
+    assert saved["mount"]["remount_declared"] is False and saved["mount"]["mounted_on"] == "2025-12-20"
+
+    finish_all(served, cid)
+    configs = list(served.app.work_dir(cid).glob("fits/*/config_fit_acceptance.json"))
+    assert configs and all(json.loads(p.read_text())["remount_declared"] is True for p in configs)
+
+
+@needs_ffmpeg
+def test_remount_after_the_review_keeps_the_review(served, recordings):
+    cid = served.post("/api/new", {"paths": [str(recordings)]})["id"]
+    served.wait(cid)
+    key = next(i["form"]["camera_key"] for i in served.get(f"/api/campaign?id={cid}")["checklist"] if i.get("form"))
+    assert served.post("/api/rig/save", {"id": cid, "rig": RIG4, "camera_key": key})["ok"]
+    served.wait(cid)
+    finish_all(served, cid)
+    before = served.get(f"/api/campaign?id={cid}")
+    assert before["status"]["code"] == "done"
+    stored = before["rigs"]["test_rig4"]
+    # as the rig screen sends it: the stored rig, empty optional texts added, the box ticked
+    sent = remounted("2025-12-20", {**stored, "camera": {**stored["camera"], "settings": [
+        {**s, "label": s.get("label", "")} for s in stored["camera"]["settings"]]}})
+    warnings = served.post("/api/rig/check", {"rig": sent, "id": cid})["warnings"]
+    assert any("already installed" in w for w in warnings), warnings
+    assert served.post("/api/rig/save", {"id": cid, "rig": sent})["ok"]
+    d = served.get(f"/api/campaign?id={cid}")
+    assert d["rigs"]["test_rig4"] == remounted("2025-12-20", stored)            # nothing but the mount changed
+    assert [r["session_dir"] for r in d["reviews"]] == [r["session_dir"] for r in before["reviews"]]
+    served.post("/api/continue", {"id": cid})
+    served.wait(cid)
+    d = served.get(f"/api/campaign?id={cid}")
+    assert all(r["done"] for r in d["reviews"]) and d["status"]["code"] == "done", d["status"]
+    configs = served.app.work_dir(cid).glob("fits/*/config_fit_acceptance.json")
+    assert any(json.loads(p.read_text())["remount_declared"] for p in configs)
+
+
+def test_only_mount_changed_is_recognised():
+    a = {"rig_id": "r", "label": "x", "camera": {"settings": [{"id": "s"}]}, "mount": {"remount_declared": False}}
+    b = {"rig_id": "r", "label": "x", "camera": {"settings": [{"id": "s", "label": ""}]},
+         "mount": {"remount_declared": True, "mounted_on": "2026-01-01"}}
+    assert app_mod.rig_without_mount(a) == app_mod.rig_without_mount(b)
+    assert app_mod.rig_without_mount(a) != app_mod.rig_without_mount({**a, "label": "y"})
+    assert app_mod.remount_of(a) == (False, None) and app_mod.remount_of(b) == (True, "2026-01-01")
+
+
 # ---------------------------------------------------------------- AI settings, config, setup check
 
 def test_ai_settings_without_any_ai_run(served, monkeypatch):
