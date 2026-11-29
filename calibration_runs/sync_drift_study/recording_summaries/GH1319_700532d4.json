@@ -1,0 +1,138 @@
+{
+  "folder": "/media/spin/anas2/data/calf/upload/Two-way/Two-way_2males_30_09_2025/New device/GoPro",
+  "recording_id": "GH1319",
+  "video_files": [
+    "/media/spin/anas2/data/calf/upload/Two-way/Two-way_2males_30_09_2025/New device/GoPro/GH011319.MP4",
+    "/media/spin/anas2/data/calf/upload/Two-way/Two-way_2males_30_09_2025/New device/GoPro/GH021319.MP4",
+    "/media/spin/anas2/data/calf/upload/Two-way/Two-way_2males_30_09_2025/New device/GoPro/GH031319.MP4",
+    "/media/spin/anas2/data/calf/upload/Two-way/Two-way_2males_30_09_2025/New device/GoPro/GH041319.MP4"
+  ],
+  "chapters": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "video_duration_s": 2126.124,
+  "fps": 59.94005994005994,
+  "candidate_takes": {},
+  "candidate_attempts": 0,
+  "chapter_missing_01": "False",
+  "status": "no_same_folder_recorder",
+  "gpmf_initial_tempc_median": 39.6484375,
+  "gpmf_temperature_status": "available",
+  "camera_identity": {
+    "source": "gpmf",
+    "name": null,
+    "gpmf": {
+      "CASN": "C3441325988007",
+      "CAME": {
+        "hex": "ed34cd29f80f496005e6ea977a47bbd4",
+        "bytes": 16
+      },
+      "LINF": "LBO1010802400657",
+      "EISA": "HS Boost",
+      "ZFOV": 122.11277770996094,
+      "VFOV": "S"
+    },
+    "container": {
+      "make": null,
+      "model": null,
+      "serial": null,
+      "width": 2704,
+      "height": 1520,
+      "fps": 59.9401,
+      "codec": "h264",
+      "rotation_deg": 0,
+      "has_audio": true,
+      "pix_fmt": "yuvj420p",
+      "nb_frames": 31860
+    }
+  },
+  "camera_gpmf": {},
+  "camera_creation_time": "2025-09-30T14:15:41.000000Z",
+  "media_identity": {
+    "schema": "calibrate_rig/media_identity/1",
+    "path": "/media/spin/anas2/data/calf/upload/Two-way/Two-way_2males_30_09_2025/New device/GoPro/GH011319.MP4",
+    "filename": "GH011319.MP4",
+    "kind": "video",
+    "reason": null,
+    "bytes": 4004706688,
+    "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+    "duration_s": 531.541333,
+    "creation_time": "2025-09-30T14:15:41.000000Z",
+    "audio_streams": [
+      {
+        "index": 1,
+        "codec": "aac",
+        "sample_rate_hz": 48000,
+        "channels": 2,
+        "sample_fmt": "fltp",
+        "bits_per_raw_sample": null,
+        "duration_s": 531.541333,
+        "start_time_s": 0.0
+      }
+    ],
+    "stabilisation": {
+      "eis_mode": "HS Boost",
+      "stabilised": true,
+      "source": "gpmf EISA"
+    },
+    "camera_identity": {
+      "source": "gpmf",
+      "name": null,
+      "gpmf": {
+        "CASN": "C3441325988007",
+        "CAME": {
+          "hex": "ed34cd29f80f496005e6ea977a47bbd4",
+          "bytes": 16
+        },
+        "LINF": "LBO1010802400657",
+        "EISA": "HS Boost",
+        "ZFOV": 122.11277770996094,
+        "VFOV": "S"
+      },
+      "container": {
+        "make": null,
+        "model": null,
+        "serial": null,
+        "width": 2704,
+        "height": 1520,
+        "fps": 59.9401,
+        "codec": "h264",
+        "rotation_deg": 0,
+        "has_audio": true,
+        "pix_fmt": "yuvj420p",
+        "nb_frames": 31860
+      }
+    },
+    "camera_key": "C3441325988007",
+    "setting_identity": {
+      "eis_mode": "HS Boost",
+      "zfov_deg": 122.11277770996094,
+      "lens_mode": "S",
+      "width": 2704,
+      "height": 1520,
+      "fps": 59.9401,
+      "codec": "h264"
+    }
+  },
+  "camera_serial": "C3441325988007",
+  "camera_setting": {
+    "eis_mode": "HS Boost",
+    "zfov_deg": 122.11277770996094,
+    "lens_mode": "S",
+    "width": 2704,
+    "height": 1520,
+    "fps": 59.9401,
+    "codec": "h264"
+  },
+  "camera_stabilisation": {
+    "eis_mode": "HS Boost",
+    "stabilised": true,
+    "source": "gpmf EISA"
+  },
+  "rig_folder_label": null,
+  "rig_inferred": "A",
+  "rig_inference_source": "camera serial seen in explicitly labeled folder; not a recorder serial"
+}

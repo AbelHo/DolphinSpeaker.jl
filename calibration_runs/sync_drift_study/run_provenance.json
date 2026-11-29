@@ -1,0 +1,10 @@
+{
+  "description": "The original measurement runner was generalized after the batch to expose settings. sync_drift_run_20261130.jl reconstructs the original runner; a same-source pilot reproduced all 16 dense anchors exactly. The generalized runner uses the same defaults.",
+  "original_runner_reconstructed": "tools/sync_drift_run_20261130.jl",
+  "original_runner_sha256": "6b149319ad4b0df32fb44645a05b5cd14fcbd380f20c821de4c8cce39c128356",
+  "study_default_runner": "tools/sync_drift_study.jl",
+  "original_pilot_recording": "GH2051_261113_001_f80f516a",
+  "original_pilot_replayed_exactly": true,
+  "source_bytes_hashed": false,
+  "generalized_default_pilot_replayed_exactly": true
+}

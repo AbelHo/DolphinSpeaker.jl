@@ -15,6 +15,18 @@
 - No-drift accumulated error (ms): 15.487–136.071; median 40.922; camera-median drift prediction max error (ms): 0.078–4.978; median 0.706. The no-drift figure extrapolates the fitted slope across the full video duration; the camera-median error uses the first observed anchor for alignment. Camera groups may mix recorders.
 - Recordings with |drift| above 100 ppm: 0/23. This observed proportion is not a guaranteed bound, particularly for unmeasured recorders or longer runs.
 
+
+## Observed errors and clock models
+
+![Observed timing errors compared with 1 ms and quarter-frame tolerances](<../calibration_runs/sync_drift_study/timing_tolerances.png>)
+
+*Each row is one recording. Blue is the maximum residual from a fit using all accepted anchors; orange predicts later anchors from a first-half fit. The quarter-frame panel normalizes each recording by its actual frame rate.*
+
+
+![Errors for per-recording affine, camera-median, and no-drift models](<../calibration_runs/sync_drift_study/drift_model_comparison.png>)
+
+*The affine fit uses all anchors and is in-sample. The other two models align to the first observed anchor; camera-median drift excludes the target recording and may pool recorder devices. The horizontal scale is logarithmic.*
+
 ## Source population and timeline
 
 GoPro GH/GX chapter names ending uppercase `.MP4` below the source folder were inventoried by header inspection; the source `results/` directory and directories named derived, combined or results were excluded. Chapters sharing folder, prefix and four-digit recording number were grouped in chapter order. Candidate Zoom takes use only WAV files in the same folder and are assembled by sample count, not BEXT time. Candidate takes are tested separately when there are multiple takes. Recordings whose first available chapter is not 01 have an unreconstructed earlier camera timeline; see `chapter_missing_01` in the inventory. A separate sibling `GoPro`/`Recorder` layout is outside the requested same-folder pairing rule. Duplicate copies in different folders remain distinct inventory rows. Camera audio chapter starts are the existing synchronizer’s cumulative declared audio durations rounded to the 2 kHz grid; independently measuring physical gaps at boundaries requires waveform evidence on both sides.
@@ -26,6 +38,33 @@ Each candidate first uses `pg_synchronize`, which calls the existing coarse 2 kH
 Linear, quadratic and cubic least-squares models use scaled recorder time. Residual maxima and RMS measure interpolation over observed inliers, not unobserved intervals. Nested F tests and AIC/BIC compare models, and the quadratic coefficient has a Bartlett/Newey–West heteroskedasticity/autocorrelation-aware approximate 95% interval. The coefficient represents the change in quadratic contribution between the centre and either end of the normalized anchor span; it is not an independent measurement of oscillator temperature. A 999-replicate, fixed-seed, block-wild residual bootstrap tests the linear null, using consecutive blocks of length ceil(n^(1/3)) and shared random signs. This assumes approximate sign symmetry and weak dependence across blocks; its p-values are also adjusted across recordings by Benjamini–Hochberg. Durbin–Watson and Ljung–Box are diagnostic and their nominal reference distributions may be inaccurate after selection. The first-half test fits the earliest half of the anchor span and predicts the later half; sparse tests fit evenly distributed subsets and evaluate the other anchors. Sparse anchors in the production fit are also compared against dense anchors. These results do not imply a universal sufficient density without diverse held-out recordings and failure accounting.
 
 At known recorder-file and video-chapter boundaries a common-slope step is fitted when ≥3 anchors lie on each side; this test can confound slow curvature and steps, and does not prove absence of a short gap or duplicated samples. BEXT sample-reference differences are retained as separate diagnostics. Across-recording camera-median drift predictions leave the target recording out and align the intercept at its first observed anchor; recorder serials missing from iXML/BEXT prevent treating this as a verified device-pair model. No-drift error is the absolute measured slope departure times video duration, assuming one exact mark at an endpoint. One frame at 60 fps is 16.67 ms; 1/4 frame is 4.17 ms. A 100 ppm single-mark bound grows by 0.1 ms per second, i.e. 60 ms over 10 minutes.
+
+
+## Residual curves and curvature tests
+
+![Overlay of all recording residuals](<../calibration_runs/sync_drift_study/residuals_overlay.png>)
+
+*Residuals against time since each recording’s first inlier. The next figure shows the recordings separately.*
+
+
+![Residual time series for every usable recording](<../calibration_runs/sync_drift_study/residuals_small_multiples.png>)
+
+*One panel per recording. Vertical scales differ; only accepted fit-inlier windows are shown.*
+
+
+![Quadratic effect estimates and approximate HAC confidence intervals](<../calibration_runs/sync_drift_study/quadratic_ci.png>)
+
+*Coefficient measures the quadratic contribution at either end versus the middle of the normalized anchor span. Intervals are approximate and rely on the stated dependence assumptions.*
+
+
+![False-discovery-adjusted block-wild bootstrap curvature tests](<../calibration_runs/sync_drift_study/curvature_bootstrap_q.png>)
+
+*The dashed line is q = 0.05. The bootstrap assumes approximate sign symmetry and weak dependence across blocks; a rejection does not identify the physical source of curvature.*
+
+
+![First-half prediction error versus extrapolation distance](<../calibration_runs/sync_drift_study/extrapolation.png>)
+
+*Each point is a later accepted anchor. Distance is measured from the last training anchor; the dashed threshold is 1 ms.*
 
 ## Per-recording measurements
 
@@ -56,6 +95,23 @@ At known recorder-file and video-chapter boundaries a common-slope step is fitte
 | GH0143 | 9.58 | 24 / 24 / 0 | 65.326 | 371.8 | 0.472 | 0.0136 | valid |
 
 The 100 ppm bound contains all 23 observed fitted slopes, so it remains a plausible provisional bound for these devices and conditions. It is not a validated universal bound: even under an ideal independent, representative binomial model, zero exceedances in this sample gives a one-sided 95% upper limit of 12.2% on the exceedance rate. The recordings here are clustered by camera and day, so that ideal model is not justified as a general guarantee. A tighter bound should not be substituted without broader evidence.
+
+
+## Camera, duration, and temperature visualizations
+
+![Drift distribution by camera and over calendar time](<../calibration_runs/sync_drift_study/drift_distribution.png>)
+
+*Each point on the right is a recording. Camera serial is known; recorder serial may be unknown.*
+
+
+![Drift versus recording duration by camera](<../calibration_runs/sync_drift_study/drift_vs_duration.png>)
+
+*Each point is a recording, colored by camera. These observations are clustered by camera and day.*
+
+
+![Drift versus initial GPMF temperature proxy](<../calibration_runs/sync_drift_study/drift_temperature.png>)
+
+*The proxy summarizes distinct TMPC values in the first five seconds. The sensor identity is unverified, and the scatter does not establish a causal temperature effect.*
 
 ## Breakdown by duration and camera
 
@@ -92,6 +148,11 @@ The first three associations pool cameras; all include repeated days and their n
 
 ### Evenly spaced anchor checks
 
+![Held-out errors for different numbers of sparse anchors](<../calibration_runs/sync_drift_study/sparse_anchor_errors.png>)
+
+*Each point is a recording’s maximum error at other observed anchors; orange strokes show medians. The quarter-frame reference is drawn only when the frame rates match. These are interpolation checks, not future extrapolation.*
+
+
 | Fit anchors | Recordings evaluated | Maximum held-out error ms | Recordings below 1 ms | Recordings below 1/4 frame |
 |---:|---:|---:|---:|---:|
 | 2 | 23 | 1.698 | 20/23 | 23/23 |
@@ -110,6 +171,13 @@ BEXT sample-reference minus concatenated sample-count differences: -1 to 0 sampl
 
 The complete row, candidate selection, metadata, boundary diagnostics and anchor density results are in `recordings.csv` in the output directory; individual attempted candidate runs and production diagnostics are in `recordings/*.json`. `anchors.csv` includes rejected anchors and fit flags.
 
+
+## Boundary diagnostics
+
+![Estimated changes at camera-chapter and recorder-file boundaries](<../calibration_runs/sync_drift_study/boundary_step_estimates.png>)
+
+*Each point is a fitted common-slope step. Curvature and sparse coverage can create apparent steps; the estimates do not prove missing or duplicated samples.*
+
 ## Failure catalogue and limits
 
 - `/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1` / GH0139: analysis_failed; accepted 0, inliers 0; unreadable chapter, MP4 moov atom not found; take 261117_001: 0/0 coarse anchors accepted (analysis_failed).
@@ -117,6 +185,11 @@ The complete row, candidate selection, metadata, boundary diagnostics and anchor
 - `/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_On` / GH2057: coarse_sync_failed; accepted 0, inliers 0; take 261117_001: 4/8 coarse anchors accepted (coarse_sync_failed).
 
 ## Window and frequency sensitivity
+
+![Sensitivity to waveform window and frequency band](<../calibration_runs/sync_drift_study/waveform_setting_sensitivity.png>)
+
+*Each point is the absolute change from the baseline match at a selected anchor; black strokes are medians. Rejected and boundary-crossing windows are excluded from this plot but retained in the sensitivity CSV.*
+
 
 | Window s | Band Hz | Accepted / attempted | Median absolute change µs | Maximum absolute change µs |
 |---:|---:|---:|---:|---:|
@@ -131,7 +204,9 @@ These are paired changes at selected baseline-inlier times, relative to the conf
 
 ## Plots and reproducibility
 
-Figures: `residuals_overlay.png`, `residuals_small_multiples.png`, `drift_distribution.png`, `quadratic_ci.png`, `extrapolation.png`, and (when available) `drift_temperature.png` under the output directory. The folder-level `run_sync_drift_study(folder)` entry point and CLI are documented in `docs/sync_drift_study.md`. `manifest.json`, `input_snapshot.json`, `runtime_versions.json`, and `code_snapshot.zip` preserve settings, paths, file sizes and timestamps, software provenance and code. Outputs are study-local; source media were read-only.
+Figures are embedded above when plotting is enabled. The folder-level `run_sync_drift_study(folder)` entry point and CLI are documented in `docs/sync_drift_study.md`. `manifest.json`, `input_snapshot.json`, `runtime_versions.json`, and `code_snapshot.zip` preserve settings, paths, file sizes and timestamps, software provenance and code. Outputs are study-local; source media were read-only.
 
+
+The current workspace differs from the recorded measurement source for: `src/clicker_calibration/prepare_generic.jl`. The study archive retains the recorded versions; extract it to a separate directory for a historical replay. The pipeline refuses to mix these measurement versions in an existing output.
 Media SHA-256 is recorded for 0/130 source files; files without hashes are not cryptographically verified.
 The original pilot and the generalized runner each reproduced all 16 original pilot anchors exactly; see `run_provenance.json`.

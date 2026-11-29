@@ -1,0 +1,100 @@
+{
+  "video_infos": [
+    {
+      "audio_start_s": 0.0,
+      "video_start_s": 0.0,
+      "duration_s": 531.531,
+      "global_start_s": 0.0,
+      "decoded_audio_duration_s": 531.5415,
+      "audio_duration_s": 531.541333,
+      "path": "/media/spin/anas2/data/calf/upload/clicker_20261125/B/1.Boost/GH010153.MP4"
+    },
+    {
+      "audio_start_s": 0.0,
+      "video_start_s": 0.0,
+      "duration_s": 11.277933,
+      "global_start_s": 531.5415,
+      "decoded_audio_duration_s": 11.2425,
+      "audio_duration_s": 11.242667,
+      "path": "/media/spin/anas2/data/calf/upload/clicker_20261125/B/1.Boost/GH020153.MP4"
+    }
+  ],
+  "job": {
+    "folder": "/media/spin/anas2/data/calf/upload/clicker_20261125/B/1.Boost",
+    "videos": [
+      "/media/spin/anas2/data/calf/upload/clicker_20261125/B/1.Boost/GH010153.MP4",
+      "/media/spin/anas2/data/calf/upload/clicker_20261125/B/1.Boost/GH020153.MP4"
+    ],
+    "duration_s": 542.808933,
+    "id": "GH0153_261125_002_0d399218",
+    "take": "261125_002",
+    "recorders": [
+      "/media/spin/anas2/data/calf/upload/clicker_20261125/B/1.Boost/261125_002.WAV"
+    ]
+  },
+  "production": {
+    "anchors": [],
+    "status": "coarse_sync_failed",
+    "coarse_anchors": [
+      {
+        "score": 0.21298318434972,
+        "alternate_time_s": 324.48,
+        "recording_time_s": 21.107754166666666,
+        "accepted": false,
+        "ambiguity_ratio": 1.018050693737172,
+        "alternate_score": 0.2092068554738448,
+        "waveform_polarity": -1.0,
+        "video_global_time_s": 454.5855
+      },
+      {
+        "score": 0.22188269482692619,
+        "alternate_time_s": 372.9405,
+        "recording_time_s": 73.87713958333333,
+        "accepted": false,
+        "ambiguity_ratio": 1.0153933790371155,
+        "alternate_score": 0.21851894980577352,
+        "waveform_polarity": -1.0,
+        "video_global_time_s": 356.0375
+      },
+      {
+        "score": 0.23831834535174057,
+        "alternate_time_s": 404.997,
+        "recording_time_s": 137.20040208333333,
+        "accepted": false,
+        "ambiguity_ratio": 1.0005474416949358,
+        "alternate_score": 0.23818795133594794,
+        "waveform_polarity": -1.0,
+        "video_global_time_s": 322.8175
+      },
+      {
+        "score": 0.12961110905467035,
+        "alternate_time_s": 2.7605,
+        "recording_time_s": 189.9697875,
+        "accepted": false,
+        "ambiguity_ratio": 1.0455605374801187,
+        "alternate_score": 0.12396327559095058,
+        "waveform_polarity": -1.0,
+        "video_global_time_s": 8.3475
+      }
+    ]
+  },
+  "boundaries": [],
+  "wall_s": 20.01886796951294,
+  "dense_anchors": [],
+  "recorder_infos": [
+    {
+      "data_offset": 131072,
+      "channels": 5,
+      "bits": 24,
+      "data_bytes": 607903320,
+      "path": "/media/spin/anas2/data/calf/upload/clicker_20261125/B/1.Boost/261125_002.WAV",
+      "format": 1,
+      "block_align": 15,
+      "fs": 192000,
+      "bext_time_reference": 1256820365,
+      "start_sample": 0,
+      "samples": 40526888,
+      "duration_s": 211.07754166666666
+    }
+  ]
+}

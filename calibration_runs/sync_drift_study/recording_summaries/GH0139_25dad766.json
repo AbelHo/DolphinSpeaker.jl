@@ -1,0 +1,164 @@
+{
+  "folder": "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1",
+  "recording_id": "GH0139",
+  "video_files": [
+    "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH010139.MP4",
+    "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4"
+  ],
+  "chapters": [
+    1,
+    2
+  ],
+  "video_duration_s": 531.531,
+  "fps": 59.94005994005994,
+  "candidate_takes": {
+    "261117_001": [
+      "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/261117_001_0001.WAV",
+      "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/261117_001_0002.WAV"
+    ]
+  },
+  "candidate_attempts": 1,
+  "chapter_missing_01": "False",
+  "status": "analysis_failed",
+  "gpmf_initial_tempc_median": 39.83203125,
+  "gpmf_temperature_status": "available",
+  "camera_identity": {
+    "source": "gpmf",
+    "name": null,
+    "gpmf": {
+      "CASN": "C3441327549773",
+      "CAME": {
+        "hex": "2d3cdf07ae1cfa8cdc238a32fa51cd23",
+        "bytes": 16
+      },
+      "LINF": "LKO2032804403377",
+      "EISA": "HS Boost",
+      "ZFOV": 122.11277770996094,
+      "VFOV": "S"
+    },
+    "container": {
+      "make": null,
+      "model": null,
+      "serial": null,
+      "width": 2704,
+      "height": 1520,
+      "fps": 59.9401,
+      "codec": "h264",
+      "rotation_deg": 0,
+      "has_audio": true,
+      "pix_fmt": "yuvj420p",
+      "nb_frames": 31860
+    }
+  },
+  "camera_gpmf": {},
+  "camera_creation_time": "2026-11-17T10:33:46.000000Z",
+  "media_identity": {
+    "schema": "calibrate_rig/media_identity/1",
+    "path": "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH010139.MP4",
+    "filename": "GH010139.MP4",
+    "kind": "video",
+    "reason": null,
+    "bytes": 4004069736,
+    "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+    "duration_s": 531.541333,
+    "creation_time": "2026-11-17T10:33:46.000000Z",
+    "audio_streams": [
+      {
+        "index": 1,
+        "codec": "aac",
+        "sample_rate_hz": 48000,
+        "channels": 2,
+        "sample_fmt": "fltp",
+        "bits_per_raw_sample": null,
+        "duration_s": 531.541333,
+        "start_time_s": 0.0
+      }
+    ],
+    "stabilisation": {
+      "eis_mode": "HS Boost",
+      "stabilised": true,
+      "source": "gpmf EISA"
+    },
+    "camera_identity": {
+      "source": "gpmf",
+      "name": null,
+      "gpmf": {
+        "CASN": "C3441327549773",
+        "CAME": {
+          "hex": "2d3cdf07ae1cfa8cdc238a32fa51cd23",
+          "bytes": 16
+        },
+        "LINF": "LKO2032804403377",
+        "EISA": "HS Boost",
+        "ZFOV": 122.11277770996094,
+        "VFOV": "S"
+      },
+      "container": {
+        "make": null,
+        "model": null,
+        "serial": null,
+        "width": 2704,
+        "height": 1520,
+        "fps": 59.9401,
+        "codec": "h264",
+        "rotation_deg": 0,
+        "has_audio": true,
+        "pix_fmt": "yuvj420p",
+        "nb_frames": 31860
+      }
+    },
+    "camera_key": "C3441327549773",
+    "setting_identity": {
+      "eis_mode": "HS Boost",
+      "zfov_deg": 122.11277770996094,
+      "lens_mode": "S",
+      "width": 2704,
+      "height": 1520,
+      "fps": 59.9401,
+      "codec": "h264"
+    }
+  },
+  "camera_serial": "C3441327549773",
+  "camera_setting": {
+    "eis_mode": "HS Boost",
+    "zfov_deg": 122.11277770996094,
+    "lens_mode": "S",
+    "width": 2704,
+    "height": 1520,
+    "fps": 59.9401,
+    "codec": "h264"
+  },
+  "camera_stabilisation": {
+    "eis_mode": "HS Boost",
+    "stabilised": true,
+    "source": "gpmf EISA"
+  },
+  "rig_folder_label": null,
+  "candidate_summaries": [
+    {
+      "take": "261117_001",
+      "status": "analysis_failed",
+      "coarse_count": 0,
+      "coarse_accepted": 0,
+      "error": "probe GH020139.MP4: `/home/spin/miniconda3/bin/ffprobe -v error -show_streams -show_format -of json /media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4`\nfailed process: Process(`/home/spin/miniconda3/bin/ffprobe -v error -show_streams -show_format -of json /media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4`, ProcessExited(1)) [1]\n\n[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5788465d05c0] moov atom not found\n/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4: Invalid data found when processing input\n"
+    }
+  ],
+  "selected_take": "261117_001",
+  "recorder_files": [
+    "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/261117_001_0001.WAV",
+    "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/261117_001_0002.WAV"
+  ],
+  "attempt_json": "calibration_runs/sync_drift_study/recordings/GH0139_261117_001_25dad766.json",
+  "production_status": null,
+  "analysis_error": "probe GH020139.MP4: `/home/spin/miniconda3/bin/ffprobe -v error -show_streams -show_format -of json /media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4`\nfailed process: Process(`/home/spin/miniconda3/bin/ffprobe -v error -show_streams -show_format -of json /media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4`, ProcessExited(1)) [1]\n\n[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5788465d05c0] moov atom not found\n/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4: Invalid data found when processing input\n",
+  "accepted_count": 0,
+  "rejected_count": 0,
+  "fit_inliers": 0,
+  "recorder_split_numbers": [
+    1,
+    2
+  ],
+  "recorder_split_gap": false,
+  "rig_inferred": "B",
+  "rig_inference_source": "camera serial seen in explicitly labeled folder; not a recorder serial"
+}

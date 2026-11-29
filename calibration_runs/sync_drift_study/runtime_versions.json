@@ -1,0 +1,11 @@
+{
+  "python": "3.12.11 (main, Aug 28 2025, 17:07:59) [Clang 20.1.4 ]",
+  "project_sha256": "528faf21a6e1fb3829366681b9d55093c5221238af76da620eec0056b1b7f2f5",
+  "manifest_sha256": "4d15acea8c14766969bedacead83a30aff47c7bcffe2b59a26d3440dded6aed0",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "matplotlib": "3.11.2",
+  "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+  "ffprobe": "ffprobe version 9.0.2 Copyright (c) 2007-2026 the FFmpeg developers",
+  "julia": "julia version 1.12.6"
+}

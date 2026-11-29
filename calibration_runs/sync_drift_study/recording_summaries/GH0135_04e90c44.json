@@ -1,0 +1,227 @@
+{
+  "folder": "/media/spin/anas2/data/calf/upload/FOP/16_11_2026_1",
+  "recording_id": "GH0135",
+  "video_files": [
+    "/media/spin/anas2/data/calf/upload/FOP/16_11_2026_1/GH010135.MP4"
+  ],
+  "chapters": [
+    1
+  ],
+  "video_duration_s": 531.531,
+  "fps": 59.94005994005994,
+  "candidate_takes": {
+    "261116_001": [
+      "/media/spin/anas2/data/calf/upload/FOP/16_11_2026_1/261116_001.WAV"
+    ]
+  },
+  "candidate_attempts": 1,
+  "chapter_missing_01": "False",
+  "status": "valid",
+  "gpmf_initial_tempc_median": 40.197265625,
+  "gpmf_temperature_status": "available",
+  "camera_identity": {
+    "source": "gpmf",
+    "name": null,
+    "gpmf": {
+      "CASN": "C3441327549773",
+      "CAME": {
+        "hex": "2d3cdf07ae1cfa8cdc238a32fa51cd23",
+        "bytes": 16
+      },
+      "LINF": "LKO2032804403377",
+      "EISA": "HS Boost",
+      "ZFOV": 122.11277770996094,
+      "VFOV": "S"
+    },
+    "container": {
+      "make": null,
+      "model": null,
+      "serial": null,
+      "width": 2704,
+      "height": 1520,
+      "fps": 59.9401,
+      "codec": "h264",
+      "rotation_deg": 0,
+      "has_audio": true,
+      "pix_fmt": "yuvj420p",
+      "nb_frames": 31860
+    }
+  },
+  "camera_gpmf": {},
+  "camera_creation_time": "2026-11-16T10:15:08.000000Z",
+  "media_identity": {
+    "schema": "calibrate_rig/media_identity/1",
+    "path": "/media/spin/anas2/data/calf/upload/FOP/16_11_2026_1/GH010135.MP4",
+    "filename": "GH010135.MP4",
+    "kind": "video",
+    "reason": null,
+    "bytes": 4004245101,
+    "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+    "duration_s": 531.541333,
+    "creation_time": "2026-11-16T10:15:08.000000Z",
+    "audio_streams": [
+      {
+        "index": 1,
+        "codec": "aac",
+        "sample_rate_hz": 48000,
+        "channels": 2,
+        "sample_fmt": "fltp",
+        "bits_per_raw_sample": null,
+        "duration_s": 531.541333,
+        "start_time_s": 0.0
+      }
+    ],
+    "stabilisation": {
+      "eis_mode": "HS Boost",
+      "stabilised": true,
+      "source": "gpmf EISA"
+    },
+    "camera_identity": {
+      "source": "gpmf",
+      "name": null,
+      "gpmf": {
+        "CASN": "C3441327549773",
+        "CAME": {
+          "hex": "2d3cdf07ae1cfa8cdc238a32fa51cd23",
+          "bytes": 16
+        },
+        "LINF": "LKO2032804403377",
+        "EISA": "HS Boost",
+        "ZFOV": 122.11277770996094,
+        "VFOV": "S"
+      },
+      "container": {
+        "make": null,
+        "model": null,
+        "serial": null,
+        "width": 2704,
+        "height": 1520,
+        "fps": 59.9401,
+        "codec": "h264",
+        "rotation_deg": 0,
+        "has_audio": true,
+        "pix_fmt": "yuvj420p",
+        "nb_frames": 31860
+      }
+    },
+    "camera_key": "C3441327549773",
+    "setting_identity": {
+      "eis_mode": "HS Boost",
+      "zfov_deg": 122.11277770996094,
+      "lens_mode": "S",
+      "width": 2704,
+      "height": 1520,
+      "fps": 59.9401,
+      "codec": "h264"
+    }
+  },
+  "camera_serial": "C3441327549773",
+  "camera_setting": {
+    "eis_mode": "HS Boost",
+    "zfov_deg": 122.11277770996094,
+    "lens_mode": "S",
+    "width": 2704,
+    "height": 1520,
+    "fps": 59.9401,
+    "codec": "h264"
+  },
+  "camera_stabilisation": {
+    "eis_mode": "HS Boost",
+    "stabilised": true,
+    "source": "gpmf EISA"
+  },
+  "rig_folder_label": null,
+  "candidate_summaries": [
+    {
+      "take": "261116_001",
+      "status": "valid",
+      "coarse_count": 4,
+      "coarse_accepted": 3,
+      "error": null
+    }
+  ],
+  "selected_take": "261116_001",
+  "recorder_files": [
+    "/media/spin/anas2/data/calf/upload/FOP/16_11_2026_1/261116_001.WAV"
+  ],
+  "attempt_json": "calibration_runs/sync_drift_study/recordings/GH0135_261116_001_04e90c44.json",
+  "production_status": "valid",
+  "analysis_error": null,
+  "accepted_count": 21,
+  "rejected_count": 0,
+  "fit_inliers": 21,
+  "recorder_split_numbers": [],
+  "recorder_split_gap": false,
+  "recorder_channels": 5,
+  "recorder_fs": 192000,
+  "recorder_bits": 24,
+  "recorder_header": {
+    "bext_description": "zSPEED=29.970D\r\nzTAKE=001\r\nzUBITS=00000000\r\nzSCENE=261116\r\nzTAPE=\r\nzCIRCLED=FALSE\r\nzTRK1=TrL\r\nzTRK2=TrR\r\nzTRK3=Tr1\r\nzTRK4=Tr2\r\nzTRK5=Tr3\r\nzNOTE=",
+    "bext_originator": "ZOOM F6",
+    "bext_originator_reference": "",
+    "bext_datetime": "2026-11-16 10:15:14",
+    "ixml_project": "",
+    "ixml_scene": "261116",
+    "ixml_take": "001",
+    "ixml_note": ""
+  },
+  "recorder_type": "ZOOM F6",
+  "recorder_serial": null,
+  "recorder_boundaries": [],
+  "offset_s": -5.047645960542364,
+  "scale": 1.0000643480343288,
+  "drift_ppm": 64.34803432875275,
+  "residual_rms_us": 28.270723981259962,
+  "residual_max_us": 71.15800864809785,
+  "residual_max_frames": 0.004265215303582289,
+  "anchor_span_s": 500.0,
+  "durbin_watson": 0.2874999127569646,
+  "ljung_box_p": 0.001040229042601944,
+  "no_drift_accumulated_ms": 34.202975034796275,
+  "no_drift_first_anchor_max_ms": 32.2121665150803,
+  "quadratic_p": 9.701720502214489e-10,
+  "quadratic_block_wild_p": 0.019,
+  "cubic_p": 1.269105601711186e-10,
+  "quadratic_effect_us": -81.168831135639,
+  "quadratic_effect_frames": -0.004865264603534805,
+  "quadratic_effect_ci_low_us": -96.84802778451052,
+  "quadratic_effect_ci_high_us": -65.48963448676747,
+  "quadratic_delta_aic": -42.62639400954913,
+  "quadratic_delta_bic": -41.58187157182573,
+  "cubic_delta_aic": -52.29862459906269,
+  "cubic_delta_bic": -50.20957972361583,
+  "first_half_predict_max_ms": 0.17140151506378487,
+  "first_half_predict_rms_ms": 0.11215200037506119,
+  "production_predict_max_ms": 0.06249999995855404,
+  "production_predict_rms_ms": 0.028752731632404757,
+  "sparse_anchor_prediction": {
+    "2": {
+      "heldout_count": 19,
+      "max_ms": 0.0958333332938821,
+      "rms_ms": 0.06347467345376019
+    },
+    "4": {
+      "heldout_count": 17,
+      "max_ms": 0.0592029816317563,
+      "rms_ms": 0.03354605431387578
+    },
+    "7": {
+      "heldout_count": 14,
+      "max_ms": 0.050990807700657115,
+      "rms_ms": 0.029905778073034905
+    },
+    "13": {
+      "heldout_count": 8,
+      "max_ms": 0.04437378689292615,
+      "rms_ms": 0.025517324218305944
+    }
+  },
+  "boundary_steps": [],
+  "rig_inferred": "B",
+  "rig_inference_source": "camera serial seen in explicitly labeled folder; not a recorder serial",
+  "other_recordings_camera_median_ppm": 65.26831145761615,
+  "camera_median_drift_max_error_ms": 0.42198921374847487,
+  "quadratic_p_bh_q": 2.7892446443866655e-09,
+  "quadratic_block_wild_p_bh_q": 0.0273125,
+  "cubic_p_bh_q": 3.243269871039698e-10
+}

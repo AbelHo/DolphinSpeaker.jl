@@ -1,0 +1,522 @@
+{
+  "/media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4": {
+    "size_bytes": 67698668,
+    "mtime_ns": 1770714549407893624
+  },
+  "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/261007_001_0001.WAV": {
+    "size_bytes": 2145762572,
+    "mtime_ns": 1791340028000000000
+  },
+  "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/261007_001_0002.WAV": {
+    "size_bytes": 2145570362,
+    "mtime_ns": 1791340773000000000
+  },
+  "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/261007_001_0003.WAV": {
+    "size_bytes": 2096753612,
+    "mtime_ns": 1791341501000000000
+  },
+  "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/GH011982.MP4": {
+    "size_bytes": 4004525310,
+    "mtime_ns": 1791343712212000000
+  },
+  "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/GH021982.MP4": {
+    "size_bytes": 4004306538,
+    "mtime_ns": 1791343835820000000
+  },
+  "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/GH031982.MP4": {
+    "size_bytes": 4004301895,
+    "mtime_ns": 1791343959625000000
+  },
+  "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/GH041982.MP4": {
+    "size_bytes": 4004162406,
+    "mtime_ns": 1791344080401000000
+  },
+  "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/GH051982.MP4": {
+    "size_bytes": 469364831,
+    "mtime_ns": 1791344109563000000
+  },
+  "/media/spin/anas2/data/calf/upload/Double_ball_S1/250403_002_0001.WAV": {
+    "size_bytes": 2145954752,
+    "mtime_ns": 1756873194974958567
+  },
+  "/media/spin/anas2/data/calf/upload/Double_ball_S1/250403_002_0002.WAV": {
+    "size_bytes": 2145570392,
+    "mtime_ns": 1756873218492574850
+  },
+  "/media/spin/anas2/data/calf/upload/Double_ball_S1/GH019888.MP4": {
+    "size_bytes": 4004257804,
+    "mtime_ns": 1756873524806552475
+  },
+  "/media/spin/anas2/data/calf/upload/Double_ball_S1/GH029888.MP4": {
+    "size_bytes": 4004016446,
+    "mtime_ns": 1756873532016739368
+  },
+  "/media/spin/anas2/data/calf/upload/FOP/16_11_2026_1/261116_001.WAV": {
+    "size_bytes": 1800009152,
+    "mtime_ns": 1794795939000000000
+  },
+  "/media/spin/anas2/data/calf/upload/FOP/16_11_2026_1/GH010135.MP4": {
+    "size_bytes": 4004245101,
+    "mtime_ns": 1794795841000000000
+  },
+  "/media/spin/anas2/data/calf/upload/FOP/16_11_2026_2/261116_002.WAV": {
+    "size_bytes": 1310496152,
+    "mtime_ns": 1794796418000000000
+  },
+  "/media/spin/anas2/data/calf/upload/FOP/16_11_2026_2/GH010136.MP4": {
+    "size_bytes": 3244789378,
+    "mtime_ns": 1794796389000000000
+  },
+  "/media/spin/anas2/data/calf/upload/FOP/16_11_2026_3/261116_003.WAV": {
+    "size_bytes": 1304730392,
+    "mtime_ns": 1794797400000000000
+  },
+  "/media/spin/anas2/data/calf/upload/FOP/16_11_2026_3/GH010137.MP4": {
+    "size_bytes": 3309149350,
+    "mtime_ns": 1794797375000000000
+  },
+  "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/261117_001_0001.WAV": {
+    "size_bytes": 2145570392,
+    "mtime_ns": 1794883577000000000
+  },
+  "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/261117_001_0002.WAV": {
+    "size_bytes": 982040012,
+    "mtime_ns": 1794883918000000000
+  },
+  "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH010139.MP4": {
+    "size_bytes": 4004069736,
+    "mtime_ns": 1794883360000000000
+  },
+  "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4": {
+    "size_bytes": 2063384576,
+    "mtime_ns": 1794919410755174026
+  },
+  "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_2/261117_001.WAV": {
+    "size_bytes": 1235349062,
+    "mtime_ns": 1794900314000000000
+  },
+  "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_2/GH010141.MP4": {
+    "size_bytes": 3068281746,
+    "mtime_ns": 1794900288000000000
+  },
+  "/media/spin/anas2/data/calf/upload/Single_dolphin_target/13_11_2026_Tutti/A/261113_001.WAV": {
+    "size_bytes": 1301655302,
+    "mtime_ns": 1794536097000000000
+  },
+  "/media/spin/anas2/data/calf/upload/Single_dolphin_target/13_11_2026_Tutti/A/GH012051.MP4": {
+    "size_bytes": 3022759312,
+    "mtime_ns": 1794546838796000000
+  },
+  "/media/spin/anas2/data/calf/upload/Single_dolphin_target/13_11_2026_Tutti/B/261113_001.WAV": {
+    "size_bytes": 1304730392,
+    "mtime_ns": 1794536390000000000
+  },
+  "/media/spin/anas2/data/calf/upload/Single_dolphin_target/13_11_2026_Tutti/B/GH010133.MP4": {
+    "size_bytes": 3023001935,
+    "mtime_ns": 1794545428746000000
+  },
+  "/media/spin/anas2/data/calf/upload/TT-shape/TDA_06022026/A/260206_002_0001.WAV": {
+    "size_bytes": 2145762572,
+    "mtime_ns": 1770346446000000000
+  },
+  "/media/spin/anas2/data/calf/upload/TT-shape/TDA_06022026/A/260206_002_0002.WAV": {
+    "size_bytes": 2145762572,
+    "mtime_ns": 1770347191000000000
+  },
+  "/media/spin/anas2/data/calf/upload/TT-shape/TDA_06022026/A/260206_002_0003.WAV": {
+    "size_bytes": 740070272,
+    "mtime_ns": 1770347448000000000
+  },
+  "/media/spin/anas2/data/calf/upload/TT-shape/TDA_06022026/A/GH011569.MP4": {
+    "size_bytes": 4004597967,
+    "mtime_ns": 1770350643956000000
+  },
+  "/media/spin/anas2/data/calf/upload/TT-shape/TDA_06022026/A/GH021569.MP4": {
+    "size_bytes": 4004297828,
+    "mtime_ns": 1770350528496000000
+  },
+  "/media/spin/anas2/data/calf/upload/TT-shape/TDA_06022026/A/GH031569.MP4": {
+    "size_bytes": 4004454967,
+    "mtime_ns": 1770350414618000000
+  },
+  "/media/spin/anas2/data/calf/upload/TT-shape/TDA_06022026/B/260206_002_0001.WAV": {
+    "size_bytes": 2145762572,
+    "mtime_ns": 1770346574000000000
+  },
+  "/media/spin/anas2/data/calf/upload/TT-shape/TDA_06022026/B/260206_002_0002.WAV": {
+    "size_bytes": 2145762572,
+    "mtime_ns": 1770347319000000000
+  },
+  "/media/spin/anas2/data/calf/upload/TT-shape/TDA_06022026/B/260206_002_0003.WAV": {
+    "size_bytes": 2145762572,
+    "mtime_ns": 1770348064000000000
+  },
+  "/media/spin/anas2/data/calf/upload/TT-shape/TDA_06022026/B/GH010059.MP4": {
+    "size_bytes": 4004273190,
+    "mtime_ns": 1770346388000000000
+  },
+  "/media/spin/anas2/data/calf/upload/TT-shape/TDA_06022026/B/GH020059.MP4": {
+    "size_bytes": 4003974232,
+    "mtime_ns": 1770346920000000000
+  },
+  "/media/spin/anas2/data/calf/upload/TT-shape/TDA_06022026/B/GH030059.MP4": {
+    "size_bytes": 4004133034,
+    "mtime_ns": 1770347450000000000
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_2males_06_10_2025/New_device/251006_001_0001.WAV": {
+    "size_bytes": 2145954752,
+    "mtime_ns": 1760599386443945096
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_2males_06_10_2025/New_device/251006_001_0002.WAV": {
+    "size_bytes": 2145570362,
+    "mtime_ns": 1760599332764499202
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_2males_06_10_2025/New_device/251006_001_0003.WAV": {
+    "size_bytes": 1607240582,
+    "mtime_ns": 1760600173673872115
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_2males_06_10_2025/New_device/GH011330.MP4": {
+    "size_bytes": 4004519122,
+    "mtime_ns": 1760596156994197841
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_2males_06_10_2025/New_device/GH021330.MP4": {
+    "size_bytes": 4004344159,
+    "mtime_ns": 1760596403584412711
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_2males_06_10_2025/New_device/GH031330.MP4": {
+    "size_bytes": 4004243583,
+    "mtime_ns": 1760598095747594224
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_2males_06_10_2025/New_device/GH041330.MP4": {
+    "size_bytes": 3252497393,
+    "mtime_ns": 1760598057691578097
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_2males_30_09_2025/New device/GoPro/GH011319.MP4": {
+    "size_bytes": 4004706688,
+    "mtime_ns": 1764081810704050700
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_2males_30_09_2025/New device/GoPro/GH021319.MP4": {
+    "size_bytes": 4004183842,
+    "mtime_ns": 1764082337309007633
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_2males_30_09_2025/New device/GoPro/GH031319.MP4": {
+    "size_bytes": 4004266197,
+    "mtime_ns": 1764082906147501316
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_2males_30_09_2025/New device/GoPro/GH041319.MP4": {
+    "size_bytes": 4004349091,
+    "mtime_ns": 1764083323510529978
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_3males_19_09_2025/250919_002_0001.WAV": {
+    "size_bytes": 2145762572,
+    "mtime_ns": 1758273522847201509
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_3males_19_09_2025/250919_002_0002.WAV": {
+    "size_bytes": 2145762572,
+    "mtime_ns": 1758273505053748784
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_3males_19_09_2025/250919_002_0003.WAV": {
+    "size_bytes": 1961450432,
+    "mtime_ns": 1758273942138836681
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_3males_19_09_2025/GH011287.MP4": {
+    "size_bytes": 4004561920,
+    "mtime_ns": 1758274903197011687
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_3males_19_09_2025/GH021287.MP4": {
+    "size_bytes": 4004330253,
+    "mtime_ns": 1758274931230716064
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_3males_19_09_2025/GH031287.MP4": {
+    "size_bytes": 4004162868,
+    "mtime_ns": 1758275830460333678
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_3males_19_09_2025/GH041287.MP4": {
+    "size_bytes": 4004523701,
+    "mtime_ns": 1758275869414957430
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_4males_19_09_2025/250919_001_0001.WAV": {
+    "size_bytes": 2145954752,
+    "mtime_ns": 1758253523010920765
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_4males_19_09_2025/250919_001_0002.WAV": {
+    "size_bytes": 2145570362,
+    "mtime_ns": 1758253536007192753
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_4males_19_09_2025/250919_001_0003.WAV": {
+    "size_bytes": 1411396952,
+    "mtime_ns": 1758253914699358779
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_4males_19_09_2025/GH011285.MP4": {
+    "size_bytes": 4004521670,
+    "mtime_ns": 1758255626726151101
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_4males_19_09_2025/GH021285.MP4": {
+    "size_bytes": 4004294564,
+    "mtime_ns": 1758255643130482827
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_4males_19_09_2025/GH031285.MP4": {
+    "size_bytes": 4004094351,
+    "mtime_ns": 1758256697389516466
+  },
+  "/media/spin/anas2/data/calf/upload/Two-way/Two-way_4males_19_09_2025/GH041285.MP4": {
+    "size_bytes": 2827006723,
+    "mtime_ns": 1758256429944177164
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Boost/GH012087.MP4": {
+    "size_bytes": 137271948,
+    "mtime_ns": 1795766184730690904
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Boost/GH012088.MP4": {
+    "size_bytes": 137788117,
+    "mtime_ns": 1795766202643348036
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Boost/GH012089.MP4": {
+    "size_bytes": 156004686,
+    "mtime_ns": 1795766210902636867
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Boost/GH012090.MP4": {
+    "size_bytes": 156555748,
+    "mtime_ns": 1795766191881958431
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Boost/GH012091.MP4": {
+    "size_bytes": 133530879,
+    "mtime_ns": 1795766196769137264
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Boost/GH012092.MP4": {
+    "size_bytes": 350805439,
+    "mtime_ns": 1795766204082398996
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Off/GH012101.MP4": {
+    "size_bytes": 119670430,
+    "mtime_ns": 1795766257570115810
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Off/GH012102.MP4": {
+    "size_bytes": 120624463,
+    "mtime_ns": 1795766251250929828
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Off/GH012103.MP4": {
+    "size_bytes": 118422588,
+    "mtime_ns": 1795766244890738323
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Off/GH012104.MP4": {
+    "size_bytes": 114196118,
+    "mtime_ns": 1795766262999272278
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Off/GH012107.MP4": {
+    "size_bytes": 132161081,
+    "mtime_ns": 1795766263525287263
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Off/GH012108.MP4": {
+    "size_bytes": 530944958,
+    "mtime_ns": 1795766259008157561
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/On/GH012093.MP4": {
+    "size_bytes": 139638900,
+    "mtime_ns": 1795766226507159415
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/On/GH012094.MP4": {
+    "size_bytes": 153093001,
+    "mtime_ns": 1795766219369924078
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/On/GH012095.MP4": {
+    "size_bytes": 184212712,
+    "mtime_ns": 1795766212774701127
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/On/GH012096.MP4": {
+    "size_bytes": 132073036,
+    "mtime_ns": 1795766218858907000
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/On/GH012097.MP4": {
+    "size_bytes": 134443255,
+    "mtime_ns": 1795766224343088702
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/On/GH012098.MP4": {
+    "size_bytes": 159667051,
+    "mtime_ns": 1795766234026400866
+  },
+  "/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/On/GH012100.MP4": {
+    "size_bytes": 391365316,
+    "mtime_ns": 1795766240019588659
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_05_11_2025/251105_002.WAV": {
+    "size_bytes": 746028212,
+    "mtime_ns": 1762332588000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_05_11_2025/GH011401.MP4": {
+    "size_bytes": 1885161991,
+    "mtime_ns": 1762332653000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_05_11_2025/not_so_good/251105_001.WAV": {
+    "size_bytes": 1025475392,
+    "mtime_ns": 1762332029000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_05_11_2025/not_so_good/GH011400.MP4": {
+    "size_bytes": 2619863801,
+    "mtime_ns": 1762332094000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/A/1.Boost/261125_002.WAV": {
+    "size_bytes": 608034362,
+    "mtime_ns": 1795591344000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/A/1.Boost/261125_003.WAV": {
+    "size_bytes": 1877846912,
+    "mtime_ns": 1795592000000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/A/1.Boost/GH012078.MP4": {
+    "size_bytes": 4004113690,
+    "mtime_ns": -2147483648000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/A/1.Boost/GH022078.MP4": {
+    "size_bytes": 90241296,
+    "mtime_ns": -2147483648000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/A/2.Off/261125_004_0001.WAV": {
+    "size_bytes": 2145570362,
+    "mtime_ns": 1795592793000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/A/2.Off/261125_004_0002.WAV": {
+    "size_bytes": 498484922,
+    "mtime_ns": 1795592966000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/A/2.Off/GH012079.MP4": {
+    "size_bytes": 4004221688,
+    "mtime_ns": -2147483648000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/A/2.Off/GH022079.MP4": {
+    "size_bytes": 2693448986,
+    "mtime_ns": -2147483648000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/A/3.On/261125_005_0001.WAV": {
+    "size_bytes": 2145954752,
+    "mtime_ns": 1795593747000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/A/3.On/GH012080.MP4": {
+    "size_bytes": 4004106802,
+    "mtime_ns": -2147483648000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/A/3.On/GH022080.MP4": {
+    "size_bytes": 1362261053,
+    "mtime_ns": -2147483648000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/B/1.Boost/261125_002.WAV": {
+    "size_bytes": 608034392,
+    "mtime_ns": 1795591667000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/B/1.Boost/261125_003.WAV": {
+    "size_bytes": 1874964032,
+    "mtime_ns": 1795592322000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/B/1.Boost/GH010153.MP4": {
+    "size_bytes": 4004257184,
+    "mtime_ns": -2147483648000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/B/1.Boost/GH020153.MP4": {
+    "size_bytes": 85200258,
+    "mtime_ns": -2147483648000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/B/2.Off/261125_004_0001.WAV": {
+    "size_bytes": 2145762572,
+    "mtime_ns": 1795593116000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/B/2.Off/261125_004_0002.WAV": {
+    "size_bytes": 480995462,
+    "mtime_ns": 1795593283000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/B/2.Off/GH010154.MP4": {
+    "size_bytes": 4004341621,
+    "mtime_ns": -2147483648000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/B/2.Off/GH020154.MP4": {
+    "size_bytes": 2701732617,
+    "mtime_ns": -2147483648000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/B/3.On/261125_005.WAV": {
+    "size_bytes": 2145762572,
+    "mtime_ns": 1795594070000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/B/3.On/GH010155.MP4": {
+    "size_bytes": 4004296176,
+    "mtime_ns": -2147483648000000000
+  },
+  "/media/spin/anas2/data/calf/upload/clicker_20261125/B/3.On/GH020155.MP4": {
+    "size_bytes": 1362108843,
+    "mtime_ns": -2147483648000000000
+  },
+  "/media/spin/anas2/data/calf/upload/gopro_setting/Air/Hypersmooth_Boost/GH012062.MP4": {
+    "size_bytes": 153882694,
+    "mtime_ns": 1795098616000000000
+  },
+  "/media/spin/anas2/data/calf/upload/gopro_setting/Air/Hypersmooth_Off/GH012060.MP4": {
+    "size_bytes": 158550691,
+    "mtime_ns": 1795098616000000000
+  },
+  "/media/spin/anas2/data/calf/upload/gopro_setting/Air/Hypersmooth_On/GH012061.MP4": {
+    "size_bytes": 157369006,
+    "mtime_ns": 1795098616000000000
+  },
+  "/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_Boost/GH012062.MP4": {
+    "size_bytes": 153882694,
+    "mtime_ns": 1794860194000000000
+  },
+  "/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_Off/261117_002.WAV": {
+    "size_bytes": 14353292,
+    "mtime_ns": 1794822036000000000
+  },
+  "/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_Off/261117_003.WAV": {
+    "size_bytes": 8779712,
+    "mtime_ns": 1794822038000000000
+  },
+  "/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_Off/GH012056.MP4": {
+    "size_bytes": 983912877,
+    "mtime_ns": 1794830718000000000
+  },
+  "/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_On/261117_001_0001.WAV": {
+    "size_bytes": 2145954752,
+    "mtime_ns": 1794821996000000000
+  },
+  "/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_On/261117_001_0002.WAV": {
+    "size_bytes": 98148992,
+    "mtime_ns": 1794822030000000000
+  },
+  "/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_On/GH012057.MP4": {
+    "size_bytes": 877932135,
+    "mtime_ns": 1794830716000000000
+  },
+  "/media/spin/anas2/data/calf/upload/gopro_setting/new/A/261119_001.WAV": {
+    "size_bytes": 1860549632,
+    "mtime_ns": 1795156289566825859
+  },
+  "/media/spin/anas2/data/calf/upload/gopro_setting/new/A/GH012068.MP4": {
+    "size_bytes": 4004459636,
+    "mtime_ns": 1795156361127426732
+  },
+  "/media/spin/anas2/data/calf/upload/gopro_setting/new/A/GH022068.MP4": {
+    "size_bytes": 713960564,
+    "mtime_ns": 1795156203128153917
+  },
+  "/media/spin/anas2/data/calf/upload/gopro_setting/new/B/261119_001.WAV": {
+    "size_bytes": 1869390452,
+    "mtime_ns": 1795156210779977719
+  },
+  "/media/spin/anas2/data/calf/upload/gopro_setting/new/B/GH010143.MP4": {
+    "size_bytes": 4004407939,
+    "mtime_ns": 1795156339769837456
+  },
+  "/media/spin/anas2/data/calf/upload/gopro_setting/new/B/GH020143.MP4": {
+    "size_bytes": 715037043,
+    "mtime_ns": 1795156171833235545
+  },
+  "/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4": {
+    "size_bytes": 2778759168,
+    "mtime_ns": 1759494089689576369
+  },
+  "/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4": {
+    "size_bytes": 2493743104,
+    "mtime_ns": 1759494089560574086
+  },
+  "/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH021326.MP4": {
+    "size_bytes": 37500581,
+    "mtime_ns": 1759482881673895291
+  }
+}

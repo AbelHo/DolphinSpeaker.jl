@@ -1,0 +1,9 @@
+{
+  "analyses": [
+    "curvature",
+    "prediction",
+    "boundaries",
+    "temperature"
+  ],
+  "plots": true
+}

@@ -5,3 +5,255 @@ exception: DataFrames precompile subprocess signal11 (SIGSEGV), parent exit1; av
 {"timestamp": "2026-10-30T07:12:13.180609+00:00", "pid": 3, "worker": "video_export", "operation": "export_video", "exception_type": "ValueError", "exception": "Published selection differs from annotation seal or frame identities", "traceback": "Traceback (most recent call last):\n  File \"/home/spin/Documents/GitHub/DolphinSpeaker.jl/src/clicker_calibration/video_export.py\", line 718, in export_video\n    loaded = _load(device,model,output,ffmpeg,ffprobe,work,annotation_only=annotation_only)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/spin/Documents/GitHub/DolphinSpeaker.jl/src/clicker_calibration/video_export.py\", line 667, in _load\n    raise ValueError(\"Published selection differs from annotation seal or frame identities\")\nValueError: Published selection differs from annotation seal or frame identities\n"}
 {"timestamp": "2026-10-30T17:18:01.365243+00:00", "worker": "clicker-job-launcher", "pid": 2, "operation": "calibration subprocess", "exception_type": "CalledProcessError", "exception": "Command '['/home/spin/.julia/juliaup/julia-1.12.6+0.x64.linux.gnu/bin/julia', '--project=.', '--startup-file=no', '--compiled-modules=no', '--pkgimages=no', '--threads=auto', '-O2', 'tools/replay_clicker_legacy.jl', 'calibration_runs/clicker_20260209/20261031_three_way_v1']' returned non-zero exit status 1.", "traceback": "Traceback (most recent call last):\n  File \"/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/run_clicker_job.py\", line 220, in run_job\n    raise subprocess.CalledProcessError(child.returncode, command)\nsubprocess.CalledProcessError: Command '['/home/spin/.julia/juliaup/julia-1.12.6+0.x64.linux.gnu/bin/julia', '--project=.', '--startup-file=no', '--compiled-modules=no', '--pkgimages=no', '--threads=auto', '-O2', 'tools/replay_clicker_legacy.jl', 'calibration_runs/clicker_20260209/20261031_three_way_v1']' returned non-zero exit status 1.\n", "context": {"command": ["/home/spin/.julia/juliaup/julia-1.12.6+0.x64.linux.gnu/bin/julia", "--project=.", "--startup-file=no", "--compiled-modules=no", "--pkgimages=no", "--threads=auto", "-O2", "tools/replay_clicker_legacy.jl", "calibration_runs/clicker_20260209/20261031_three_way_v1"], "process_log": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_runs/clicker_20260209/20261031_three_way_v1/jobs/legacy_replay_01/process.log", "child_output_tail": "ERROR: LoadError: cannot document the following expression:\n\nusing CSV, DataFrames, JSON, SHA, LinearAlgebra, Optim, Test\n\nStacktrace:\n [1] error(::String, ::String)\n   @ Base ./error.jl:54\n [2] top-level scope\n   @ ~/Documents/GitHub/DolphinSpeaker.jl/tools/replay_clicker_legacy.jl:1\n [3] include(mod::Module, _path::String)\n   @ Base ./Base.jl:306\n [4] exec_options(opts::Base.JLOptions)\n   @ Base ./client.jl:317\n [5] _start()\n   @ Base ./client.jl:550\nin expression starting at /home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/replay_clicker_legacy.jl:1\n", "exit_code": 1}}
 {"timestamp": "2026-10-30T17:19:20.234165+00:00", "worker": "clicker-job-launcher", "pid": 2, "operation": "calibration subprocess", "exception_type": "CalledProcessError", "exception": "Command '['/home/spin/.julia/juliaup/julia-1.12.6+0.x64.linux.gnu/bin/julia', '--project=.', '--startup-file=no', '--compiled-modules=no', '--pkgimages=no', '--threads=auto', '-O2', 'tools/replay_clicker_legacy.jl', 'calibration_runs/clicker_20260209/20261031_three_way_v1']' returned non-zero exit status 1.", "traceback": "Traceback (most recent call last):\n  File \"/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/run_clicker_job.py\", line 220, in run_job\n    raise subprocess.CalledProcessError(child.returncode, command)\nsubprocess.CalledProcessError: Command '['/home/spin/.julia/juliaup/julia-1.12.6+0.x64.linux.gnu/bin/julia', '--project=.', '--startup-file=no', '--compiled-modules=no', '--pkgimages=no', '--threads=auto', '-O2', 'tools/replay_clicker_legacy.jl', 'calibration_runs/clicker_20260209/20261031_three_way_v1']' returned non-zero exit status 1.\n", "context": {"command": ["/home/spin/.julia/juliaup/julia-1.12.6+0.x64.linux.gnu/bin/julia", "--project=.", "--startup-file=no", "--compiled-modules=no", "--pkgimages=no", "--threads=auto", "-O2", "tools/replay_clicker_legacy.jl", "calibration_runs/clicker_20260209/20261031_three_way_v1"], "process_log": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_runs/clicker_20260209/20261031_three_way_v1/jobs/legacy_replay_02/process.log", "child_output_tail": "ERROR: LoadError: ParseError:\n# Error @ /home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/replay_clicker_legacy.jl:167:34\n\nabspath(PROGRAM_FILE)==@__FILE__ && main(abspath(only(ARGS)))\n#                                \u2514\u2518 \u2500\u2500 invalid identifier\nStacktrace:\n [1] top-level scope\n   @ ~/Documents/GitHub/DolphinSpeaker.jl/tools/replay_clicker_legacy.jl:167\n [2] include(mod::Module, _path::String)\n   @ Base ./Base.jl:306\n [3] exec_options(opts::Base.JLOptions)\n   @ Base ./client.jl:317\n [4] _start()\n   @ Base ./client.jl:550\nin expression starting at /home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/replay_clicker_legacy.jl:167\n", "exit_code": 1}}
+
+2026-11-29T17:14:59.759206+00:00 pid=2 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4']' returned non-zero exit status 1.
+
+
+2026-11-29T17:15:00.981942+00:00 pid=2 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4']' returned non-zero exit status 1.
+
+
+2026-11-29T17:15:06.918125+00:00 pid=2 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4']' returned non-zero exit status 1.
+
+
+2026-11-29T17:15:06.975615+00:00 pid=2 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4']' returned non-zero exit status 1.
+
+
+2026-11-30T00:00:00+08:00 sync_drift_study pilot launcher failure: juliaup could not create configuration lockfile: Read-only file system. No analysis started.
+
+2026-11-30T01:18:42+08:00 pid=manual sync_drift synthetic test: AttributeError ndarray.ptp removed in NumPy 2; test harness corrected to numpy.ptp.
+
+2026-11-29T17:20:44.892921+00:00 pid=3 sync_drift_analyze representative_failure_path_test: ValueError: synthetic error-log self-test; not a data or analysis failure
+Traceback (most recent call last):
+  File "<stdin>", line 5, in <module>
+ValueError: synthetic error-log self-test; not a data or analysis failure
+
+{"pid":3,"exception":"probe GH020139.MP4: `/home/spin/miniconda3/bin/ffprobe -v error -show_streams -show_format -of json /media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4`\nfailed process: Process(`/home/spin/miniconda3/bin/ffprobe -v error -show_streams -show_format -of json /media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4`, ProcessExited(1)) [1]\n\n[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5788465d05c0] moov atom not found\n/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4: Invalid data found when processing input\n\nStacktrace:\n  [1] pipeline_error\n    @ ./process.jl:597 [inlined]\n  [2] read(cmd::Base.CmdRedirect)\n    @ Base ./process.jl:481\n  [3] run_logged(cmd::Cmd; operation::String, capture::Bool)\n    @ Main.ClickerCalibration ~/Documents/GitHub/DolphinSpeaker.jl/src/clicker_calibration/support.jl:63\n  [4] run_logged\n    @ ~/Documents/GitHub/DolphinSpeaker.jl/src/clicker_calibration/support.jl:59 [inlined]\n  [5] _prep_run\n    @ ~/Documents/GitHub/DolphinSpeaker.jl/src/clicker_calibration/prepare.jl:26 [inlined]\n  [6] _prep_probe(path::String; ffprobe::String)\n    @ Main.ClickerCalibration ~/Documents/GitHub/DolphinSpeaker.jl/src/clicker_calibration/prepare.jl:218\n  [7] do_study(job::Dict{String, Any})\n    @ Main ~/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_study.jl:12\n  [8] main()\n    @ Main ~/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_study.jl:58\n  [9] top-level scope\n    @ ~/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_study.jl:67\n [10] include(mod::Module, _path::String)\n    @ Base ./Base.jl:306\n [11] exec_options(opts::Base.JLOptions)\n    @ Base ./client.jl:317\n [12] _start()\n    @ Base ./client.jl:550","worker":"clicker-calibration","operation":"probe GH020139.MP4","timestamp":"2026-11-29T17:30:17.349Z","exception_type":"ErrorException"}
+{"pid":3,"exception":"probe GH020139.MP4: `/home/spin/miniconda3/bin/ffprobe -v error -show_streams -show_format -of json /media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4`\nfailed process: Process(`/home/spin/miniconda3/bin/ffprobe -v error -show_streams -show_format -of json /media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4`, ProcessExited(1)) [1]\n\n[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5788465d05c0] moov atom not found\n/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4: Invalid data found when processing input\n\nStacktrace:\n  [1] run_logged(cmd::Cmd; operation::String, capture::Bool)\n    @ Main.ClickerCalibration ~/Documents/GitHub/DolphinSpeaker.jl/src/clicker_calibration/support.jl:71\n  [2] run_logged\n    @ ~/Documents/GitHub/DolphinSpeaker.jl/src/clicker_calibration/support.jl:59 [inlined]\n  [3] _prep_run\n    @ ~/Documents/GitHub/DolphinSpeaker.jl/src/clicker_calibration/prepare.jl:26 [inlined]\n  [4] _prep_probe(path::String; ffprobe::String)\n    @ Main.ClickerCalibration ~/Documents/GitHub/DolphinSpeaker.jl/src/clicker_calibration/prepare.jl:218\n  [5] do_study(job::Dict{String, Any})\n    @ Main ~/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_study.jl:12\n  [6] main()\n    @ Main ~/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_study.jl:58\n  [7] top-level scope\n    @ ~/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_study.jl:67\n  [8] include(mod::Module, _path::String)\n    @ Base ./Base.jl:306\n  [9] exec_options(opts::Base.JLOptions)\n    @ Base ./client.jl:317\n [10] _start()\n    @ Base ./client.jl:550","worker":"clicker-calibration","operation":"sync_drift recording GH0139_261117_001_25dad766","timestamp":"2026-11-29T17:30:17.368Z","exception_type":"ErrorException"}
+
+2026-11-30T01:33:48+08:00 sync_drift_study log correction: initial juliaup launcher failure entry used a placeholder local timestamp 00:00; actual occurrence was approximately 01:16 local. Direct Julia binary successfully ran pilot.
+
+2026-11-29T17:52:31.152382+00:00 pid=3 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run([os.environ.get('FFPROBE','ffprobe'),'-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4']' returned non-zero exit status 1.
+
+
+2026-11-29T17:52:31.922343+00:00 pid=3 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run([os.environ.get('FFPROBE','ffprobe'),'-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4']' returned non-zero exit status 1.
+
+
+2026-11-29T17:52:36.045189+00:00 pid=3 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run([os.environ.get('FFPROBE','ffprobe'),'-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4']' returned non-zero exit status 1.
+
+
+2026-11-29T17:52:36.066774+00:00 pid=3 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run([os.environ.get('FFPROBE','ffprobe'),'-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4']' returned non-zero exit status 1.
+
+
+2026-11-29T17:54:54.875039+00:00 pid=3 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run([os.environ.get('FFPROBE','ffprobe'),'-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4']' returned non-zero exit status 1.
+
+
+2026-11-29T17:54:55.643940+00:00 pid=3 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run([os.environ.get('FFPROBE','ffprobe'),'-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4']' returned non-zero exit status 1.
+
+
+2026-11-29T17:54:59.568065+00:00 pid=3 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run([os.environ.get('FFPROBE','ffprobe'),'-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4']' returned non-zero exit status 1.
+
+
+2026-11-29T17:54:59.611882+00:00 pid=3 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run([os.environ.get('FFPROBE','ffprobe'),'-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4']' returned non-zero exit status 1.
+
+
+2026-11-29T17:56:11.605636+00:00 pid=2 sync_drift_temperature reading /media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4: RuntimeError: ffprobe failed: [mov,mp4,m4a,3gp,3g2,mj2 @ 0x5e01d799e600] moov atom not found
+/media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4: Invalid data found when processing input
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_temperature.py", line 22, in main
+    pr=g.probe(path); idx=next((s['index'] for s in pr.get('streams',[]) if s.get('codec_tag_string')=='gpmd'),None)
+       ^^^^^^^^^^^^^
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/gpmf_lens_info.py", line 165, in probe
+    raise RuntimeError('ffprobe failed: ' + res.stderr.strip()[:300])
+RuntimeError: ffprobe failed: [mov,mp4,m4a,3gp,3g2,mj2 @ 0x5e01d799e600] moov atom not found
+/media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4: Invalid data found when processing input
+
+
+2026-11-29T17:56:18.097855+00:00 pid=2 sync_drift_temperature reading /media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4: RuntimeError: ffprobe failed: [mov,mp4,m4a,3gp,3g2,mj2 @ 0x62a4558a2600] moov atom not found
+/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4: Invalid data found when processing input
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_temperature.py", line 22, in main
+    pr=g.probe(path); idx=next((s['index'] for s in pr.get('streams',[]) if s.get('codec_tag_string')=='gpmd'),None)
+       ^^^^^^^^^^^^^
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/gpmf_lens_info.py", line 165, in probe
+    raise RuntimeError('ffprobe failed: ' + res.stderr.strip()[:300])
+RuntimeError: ffprobe failed: [mov,mp4,m4a,3gp,3g2,mj2 @ 0x62a4558a2600] moov atom not found
+/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4: Invalid data found when processing input
+
+
+2026-11-29T17:56:18.118284+00:00 pid=2 sync_drift_temperature reading /media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4: RuntimeError: ffprobe failed: [mov,mp4,m4a,3gp,3g2,mj2 @ 0x60563ee24600] moov atom not found
+/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4: Invalid data found when processing input
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_temperature.py", line 22, in main
+    pr=g.probe(path); idx=next((s['index'] for s in pr.get('streams',[]) if s.get('codec_tag_string')=='gpmd'),None)
+       ^^^^^^^^^^^^^
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/gpmf_lens_info.py", line 165, in probe
+    raise RuntimeError('ffprobe failed: ' + res.stderr.strip()[:300])
+RuntimeError: ffprobe failed: [mov,mp4,m4a,3gp,3g2,mj2 @ 0x60563ee24600] moov atom not found
+/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4: Invalid data found when processing input
+
+
+2026-11-29T17:58:47.697588+00:00 pid=3 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run([os.environ.get('FFPROBE','ffprobe'),'-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4']' returned non-zero exit status 1.
+
+
+2026-11-29T17:58:48.471516+00:00 pid=3 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run([os.environ.get('FFPROBE','ffprobe'),'-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4']' returned non-zero exit status 1.
+
+
+2026-11-29T17:58:52.393940+00:00 pid=3 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run([os.environ.get('FFPROBE','ffprobe'),'-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4']' returned non-zero exit status 1.
+
+
+2026-11-29T17:58:52.415153+00:00 pid=3 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run([os.environ.get('FFPROBE','ffprobe'),'-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4']' returned non-zero exit status 1.
+
+
+2026-11-29T17:59:29.161721+00:00 pid=4 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run([os.environ.get('FFPROBE','ffprobe'),'-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4']' returned non-zero exit status 1.
+
+
+2026-11-29T17:59:29.889920+00:00 pid=4 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run([os.environ.get('FFPROBE','ffprobe'),'-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4']' returned non-zero exit status 1.
+
+
+2026-11-29T17:59:33.853191+00:00 pid=4 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run([os.environ.get('FFPROBE','ffprobe'),'-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4']' returned non-zero exit status 1.
+
+
+2026-11-29T17:59:33.874840+00:00 pid=4 sync_drift_inventory probe /media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4: CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/spin/Documents/GitHub/DolphinSpeaker.jl/tools/sync_drift_inventory.py", line 14, in probe
+    q=subprocess.run([os.environ.get('FFPROBE','ffprobe'),'-v','error','-show_streams','-show_format','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=45)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/spin/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', '/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011326.MP4']' returned non-zero exit status 1.
+
+
+2026-11-30T02:14:20+08:00 sync_drift_study report-update provenance check: ValueError, existing study manifest does not match current src/clicker_calibration/prepare_generic.jl. Resume stopped before writes. Historical measurement source is retained in code_snapshot.zip; update only reporting files in the archive.
