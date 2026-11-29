@@ -417,11 +417,25 @@ function tabResults(d) {
   return [r.final ? null : h("div", {cls: "warnbox"}, "This report is from an earlier run; press Continue in step 3 to update it."),
     profiles,
     todo.length ? card(h("h3", {}, "What to record or check next"), h("ul", {}, todo.map(x => h("li", {}, x)))) : null,
+    smokeCard(d),
     card(h("div", {cls: "row"}, h("h3", {cls: "grow"}, "Final report"),
         act("Print / save as PDF", () => { frame.contentWindow.focus(); frame.contentWindow.print(); }),
         act("Open report folder", () => api("/api/open_folder", {id: d.id, which: "report"})),
         h("a", {href: r.report_url, target: "_blank", rel: "noopener"}, "Open in a new tab")),
       frame)];
+}
+
+/* optional S8: test the installed profile on one dolphin recording (slow; off by default) */
+function smokeCard(d) {
+  if (!d.results.profiles.some(p => p.installed)) return null;
+  const folder = h("input", {type: "text", size: 60, placeholder: "/path/to/a/dolphin/recording/folder"});
+  return card(h("h3", {}, "Optional: test on a dolphin recording"),
+    h("p", {cls: "muted small"}, "Places the dolphin sounds of one recording on its video with the new calibration. " +
+      "Not needed for the calibration itself. It is slow (10 to 60 minutes) and needs a lot of memory (about 22 GB for 15 minutes)."),
+    h("div", {cls: "row"}, folder, act("Run the test", async () => {
+      await api("/api/test_recording", {id: d.id, folder: folder.value});
+      setNotice("The test is running; the report is updated when it is done."); route();
+    })));
 }
 
 // ---------------------------------------------------------------- checklist side panel

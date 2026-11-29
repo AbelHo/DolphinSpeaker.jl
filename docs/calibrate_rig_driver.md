@@ -70,7 +70,7 @@ after a crash) is marked `failed` on open with "Press Continue to run it again".
 | `pattern` | `None` (detected) | checkerboard inner corners, e.g. `"9x6"` |
 | `thresholds` | `None` (T22 defaults) | pre-check / coverage-gate thresholds, passed to T22 |
 | `prelabel` | `"default"` | `"default"` (codex terra → claude haiku → manual, T16's chain), `"off"`, or `{harness, model, effort}` |
-| `smoke` | `True` | S8: `True` = the first clicker folder of each rig; a folder path; `False` = skip |
+| `smoke` | `False` | S8, **optional** (off by default since 2026-11-30: slow, ~22 GB per 15-min recording): a folder (a dolphin recording) or `{rig_id: folder}`; `True` = the first clicker folder of each rig; `False` = skip. CLI `--smoke [FOLDER]`; app: "Optional: test on a dolphin recording" on the Results tab. To be replaced by the multitdoa spot check (plan `reviews/plans/calibrate-rig-multitdoa-spotcheck-2026-11-30.md`). |
 | `registry` | `None` | install target (file or dir); `None` = `CLICKER_REGISTRY_V2`, else the installed registry |
 | `fit_preregistration` | `None` | passed to T17 (its default: preregistration_v6) |
 | `workers` | `None` = every core (`default_workers()`: the CPU affinity on Linux) | parallel ffprobe, board detection, lens-fit and data-check workers |

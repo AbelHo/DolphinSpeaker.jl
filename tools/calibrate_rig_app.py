@@ -65,7 +65,7 @@ STAGE_HINTS = {   # rough, shown before a step has run
     "S5_review": "about 5 seconds per picture, done by you",
     "S6_fit": "a few minutes to half an hour per camera setting",
     "S7_install": "a few minutes",
-    "S8_smoke": "10 to 60 minutes",
+    "S8_smoke": "optional; 10 to 60 minutes when a recording is chosen",
     "S9_report": "a minute",
 }
 VERDICT_TEXT = {"sufficient": ("good", "Enough data, continue"),
@@ -719,6 +719,15 @@ class App:
         self._busy_check(wd)
         return self.cr.open_campaign(wd)
 
+    def test_recording(self, cid, folder) -> dict:
+        """Optional S8: test the installed profile(s) on a dolphin recording folder, then rerun the report."""
+        p = Path(str(folder or "")).expanduser()
+        if not p.is_dir():
+            raise AppError("Choose a folder that holds one dolphin recording (its video and sound files).")
+        wd = self.work_dir(cid)
+        self._open(wd).set_options(smoke=str(p.resolve()))
+        return self._launch(wd, "advance")
+
     def _launch(self, wd, action, until=None, force=False):
         run = self.cr.launch(wd, action=action, until=until, force=force)
         return {"run_id": run.run_id}
@@ -1188,6 +1197,7 @@ POST_ROUTES = {
     "/api/look": lambda app, b: app.look(b["id"]),
     "/api/precheck": lambda app, b: app.check_data(b["id"], b.get("force", False)),
     "/api/continue": lambda app, b: app.advance(b["id"]),
+    "/api/test_recording": lambda app, b: app.test_recording(b["id"], b.get("folder")),
     "/api/stop": lambda app, b: app.stop(b["id"]),
     "/api/park": lambda app, b: app.park(b["id"]),
     "/api/rig/check": lambda app, b: app.check_rig(b.get("rig") or {}, b.get("id"), b.get("camera_key")),
