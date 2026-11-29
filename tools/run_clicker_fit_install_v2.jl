@@ -110,6 +110,15 @@ function camera_key_and_match(c, profile)
     return key, match_
 end
 
+"""The rig file's label for this setting (e.g. "Stabilisation off"), or nothing (acceptance then maps eis_mode)."""
+function setting_label(c)
+    c.rig === nothing && return nothing
+    for s in get(get(c.rig, "camera", Dict()), "settings", [])
+        get(s, "id", nothing) == c.setting_id && return get(s, "label", nothing)
+    end
+    return nothing
+end
+
 function stage_acceptance(c, fit_dir, path)
     isfile(path) && !("acceptance" in c.redo) && return "skipped: $path already exists"
     old = "acceptance" in c.redo ? _archive(path) : nothing
@@ -118,7 +127,7 @@ function stage_acceptance(c, fit_dir, path)
     prev = c.remount_declared ? nothing :
         C.previous_profile_v2_1(; rig_id=c.rig_id, setting_id=c.setting_id, camera_key=key, before=c.valid_from, registry=c.registry)
     a = C.acceptance_v2(fit_dir; previous_profile=prev, remount_declared=c.remount_declared, lens_coverage_verdict=c.lens_cov,
-        clicker_coverage=c.clicker_cov, out_path=nothing)
+        clicker_coverage=c.clicker_cov, setting_label=setting_label(c), out_path=nothing)
     a["precheck_verdict"] = c.precheck === nothing ? nothing :
         Dict("path" => c.precheck, "sha256" => isfile(c.precheck) ? C.sha256_file(c.precheck) : nothing)
     a["rig_id"] = c.rig_id; a["setting_id"] = c.setting_id; a["campaign"] = c.campaign
