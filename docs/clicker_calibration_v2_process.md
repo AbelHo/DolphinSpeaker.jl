@@ -172,10 +172,12 @@ Open findings:
   profiles and the explicit override. B explicit ran with the provisional `clicker_20261125_B_hs_boost_v2.json`.
 - Sync: 6/6 anchors were inliers, residuals < 50 µs. Overlay videos were written, and
   `detection_pixels_valid.csv` has no NaN.
-- About 64% of the pixel rows are NaN (status `nonfinite`). All of them are **impossible TDOAs**: the
+- About 64% of the pixel rows are NaN (status `nonfinite`). Almost all are **impossible TDOAs**: the
   plane-wave disk test fails (|uv| > 1), which v2 refuses rather than clamps. The legacy optimiser
   (`tdoa2dir`) always returns an angle, so the same clicks appeared there at extreme angles, mostly out of
-  frame. The NaN count matches the impossible-TDOA count exactly (A 2280, B 2597 impulsive). Delays reach
+  frame. Per-row reasons (T17/T23, 2026-11-29): impulsive NaN rows = impossible_tdoa (A 2280, B 2597) plus
+  invalid_distortion (A 44, B 49: finite rays beyond the superview2d range). Tonal NaN rows are `no_direction`
+  (the runner keeps no delays for them). Delays reach
   100 samples, against a physical maximum of 22.6 samples at 192 kHz. Sound speed (1450–1530 m/s)
   changes the fraction by only 3 points.
 - **By time:** in 0–160 s and after 361 s the rig is out of the water (as the user noted); there,
@@ -199,8 +201,40 @@ Exists now:
 - The prepare_v2 summary: events, sync anchors, A/B match rate.
 - `fit_constrained_v2_session`'s lens-coverage report: events falling in under-covered lens regions.
 
-**[todo]** One driver, e.g. `calibrate_rig`, that runs steps 0–7 from a folder layout and prints a single
-checklist: what passed, and what is missing, by stabilisation mode, image region or event count.
+**Turnkey driver (built 2026-11-29; plan `reviews/plans/calibrate-rig-turnkey-driver-2026-11-29.md`).**
+Any camera and any array of 3 or more channels (rig file `rig.json`, contract `docs/calibrate_rig_contract.md`).
+- **App:** the Calibration Assistant (`tools/calibrate_rig_app.py`; launchers in `tools/launchers/`, setup in
+  `tools/launchers/SETUP.md`).
+- **Driver:** `tools/calibrate_rig.py` (API: `docs/calibrate_rig_driver.md`). Stages S0 discover → S1 board
+  coverage → S2 intrinsics (+ the image circle when detected) → S3 prepare (generic) + coverage gate →
+  S4 AI pre-labels (optional; default codex terra → claude haiku → manual) → S5 human review → S6 fit +
+  acceptance → S7 auto-install → S8 smoke run → S9 final report.
+- **"Check my data" (pre-check):** coverage maps, galleries of every detected frame, and a per-setting
+  sufficient / marginal / insufficient verdict with recording instructions (`tools/calibrate_rig_reports.py`).
+  Before review it uses rough sound-only positions, which overstate the top third (echoes). After review it
+  uses the marked positions.
+- **Acceptance** (`calibration_records/preregistration/acceptance_v1.*`): lens coverage, gated held-out
+  < 3°, beats the uncalibrated baseline, ≥ 6 of 9 regions, rotation within 2° of the previous profile. A
+  failure installs the profile as **provisional**, with the reasons. Installs never overwrite: new
+  `registry_v2_1.json` entries; the only change to an existing entry closes the previous open-ended window
+  (with a backup and a change log).
+- **Runtime for any rig:** `run_contiguous_folders_calibrated_2_1(folder, rig; res_dir)`, with per-row status
+  reasons and a validity summary.
+- **Status:** tested on synthetic generic rigs and on the A/B data piecewise. A full end-to-end run (T18) is
+  next. macOS/Windows untested.
+- **Acceptance applied to the six 2026-11-25 fits: all would be provisional.**
+  - A lens coverage is LOW in every mode (the 2026-11-27 boards).
+  - B lenses are borrowed from A.
+  - Off A held-out is spoiled by the anomaly block.
+  - Boost does not beat the baseline.
+  - B rotations are 3.1–3.6° from Feb.
+
+  The installed registry was not changed.
+- **Outlier study** (`calibration_records/fit_reports/outlier_study_20261129.md`, preregistration v7):
+  - 73% of the > 15° errors point up (p = 3e-6), and 90/97 are also wrong for the baseline (acoustic):
+    consistent with surface reflections.
+  - Received level predicts them best (AUC 0.83), but no single-rig flag met the pre-registered bar.
+  - A relative-level confidence hint needs a fresh session (v8).
 
 ## 7. Change log (key decisions)
 
@@ -214,3 +248,4 @@ checklist: what passed, and what is missing, by stabilisation mode, image region
 - 2026-11-28: label-free gate (pre-registration v5) and marked-only label policy (v6). Off fitted with the image circle; Off is the most accurate mode on clean clicks.
 - 2026-11-28: the review is simplified to mark/unmark only. Medium is derived (marked = underwater), as the user decided; the 6 sessions were re-sealed.
 - 2026-11-28: first real rollout (Tutti 2026-11-13). Selection and refusal work; NaN pixels are impossible TDOAs (acoustic, mostly out-of-water parts), refused by design rather than clamped.
+- 2026-11-29: turnkey driver, generic rigs, pre-check, acceptance_v1 and never-overwrite install built (T15–T23). The three machine freezes were local CPU hardware errors, not code (calibration_runs/crash_probe/REPORT.md, local note only).
