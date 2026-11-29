@@ -6,7 +6,7 @@ The source folder is only read. Files are written under output_dir, except the
 repository's append-only docs/error.log for caught failures.
 """
 from __future__ import annotations
-import argparse, csv, datetime, hashlib, importlib.metadata, json, os, subprocess, sys, traceback, zipfile
+import argparse, csv, datetime, hashlib, importlib.metadata, json, os, subprocess, sys, tempfile, traceback, zipfile
 from pathlib import Path
 
 REPO=Path(__file__).resolve().parent.parent
@@ -20,6 +20,50 @@ def _log(op,exc):
             f.write(f'\n{datetime.datetime.now(datetime.timezone.utc).isoformat()} pid={os.getpid()} sync_drift_pipeline {op}: {type(exc).__name__}: {exc}\n{traceback.format_exc()}\n')
     except Exception as logerr:
         print(f'Failed to append error log: {logerr}',file=sys.stderr)
+
+def generate_sync_drift_report(output_dir, *, report_path=None, plots=True, analyses=None):
+    """Regenerate figures and reports from saved CSVs, without accessing source media.
+
+    The original measurement code in code_snapshot.zip is preserved even when
+    current synchronization sources differ. A custom report_path controls both
+    the Markdown location and its same-stem standalone HTML companion.
+    """
+    out=Path(output_dir).expanduser().resolve()
+    if not (out/'recordings.csv').is_file() or not (out/'anchors.csv').is_file():
+        raise ValueError('Saved recordings.csv and anchors.csv are required')
+    cfg_path=out/'analysis_settings.json'
+    cfg=json.loads(cfg_path.read_text()) if cfg_path.exists() else {}
+    analyses=list(cfg.get('analyses',['curvature','prediction','boundaries','temperature']) if analyses is None else analyses)
+    if set(analyses)-{'curvature','prediction','boundaries','temperature'}:raise ValueError('Unknown analysis')
+    target=(Path(report_path).expanduser().resolve() if report_path is not None else out/'report.md')
+    if target.suffix.lower()!='.md':raise ValueError('report_path must end in .md')
+    target.parent.mkdir(parents=True,exist_ok=True)
+    cfg_path.write_text(json.dumps({'analyses':analyses,'plots':bool(plots)},indent=2)+'\n')
+    env=os.environ.copy();env.update(SYNC_DRIFT_OUTPUT=str(out),SYNC_DRIFT_REPORT=str(target),
+        SYNC_DRIFT_ANALYSES=json.dumps(analyses),SYNC_DRIFT_PLOTS='1' if plots else '0')
+    env.setdefault('MPLCONFIGDIR',str(Path(tempfile.gettempdir())/'sync_drift_mpl'))
+    def run(cmd):
+        try:subprocess.run(cmd,cwd=REPO,env=env,check=True)
+        except Exception as e:_log('report generation '+str(cmd[0]),e);raise
+    if plots:run([sys.executable,'-I','tools/sync_drift_plots.py'])
+    run([sys.executable,'-I','tools/sync_drift_report.py'])
+    archive=out/'code_snapshot.zip';manifest_path=out/'manifest.json'
+    if archive.exists() and manifest_path.exists():
+        manifest=json.loads(manifest_path.read_text())
+        with zipfile.ZipFile(archive) as z:items={name:z.read(name) for name in z.namelist()}
+        for name,expected in manifest.get('measurement_code_sha256',{}).items():
+            if name not in items or hashlib.sha256(items[name]).hexdigest()!=expected:
+                raise ValueError('Saved measurement code snapshot does not match its manifest: '+name)
+        for name in ('tools/sync_drift_pipeline.py','tools/sync_drift_plots.py','tools/sync_drift_report.py','docs/sync_drift_study.md'):
+            if name in manifest.get('measurement_code_sha256',{}):raise ValueError('Refusing to replace recorded measurement code: '+name)
+            items[name]=(REPO/name).read_bytes()
+        tmp=archive.with_name(archive.name+'.tmp')
+        with zipfile.ZipFile(tmp,'w',compression=zipfile.ZIP_DEFLATED) as z:
+            for name,data in sorted(items.items()):
+                entry=zipfile.ZipInfo(name,(1980,1,1,0,0,0));entry.compress_type=zipfile.ZIP_DEFLATED;z.writestr(entry,data)
+        tmp.replace(archive)
+    return {'report':str(target),'report_html':str(target.with_suffix('.html')) if target.with_suffix('.html').exists() else None,
+            'output_dir':str(out),'plots':bool(plots),'analyses':analyses}
 
 def run_sync_drift_study(folder, output_dir=None, *, settings=None, inventory_only=False,
                          synchronize=True, analyze=True, report=True, analyses=None, plots=True, recording_ids=None, sensitivity_ids=None,
@@ -169,7 +213,9 @@ def run_sync_drift_study(folder, output_dir=None, *, settings=None, inventory_on
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('folder');ap.add_argument('--output-dir')
+    ap.add_argument('folder',nargs='?');ap.add_argument('--output-dir')
+    ap.add_argument('--report-only',action='store_true',help='Regenerate charts and report from saved CSVs without source media')
+    ap.add_argument('--report-path',help='Markdown destination for --report-only; HTML uses the same stem')
     ap.add_argument('--inventory-only',action='store_true');ap.add_argument('--no-sync',action='store_true')
     ap.add_argument('--no-analysis',action='store_true');ap.add_argument('--no-report',action='store_true')
     ap.add_argument('--recording',action='append',help='Exact camera recording ID or candidate job ID; repeatable')
@@ -183,7 +229,13 @@ def main():
     ap.add_argument('--min-ambiguity',type=float,default=1.15);ap.add_argument('--residual-limit-s',type=float,default=.015)
     ap.add_argument('--recorder-channel',type=int,default=1);ap.add_argument('--threads',default='auto')
     ap.add_argument('--julia-executable',default='julia');ap.add_argument('--ffmpeg');ap.add_argument('--ffprobe')
-    args=ap.parse_args();settings={'window_s':args.window_s,'spacing_s':args.spacing_s,'dense_band_high_hz':args.band_high_hz,
+    args=ap.parse_args()
+    if args.report_only:
+        if not args.output_dir:ap.error('--report-only requires --output-dir')
+        print(json.dumps(generate_sync_drift_report(args.output_dir,report_path=args.report_path,plots=not args.no_plots,analyses=args.analysis),indent=2));return
+    if not args.folder:ap.error('folder is required unless --report-only is used')
+    if args.report_path:ap.error('--report-path requires --report-only')
+    settings={'window_s':args.window_s,'spacing_s':args.spacing_s,'dense_band_high_hz':args.band_high_hz,
         'min_score':args.min_score,'min_ambiguity':args.min_ambiguity,'residual_limit_s':args.residual_limit_s,'recorder_channel':args.recorder_channel}
     result=run_sync_drift_study(args.folder,args.output_dir,settings=settings,inventory_only=args.inventory_only,
         synchronize=not args.no_sync,analyze=not args.no_analysis,report=not args.no_report,analyses=args.analysis,plots=not args.no_plots,recording_ids=args.recording,sensitivity_ids=args.sensitivity,

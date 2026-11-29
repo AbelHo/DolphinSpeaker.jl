@@ -40,6 +40,18 @@ Linear, quadratic and cubic least-squares models use scaled recorder time. Resid
 At known recorder-file and video-chapter boundaries a common-slope step is fitted when ≥3 anchors lie on each side; this test can confound slow curvature and steps, and does not prove absence of a short gap or duplicated samples. BEXT sample-reference differences are retained as separate diagnostics. Across-recording camera-median drift predictions leave the target recording out and align the intercept at its first observed anchor; recorder serials missing from iXML/BEXT prevent treating this as a verified device-pair model. No-drift error is the absolute measured slope departure times video duration, assuming one exact mark at an endpoint. One frame at 60 fps is 16.67 ms; 1/4 frame is 4.17 ms. A 100 ppm single-mark bound grows by 0.1 ms per second, i.e. 60 ms over 10 minutes.
 
 
+## Detected anchors and fitted clock lines
+
+![Detected anchors and fitted clock lines for each usable recording](<../calibration_runs/sync_drift_study/anchors_and_fits_small_multiples.png>)
+
+*Each panel shows the video-minus-recorder time difference after subtracting that recording’s fitted offset. Blue dots are dense fit inliers, orange crosses are production fit inliers, red crosses are rejected or non-inlier matches if present, and the black line is the affine fit to the dense inliers. The line is drawn over the dense-inlier span. Recordings without a usable fit are listed in the failure catalogue.*
+
+
+![Overlaid detected anchors and fitted clock lines](<../calibration_runs/sync_drift_study/anchors_and_fits_overlay.png>)
+
+*Each recording is aligned to the fitted line at its first dense inlier; points show dense fit inliers and lines show their corresponding affine fits. This removes starting offset so the drift rates can be compared; the next residual figures magnify departures from the lines.*
+
+
 ## Residual curves and curvature tests
 
 ![Overlay of all recording residuals](<../calibration_runs/sync_drift_study/residuals_overlay.png>)
