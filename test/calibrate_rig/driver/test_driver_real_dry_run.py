@@ -60,9 +60,12 @@ def test_sessions_match_the_hand_made_plans(campaign):
 
 def test_checklist_names_what_is_missing(campaign):
     items = campaign.checklist()
-    missing = {i["title"] for i in items if i["level"] == "MISSING"}
-    assert missing == {f"No checkerboard video for GoPro B, {s}"
-                       for s in ("HyperSmooth Boost", "HyperSmooth On", "Stabilisation off")}
+    assert not [i for i in items if i["level"] == "MISSING"]
+    no_board = {i["title"]: i for i in items if i["title"].startswith("No checkerboard video for GoPro B")}
+    assert set(no_board) == {f"No checkerboard video for GoPro B, {s}"
+                             for s in ("HyperSmooth Boost", "HyperSmooth On", "Stabilisation off")}
+    for i in no_board.values():                      # A's lens of the same setting is borrowed -> provisional
+        assert i["level"] == "WARN" and "GoPro A" in i["detail"] and "provisional" in i["detail"]
     assert not [i for i in items if i["level"] == "FAIL"]
     unused = [i for i in items if i["title"].startswith("Sound file not used: 261125_002.WAV")]
     assert len(unused) == 2

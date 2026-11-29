@@ -270,12 +270,16 @@ def test_full_simulated_flow_resume_and_review(tmp_path, data_root):
     assert status["S5_review"] == "done" and status["S6_fit"] == "done" and status["S7_install"] == "done"
     assert status["S8_smoke"] == "skipped" and status["S9_report"] == "done" and st["finished"]
     assert (c2.work_dir / "report" / "index.html").is_file()
+    fitted = [f["session_dir"] for f in c2.stage("S6_fit")["outputs"]["fits"].values()]
+    assert fitted and all((Path(d) / "estimator_review.csv").is_file() for d in fitted)      # delay tables
+    assert "ARGS[1]" in cr.DELAY_TABLES_SCRIPT and str(cr.REPO) not in cr.DELAY_TABLES_SCRIPT
     page = (c2.work_dir / "report" / "index.html").read_text(encoding="utf-8")
     assert "<tr><td>Final report</td><td>Done</td>" in page and ">running<" not in page and ".." not in page
     cfgs = list((c2.work_dir / "fits").rglob("config_fit_acceptance.json"))
     assert cfgs and all(json.loads(p.read_text())["schema_version"] == cr.FIT_CONFIG_SCHEMA for p in cfgs)
     cfg = json.loads(cfgs[0].read_text())
     assert len(cfg["sessions"]) == 1 and cfg["lens_prior"] and cfg["stages"] == ["fit", "acceptance"]
+    assert cfg["valid_from"] == cfg["campaign_date"] == "2026-01-01"   # no re-mount: the earliest clicker recording
     assert any(i["title"].startswith("Calibration installed") for i in c2.checklist())
 
 
@@ -417,3 +421,144 @@ def test_existing_prelabels_are_reused_without_ai(tmp_path, data_root):
     res = c.stage("S4_prelabel")["outputs"]["results"]
     assert res[sessions[0]["session_id"]]["reused"] is True
     assert calls == [sessions[1]["session_dir"]]       # the AI hook ran only where no pre-marks exist
+
+
+def test_lens_borrowed_from_another_rig_in_the_same_setting(tmp_path, data_root):
+    rig_b = json.loads(json.dumps(RIG4))
+    rig_b.update(rig_id="test_rig4_b", label="Second camera")
+    rig_b["camera"].update(name="Second camera", match={"make": "TestCam"})      # cam.mov only; no boards
+    c = cr.open_campaign(tmp_path / "work", paths=[data_root], rig=[RIG4, rig_b],
+                         options={"simulate": True, "smoke": False, "prelabel": "off"})
+    c.advance()
+    for t in c.review_targets():
+        assert c.finish_review(t["session_dir"], "abel")["ok"]
+    c.advance()
+    fits = c.stage("S6_fit")["outputs"]["fits"]
+    assert set(fits) == {"test_rig4/s320", "test_rig4_b/s320"}
+    cfg = json.loads(next(Path(fits["test_rig4_b/s320"]["out_dir"]).glob("config_fit_acceptance.json")).read_text())
+    a_lens = c.stage("S2_intrinsics")["outputs"]["runs"]["test_rig4/s320"]["intrinsics_json"]
+    assert cfg["lens_prior"] == a_lens and "borrowed" in cfg["note"]
+    it = next(i for i in c.checklist() if i["id"] == "S6.test_rig4_b/s320.borrowed_lens")
+    assert it["level"] == "WARN" and "Test camera" in it["detail"]
+    c.set_options(borrow_lens=False)
+    c.advance()
+    assert "test_rig4_b/s320" not in c.stage("S6_fit")["outputs"]["fits"]
+
+
+def test_set_mount_keeps_sessions_and_review(tmp_path, data_root):
+    c = sim_campaign(tmp_path, data_root, prelabel="off")
+    c.advance()
+    for t in c.review_targets():
+        assert c.finish_review(t["session_dir"], "abel")["ok"]
+    c.advance()
+    assert c.status()["finished"]
+    runs = {s: c.stage(s)["runs"] for s in cr.STAGES}
+    old_fit = c.stage("S6_fit")["outputs"]["fits"]["test_rig4/s320"]["out_dir"]
+    late = c.set_mount("test_rig4", "2026-02-03", True)["problems"]            # after the 2026-01-01 recordings
+    assert late and "after the clicker recordings" in late[0]
+    assert c.set_mount("test_rig4", "2025-12-20", True)["problems"] == []
+    assert c.set_mount("test_rig4", "3 Feb")["problems"]                       # plain message, nothing changed
+    assert c.set_mount("nope", "2026-02-03")["problems"]
+    st = c.advance()
+    assert st["finished"] and not st["needs_person"]
+    for s in ("S0_discover", "S1_board_coverage", "S2_intrinsics", "S3_prepare", "S4_prelabel"):
+        assert c.stage(s)["runs"] == runs[s], s                               # nothing before the fit reran
+    assert all(t["ingested"] for t in c.review_targets())                      # the review is kept
+    assert c.stage("S6_fit")["runs"] == runs["S6_fit"] + 1
+    new_fit = c.stage("S6_fit")["outputs"]["fits"]["test_rig4/s320"]["out_dir"]
+    assert new_fit != old_fit and (Path(new_fit) / "fit" / "report.json").is_file()   # fit products reused
+    cfg = json.loads((Path(new_fit) / "config_fit_acceptance.json").read_text())
+    assert cfg["remount_declared"] is True and cfg["valid_from"] == "2025-12-20"
+    assert cfg["campaign_date"] == "2026-01-01"
+    rig = json.loads(Path(c.state["rigs"]["test_rig4"]["path"]).read_text())
+    assert rig["mount"] == {"mounted_on": "2025-12-20", "remount_declared": True}
+    # a real rig change (sensor moved) still invalidates the preparation
+    rig["array"]["sensors"][3]["position_m"] = [0.0, 0.0, 0.13]
+    c.set_rig(rig)
+    c.advance(until="S3_prepare")
+    assert c.stage("S3_prepare")["runs"] == runs["S3_prepare"] + 1
+
+
+def test_lens_prior_for_rough_positions(tmp_path):
+    p = tmp_path / "intrinsics.json"
+    p.write_text(json.dumps({"resolution": {"width": 2704, "height": 1520},
+                             "selection": {"selected_variant": "superview2d_pinhole", "variants_central_focal_px": {
+                                 "superview2d_pinhole": {"horizontal": 1325.7, "vertical": 1289.0}}},
+                             "pinhole": {"camera_matrix": [[2379.6, 0, 1320.0], [0, 2160.3, 670.5], [0, 0, 1]]}}))
+    assert cr._lens_prior_from_intrinsics(p) == {"fx": 1325.7, "fy": 1289.0, "cx": 1351.5, "cy": 759.5,
+                                                 "width": 2704, "height": 1520}
+    p.write_text(json.dumps({"camera": {"fx": 1, "fy": 1, "cx": 0, "cy": 0}}))
+    assert cr._lens_prior_from_intrinsics(p) == str(p)             # a profile-style file is passed as a path
+    p.write_text("{}")
+    assert cr._lens_prior_from_intrinsics(p) is None
+
+
+def test_pass_verdict_does_not_say_missing():
+    it = cr._verdict_item("S3_prepare", "x", "Cam, Off", {"status": "ok", "missing": ["Clicker: the top-right region has 1 good click(s) (needs 3)."],
+                                                         "instructions": ["Click in the top-right part."]}, kind="clicker positions")
+    assert it["level"] == "PASS" and "Missing" not in it["detail"] and "could still be better" in it["detail"]
+    assert it["action"].startswith("Nothing needed now. To improve it next time: Click")
+
+
+def test_install_refusal_is_not_an_error(tmp_path, data_root):
+    c = sim_campaign(tmp_path, data_root, prelabel="off")
+    c.advance()
+    for t in c.review_targets():
+        c.finish_review(t["session_dir"], "abel")
+    orig = c.hooks.fit_install
+
+    def refuse(config_path, name, stage, on_progress=None):
+        cfg = json.loads(Path(config_path).read_text())
+        if cfg["stages"] == ["install"]:
+            msg = ("The fit/install step stopped with an error: Not installed: rig test_rig4, setting s320 already has "
+                   "a profile valid on or after 2026-01-01.")
+            cr.write_json(Path(cfg["out_dir"]) / "fit_install_log.json",
+                          {"stages": {"install": {"status": "failed", "message": msg}, "fit": {"status": "not_requested"}}})
+            raise cr.StageFailed("A calculation step stopped with an error.", "job x")
+        return orig(config_path, name, stage, on_progress)
+
+    c.hooks.fit_install = refuse
+    st = c.advance()
+    status = {s["id"]: s["status"] for s in st["stages"]}
+    assert status["S7_install"] == "done" and status["S8_smoke"] == "skipped" and status["S9_report"] == "done"
+    it = next(i for i in c.checklist() if i["id"].endswith(".refused"))
+    assert it["level"] == "FAIL" and it["title"].startswith("Not installed: ")
+    assert not it["detail"].startswith("The fit/install step") and "Press Continue to try again" not in it["action"]
+
+
+def test_acceptance_actions_deduplicated():
+    a = "Record a new clicker session in this setting."
+    it = cr._acceptance_item("r/s", "Cam, Boost", {"status": "provisional", "reasons": ["x"],
+                                                    "actions": ["Record a board.", a, a + " Until then, no better."]})
+    assert it["action"].count("Record a new clicker session") == 1 and "Until then" in it["action"]
+
+
+def test_sessions_recorded_together_share_a_parent_dir(tmp_path, data_root):
+    rig_b = json.loads(json.dumps(RIG4))
+    rig_b.update(rig_id="test_rig4_b")
+    rig_b["camera"].update(name="Second camera", match={"make": "TestCam"})
+    c = cr.open_campaign(tmp_path / "work", paths=[data_root], rig=[RIG4, rig_b], options={"simulate": True})
+    c.advance(until="S0_discover")
+    plan = c.resolve()
+    clickers = [dict(x, group="s320_01") for x in plan["clickers"]]          # pretend they were recorded together
+    assert {x["rig_id"] for x in clickers} == {"test_rig4", "test_rig4_b"}
+    specs = c._prepare_specs(clickers, plan, "full", tmp_path / "sessions")
+    parents = {str(Path(s["session_dir"]).parent) for s in specs}
+    assert len(parents) == 1 and {Path(s["session_dir"]).name for s in specs} == {"test_rig4", "test_rig4_b"}
+    # a change to ONE member moves the whole group (the cross-rig check must be redone for both)
+    clickers[0]["sync"] = {"method": "offset", "offset_s": 1.0}
+    specs2 = c._prepare_specs(clickers, plan, "full", tmp_path / "sessions")
+    assert {str(Path(s["session_dir"]).parent) for s in specs2} != parents
+
+
+def test_new_lens_does_not_lose_the_review(tmp_path, data_root):
+    c = sim_campaign(tmp_path, data_root, prelabel="off")
+    c.advance()
+    for t in c.review_targets():
+        c.finish_review(t["session_dir"], "abel")
+    c.advance()
+    dirs = {t["session_dir"] for t in c.review_targets()}
+    c.set_options(pattern="9x6")                                   # S2 reruns: a new lens measurement
+    st = c.advance()
+    assert st["finished"] and c.stage("S2_intrinsics")["runs"] == 2
+    assert {t["session_dir"] for t in c.review_targets()} == dirs and all(t["ingested"] for t in c.review_targets())
