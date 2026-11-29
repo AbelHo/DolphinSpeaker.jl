@@ -1,4 +1,4 @@
-# Plan: turnkey calibration driver `calibrate_rig` (2026-11-29, rev 3)
+# Plan: turnkey calibration driver `calibrate_rig` (2026-11-29, rev 3.1: +T23 generic runtime)
 
 Lead: cal2-lead-1116. **Status: draft for user review. Do not spawn until approved.**
 
@@ -168,7 +168,8 @@ Any failure → provisional, with the failing items in the registry entry and th
 | T16 front end + pre-label runner: web app, folder picker, rig wizard, Check-my-data page, progress, review hand-off (auto-open, Finish → ingest), report viewer, launchers; pre-label runner with the default codex terra → claude haiku → manual chain **and user-selected harness/model/effort** (`tools/prelabel_harnesses.json` incl. a generic command template; availability and model check, timeouts, fallback to manual on any failure) | new `cal2-t16-app-1129` | claude sonnet / high | T15 API |
 | T17 acceptance criteria, pre-fit event-coverage gate, auto-install (never overwrite), pixel status reasons, single-rig outlier flag study, registry test tolerant of added profiles | new `cal2-t17-accept-1129` | claude opus / high | T20 |
 | T22 pre-check + reports: PC1 galleries and coverage (extending `checkerboard_coverage_report.py`), PC2 clicker coverage from light prepare + rough positions + screening, galleries, PC3 recommendation verdicts and recording instructions; fit figures (CDFs, frame plot with directional arrows); S9 final HTML report | new `cal2-t22-report-1129` | claude sonnet / high (opus / high for PC3 thresholds if sonnet struggles) | T21 (light prepare), T17 (gate/criteria) |
-| T18 integration: the whole driver on `clicker_20261125` + `checkerboard_20261127` (A) into a scratch registry, compared with the hand-made profiles; then the B checkerboard when it arrives | lead | — | T15–T17, T20–T22 |
+| T23 generic runtime runner: `run_contiguous_folders_calibrated_2_1(folder, rig; ...)` for ordinary recordings of any rig: generic audio decode + channel map (T21), N-channel delays, `project_tdoas_2_1` (T20), `select_profile_v2_1`, drift-aware sync, NaN-safe overlay, status reasons (T17); the D3 path must reproduce the current runner's output | T21's agent after T21, or a new opus/high agent | claude opus / high | T20, T21, T17 status reasons |
+| T18 integration: the whole driver on `clicker_20261125` + `checkerboard_20261127` (A) into a scratch registry, compared with the hand-made profiles; then the B checkerboard when it arrives | lead | — | T15–T17, T20–T23 |
 | T19 biologist guide: one page with screens and what to record | T16 after T18 | sonnet / medium | T18 |
 
 Order: T20 first (it fixes the rig spec). T21, T15 and T17 start once the rig spec is written (lead
