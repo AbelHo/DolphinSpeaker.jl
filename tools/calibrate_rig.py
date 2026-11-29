@@ -1627,6 +1627,10 @@ class Campaign:
             _emit(on_progress, "S4_prelabel", f"AI pre-marking: session {n + 1} of {len(sessions)}", n / max(1, len(sessions)))
             if choice == "off":
                 r = {"status": "skipped", "message": "AI pre-marking is switched off."}
+            elif (d / "prelabels.csv").is_file():
+                # existing pre-marks are reused as they are: the AI is never run again over them
+                r = {"status": "done", "reused": True, "harness": None, "model": None,
+                     "message": "Existing AI pre-marks were reused; no AI was run."}
             else:
                 try:
                     r = self.hooks.prelabel(str(d), choice, on_progress)

@@ -86,7 +86,7 @@ Status values: `pending | running | needs_person | done | failed | skipped`.
 | `S1_board_coverage` | Check the checkerboard and clicker coverage | = `precheck()` (reused when the pre-check is current) | `precheck/` | — |
 | `S2_intrinsics` | Measure the camera lens | `checkerboard_intrinsics.py run` per (rig, setting), then image-circle **detection** (written only when black corners are found, whatever the mode) | `intrinsics/<rig>__<setting>__<hash>/` | — (no boards → `skipped` + MISSING) |
 | `S3_prepare` | Prepare the clicker recordings | T21 full prepare (one job), then T22's `clicker_coverage_verdict` gate per (rig, setting) | `sessions/<group>__<hash>/<rig>/` | sync failed (`needs_sync`), recording refused, or no session |
-| `S4_prelabel` | AI pre-marking of the clicker | T16 `prelabel_runner.run_prelabel` per session; any failure → manual | `<session>/calibrate_rig_prelabel.json` | — |
+| `S4_prelabel` | AI pre-marking of the clicker | T16 `prelabel_runner.run_prelabel` per session; an existing `prelabels.csv` is reused and the AI is NOT run; any failure → manual | `<session>/calibrate_rig_prelabel.json` | — |
 | `S5_review` | Your review of the clicker positions | done when every session has a valid `human_confirmation.json` | — | until every target is ingested |
 | `S6_fit` | Calculate the calibration | T17 runner, stages fit+acceptance, one sealed session per (rig, setting) | `fits/<rig>__<setting>__<hash>/` | no lens for a setting |
 | `S7_install` | Check and install the calibration | T17 runner, stage install (always installs; provisional on failed criteria; never overwrites) | `…/install.json` | — |
