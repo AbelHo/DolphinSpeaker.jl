@@ -419,12 +419,12 @@ function _run_contiguous_folders_calibrated_2_1(folder, rigsrc, res_dir, c_m_s, 
     if sync === :affine
         spec = merge(Dict{String,Any}(get(rig, "sync", Dict())), Dict{String,Any}(something(sync_spec, Dict())))
         fsync = _clicker_call(:fit_folder_sync_affine_2, vidlist, audlist; out_path=joinpath(results_dir, "sync_affine.json"),
-            ffmpeg=ff, ffprobe=fp, sync_spec=spec)
+            ffmpeg=ff, ffprobe=fp, sync_spec=spec, rig=rig)
         record["sync_fit"] = Dict("status"=>fsync["status"], "method"=>get(fsync, "method_id", nothing), "path_used"=>get(fsync, "path_used", nothing),
             "scale"=>get(fsync, "scale", nothing), "offset_s"=>get(fsync, "offset_s", nothing), "drift_ppm"=>get(fsync, "drift_ppm", nothing))
         if fsync["status"] != "valid"
             msg = get(fsync, "message", "The recorder and the camera could not be lined up (sync status $(fsync["status"]): $(get(fsync, "error", ""))). " *
-                getglobal(getfield(@__MODULE__, :ClickerCalibration), :PG_NEXT_TIME_SYNC))
+                getglobal(getfield(@__MODULE__, :ClickerCalibration), :PG_NEXT_TIME_SYNC_2))
             allow_constant_fallback ? push!(record["warnings"], "sync failed; the constant delay is used as requested: " * msg) : refuse(msg)
         end
         write_used()

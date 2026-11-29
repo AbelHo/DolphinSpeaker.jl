@@ -196,6 +196,13 @@ class Portable2(unittest.TestCase):
         self.assertIn("ORIGINAL 1920x1080 pixels", text)
         self.assertNotIn("2704x1520", text)
         self.assertNotIn("1352x760", text)
+        # the two rules, once, before the auto-absent paragraph
+        self.assertEqual(text.count("HIDDEN HOUSING RULE"), 1)
+        self.assertIn("being used in this scene", text)
+        self.assertIn("inside the field of view", text)
+        self.assertIn("No colour/component detectors", text)
+        self.assertLess(text.index("HIDDEN HOUSING RULE"), text.index("Auto-absent candidates ("))
+        self.assertEqual(tool._prompt_with_rules_2(text), text)
         d2 = self._session(1280, 720, 320, 360)
         self.assertIn("multiply x by 4 and y by 2", tool.terra_prompt_2(d2, write=False))
 

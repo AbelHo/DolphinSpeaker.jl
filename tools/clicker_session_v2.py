@@ -775,10 +775,43 @@ def _prompt_with_sizes_2(text, d):
     return text.replace("ORIGINAL 2704x1520 pixels", f"ORIGINAL {W}x{H} pixels")
 
 
+HIDDEN_HOUSING_RULE_2 = """
+HIDDEN HOUSING RULE (overrides the occluded wording above): give a best-estimate housing centre
+for a hidden clicker ONLY when BOTH hold in that frame:
+  (a) the clicker is being used in this scene: a diver holds it and is clicking it (judge from the
+      hand and arm pose and from the neighbouring frames in frame_id order where it was visible), and
+  (b) the clicker lies inside the field of view: the hand that holds it is in the frame (not cut off
+      at the edge, not in the black corners outside the image circle).
+Then write visibility=uncertain, x,y at the most likely housing centre (in or at the holding hand),
+uncertainty_px sized for THAT frame to cover the plausible positions, and a note naming the likely
+hand ("hidden in right hand", "behind torso, left hand likely"). Decide the hand from the cord, the
+arm pose and the neighbouring frames where it was visible.
+If (a) or (b) fails: occluded (no coordinates) when the clicker is in view but no defensible estimate
+exists, absent (no coordinates) when it is out of view or not in use in this scene.
+"""
+
+LOOK_RULE_2 = """
+STRICT: label by LOOKING at each image yourself (your image viewer, the previews, crops of the
+PNGs). No colour/component detectors, no scripts that generate coordinates, no copied coordinates,
+radii or notes between frames. Mark visible only when the blue housing with its red button is
+actually seen. Every row is spot-checked against the original PNGs; templated or scripted output is
+rejected and redone.
+"""
+
+
+def _prompt_with_rules_2(text):
+    """Insert HIDDEN_HOUSING_RULE_2 and LOOK_RULE_2 before the auto-absent paragraph of a terra_prompt text."""
+    if "HIDDEN HOUSING RULE" in text:
+        return text
+    key = "\nAuto-absent candidates ("
+    return text.replace(key, HIDDEN_HOUSING_RULE_2 + LOOK_RULE_2 + key, 1) if key in text else text + HIDDEN_HOUSING_RULE_2 + LOOK_RULE_2
+
+
 def terra_prompt_2(session_dir, parent="the parent", only=None, out_csv=None, sheets=None, write=True, model="gpt-6.1-terra", effort="high"):
-    """terra_prompt with the frame and preview sizes read from the session (any camera resolution)."""
+    """terra_prompt with the frame and preview sizes read from the session (any camera resolution), plus the
+    hidden-housing best-estimate rule and the look-at-every-image rule."""
     d = Path(session_dir).resolve()
-    text = _prompt_with_sizes_2(terra_prompt(d, parent, only=only, out_csv=out_csv, sheets=sheets, write=False, model=model, effort=effort), d)
+    text = _prompt_with_rules_2(_prompt_with_sizes_2(terra_prompt(d, parent, only=only, out_csv=out_csv, sheets=sheets, write=False, model=model, effort=effort), d))
     if not write:
         return text
     out = d / "review_work" / "terra_prelabel_prompt.txt"
@@ -791,7 +824,7 @@ def terra_chunks_2(session_dir, size=60, parent="the parent"):
     d = Path(session_dir).resolve()
     res = terra_chunks(d, size, parent)
     for c in res["chunks"]:
-        atomic_write(Path(c["prompt"]), _prompt_with_sizes_2(Path(c["prompt"]).read_text(), d))
+        atomic_write(Path(c["prompt"]), _prompt_with_rules_2(_prompt_with_sizes_2(Path(c["prompt"]).read_text(), d)))
     return res
 
 

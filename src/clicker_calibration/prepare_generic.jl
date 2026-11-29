@@ -794,6 +794,39 @@ function pg_nominal_camera(width, height; lens_prior=nothing, zfov_deg=nothing, 
         source="nominal: pinhole, horizontal field of view $(nominal_hfov_deg) deg (no lens information)")
 end
 
+"""
+    pg_nominal_camera_2(width, height; lens_prior=nothing, zfov_deg=nothing, nominal_hfov_deg=90.0)
+
+`pg_nominal_camera` that never stops a preparation over a lens prior (it only feeds rough positions):
+- a checkerboard `intrinsics.json` (tools/checkerboard_intrinsics.py: `selection.selected_variant` +
+  `variants_central_focal_px`) → pinhole with the selected model's central focal lengths and the image centre
+  (not its `pinhole` block, a poor OpenCV fit), scaled to `width`x`height` from its `resolution`;
+- a profile or {fx, fy, cx, cy} Dict → as `pg_nominal_camera`;
+- anything unreadable → the GPMF ZFOV / nominal camera, with the reason in `source`.
+"""
+function pg_nominal_camera_2(width, height; lens_prior=nothing, zfov_deg=nothing, nominal_hfov_deg=90.0)
+    lens_prior === nothing && return pg_nominal_camera(width, height; zfov_deg=zfov_deg, nominal_hfov_deg=nominal_hfov_deg)
+    name = lens_prior isa AbstractString ? basename(lens_prior) : "given"
+    try
+        p = lens_prior isa AbstractString ? read_json(lens_prior) : lens_prior
+        sel = get(p, "selection", nothing)
+        if sel isa AbstractDict && haskey(sel, "variants_central_focal_px") && haskey(sel, "selected_variant")
+            v = sel["selected_variant"]; f = sel["variants_central_focal_px"][v]
+            res = get(p, "resolution", [width, height])
+            rw, rh = res isa AbstractDict ? (res["width"], res["height"]) : (res[1], res[2])
+            sx = Float64(width)/Float64(rw); sy = Float64(height)/Float64(rh)
+            return (model="pinhole", fx=Float64(f["horizontal"])*sx, fy=Float64(f["vertical"])*sy, cx=(width-1)/2, cy=(height-1)/2,
+                width=width, height=height, source="checkerboard intrinsics $(name): central focal length of the selected model $(v) (pinhole approximation, image centre)")
+        end
+        return pg_nominal_camera(width, height; lens_prior=p, zfov_deg=zfov_deg, nominal_hfov_deg=nominal_hfov_deg)
+    catch err
+        cam = pg_nominal_camera(width, height; zfov_deg=zfov_deg, nominal_hfov_deg=nominal_hfov_deg)
+        why = first(sprint(showerror, err), 200)
+        @warn "lens prior $(name) not usable for rough positions; using the nominal camera" why
+        return merge(cam, (source=cam.source * " (lens prior $(name) not usable: $(why))",))
+    end
+end
+
 """Pixel (x right, y down, zero-origin) of a unit array-frame direction through `cam`."""
 function pg_project(cam, R, u)
     all(isfinite, u) || return (x=NaN, y=NaN, status="nonfinite_tdoa")
@@ -886,7 +919,7 @@ function pg_write_precheck(dir; rig, am, camera_info, session, setting_id=nothin
         mapped = !ismissing(r.frame_id)
         W = mapped ? Int(r.width) : Int(videos[1]["width"]); H = mapped ? Int(r.height) : Int(videos[1]["height"])
         cam = get!(cams, "$W×$H") do
-            pg_nominal_camera(W, H; lens_prior=lens_prior, zfov_deg=zfov, nominal_hfov_deg=nominal_hfov_deg)
+            pg_nominal_camera_2(W, H; lens_prior=lens_prior, zfov_deg=zfov, nominal_hfov_deg=nominal_hfov_deg)
         end
         px = if projector !== nothing && (!mapped || (W, H) == (Int(prof["width"]), Int(prof["height"])))
             pr = project_tdoas_2_1(projector, d; fs=fs, units="samples")
@@ -1054,7 +1087,7 @@ function _prepare_session_generic(spec; output_dir, mode="full", resume=true, ve
     r_sync = _p2_stage(dir, "sync", Dict("audio_inputs"=>[q["sha256"] for q in inputs if q["path"] in audio],"video"=>_p2_receipt_ref(r_video),
             "config"=>config,"sync_spec"=>sync_spec,"sources"=>sources,"environment"=>environment); resume=resume, verify=verify, cache=cache) do
         vs = [Dict{String,Any}(v) for v in videos]
-        sync, _ = pg_sync_session(infos, vs, sync_spec; ffmpeg=ffmpeg, sync_min_score=sync_min_score, sync_min_ambiguity=sync_min_ambiguity,
+        sync, _ = pg_sync_session_2(infos, vs, sync_spec; rig=rig, ffmpeg=ffmpeg, sync_min_score=sync_min_score, sync_min_ambiguity=sync_min_ambiguity,
             sync_residual_limit_s=sync_residual_limit_s, assumed_drift_ppm=assumed_drift_ppm)
         sync["recorder_timeline"] = Dict("files"=>[Dict("path"=>q["path"],"start_sample"=>q["start_sample"],"samples"=>q["samples"],
             "fs"=>q["fs"],"reader"=>q["reader"]) for q in infos],"definition"=>"sample-concatenated recorder files in the given order")
@@ -1303,7 +1336,7 @@ ffmpeg/ffprobe given explicitly (a missing tool is a plain error before any work
 Status `valid`, else the method's status (`needs_sync` with a plain `message` when nothing could line them up).
 """
 function fit_folder_sync_affine_2(vidlist::AbstractVector{<:AbstractString}, audlist::AbstractVector{<:AbstractString};
-        out_path=nothing, ffmpeg=pg_ffmpeg(), ffprobe=pg_ffprobe(), sync_spec=nothing, assumed_drift_ppm=100.0)
+        out_path=nothing, ffmpeg=pg_ffmpeg(), ffprobe=pg_ffprobe(), sync_spec=nothing, assumed_drift_ppm=100.0, rig=nothing)
     spec = Dict{String,Any}(something(sync_spec, Dict()))
     ch = Int(get(spec,"recorder_channel",1))
     infos = [pg_audio_info(p; ffprobe=ffprobe) for p in audlist]
@@ -1327,7 +1360,7 @@ function fit_folder_sync_affine_2(vidlist::AbstractVector{<:AbstractString}, aud
         q["start_sample"] = start; start += q["samples"]
     end
     length(unique(q["fs"] for q in infos)) == 1 || throw(PGRefusal("mixed_fs","The recorder files of this folder have different sample rates. Give only the files of one recording."))
-    sync, attempts = pg_sync_session(infos, [Dict{String,Any}(v) for v in videos], spec; ffmpeg=ffmpeg, assumed_drift_ppm=assumed_drift_ppm)
+    sync, attempts = pg_sync_session_2(infos, [Dict{String,Any}(v) for v in videos], spec; rig=rig, ffmpeg=ffmpeg, assumed_drift_ppm=assumed_drift_ppm)
     bases = haskey(sync,"chapter_bases") ? [b["exact_start_s"] for b in sync["chapter_bases"]] : _pg_bases(videos)
     vs = [merge(Dict{String,Any}(v), Dict{String,Any}("global_start_s"=>b)) for (v,b) in zip(videos, bases)]
     s = Dict{String,Any}(sync); s["status"] = sync["status"]
@@ -1341,4 +1374,190 @@ function fit_folder_sync_affine_2(vidlist::AbstractVector{<:AbstractString}, aud
     result["attempts"] = [Dict("method"=>a["method"],"status"=>a["status"]) for a in attempts]
     out_path === nothing || write_json(string(out_path), result)
     result
+end
+
+# ------------------------------------------------------------------------------------------
+# Marked-event / typed-offset sync with a drift prior (single clap, double clap, offset)
+
+"""Clock-drift priors per rig preset (ppm, bound ppm, source). The drift is a camera+recorder property measured
+per recording by the waveform sync; reviews/sync_drift_study_2026-11-30.md found it stable per rig (A: 12 recordings
+60.2–64.0 ppm, B: 10 recordings 64.2–66.7 ppm). The bound (3 ppm) covers every recording of the study."""
+const PG_DRIFT_PRIORS_2 = Dict{String,Tuple{Float64,Float64,String}}(
+    "gopro_d3_A"=>(61.7, 3.0, "sync drift study 2026-11-30: rig A, 12 recordings, 60.2–64.0 ppm (median 61.7)"),
+    "gopro_d3_B"=>(65.1, 3.0, "sync drift study 2026-11-30: rig B, 10 recordings, 64.2–66.7 ppm (median 65.1)"))
+
+"""
+    pg_drift_prior_2(rig, spec) -> (ppm, bound_ppm, source)
+
+The clock-drift prior for marked-event and typed-offset sync, first found of: `spec` (`drift_ppm`, `drift_ppm_bound`),
+rig.json `sync` (same keys), the preset table `PG_DRIFT_PRIORS_2` by rig_id, else unknown: 0 ± 100 ppm.
+A bound is a ±range treated as one standard deviation in the fit.
+"""
+function pg_drift_prior_2(rig, spec)
+    for src in (spec, rig === nothing ? nothing : get(rig, "sync", nothing))
+        src isa AbstractDict && get(src, "drift_ppm", nothing) !== nothing &&
+            return (Float64(src["drift_ppm"]), Float64(something(get(src, "drift_ppm_bound", nothing), 5.0)),
+                    src === spec ? "given drift_ppm" : "rig.json sync.drift_ppm")
+    end
+    rig !== nothing && haskey(PG_DRIFT_PRIORS_2, get(rig, "rig_id", "")) && return PG_DRIFT_PRIORS_2[rig["rig_id"]]
+    (0.0, 100.0, "unknown camera/recorder drift: 0 ± 100 ppm (measure it once with a camera-audio sync or two claps)")
+end
+
+"""
+    _pg_marked_fit_2(pairs, sigma_s, prior) -> NamedTuple
+
+Least squares of `t_video = a + b t_rec` over the marked pairs (each with timing sd `sigma_s`) with a Gaussian prior on
+the drift (b - 1 = ppm·1e-6 ± bound·1e-6). One mark: the drift is the prior. Two or more marks: the prior and the
+marks are combined by their precision, so two claps close together keep the prior and two claps far apart measure the
+drift. Returns a, b, their covariance, the drift the marks alone imply, and the consistency z-score.
+"""
+function _pg_marked_fit_2(pairs, sigma_s, prior)
+    tr = Float64[p[1] for p in pairs]; tv = Float64[p[2] for p in pairs]; n = length(tr)
+    t0 = sum(tr)/n                                   # centre for numerical stability
+    x = tr .- t0; b0 = 1 + prior[1]*1e-6; sb = prior[2]*1e-6; wm = 1/sigma_s^2; wp = 1/sb^2
+    # normal equations in (a_c, b): a_c = intercept at t0
+    A = [n*wm  wm*sum(x); wm*sum(x)  wm*sum(abs2, x) + wp]
+    r = [wm*sum(tv); wm*sum(x .* tv) + wp*b0]
+    cov = inv(A); sol = cov*r; ac, b = sol
+    a = ac - b*t0
+    va = cov[1,1] + t0^2*cov[2,2] - 2t0*cov[1,2]; cab = cov[1,2] - t0*cov[2,2]
+    res = tv .- (a .+ b .* tr)
+    marks_drift = n >= 2 && sum(abs2, x) > 0 ? (sum(x .* (tv .- sum(tv)/n))/sum(abs2, x) - 1)*1e6 : NaN
+    marks_sd = n >= 2 && sum(abs2, x) > 0 ? sigma_s/sqrt(sum(abs2, x))*1e6 : Inf
+    z = isfinite(marks_drift) ? abs(marks_drift - prior[1])/sqrt(marks_sd^2 + prior[2]^2) : 0.0
+    (; a, b, var_a=va, var_b=cov[2,2], cov_ab=cab, residuals=res, marks_drift_ppm=marks_drift, marks_drift_sd_ppm=marks_sd, z,
+       span_s=n >= 2 ? maximum(tr)-minimum(tr) : 0.0, n)
+end
+
+function _pg_manual_sync_2(method, pairs, infos, videos; sigma_s, prior, extra=Dict{String,Any}(), z_limit=4.0)
+    f = _pg_marked_fit_2(pairs, sigma_s, prior)
+    bases = _pg_bases(videos)
+    tr = [p[1] for p in pairs]
+    rec_total = sum(q["duration_s"] for q in infos)
+    vlo = f.a; vhi = f.a + f.b*rec_total
+    chapters = Any[]
+    for (i,v) in enumerate(videos)
+        overlap = min(vhi, bases[i]+v["audio_duration_s"]) - max(vlo, bases[i])
+        push!(chapters, Dict("video_file"=>v["path"],"inlier_anchors"=>0,"recorder_overlap_s"=>overlap,
+            "audio_duration_s"=>v["audio_duration_s"],"coverage"=>overlap > 0 ? "covered" : "no_recorder_overlap"))
+    end
+    sd_at(t) = sqrt(max(f.var_a + 2t*f.cov_ab + t^2*f.var_b, 0.0))
+    # event-time bound used by pg_sync_uncertainty: 2 sd at the marks, growing by 2 sd(drift) per second outside them
+    edge = maximum(sd_at.(isempty(tr) ? [0.0] : [minimum(tr), maximum(tr)]))
+    maxres = max(2edge, maximum(abs, f.residuals; init=0.0))
+    status = abs(f.b - 1)*1e6 > 2000 ? "drift_or_residual_failed" :
+             (f.n >= 2 && f.z > z_limit) ? "marks_inconsistent" :
+             (f.n >= 3 && maximum(abs, f.residuals) > 4sigma_s) ? "marks_inconsistent" :
+             any(c->c["coverage"]=="covered", chapters) ? "valid" : "no_covered_chapter"
+    out = Dict{String,Any}("method_id"=>method,"status"=>status,"offset_s"=>f.a,"scale"=>f.b,"drift_ppm"=>(f.b-1)*1e6,
+        "max_residual_s"=>maxres,"rms_residual_s"=>sqrt(sum(abs2, f.residuals; init=0.0)/max(f.n,1)),
+        "anchor_min_time_s"=>isempty(tr) ? 0.0 : minimum(tr),"anchor_max_time_s"=>isempty(tr) ? 0.0 : maximum(tr),
+        "clock_scale_uncertainty"=>2sqrt(f.var_b),"template_scale_bias_bound_s"=>0.0,"chapters"=>chapters,
+        "chapter_bases"=>[Dict("video_file"=>v["path"],"stored_start_s"=>bases[i],"exact_start_s"=>bases[i],
+            "declared_audio_duration_s"=>v["audio_duration_s"]) for (i,v) in enumerate(videos)],
+        "drift_prior"=>Dict("ppm"=>prior[1],"bound_ppm"=>prior[2],"source"=>prior[3]),
+        "drift_from_marks_ppm"=>isfinite(f.marks_drift_ppm) ? f.marks_drift_ppm : nothing,
+        "drift_from_marks_sd_ppm"=>isfinite(f.marks_drift_sd_ppm) ? f.marks_drift_sd_ppm : nothing,
+        "marks_vs_prior_z"=>f.z,"mark_sigma_s"=>sigma_s,"mark_span_s"=>f.span_s,"n_anchors"=>f.n,
+        "uncertainty_model"=>"weighted least squares with a drift prior; max_residual_s = 2 sd at the marks, clock_scale_uncertainty = 2 sd of the drift",
+        "global_video_timeline"=>"chapters placed end to end by their timeline durations (camera audio, else video duration)",
+        "convention"=>"t_video_global = scale * t_recorder + offset_s")
+    merge!(out, extra)
+    if status == "marks_inconsistent"
+        out["message"] = f.n == 2 ?
+            "The two marked claps imply a clock drift of $(round(f.marks_drift_ppm; digits=1)) ppm, but this rig drifts about $(prior[1]) ppm. One of the claps is probably marked on a different clap in the video than in the recording. Check both marks and run this step again." :
+            "The marked claps do not lie on one straight time line (largest misfit $(round(1e3*maximum(abs, f.residuals); digits=1)) ms). One mark is probably on a different clap in the video than in the recording. Check the marks and run this step again."
+    elseif status == "no_covered_chapter"
+        out["message"] = "With this sync the recording does not overlap any video. Check the marked times or the sign of the offset (video time = recorder time + offset)."
+    end
+    out
+end
+
+"""
+    pg_sync_from_marks_2(marks, infos, videos; prior, mark_uncertainty_s=nothing) -> Dict
+
+Sync from one or more marked events (claps or flashes; `marks` = [{t_video_s, t_rec_s, video_file?}], `claps` is the
+same list). One clap gives the offset, with the drift from `prior` (`pg_drift_prior_2`). A DOUBLE clap (one at the
+start, one at the end) or more also measures the drift; marks and prior are combined by their precision, so the
+result is never worse than either. Mark timing sd: `mark_uncertainty_s`, else half a video frame. Two marks that
+disagree with the prior by more than 4 sd, or three or more marks off a straight line, give `marks_inconsistent`
+with a plain message.
+"""
+function pg_sync_from_marks_2(marks, infos, videos; prior, mark_uncertainty_s=nothing)
+    isempty(marks) && throw(PGRefusal("no_marks","No sync mark was given."))
+    bases = _pg_bases(videos); idx = Dict(v["path"]=>i for (i,v) in enumerate(videos))
+    pairs = Tuple{Float64,Float64}[]
+    for m in marks
+        tv = Float64(m["t_video_s"]); vf = get(m,"video_file",nothing)
+        if vf !== nothing
+            haskey(idx, abspath(vf)) || throw(PGRefusal("mark_video","A sync mark names a video ($(basename(vf))) that is not part of this session."))
+            tv += bases[idx[abspath(vf)]]
+        end
+        push!(pairs, (Float64(m["t_rec_s"]), tv))
+    end
+    fps = something(get(videos[1],"fps",nothing), 30.0)
+    kind = length(pairs) == 1 ? "single clap" : length(pairs) == 2 ? "double clap" : "$(length(pairs)) claps"
+    _pg_manual_sync_2("marked_event", pairs, infos, videos; sigma_s=Float64(something(mark_uncertainty_s, 0.5/fps)), prior=prior,
+        extra=Dict{String,Any}("marks"=>marks,"mark_kind"=>kind,"method"=>"user-marked sync events ($kind) with a drift prior"))
+end
+
+"""
+    pg_sync_from_offset_2(offset_s, infos, videos; prior, offset_uncertainty_s=0.02, at_recorder_s=0.0) -> Dict
+
+Sync from a typed offset: `t_video = t_recorder + offset_s` holds at recorder time `at_recorder_s` (default the start
+of the recording); the clock runs at the drift `prior` from there.
+"""
+function pg_sync_from_offset_2(offset_s, infos, videos; prior, offset_uncertainty_s=0.02, at_recorder_s=0.0)
+    t = Float64(at_recorder_s)
+    _pg_manual_sync_2("offset", [(t, t + Float64(offset_s))], infos, videos; sigma_s=Float64(offset_uncertainty_s), prior=prior,
+        extra=Dict{String,Any}("entered_offset_s"=>Float64(offset_s),"offset_at_recorder_s"=>t,
+        "method"=>"user-entered offset with a drift prior"))
+end
+
+const PG_NEXT_TIME_SYNC_2 = "Next time: clap twice, clearly, in view of the camera and close to the recorder: once at the start and once at the end of every recording, with the camera microphone uncovered. Two claps far apart also measure the clock drift."
+
+"""
+    pg_sync_session_2(infos, videos, sync_spec; rig=nothing, ffmpeg=pg_ffmpeg(), kwargs...) -> (sync, attempts)
+
+`pg_sync_session` with the improved fallbacks: camera audio first (unchanged), then the marked events (`events` or
+`claps`: single, double or more claps) and then the typed offset (`offset_s`, `offset_at_recorder_s`), both with the
+drift prior of `pg_drift_prior_2(rig, sync_spec)`; refusal messages ask for two claps.
+"""
+function pg_sync_session_2(infos, videos, sync_spec; rig=nothing, ffmpeg=pg_ffmpeg(), sync_min_score=0.08, sync_min_ambiguity=1.15,
+        sync_residual_limit_s=0.015, assumed_drift_ppm=100.0)
+    spec = Dict{String,Any}(something(sync_spec, Dict()))
+    only = get(spec,"only",nothing); allowed(m) = only === nothing || only == m
+    attempts = Any[]
+    if allowed("camera_audio")
+        s, att = pg_sync_session(infos, videos, merge(spec, Dict{String,Any}("only"=>"camera_audio")); ffmpeg=ffmpeg,
+            sync_min_score=sync_min_score, sync_min_ambiguity=sync_min_ambiguity, sync_residual_limit_s=sync_residual_limit_s,
+            assumed_drift_ppm=assumed_drift_ppm)
+        s["status"] == "valid" && return s, att
+        append!(attempts, att)
+    end
+    prior = pg_drift_prior_2(rig, spec)
+    marks = something(get(spec,"events",nothing), get(spec,"claps",nothing), Any[])
+    if allowed("marked_event") && !isempty(marks)
+        s = pg_sync_from_marks_2(marks, infos, videos; prior=prior, mark_uncertainty_s=get(spec,"mark_uncertainty_s",nothing))
+        s["status"] == "valid" && return s, attempts
+        push!(attempts, Dict("method"=>"marked_event","status"=>s["status"],"result"=>s))
+    end
+    off = get(spec,"offset_s",nothing)
+    if allowed("offset") && off !== nothing
+        s = pg_sync_from_offset_2(off, infos, videos; prior=prior, offset_uncertainty_s=Float64(get(spec,"offset_uncertainty_s",0.02)),
+            at_recorder_s=Float64(get(spec,"offset_at_recorder_s",0.0)))
+        s["status"] == "valid" && return s, attempts
+        push!(attempts, Dict("method"=>"offset","status"=>s["status"],"result"=>s))
+    end
+    manual = [a for a in attempts if a["method"] in ("marked_event","offset")]
+    msg = if !isempty(manual)
+        m = get(manual[1]["result"], "message", nothing)
+        something(m, "The sync you gave does not line the recorder up with the videos ($(join([a["status"] for a in manual], ", "))). Check the marked times or the offset, then run this step again.") * " "
+    elseif any(a->a["status"]=="no_camera_audio", attempts)
+        "The videos have no sound track, so the recorder and the camera cannot be lined up automatically. In the app, mark the claps (or light flashes) in the video and in the recording, or type the time offset, then run this step again. "
+    else
+        "The camera's sound could not be matched to the recorder's sound, so the recorder and the camera cannot be lined up automatically. In the app, mark the claps (or light flashes) in the video and in the recording, or type the time offset, then run this step again. "
+    end
+    Dict{String,Any}("status"=>"needs_sync","method_id"=>nothing,"message"=>msg*PG_NEXT_TIME_SYNC_2,"attempts"=>attempts,
+        "drift_prior"=>Dict("ppm"=>prior[1],"bound_ppm"=>prior[2],"source"=>prior[3])), attempts
 end
