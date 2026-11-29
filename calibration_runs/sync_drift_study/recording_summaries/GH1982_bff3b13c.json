@@ -1,0 +1,291 @@
+{
+  "folder": "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026",
+  "recording_id": "GH1982",
+  "video_files": [
+    "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/GH011982.MP4",
+    "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/GH021982.MP4",
+    "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/GH031982.MP4",
+    "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/GH041982.MP4",
+    "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/GH051982.MP4"
+  ],
+  "chapters": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "video_duration_s": 2188.402883,
+  "fps": 59.94005994005994,
+  "candidate_takes": {
+    "261007_001": [
+      "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/261007_001_0001.WAV",
+      "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/261007_001_0002.WAV",
+      "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/261007_001_0003.WAV"
+    ]
+  },
+  "candidate_attempts": 1,
+  "chapter_missing_01": "False",
+  "status": "valid",
+  "gpmf_initial_tempc_median": 49.5546875,
+  "gpmf_temperature_status": "available",
+  "camera_identity": {
+    "source": "gpmf",
+    "name": null,
+    "gpmf": {
+      "CASN": "C3441325988007",
+      "CAME": {
+        "hex": "ed34cd29f80f496005e6ea977a47bbd4",
+        "bytes": 16
+      },
+      "LINF": "LBO1010802400657",
+      "EISA": "HS Boost",
+      "ZFOV": 122.11277770996094,
+      "VFOV": "S"
+    },
+    "container": {
+      "make": null,
+      "model": null,
+      "serial": null,
+      "width": 2704,
+      "height": 1520,
+      "fps": 59.9401,
+      "codec": "h264",
+      "rotation_deg": 0,
+      "has_audio": true,
+      "pix_fmt": "yuvj420p",
+      "nb_frames": 31860
+    }
+  },
+  "camera_gpmf": {},
+  "camera_creation_time": "2026-10-07T10:19:05.000000Z",
+  "media_identity": {
+    "schema": "calibrate_rig/media_identity/1",
+    "path": "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/GH011982.MP4",
+    "filename": "GH011982.MP4",
+    "kind": "video",
+    "reason": null,
+    "bytes": 4004525310,
+    "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+    "duration_s": 531.541333,
+    "creation_time": "2026-10-07T10:19:05.000000Z",
+    "audio_streams": [
+      {
+        "index": 1,
+        "codec": "aac",
+        "sample_rate_hz": 48000,
+        "channels": 2,
+        "sample_fmt": "fltp",
+        "bits_per_raw_sample": null,
+        "duration_s": 531.541333,
+        "start_time_s": 0.0
+      }
+    ],
+    "stabilisation": {
+      "eis_mode": "HS Boost",
+      "stabilised": true,
+      "source": "gpmf EISA"
+    },
+    "camera_identity": {
+      "source": "gpmf",
+      "name": null,
+      "gpmf": {
+        "CASN": "C3441325988007",
+        "CAME": {
+          "hex": "ed34cd29f80f496005e6ea977a47bbd4",
+          "bytes": 16
+        },
+        "LINF": "LBO1010802400657",
+        "EISA": "HS Boost",
+        "ZFOV": 122.11277770996094,
+        "VFOV": "S"
+      },
+      "container": {
+        "make": null,
+        "model": null,
+        "serial": null,
+        "width": 2704,
+        "height": 1520,
+        "fps": 59.9401,
+        "codec": "h264",
+        "rotation_deg": 0,
+        "has_audio": true,
+        "pix_fmt": "yuvj420p",
+        "nb_frames": 31860
+      }
+    },
+    "camera_key": "C3441325988007",
+    "setting_identity": {
+      "eis_mode": "HS Boost",
+      "zfov_deg": 122.11277770996094,
+      "lens_mode": "S",
+      "width": 2704,
+      "height": 1520,
+      "fps": 59.9401,
+      "codec": "h264"
+    }
+  },
+  "camera_serial": "C3441325988007",
+  "camera_setting": {
+    "eis_mode": "HS Boost",
+    "zfov_deg": 122.11277770996094,
+    "lens_mode": "S",
+    "width": 2704,
+    "height": 1520,
+    "fps": 59.9401,
+    "codec": "h264"
+  },
+  "camera_stabilisation": {
+    "eis_mode": "HS Boost",
+    "stabilised": true,
+    "source": "gpmf EISA"
+  },
+  "rig_folder_label": null,
+  "candidate_summaries": [
+    {
+      "take": "261007_001",
+      "status": "valid",
+      "coarse_count": 12,
+      "coarse_accepted": 12,
+      "error": null
+    }
+  ],
+  "selected_take": "261007_001",
+  "recorder_files": [
+    "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/261007_001_0001.WAV",
+    "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/261007_001_0002.WAV",
+    "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/261007_001_0003.WAV"
+  ],
+  "attempt_json": "calibration_runs/sync_drift_study/recordings/GH1982_261007_001_bff3b13c.json",
+  "production_status": "valid",
+  "analysis_error": null,
+  "accepted_count": 86,
+  "rejected_count": 0,
+  "fit_inliers": 86,
+  "recorder_split_numbers": [
+    1,
+    2,
+    3
+  ],
+  "recorder_split_gap": false,
+  "recorder_channels": 5,
+  "recorder_fs": 192000,
+  "recorder_bits": 24,
+  "recorder_header": {
+    "bext_description": "zSPEED=29.970D\r\nzTAKE=001\r\nzUBITS=00000000\r\nzSCENE=261007\r\nzTAPE=\r\nzCIRCLED=FALSE\r\nzTRK1=TrL\r\nzTRK2=TrR\r\nzTRK3=Tr1\r\nzTRK4=Tr2\r\nzTRK5=Tr3\r\nzNOTE=",
+    "bext_originator": "ZOOM F6",
+    "bext_originator_reference": "",
+    "bext_datetime": "2026-10-07 10:14:43",
+    "ixml_project": "",
+    "ixml_scene": "261007",
+    "ixml_take": "001",
+    "ixml_note": ""
+  },
+  "recorder_type": "ZOOM F6",
+  "recorder_serial": null,
+  "recorder_boundaries": [
+    {
+      "samples_removed": 0,
+      "previous": "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/261007_001_0001.WAV",
+      "next": "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/261007_001_0002.WAV",
+      "bext_minus_pcm_samples": -1,
+      "pcm_start_sample": 143042100,
+      "boundary_pcm_equal": false
+    },
+    {
+      "samples_removed": 0,
+      "previous": "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/261007_001_0002.WAV",
+      "next": "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/261007_001_0003.WAV",
+      "bext_minus_pcm_samples": 0,
+      "pcm_start_sample": 286071386,
+      "boundary_pcm_equal": false
+    }
+  ],
+  "offset_s": -7.840279299034601,
+  "scale": 1.0000618086559407,
+  "drift_ppm": 61.808655940841845,
+  "residual_rms_us": 301.1825962673011,
+  "residual_max_us": 759.6473111268765,
+  "residual_max_frames": 0.04553330536225034,
+  "anchor_span_s": 2150.0,
+  "durbin_watson": 0.023274566061848037,
+  "ljung_box_p": 1.4278217151995667e-79,
+  "no_drift_accumulated_ms": 135.26224085529338,
+  "no_drift_first_anchor_max_ms": 132.83578992468392,
+  "quadratic_p": 4.4355291319193614e-58,
+  "quadratic_block_wild_p": 0.001,
+  "cubic_p": 2.1565159460100645e-67,
+  "quadratic_effect_us": 980.5319535520912,
+  "quadratic_effect_frames": 0.05877314406905641,
+  "quadratic_effect_ci_low_us": 891.635849762598,
+  "quadratic_effect_ci_high_us": 1069.4280573415845,
+  "quadratic_delta_aic": -266.65988462587916,
+  "quadratic_delta_bic": -264.2055373296257,
+  "cubic_delta_aic": -317.9854836030506,
+  "cubic_delta_bic": -313.07678901054373,
+  "first_half_predict_max_ms": 2.3329545455030853,
+  "first_half_predict_rms_ms": 1.2504433105014248,
+  "production_predict_max_ms": 0.8749999998762803,
+  "production_predict_rms_ms": 0.3296719334149759,
+  "sparse_anchor_prediction": {
+    "2": {
+      "heldout_count": 84,
+      "max_ms": 1.1506782945707172,
+      "rms_ms": 0.8024878765766433
+    },
+    "4": {
+      "heldout_count": 82,
+      "max_ms": 0.684529590236238,
+      "rms_ms": 0.40027477044640397
+    },
+    "7": {
+      "heldout_count": 79,
+      "max_ms": 0.5704714470988748,
+      "rms_ms": 0.3278211561924756
+    },
+    "13": {
+      "heldout_count": 73,
+      "max_ms": 0.6291895476184806,
+      "rms_ms": 0.3023840281529594
+    }
+  },
+  "boundary_steps": [
+    {
+      "type": "recorder",
+      "time_s": 745.0109375,
+      "step_us": -612.0263206333548,
+      "p": 4.272745400253634e-08
+    },
+    {
+      "type": "recorder",
+      "time_s": 1489.9551354166667,
+      "step_us": 665.7955469344113,
+      "p": 5.724361754388871e-10
+    },
+    {
+      "type": "chapter",
+      "time_s": 539.3484428966955,
+      "step_us": -727.309856667635,
+      "p": 1.8301808746796373e-13
+    },
+    {
+      "type": "chapter",
+      "time_s": 1070.8570910615315,
+      "step_us": 130.06968360564088,
+      "p": 0.3243876541898236
+    },
+    {
+      "type": "chapter",
+      "time_s": 1602.3442405551716,
+      "step_us": 695.3408139468431,
+      "p": 9.77130861345405e-12
+    }
+  ],
+  "rig_inferred": "A",
+  "rig_inference_source": "camera serial seen in explicitly labeled folder; not a recorder serial",
+  "other_recordings_camera_median_ppm": 61.525025411973964,
+  "camera_median_drift_max_error_ms": 0.8939096009044079,
+  "quadratic_p_bh_q": 1.0201717003414532e-56,
+  "quadratic_block_wild_p_bh_q": 0.0020909090909090908,
+  "cubic_p_bh_q": 4.959986675823149e-66
+}

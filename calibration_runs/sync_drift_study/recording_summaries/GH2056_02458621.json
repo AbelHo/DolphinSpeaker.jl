@@ -1,0 +1,183 @@
+{
+  "folder": "/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_Off",
+  "recording_id": "GH2056",
+  "video_files": [
+    "/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_Off/GH012056.MP4"
+  ],
+  "chapters": [
+    1
+  ],
+  "video_duration_s": 130.547083,
+  "fps": 59.94005994005994,
+  "candidate_takes": {
+    "261117_002": [
+      "/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_Off/261117_002.WAV"
+    ],
+    "261117_003": [
+      "/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_Off/261117_003.WAV"
+    ]
+  },
+  "candidate_attempts": 2,
+  "chapter_missing_01": "False",
+  "status": "coarse_sync_failed",
+  "gpmf_initial_tempc_median": 33.91796875,
+  "gpmf_temperature_status": "available",
+  "camera_identity": {
+    "source": "gpmf",
+    "name": null,
+    "gpmf": {
+      "CASN": "C3441325988007",
+      "CAME": {
+        "hex": "ed34cd29f80f496005e6ea977a47bbd4",
+        "bytes": 16
+      },
+      "LINF": "LBO1010802400657",
+      "EISA": "N/A",
+      "ZFOV": 148.27685546875,
+      "VFOV": "S"
+    },
+    "container": {
+      "make": null,
+      "model": null,
+      "serial": null,
+      "width": 2704,
+      "height": 1520,
+      "fps": 59.9401,
+      "codec": "h264",
+      "rotation_deg": 0,
+      "has_audio": true,
+      "pix_fmt": "yuvj420p",
+      "nb_frames": 7825
+    }
+  },
+  "camera_gpmf": {},
+  "camera_creation_time": "2026-11-17T09:32:54.000000Z",
+  "media_identity": {
+    "schema": "calibrate_rig/media_identity/1",
+    "path": "/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_Off/GH012056.MP4",
+    "filename": "GH012056.MP4",
+    "kind": "video",
+    "reason": null,
+    "bytes": 983912877,
+    "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+    "duration_s": 130.579,
+    "creation_time": "2026-11-17T09:32:54.000000Z",
+    "audio_streams": [
+      {
+        "index": 1,
+        "codec": "aac",
+        "sample_rate_hz": 48000,
+        "channels": 2,
+        "sample_fmt": "fltp",
+        "bits_per_raw_sample": null,
+        "duration_s": 130.538667,
+        "start_time_s": 0.0
+      }
+    ],
+    "stabilisation": {
+      "eis_mode": "Off",
+      "stabilised": false,
+      "source": "gpmf EISA"
+    },
+    "camera_identity": {
+      "source": "gpmf",
+      "name": null,
+      "gpmf": {
+        "CASN": "C3441325988007",
+        "CAME": {
+          "hex": "ed34cd29f80f496005e6ea977a47bbd4",
+          "bytes": 16
+        },
+        "LINF": "LBO1010802400657",
+        "EISA": "N/A",
+        "ZFOV": 148.27685546875,
+        "VFOV": "S"
+      },
+      "container": {
+        "make": null,
+        "model": null,
+        "serial": null,
+        "width": 2704,
+        "height": 1520,
+        "fps": 59.9401,
+        "codec": "h264",
+        "rotation_deg": 0,
+        "has_audio": true,
+        "pix_fmt": "yuvj420p",
+        "nb_frames": 7825
+      }
+    },
+    "camera_key": "C3441325988007",
+    "setting_identity": {
+      "eis_mode": "Off",
+      "zfov_deg": 148.27685546875,
+      "lens_mode": "S",
+      "width": 2704,
+      "height": 1520,
+      "fps": 59.9401,
+      "codec": "h264"
+    }
+  },
+  "camera_serial": "C3441325988007",
+  "camera_setting": {
+    "eis_mode": "Off",
+    "zfov_deg": 148.27685546875,
+    "lens_mode": "S",
+    "width": 2704,
+    "height": 1520,
+    "fps": 59.9401,
+    "codec": "h264"
+  },
+  "camera_stabilisation": {
+    "eis_mode": "Off",
+    "stabilised": false,
+    "source": "gpmf EISA"
+  },
+  "rig_folder_label": null,
+  "candidate_summaries": [
+    {
+      "take": "261117_003",
+      "status": "coarse_sync_failed",
+      "coarse_count": 4,
+      "coarse_accepted": 0,
+      "error": null
+    },
+    {
+      "take": "261117_002",
+      "status": "coarse_sync_failed",
+      "coarse_count": 4,
+      "coarse_accepted": 0,
+      "error": null
+    }
+  ],
+  "selected_take": "261117_003",
+  "recorder_files": [
+    "/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_Off/261117_003.WAV"
+  ],
+  "attempt_json": "calibration_runs/sync_drift_study/recordings/GH2056_261117_003_02458621.json",
+  "production_status": "coarse_sync_failed",
+  "analysis_error": null,
+  "accepted_count": 0,
+  "rejected_count": 0,
+  "fit_inliers": 0,
+  "recorder_split_numbers": [],
+  "recorder_split_gap": false,
+  "recorder_channels": 5,
+  "recorder_fs": 192000,
+  "recorder_bits": 24,
+  "recorder_header": {
+    "bext_description": "zSPEED=29.970D\r\nzTAKE=003\r\nzUBITS=00000000\r\nzSCENE=261117\r\nzTAPE=\r\nzCIRCLED=FALSE\r\nzTRK1=TrL\r\nzTRK2=TrR\r\nzTRK3=Tr1\r\nzTRK4=Tr2\r\nzTRK5=Tr3\r\nzNOTE=",
+    "bext_originator": "ZOOM F6",
+    "bext_originator_reference": "",
+    "bext_datetime": "2026-11-17 09:40:36",
+    "ixml_project": "",
+    "ixml_scene": "261117",
+    "ixml_take": "003",
+    "ixml_note": ""
+  },
+  "recorder_type": "ZOOM F6",
+  "recorder_serial": null,
+  "recorder_boundaries": [],
+  "rig_inferred": "A",
+  "rig_inference_source": "camera serial seen in explicitly labeled folder; not a recorder serial"
+}

@@ -1,0 +1,35 @@
+{
+  "folder": "/media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A",
+  "recording_id": "GH1574",
+  "video_files": [
+    "/media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4"
+  ],
+  "chapters": [
+    2
+  ],
+  "video_duration_s": 0.0,
+  "fps": null,
+  "candidate_takes": {},
+  "candidate_attempts": 0,
+  "chapter_missing_01": "True",
+  "status": "no_same_folder_recorder",
+  "gpmf_initial_tempc_median": null,
+  "gpmf_temperature_status": "error",
+  "camera_identity": {},
+  "camera_gpmf": {},
+  "camera_creation_time": null,
+  "media_identity": {
+    "schema": "calibrate_rig/media_identity/1",
+    "path": "/media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4",
+    "filename": "GH021574.MP4",
+    "kind": "unreadable",
+    "reason": "ffprobe could not read this file: [mov,mp4,m4a,3gp,3g2,mj2 @ 0x59ed82dca600] moov atom not found\n/media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A/GH021574.MP4: Invalid data found when processing input",
+    "bytes": 67698668
+  },
+  "camera_serial": null,
+  "camera_setting": null,
+  "camera_stabilisation": null,
+  "rig_folder_label": "A",
+  "rig_inferred": "A",
+  "rig_inference_source": "explicit folder label"
+}

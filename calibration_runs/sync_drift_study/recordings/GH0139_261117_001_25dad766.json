@@ -1,0 +1,18 @@
+{
+  "job": {
+    "folder": "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1",
+    "videos": [
+      "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH010139.MP4",
+      "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4"
+    ],
+    "duration_s": 531.531,
+    "id": "GH0139_261117_001_25dad766",
+    "take": "261117_001",
+    "recorders": [
+      "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/261117_001_0001.WAV",
+      "/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/261117_001_0002.WAV"
+    ]
+  },
+  "error": "probe GH020139.MP4: `/home/spin/miniconda3/bin/ffprobe -v error -show_streams -show_format -of json /media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4`\nfailed process: Process(`/home/spin/miniconda3/bin/ffprobe -v error -show_streams -show_format -of json /media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4`, ProcessExited(1)) [1]\n\n[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5788465d05c0] moov atom not found\n/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4: Invalid data found when processing input\n",
+  "wall_s": 1.0643792152404785
+}

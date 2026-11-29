@@ -1,0 +1,36 @@
+recording_id,folder,status,production_status,error,accepted,attempts
+GH1574,/media/spin/anas2/data/calf/upload/Acoustic_code_annotation/A,no_same_folder_recorder,,,,
+GH0139,/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1,analysis_failed,,"probe GH020139.MP4: `/home/spin/miniconda3/bin/ffprobe -v error -show_streams -show_format -of json /media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4`
+failed process: Process(`/home/spin/miniconda3/bin/ffprobe -v error -show_streams -show_format -of json /media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4`, ProcessExited(1)) [1]
+
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5788465d05c0] moov atom not found
+/media/spin/anas2/data/calf/upload/FOP/17_11_2026_1/GH020139.MP4: Invalid data found when processing input
+",0,1
+GH1319,/media/spin/anas2/data/calf/upload/Two-way/Two-way_2males_30_09_2025/New device/GoPro,no_same_folder_recorder,,,,
+GH2087,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Boost,no_same_folder_recorder,,,,
+GH2088,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Boost,no_same_folder_recorder,,,,
+GH2089,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Boost,no_same_folder_recorder,,,,
+GH2090,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Boost,no_same_folder_recorder,,,,
+GH2091,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Boost,no_same_folder_recorder,,,,
+GH2092,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Boost,no_same_folder_recorder,,,,
+GH2101,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Off,no_same_folder_recorder,,,,
+GH2102,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Off,no_same_folder_recorder,,,,
+GH2103,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Off,no_same_folder_recorder,,,,
+GH2104,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Off,no_same_folder_recorder,,,,
+GH2107,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Off,no_same_folder_recorder,,,,
+GH2108,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/Off,no_same_folder_recorder,,,,
+GH2093,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/On,no_same_folder_recorder,,,,
+GH2094,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/On,no_same_folder_recorder,,,,
+GH2095,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/On,no_same_folder_recorder,,,,
+GH2096,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/On,no_same_folder_recorder,,,,
+GH2097,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/On,no_same_folder_recorder,,,,
+GH2098,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/On,no_same_folder_recorder,,,,
+GH2100,/media/spin/anas2/data/calf/upload/checkerboard_20261127/A/On,no_same_folder_recorder,,,,
+GH2062,/media/spin/anas2/data/calf/upload/gopro_setting/Air/Hypersmooth_Boost,no_same_folder_recorder,,,,
+GH2060,/media/spin/anas2/data/calf/upload/gopro_setting/Air/Hypersmooth_Off,no_same_folder_recorder,,,,
+GH2061,/media/spin/anas2/data/calf/upload/gopro_setting/Air/Hypersmooth_On,no_same_folder_recorder,,,,
+GH2062,/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_Boost,no_same_folder_recorder,,,,
+GH2056,/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_Off,coarse_sync_failed,coarse_sync_failed,,0,2
+GH2057,/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_On,coarse_sync_failed,coarse_sync_failed,,0,1
+GH1325,/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025,no_same_folder_recorder,,,,
+GH1326,/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025,no_same_folder_recorder,,,,

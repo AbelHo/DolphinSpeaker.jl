@@ -1,0 +1,20 @@
+[
+  {
+    "id": "GH1982_261007_001_bff3b13c",
+    "folder": "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026",
+    "videos": [
+      "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/GH011982.MP4",
+      "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/GH021982.MP4",
+      "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/GH031982.MP4",
+      "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/GH041982.MP4",
+      "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/GH051982.MP4"
+    ],
+    "recorders": [
+      "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/261007_001_0001.WAV",
+      "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/261007_001_0002.WAV",
+      "/media/spin/anas2/data/calf/upload/Ball-Ball/5females_07102026/261007_001_0003.WAV"
+    ],
+    "duration_s": 2188.402883,
+    "take": "261007_001"
+  }
+]

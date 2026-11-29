@@ -1,0 +1,9 @@
+{
+  "window_s": 6.0,
+  "spacing_s": 25.0,
+  "dense_band_high_hz": 10000.0,
+  "min_score": 0.08,
+  "min_ambiguity": 1.15,
+  "residual_limit_s": 0.015,
+  "recorder_channel": 1
+}

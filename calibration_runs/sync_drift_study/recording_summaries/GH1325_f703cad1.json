@@ -1,0 +1,33 @@
+{
+  "folder": "/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025",
+  "recording_id": "GH1325",
+  "video_files": [
+    "/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4"
+  ],
+  "chapters": [
+    1
+  ],
+  "video_duration_s": 0.0,
+  "fps": null,
+  "candidate_takes": {},
+  "candidate_attempts": 0,
+  "chapter_missing_01": "False",
+  "status": "no_same_folder_recorder",
+  "gpmf_initial_tempc_median": null,
+  "gpmf_temperature_status": "error",
+  "camera_identity": {},
+  "camera_gpmf": {},
+  "camera_creation_time": null,
+  "media_identity": {
+    "schema": "calibrate_rig/media_identity/1",
+    "path": "/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4",
+    "filename": "GH011325.MP4",
+    "kind": "unreadable",
+    "reason": "ffprobe could not read this file: [mov,mp4,m4a,3gp,3g2,mj2 @ 0x571d942ed600] moov atom not found\n/media/spin/anas2/data/calf/upload/temp/unknown/Calibration_03_10_2025/GH011325.MP4: Invalid data found when processing input",
+    "bytes": 2778759168
+  },
+  "camera_serial": null,
+  "camera_setting": null,
+  "camera_stabilisation": null,
+  "rig_folder_label": null
+}

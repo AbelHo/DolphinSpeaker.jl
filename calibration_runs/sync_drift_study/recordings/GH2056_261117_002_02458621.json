@@ -1,0 +1,90 @@
+{
+  "video_infos": [
+    {
+      "audio_start_s": 0.0,
+      "video_start_s": 0.0,
+      "duration_s": 130.547083,
+      "global_start_s": 0.0,
+      "decoded_audio_duration_s": 130.5385,
+      "audio_duration_s": 130.538667,
+      "path": "/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_Off/GH012056.MP4"
+    }
+  ],
+  "job": {
+    "folder": "/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_Off",
+    "videos": [
+      "/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_Off/GH012056.MP4"
+    ],
+    "duration_s": 130.547083,
+    "id": "GH2056_261117_002_02458621",
+    "take": "261117_002",
+    "recorders": [
+      "/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_Off/261117_002.WAV"
+    ]
+  },
+  "production": {
+    "anchors": [],
+    "status": "coarse_sync_failed",
+    "coarse_anchors": [
+      {
+        "score": 0.06638055073066798,
+        "alternate_time_s": 119.0435,
+        "recording_time_s": 0.0,
+        "accepted": false,
+        "ambiguity_ratio": 1.0466951426123072,
+        "alternate_score": 0.06341918293897647,
+        "waveform_polarity": -1.0,
+        "video_global_time_s": 85.7555
+      },
+      {
+        "score": 0.06638055073066798,
+        "alternate_time_s": 119.0435,
+        "recording_time_s": 0.0,
+        "accepted": false,
+        "ambiguity_ratio": 1.0466951426123072,
+        "alternate_score": 0.06341918293897647,
+        "waveform_polarity": -1.0,
+        "video_global_time_s": 85.7555
+      },
+      {
+        "score": 0.06638055073066798,
+        "alternate_time_s": 119.0435,
+        "recording_time_s": 0.0,
+        "accepted": false,
+        "ambiguity_ratio": 1.0466951426123072,
+        "alternate_score": 0.06341918293897647,
+        "waveform_polarity": -1.0,
+        "video_global_time_s": 85.7555
+      },
+      {
+        "score": 0.06638055073066798,
+        "alternate_time_s": 119.0435,
+        "recording_time_s": 0.0,
+        "accepted": false,
+        "ambiguity_ratio": 1.0466951426123072,
+        "alternate_score": 0.06341918293897647,
+        "waveform_polarity": -1.0,
+        "video_global_time_s": 85.7555
+      }
+    ]
+  },
+  "boundaries": [],
+  "wall_s": 6.026890993118286,
+  "dense_anchors": [],
+  "recorder_infos": [
+    {
+      "data_offset": 131072,
+      "channels": 5,
+      "bits": 24,
+      "data_bytes": 14222220,
+      "path": "/media/spin/anas2/data/calf/upload/gopro_setting/Hypersmooth_Off/261117_002.WAV",
+      "format": 1,
+      "block_align": 15,
+      "fs": 192000,
+      "bext_time_reference": 472331060,
+      "start_sample": 0,
+      "samples": 948148,
+      "duration_s": 4.938270833333333
+    }
+  ]
+}
