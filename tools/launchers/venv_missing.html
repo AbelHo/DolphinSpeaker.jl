@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calibration Assistant: not set up yet</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:44em;margin:2em auto;padding:0 1em}code{display:block;background:#8882;padding:.5em .8em;border-radius:6px;margin:.4em 0;word-break:break-all}</style>
+</head>
+<body>
+<h1>The Calibration Assistant is not set up on this computer yet</h1>
+<p>The program's own Python environment (the folder <b>.venv</b> inside the program folder) is missing.
+Ask the person who installs software to do this once. After that, double-click the Calibration Assistant again.</p>
+<h2>Linux and macOS (in a terminal)</h2>
+<code>curl -LsSf https://astral.sh/uv/install.sh | sh</code>
+<code>cd &lt;the program folder&gt; &amp;&amp; uv sync</code>
+<h2>Windows (in PowerShell)</h2>
+<code>powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</code>
+<code>cd &lt;the program folder&gt;; uv sync</code>
+<p>The file <b>tools/launchers/SETUP.md</b> in the program folder lists everything else that is needed
+(Julia and ffmpeg). Once the program starts, its <b>Setup check</b> page tests each of them.
+More about uv: <a href="https://docs.astral.sh/uv/getting-started/installation/">docs.astral.sh/uv</a></p>
+</body>
+</html>

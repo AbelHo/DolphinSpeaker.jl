@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Calibration Assistant
+Comment=Calibrate a camera with a hydrophone or microphone array
+Exec=sh -c "exec \\"\\$(dirname \\"\\$1\\")/run_calibration_assistant.sh\\"" sh %k
+Terminal=false
+Icon=camera-video
+Categories=Science;
+StartupNotify=false
