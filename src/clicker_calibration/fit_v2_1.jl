@@ -266,7 +266,8 @@ function fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_p
         m = match(r"^gopro_d3_([AB])$", rig["rig_id"]); preset_device = m === nothing ? nothing : String(m.captures[1])
         device = something(preset_device, rig["rig_id"])
         haskey(session, "device") && string(input.device) != string(session["device"]) && error("device mismatch: events $(input.device), session $(session["device"])")
-        preset_device === nothing || string(input.device) == preset_device || error("the session is from device $(input.device), not rig $(rig["rig_id"])")
+        # generic prepare writes device = rig_id ("gopro_d3_A"); the D3 v2 prepare writes "A": accept both
+        preset_device === nothing || string(input.device) in (preset_device, rig["rig_id"]) || error("the session is from device $(input.device), not rig $(rig["rig_id"])")
         haskey(session, "rig_id") && string(session["rig_id"]) != rig["rig_id"] && error("the session was prepared for rig $(session["rig_id"]), not $(rig["rig_id"])")
         W, H = input.width, input.height; events = input.events
         prior_json = read_json(lens_prior)
