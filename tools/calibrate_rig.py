@@ -1,0 +1,2410 @@
+#!/usr/bin/env python3
+"""calibrate_rig: turnkey calibration driver for any camera + acoustic-array rig (T15).
+
+Turns one or more folders of recordings into an installed calibration, resumably, and says in plain
+language what passed and what is missing. A non-technical user drives it through the web app
+(tools/calibrate_rig_app.py, T16); everything the app needs is in this Python API. The CLI is thin.
+
+API (plan "Interfaces fixed by the lead"; reference: docs/calibrate_rig_driver.md):
+    discover(paths) -> Inventory
+    open_campaign(work_dir=None, paths=None, rig=None, options=None) -> Campaign
+    Campaign.status() / precheck(on_progress) / advance(until, on_progress) / checklist()
+    Campaign.review_targets() / finish_review(session_dir, reviewer)
+    plus the app helpers: set_rig, assign_camera, set_setting, set_sync, exclude_session, set_options.
+
+Stages S0_discover ... S9_report (state.json, schema calibrate_rig/1). Every stage is idempotent: it
+stores a hash of its inputs and a rerun skips it unless the inputs changed. Long stages run through
+tools/run_clicker_job.py (receipts; errors appended to docs/error.log). Outputs go to the work dir,
+default $CALF_ROOT/upload/results/calibrate_rig/<campaign>/, never into the source folders.
+
+Stage implementations belong to other tasks. Each is called through `Hooks`; when the implementing
+file does not exist yet, the hook raises HookUnavailable (the stage fails with a plain message) or, for
+the final report, falls back to a minimal page. `options={"simulate": True}` swaps in SimulatedHooks,
+which write small fake outputs so the whole flow (and the app) can be exercised without real work.
+
+CLI:
+    calibrate_rig.py discover PATH...                      (print the inventory; writes nothing)
+    calibrate_rig.py precheck PATH... [--work-dir D] [--rig rig.json] [--pattern 9x6]
+    calibrate_rig.py run PATH...      [--work-dir D] [--until S5_review] [--prelabel-harness H ...]
+    calibrate_rig.py status|checklist --work-dir D
+    calibrate_rig.py finish-review --work-dir D SESSION_DIR --reviewer NAME
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import contextlib
+import copy
+import csv
+import datetime as _dt
+import fcntl
+import hashlib
+import html
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+TOOLS = REPO / "tools"
+if str(TOOLS) not in sys.path:
+    sys.path.insert(0, str(TOOLS))
+
+STATE_SCHEMA = "calibrate_rig/1"
+INVENTORY_SCHEMA = "calibrate_rig/inventory/1"
+CHECKLIST_SCHEMA = "calibrate_rig/checklist/1"
+RIG_SCHEMA = "calibrate_rig/rig/1"
+FIT_CONFIG_SCHEMA = "calibrate_rig/fit_install_config/1"
+DRIVER_VERSION = "1"
+
+STAGES = ["S0_discover", "S1_board_coverage", "S2_intrinsics", "S3_prepare", "S4_prelabel",
+          "S5_review", "S6_fit", "S7_install", "S8_smoke", "S9_report"]
+STAGE_TITLES = {
+    "S0_discover": "Find and identify the recordings",
+    "S1_board_coverage": "Check the checkerboard and clicker coverage",
+    "S2_intrinsics": "Measure the camera lens (checkerboard)",
+    "S3_prepare": "Prepare the clicker recordings",
+    "S4_prelabel": "AI pre-marking of the clicker",
+    "S5_review": "Your review of the clicker positions",
+    "S6_fit": "Calculate the calibration",
+    "S7_install": "Check and install the calibration",
+    "S8_smoke": "Test run on one recording",
+    "S9_report": "Final report",
+}
+STATUSES = ("pending", "running", "needs_person", "done", "failed", "skipped")
+LEVELS = ("PASS", "WARN", "MISSING", "FAIL")
+LEVEL_ORDER = {"FAIL": 0, "MISSING": 1, "WARN": 2, "PASS": 3}
+
+DEFAULT_OPTIONS = {
+    "campaign": None,          # campaign name (default: derived from the folder names)
+    "pattern": None,           # checkerboard inner corners, e.g. "9x6" (None: detected)
+    "thresholds": None,        # pre-check thresholds passed to T22 (None: T22 defaults)
+    "prelabel": "default",     # "default" | "off" | {"harness", "model", "effort"}
+    "smoke": True,             # S8 test run (True: the first clicker folder of each rig; False: skip; or a folder)
+    "workers": 8,
+    "registry": None,          # install target (file/dir); None: CLICKER_REGISTRY_V2, else the installed registry
+    "fit_preregistration": None,
+    "simulate": False,         # True: SimulatedHooks (fake outputs, for tests and app development)
+    "sound_speed_m_s": None,
+}
+
+GOPRO_RE = re.compile(r"^G([HXLP])(\d{2})(\d{4})$", re.IGNORECASE)
+GOPRO_OLD_RE = re.compile(r"^(?:GOPR(\d{4})|GP(\d{2})(\d{4}))$", re.IGNORECASE)
+NUMBERED_RE = re.compile(r"^(.*?)[_-](\d{3,4})$")
+STILL_FORMATS = ("image2", "png_pipe", "jpeg_pipe", "bmp_pipe", "webp_pipe", "tiff_pipe", "gif", "svg_pipe")
+
+
+# ====================================================================== small helpers
+
+def now() -> str:
+    return _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")
+
+
+def slug(s, n=60) -> str:
+    out = re.sub(r"[^A-Za-z0-9.-]+", "_", str(s)).strip("_.") or "x"
+    return out[:n]
+
+
+def canonical(obj) -> str:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), default=str)
+
+
+def hash_obj(obj) -> str:
+    return hashlib.sha256(canonical(obj).encode()).hexdigest()
+
+
+def sha_file(path) -> str | None:
+    p = Path(path)
+    if not p.is_file():
+        return None
+    h = hashlib.sha256()
+    with p.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def atomic_write(path, text: str) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + f".tmp.{os.getpid()}")
+    with tmp.open("w") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    tmp.replace(path)
+
+
+def write_json(path, obj) -> None:
+    atomic_write(path, json.dumps(obj, indent=1, default=str) + "\n")
+
+
+def read_json(path, default=None):
+    p = Path(path)
+    if not p.is_file():
+        return default
+    return json.loads(p.read_text())
+
+
+def read_csv_rows(path) -> list[dict]:
+    with open(path, newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def calf_root() -> Path:
+    env = os.environ.get("CALF_ROOT")
+    if env:
+        return Path(env)
+    for cand in ("/media/spin/anas2/data/calf", "/media/spin/anas/data/calf"):
+        if os.path.isdir(cand):
+            return Path(cand)
+    return Path("/media/spin/anas2/data/calf")
+
+
+def default_work_root() -> Path:
+    return calf_root() / "upload" / "results" / "calibrate_rig"
+
+
+def campaign_name_for(paths) -> str:
+    """Deterministic campaign name from the input folder names (so a rerun finds the same work dir)."""
+    names = sorted({slug(Path(p).resolve().name or "root", 40) for p in paths})
+    name = "__".join(names)
+    if len(name) > 90:
+        name = name[:80] + "_" + hash_obj(sorted(str(Path(p).resolve()) for p in paths))[:8]
+    return name or "campaign"
+
+
+def python_exe() -> str:
+    venv = REPO / ".venv" / "bin" / "python"
+    return str(venv) if venv.is_file() else sys.executable
+
+
+def julia_cmd(script, *args) -> list[str]:
+    return ["julia", "--project=.", "--startup-file=no", "--threads=auto", str(script), *map(str, args)]
+
+
+def _is_within(child: Path, parent: Path) -> bool:
+    try:
+        child.resolve().relative_to(parent.resolve())
+        return True
+    except ValueError:
+        return False
+
+
+def _parse_time(text):
+    """Naive clock time (camera and recorder clocks are local; a 'Z' suffix on GoPro files is not UTC)."""
+    if not text:
+        return None
+    t = str(text).split(";")[0].strip().replace("Z", "")
+    t = re.sub(r"[+-]\d{2}:?\d{2}$", "", t) if "T" in t else t
+    for fmt in ("%Y-%m-%dT%H:%M:%S.%f", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y:%m:%d %H:%M:%S"):
+        try:
+            return _dt.datetime.strptime(t, fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def _emit(on_progress, stage, message, fraction=None):
+    if on_progress is None:
+        return
+    try:
+        on_progress({"stage": stage, "message": message, "fraction": fraction})
+    except Exception:  # a broken progress callback must never stop a calibration
+        pass
+
+
+def item(id, stage, level, title, detail, action, **extra) -> dict:
+    """One checklist item. `level` in PASS|WARN|MISSING|FAIL; `action` is always 'what to do next'."""
+    assert level in LEVELS, level
+    out = {"id": id, "stage": stage, "level": level, "title": title, "detail": detail, "action": action}
+    out.update(extra)
+    return out
+
+
+class HookUnavailable(RuntimeError):
+    """A stage implementation (another task's file) is not installed yet."""
+
+
+class StageFailed(RuntimeError):
+    """A stage failed; `message` is plain language, `detail` technical."""
+
+    def __init__(self, message, detail=""):
+        super().__init__(message)
+        self.message, self.detail = message, detail
+
+
+class CampaignBusy(RuntimeError):
+    pass
+
+
+# ====================================================================== rigs
+
+RIG_DIR = REPO / "src" / "clicker_calibration" / "rigs"
+
+_D3_SENSORS = [
+    {"id": "h3", "position_m": [0.09, -0.0519615242270663, 0.0], "recorder_channel": 3},
+    {"id": "h4", "position_m": [0.0, 0.103923048454133, 0.0], "recorder_channel": 4},
+    {"id": "h5", "position_m": [-0.09, -0.0519615242270663, 0.0], "recorder_channel": 5},
+]
+_GOPRO_SETTINGS = [
+    {"id": "hs_boost", "label": "HyperSmooth Boost", "match": {"eis_mode": "HS Boost", "zfov_deg": 122.113}},
+    {"id": "hs_eis", "label": "HyperSmooth On", "match": {"eis_mode": "HS EIS", "zfov_deg": 138.034}},
+    {"id": "off", "label": "Stabilisation off", "match": {"eis_mode": "Off", "zfov_deg": 148.277}},
+]
+
+
+def _d3_preset(letter, casn, mounted_on):
+    # FALLBACK COPY of docs/calibrate_rig_contract.md section 4, used only while T20's preset files
+    # src/clicker_calibration/rigs/gopro_d3_{A,B}.json do not exist. The files win when present.
+    return {"schema_version": RIG_SCHEMA, "rig_id": f"gopro_d3_{letter}",
+            "label": f"GoPro {letter} on D3 (0.18 m triangle)",
+            "camera": {"name": f"GoPro {letter}", "match": {"casn": casn}, "settings": copy.deepcopy(_GOPRO_SETTINGS)},
+            "array": {"array_id": "d3_triangle_0p18", "sensors": copy.deepcopy(_D3_SENSORS), "reference": "h5",
+                      "recorder": {"name": "Zoom F6", "n_channels": 5, "sample_rate_hz": 192000}},
+            "source": {"kind": "clicker", "band_hz": None, "threshold": None, "min_spacing_s": None},
+            "sync": {"method": "camera_audio"}, "sound_speed_m_s": None,
+            "mount": {"mounted_on": mounted_on, "remount_declared": False},
+            "frames": {"array": "x_right_y_up_z_forward", "camera": "x_right_y_up_z_forward"}}
+
+
+_FALLBACK_PRESETS = {"gopro_d3_A": _d3_preset("A", "C3441325988007", "2025-09-01"),
+                     "gopro_d3_B": _d3_preset("B", "C3441327549773", "2026-02-01")}
+
+
+def list_rig_presets() -> dict:
+    """{rig_id: rig dict} of the known presets (T20's files, else the built-in fallback copies)."""
+    out = copy.deepcopy(_FALLBACK_PRESETS)
+    if RIG_DIR.is_dir():
+        for p in sorted(RIG_DIR.glob("*.json")):
+            try:
+                rig = json.loads(p.read_text())
+                if rig.get("schema_version") == RIG_SCHEMA and rig.get("rig_id"):
+                    out[rig["rig_id"]] = rig
+            except (OSError, ValueError):
+                continue
+    return out
+
+
+def load_rig(rig) -> dict:
+    if isinstance(rig, dict):
+        return copy.deepcopy(rig)
+    p = Path(rig)
+    if not p.is_file():
+        presets = list_rig_presets()
+        if str(rig) in presets:
+            return presets[str(rig)]
+        raise ValueError(f"The rig file {rig} does not exist. Pick a rig preset or create the rig in the rig settings.")
+    return json.loads(p.read_text())
+
+
+def check_rig(rig: dict) -> list[str]:
+    """Plain-language problems with a rig file (contract 1.3); [] when it is usable.
+    A light Python mirror of T20's validate_rig, so the app can show problems before anything runs."""
+    probs = []
+    if rig.get("schema_version") != RIG_SCHEMA:
+        probs.append(f"This rig file is not a calibrate_rig rig file (schema_version should be {RIG_SCHEMA}).")
+    rid = str(rig.get("rig_id") or "")
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", rid):
+        probs.append("The rig needs a short name made of letters, digits, '_', '.' or '-' (rig_id).")
+    cam = rig.get("camera") or {}
+    if not cam.get("name"):
+        probs.append("Give the camera a name.")
+    sets = cam.get("settings") or []
+    if not sets:
+        probs.append("Add at least one camera setting (recording mode).")
+    ids = [s.get("id") for s in sets]
+    if len(set(ids)) != len(ids) or not all(re.fullmatch(r"[a-z0-9_]+", str(i or "")) for i in ids):
+        probs.append("Each camera setting needs its own short name (lower-case letters, digits and '_').")
+    arr = rig.get("array") or {}
+    sensors = arr.get("sensors") or []
+    if len(sensors) < 3:
+        probs.append(f"The array has only {len(sensors)} sensor(s). At least 3 are needed to find a direction. "
+                     "Add the missing sensors in the rig settings.")
+    sids = [s.get("id") for s in sensors]
+    chans = [s.get("recorder_channel") for s in sensors]
+    if len(set(sids)) != len(sids):
+        probs.append("Two sensors have the same name. Give each sensor its own name.")
+    if len(set(chans)) != len(chans):
+        probs.append("Two sensors use the same recorder channel. Check the channel of each sensor.")
+    if arr.get("reference") not in sids:
+        probs.append("Choose which sensor is the reference sensor (it must be one of the sensors).")
+    nch = (arr.get("recorder") or {}).get("n_channels")
+    for s in sensors:
+        c = s.get("recorder_channel")
+        if not isinstance(c, int) or c < 1 or (isinstance(nch, int) and c > nch):
+            probs.append(f"Sensor {s.get('id')}: its recorder channel ({c}) does not exist on a {nch}-channel recorder.")
+    pos = []
+    for s in sensors:
+        p = s.get("position_m")
+        if not (isinstance(p, list) and len(p) == 3 and all(isinstance(x, (int, float)) and math.isfinite(x) for x in p)):
+            probs.append(f"Sensor {s.get('id')}: enter its position as three numbers in metres (x, y, z).")
+        else:
+            pos.append((s.get("id"), [float(x) for x in p]))
+    for i in range(len(pos)):
+        for j in range(i + 1, len(pos)):
+            if math.dist(pos[i][1], pos[j][1]) < 0.01:
+                probs.append(f"Sensors {pos[i][0]} and {pos[j][0]} are at the same place. Check their positions.")
+    if len(pos) >= 3 and len(pos) == len(sensors):
+        try:
+            import numpy as np
+            P = np.array([p for _, p in pos])
+            sv = np.linalg.svd(P - P.mean(axis=0), compute_uv=False)
+            if sv[0] > 0 and sv[1] / sv[0] < 1e-3:
+                probs.append("All sensors lie on one line, so a direction cannot be found. Check the sensor "
+                             "positions, or use an array whose sensors are not in a line.")
+        except ImportError:
+            pass
+    fr = rig.get("frames") or {}
+    if fr and (fr.get("array") != "x_right_y_up_z_forward" or fr.get("camera") != "x_right_y_up_z_forward"):
+        probs.append("This rig file uses an unsupported axis convention.")
+    if (rig.get("sync") or {}).get("method") not in (None, "camera_audio", "marked_event", "offset"):
+        probs.append("The sync method must be camera sound, a marked clap/flash, or a typed offset.")
+    return probs
+
+
+def new_rig_template(identity: dict | None = None, rig_id: str | None = None, n_channels: int | None = None) -> dict:
+    """A rig.json skeleton for the app's rig wizard, prefilled from one video's identity record.
+    The sensors are left empty: the person enters them."""
+    ident = identity or {}
+    si = ident.get("setting_identity") or {}
+    co = ((ident.get("camera_identity") or {}).get("container")) or {}
+    gp = ((ident.get("camera_identity") or {}).get("gpmf")) or {}
+    match = {"casn": gp["CASN"]} if gp.get("CASN") else {k: co[k] for k in ("make", "model", "serial") if co.get(k)}
+    smatch = {k: si[k] for k in ("width", "height", "fps") if si.get(k)}
+    if si.get("eis_mode") and si.get("eis_mode") != "Off":
+        smatch["eis_mode"] = si["eis_mode"]
+    sid = slug(f"{si.get('width')}x{si.get('height')}_{round(si.get('fps') or 0)}fps").lower()
+    return {"schema_version": RIG_SCHEMA, "rig_id": rig_id or "my_rig", "label": "",
+            "camera": {"name": "", "match": match, "settings": [{"id": re.sub(r"[^a-z0-9_]", "_", sid),
+                                                                 "label": "", "match": smatch}]},
+            "array": {"array_id": "", "sensors": [], "reference": None,
+                      "recorder": {"name": "", "n_channels": n_channels, "sample_rate_hz": None}},
+            "source": {"kind": "clicker", "band_hz": None, "threshold": None, "min_spacing_s": None},
+            "sync": {"method": "camera_audio" if co.get("has_audio") else "marked_event"},
+            "sound_speed_m_s": None, "mount": {"mounted_on": None, "remount_declared": False},
+            "frames": {"array": "x_right_y_up_z_forward", "camera": "x_right_y_up_z_forward"}}
+
+
+def _media_identity():
+    import media_identity  # T21 (tools/media_identity.py)
+    return media_identity
+
+
+def _setting_matches(match, ident):
+    return _media_identity().setting_matches(match, ident)
+
+
+def _camera_matches(match, rec):
+    return _media_identity().camera_matches(match, rec)
+
+
+# ====================================================================== discovery
+
+class Inventory(dict):
+    """JSON-able inventory: files (used and skipped), recordings, sessions, cameras, problems."""
+
+    @property
+    def files(self):
+        return self["files"]
+
+    @property
+    def skipped_files(self):
+        return [f for f in self["files"] if f["kind"] == "skipped"]
+
+    @property
+    def recordings(self):
+        return self["recordings"]
+
+    @property
+    def sessions(self):
+        return self["sessions"]
+
+    def recording(self, rid):
+        return next(r for r in self["recordings"] if r["id"] == rid)
+
+    def file(self, path):
+        return next(f for f in self["files"] if f["path"] == path)
+
+
+def walk_inputs(paths, exclude=()) -> tuple[list[tuple[str, str]], list[str]]:
+    """[(file path, input root)], [missing inputs]. Every file under the paths, any extension."""
+    out, missing, seen = [], [], set()
+    excl = [Path(e).resolve() for e in exclude]
+    for p in paths:
+        root = Path(p).expanduser().resolve()
+        if root.is_file():
+            cands = [root]
+        elif root.is_dir():
+            cands = []
+            for d, dirs, files in os.walk(root):
+                dirs[:] = sorted(x for x in dirs if not any(_is_within(Path(d) / x, e) for e in excl))
+                cands.extend(Path(d) / f for f in sorted(files))
+        else:
+            missing.append(str(root))
+            continue
+        for c in cands:
+            s = str(c)
+            if s not in seen and c.is_file():
+                seen.add(s)
+                out.append((s, str(root if root.is_dir() else root.parent)))
+    return out, missing
+
+
+def listing_fingerprint(paths, exclude=()) -> list:
+    files, missing = walk_inputs(paths, exclude)
+    rows = []
+    for f, _ in files:
+        st = os.stat(f)
+        rows.append([f, st.st_size, st.st_mtime_ns])
+    return [rows, missing]
+
+
+def _probe_tags(path):
+    try:
+        res = subprocess.run(["ffprobe", "-v", "error", "-print_format", "json", "-show_format", path],
+                             capture_output=True, text=True, timeout=60)
+        return (json.loads(res.stdout or "{}").get("format") or {}).get("tags") or {}
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return {}
+
+
+def classify_file(path, identify=None) -> dict:
+    """One file record. kind: video | audio | skipped (with a plain `reason`)."""
+    st = os.stat(path)
+    rec = {"path": path, "name": os.path.basename(path), "folder": os.path.dirname(path),
+           "size": st.st_size, "mtime_ns": st.st_mtime_ns, "kind": "skipped", "reason": None, "detail": None}
+    if st.st_size == 0:
+        rec["reason"] = "empty file"
+        return rec
+    ident = (identify or _media_identity().identify)(path)
+    rec["identity"] = ident
+    kind = ident.get("kind")
+    fmt = str(ident.get("format_name") or "")
+    if kind == "video":
+        nb = ((ident.get("camera_identity") or {}).get("container") or {}).get("nb_frames")
+        if any(x in fmt.split(",") for x in STILL_FORMATS) or (nb is not None and nb <= 1) \
+                or (ident.get("duration_s") is not None and ident["duration_s"] < 0.2):
+            rec["reason"] = "a still image, not a video"
+            rec["detail"] = f"format {fmt}"
+            return rec
+        rec["kind"] = "video"
+    elif kind == "audio":
+        rec["kind"] = "audio"
+    else:
+        rec["reason"] = "not a video or sound file (the program could not read it as one)"
+        rec["detail"] = ident.get("reason")
+        return rec
+    rec["duration_s"] = ident.get("duration_s")
+    rec["creation_time"] = ident.get("creation_time")
+    if rec["kind"] == "audio":
+        a = (ident.get("audio_streams") or [{}])[0]
+        rec["channels"] = a.get("channels")
+        rec["sample_rate_hz"] = a.get("sample_rate_hz")
+        tags = {k.lower(): v for k, v in _probe_tags(path).items()}
+        rec["encoder"] = tags.get("encoded_by") or tags.get("encoder")
+        tref = tags.get("time_reference")
+        if tref and str(tref).isdigit() and rec["sample_rate_hz"]:
+            rec["timecode_s"] = int(tref) / rec["sample_rate_hz"]
+        start = None
+        if tags.get("date") and tags.get("creation_time") and "T" not in str(tags["creation_time"]):
+            start = _parse_time(f"{tags['date']} {tags['creation_time']}")
+        rec["start"] = (start or _parse_time(rec["creation_time"]))
+    else:
+        key = ident.get("camera_key")
+        si = ident.get("setting_identity") or {}
+        if not key or not str(key).strip("|"):
+            key = f"unnamed:{si.get('width')}x{si.get('height')}@{si.get('fps')}:{si.get('codec')}"
+        rec["camera_key"] = key
+        rec["setting_identity"] = si
+        rec["has_audio"] = bool(((ident.get("camera_identity") or {}).get("container") or {}).get("has_audio"))
+        rec["start"] = _parse_time(rec["creation_time"])
+    if rec.get("start") is not None:
+        rec["start"] = rec["start"].isoformat()
+    return rec
+
+
+def _chain_key_video(f):
+    stem = Path(f["name"]).stem
+    m = GOPRO_RE.match(stem)
+    if m:
+        return ("gopro", m.group(1).upper() + m.group(3)), int(m.group(2))
+    m = GOPRO_OLD_RE.match(stem)
+    if m:
+        return ("gopro", "P" + (m.group(1) or m.group(3))), 0 if m.group(1) else int(m.group(2))
+    return None, None
+
+
+def _contiguous(prev, nxt, tol_s=2.0):
+    a, b = _parse_time(prev.get("start")), _parse_time(nxt.get("start"))
+    if a is None or b is None or prev.get("duration_s") is None:
+        return False
+    gap = (b - a).total_seconds() - prev["duration_s"]
+    return abs(gap) <= tol_s
+
+
+def _same_format(a, b):
+    if a["kind"] == "audio":
+        return a.get("channels") == b.get("channels") and a.get("sample_rate_hz") == b.get("sample_rate_hz")
+    return a.get("camera_key") == b.get("camera_key") and a.get("setting_identity") == b.get("setting_identity")
+
+
+def chain_recordings(files) -> list[list[dict]]:
+    """Group the media files of ONE folder and ONE kind into multi-file recordings, in time order.
+    Video: GoPro chapters (GHccNNNN, GXccNNNN, GOPRNNNN/GPccNNNN), else contiguous timestamps.
+    Audio: BWF timecode contiguity (exact), else numbered parts (take_0001, take_0002), else timestamps."""
+    groups, rest = {}, []
+    for f in files:
+        key, part = (_chain_key_video(f) if f["kind"] == "video" else (None, None))
+        if key:
+            groups.setdefault(key, []).append((part, f))
+        else:
+            rest.append(f)
+    chains = [[f for _, f in sorted(v, key=lambda t: t[0])] for _, v in sorted(groups.items())]
+    for c in chains:
+        for f in c:
+            f["_chained_by"] = "camera chapters" if len(c) > 1 else None
+
+    def order(f):
+        return (f.get("timecode_s") if f.get("timecode_s") is not None else float("inf"),
+                f.get("start") or "", f["name"])
+
+    rest.sort(key=order)
+    cur = []
+    for f in rest:
+        if cur:
+            p = cur[-1]
+            how = None
+            if _same_format(p, f):
+                if p.get("timecode_s") is not None and f.get("timecode_s") is not None and p.get("duration_s"):
+                    if abs(f["timecode_s"] - (p["timecode_s"] + p["duration_s"])) <= 0.01:
+                        how = "recorder timecode"
+                else:
+                    mp, mf = NUMBERED_RE.match(Path(p["name"]).stem), NUMBERED_RE.match(Path(f["name"]).stem)
+                    if mp and mf and mp.group(1) == mf.group(1) and int(mf.group(2)) == int(mp.group(2)) + 1 \
+                            and (p.get("start") is None or f.get("start") is None or _contiguous(p, f, 5.0)):
+                        how = "numbered parts"
+                    elif _contiguous(p, f):
+                        how = "contiguous times"
+            if how:
+                f["_chained_by"] = p["_chained_by"] = how
+                cur.append(f)
+                continue
+            chains.append(cur)
+        cur = [f]
+    if cur:
+        chains.append(cur)
+    return chains
+
+
+def _recording(rid, chain):
+    f0 = chain[0]
+    dur = sum((f.get("duration_s") or 0.0) for f in chain)
+    start = _parse_time(f0.get("start"))
+    rec = {"id": rid, "kind": f0["kind"], "folder": f0["folder"], "files": [f["path"] for f in chain],
+           "names": [f["name"] for f in chain], "duration_s": round(dur, 3), "start": f0.get("start"),
+           "end": (start + _dt.timedelta(seconds=dur)).isoformat() if start else None,
+           "chained_by": f0.get("_chained_by")}
+    if f0["kind"] == "audio":
+        rec.update(channels=f0.get("channels"), sample_rate_hz=f0.get("sample_rate_hz"), encoder=f0.get("encoder"))
+    else:
+        rec.update(camera_key=f0.get("camera_key"), setting_identity=f0.get("setting_identity"),
+                   has_audio=f0.get("has_audio"), identity=f0.get("identity"),
+                   consistent=all(f.get("setting_identity") == f0.get("setting_identity") for f in chain))
+    return rec
+
+
+def _overlap_s(a, b):
+    sa, ea, sb, eb = (_parse_time(a.get("start")), _parse_time(a.get("end")),
+                      _parse_time(b.get("start")), _parse_time(b.get("end")))
+    if None in (sa, ea, sb, eb):
+        return None
+    return (min(ea, eb) - max(sa, sb)).total_seconds()
+
+
+def group_sessions(recordings) -> tuple[list[dict], list[dict]]:
+    """Per folder: video + audio = clicker session(s); video only = checkerboard; audio only = audio_only.
+    In a clicker folder each video recording is paired with the sound recording(s) that overlap it in time.
+    Returns (sessions, notes) where notes are plain-language remarks for the checklist."""
+    by_folder, sessions, notes = {}, [], []
+    for r in recordings:
+        by_folder.setdefault(r["folder"], []).append(r)
+    for folder, recs in sorted(by_folder.items()):
+        vids = [r for r in recs if r["kind"] == "video"]
+        auds = [r for r in recs if r["kind"] == "audio"]
+        base = {"folder": folder, "excluded": False}
+        if vids and not auds:
+            sessions.append({**base, "kind": "checkerboard", "videos": [v["id"] for v in vids], "audio": []})
+        elif auds and not vids:
+            sessions.append({**base, "kind": "audio_only", "videos": [], "audio": [a["id"] for a in auds]})
+            notes.append({"kind": "audio_only", "folder": folder, "audio": [a["id"] for a in auds]})
+        else:
+            used = set()
+            for v in vids:
+                ov = [(a, _overlap_s(v, a)) for a in auds]
+                # a real overlap, not a few seconds at an edge (recorder clocks drift by minutes)
+                hit = [a for a, o in sorted(ov, key=lambda t: -(t[1] or -1e18))
+                       if o is not None and o > min(30.0, 0.25 * min(v["duration_s"] or 0, a["duration_s"] or 0)) and o > 0]
+                how = "times overlap"
+                if not hit:
+                    if len(auds) == 1:
+                        hit, how = auds, "only sound file in the folder"
+                    elif all(o is None for _, o in ov):
+                        hit, how = auds[:1], "no times available; first sound file"
+                    else:
+                        best = min(ov, key=lambda t: abs(t[1]) if t[1] is not None else float("inf"))[0]
+                        hit, how = [best], "closest in time (clocks may disagree)"
+                    notes.append({"kind": "pairing_guess", "folder": folder, "video": v["id"],
+                                  "audio": [a["id"] for a in hit], "how": how})
+                for a in hit:
+                    used.add(a["id"])
+                    sessions.append({**base, "kind": "clicker", "videos": [v["id"]], "audio": [a["id"]],
+                                     "pairing": how})
+            for a in auds:
+                if a["id"] not in used:
+                    notes.append({"kind": "unused_audio", "folder": folder, "audio": [a["id"]]})
+    # stable ids
+    counts = {}
+    for s in sessions:
+        stem = slug(Path(s["folder"]).name, 40) or "folder"
+        parent = slug(Path(s["folder"]).parent.name, 30)
+        sid = f"{parent}__{stem}" if parent else stem
+        n = counts.get(sid, 0)
+        counts[sid] = n + 1
+        s["id"] = sid if n == 0 else f"{sid}_{n + 1}"
+    return sessions, notes
+
+
+def discover(paths, exclude=(), identify=None, workers=8, on_progress=None) -> Inventory:
+    """Find every file under `paths` (any extension), classify it with ffprobe, link multi-file
+    recordings and group folders into sessions. Read-only: writes nothing."""
+    paths = [str(Path(p).expanduser().resolve()) for p in paths]
+    listing, missing = walk_inputs(paths, exclude)
+    _emit(on_progress, "S0_discover", f"Reading {len(listing)} files", 0.0)
+    recs = [None] * len(listing)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+        futs = {ex.submit(classify_file, p, identify): i for i, (p, _) in enumerate(listing)}
+        for n, fut in enumerate(concurrent.futures.as_completed(futs)):
+            i = futs[fut]
+            try:
+                recs[i] = fut.result()
+            except Exception as e:  # one strange file never stops discovery
+                p = listing[i][0]
+                recs[i] = {"path": p, "name": os.path.basename(p), "folder": os.path.dirname(p), "kind": "skipped",
+                           "reason": "could not be read", "detail": f"{type(e).__name__}: {e}"}
+            _emit(on_progress, "S0_discover", f"Read {n + 1} of {len(listing)} files", (n + 1) / max(1, len(listing)))
+    for r, (_, root) in zip(recs, listing):
+        r["input_root"] = root
+    media = [r for r in recs if r["kind"] in ("video", "audio")]
+    folders = {}
+    for r in media:
+        folders.setdefault((r["folder"], r["kind"]), []).append(r)
+    recordings = []
+    for (folder, kind), fs in sorted(folders.items()):
+        for chain in chain_recordings(fs):
+            stem = Path(chain[0]["name"]).stem
+            rid = f"{slug(Path(folder).parent.name, 20)}__{slug(Path(folder).name, 30)}__{slug(stem, 30)}"
+            recordings.append(_recording(rid, chain))
+    sessions, notes = group_sessions(recordings)
+    for r in recs:
+        r.pop("_chained_by", None)
+    inv = Inventory(schema=INVENTORY_SCHEMA, created=now(), inputs=paths, missing_inputs=missing,
+                    files=recs, recordings=recordings, sessions=sessions, notes=notes)
+    cams = {}
+    for r in recordings:
+        if r["kind"] == "video":
+            cams.setdefault(r["camera_key"], []).append(r["id"])
+    inv["cameras"] = cams
+    inv["used"] = [r["path"] for r in media]                       # T22 report contract
+    inv["skipped"] = [{"path": r["path"], "reason": r["reason"]} for r in recs if r["kind"] == "skipped"]
+    inv["counts"] = {"files": len(recs), "video_files": sum(r["kind"] == "video" for r in recs),
+                     "audio_files": sum(r["kind"] == "audio" for r in recs),
+                     "skipped_files": sum(r["kind"] == "skipped" for r in recs),
+                     "recordings": len(recordings), "sessions": len(sessions)}
+    return inv
+
+
+# ====================================================================== hooks (other tasks' code)
+
+def _load_module(name, file):
+    if not (TOOLS / file).is_file():
+        raise HookUnavailable(f"tools/{file}")
+    return __import__(name)
+
+
+class Hooks:
+    """Calls into the other tasks' code. Signatures are fixed here; see docs/calibrate_rig_driver.md.
+    Each method raises HookUnavailable while its implementing file does not exist (marked STUB)."""
+
+    def __init__(self, campaign):
+        self.c = campaign
+
+    # --- T21: identity + generic prepare
+    def identify(self, path):
+        return _media_identity().identify(path)
+
+    def prepare(self, plan_path, sessions, mode, on_progress=None):
+        """T21 tools/run_calibrate_prepare_generic.jl PLAN.json (mode light|full), one job for all sessions.
+        Returns {session_dir: prepare_generic_manifest.json dict}."""
+        script = TOOLS / "run_calibrate_prepare_generic.jl"
+        if not script.is_file():  # STUB until T21's runner lands
+            raise HookUnavailable("tools/run_calibrate_prepare_generic.jl")
+        timeout = 1800 + 900 * len(sessions) if mode == "light" else 3600 + 1800 * len(sessions)
+        self.c.run_job(f"prepare_{mode}", julia_cmd(script, plan_path), timeout_s=timeout, on_progress=on_progress,
+                       stage="S3_prepare" if mode == "full" else "precheck")
+        return {s["session_dir"]: read_json(Path(s["session_dir"]) / "prepare_generic_manifest.json",
+                                            {"status": "failed", "message": "The preparation wrote no result."})
+                for s in sessions}
+
+    # --- T22: pre-check, coverage gate, final report
+    def run_precheck(self, out_dir, checkerboard, sessions, pattern, thresholds, workers, on_progress, expected=None):
+        mod = _load_module("calibrate_rig_reports", "calibrate_rig_reports.py")  # STUB until T22 lands
+        return mod.run_precheck(out_dir, checkerboard=checkerboard, sessions=sessions, pattern=pattern,
+                                thresholds=thresholds, workers=workers, on_progress=on_progress, expected=expected)
+
+    def clicker_coverage_verdict(self, rows, width, height, thresholds):
+        mod = _load_module("calibrate_rig_reports", "calibrate_rig_reports.py")
+        return mod.clicker_coverage_verdict(rows, width, height, thresholds)
+
+    def final_report(self, out_dir, spec):
+        mod = _load_module("calibrate_rig_reports", "calibrate_rig_reports.py")
+        return mod.build_final_report(out_dir, spec)
+
+    # --- S2: checkerboard intrinsics + image circle (existing tools)
+    def intrinsics(self, group, out_root, pattern, on_progress=None):
+        """Runs tools/checkerboard_intrinsics.py run on the group's clips, then the image-circle detection.
+        Returns {run_dir, intrinsics_json, image_circle (summary or None)}."""
+        out_root = Path(out_root)
+        out_root.mkdir(parents=True, exist_ok=True)
+        clips = out_root / "clips.csv"
+        ident = group["identity"]
+        gp = ((ident.get("camera_identity") or {}).get("gpmf")) or {}
+        eis = group["eis_mode"]
+        with clips.open("w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=["path", "device", "session", "duration_s", "ZFOV", "CASN", "LINF", "EISA"])
+            w.writeheader()
+            for v in group["files"]:
+                w.writerow({"path": v["path"], "device": group["rig_id"], "session": slug(Path(v["path"]).parent.name),
+                            "duration_s": v.get("duration_s") or "", "ZFOV": gp.get("ZFOV") or "",
+                            "CASN": gp.get("CASN") or "", "LINF": gp.get("LINF") or "", "EISA": eis})
+        cmd = [python_exe(), "-I", str(TOOLS / "checkerboard_intrinsics.py"), "run", "--device", group["rig_id"],
+               "--eis-mode", eis, "--clips", str(clips), "--out", str(out_root),
+               "--workers", str(self.c.options["workers"])]
+        if pattern:
+            cmd += ["--pattern", pattern]
+        self.c.run_job(f"intrinsics_{group['rig_id']}_{group['setting_id']}", cmd, timeout_s=4 * 3600,
+                       on_progress=on_progress, stage="S2_intrinsics")
+        run_dir = out_root / group["rig_id"] / _intrinsics_slug(eis)
+        if not (run_dir / "intrinsics.json").is_file():
+            raise StageFailed("The lens measurement finished but wrote no result.", str(run_dir))
+        circ_out = out_root / "image_circle.json"
+        self.c.run_job(f"image_circle_{group['rig_id']}_{group['setting_id']}",
+                       [python_exe(), "-I", str(Path(__file__).resolve()), "_image-circle", str(run_dir),
+                        "--out", str(circ_out)], timeout_s=1800, on_progress=on_progress, stage="S2_intrinsics",
+                       lightweight=True)
+        return {"run_dir": str(run_dir), "intrinsics_json": str(run_dir / "intrinsics.json"),
+                "image_circle": read_json(circ_out)}
+
+    # --- T16: AI pre-labels
+    def prelabel(self, session_dir, choice, on_progress=None):
+        """T16 tools/prelabel_runner.py run_prelabel(session_dir, choice, on_progress) ->
+        {status: done|manual|skipped, harness, model, message}. STUB until T16 lands."""
+        mod = _load_module("prelabel_runner", "prelabel_runner.py")
+        return mod.run_prelabel(session_dir, choice, on_progress=on_progress)
+
+    # --- T21 review UI (existing): ingest + seal
+    def ingest(self, session_dir, reviewer):
+        import clicker_session_v2
+        return clicker_session_v2.ingest(session_dir, reviewer, python=python_exe())
+
+    # --- T17: fit, acceptance, install
+    def fit_install(self, config_path, name, stage, on_progress=None):
+        script = TOOLS / "run_clicker_fit_install_v2.jl"
+        if not script.is_file():  # STUB until T17's runner lands
+            raise HookUnavailable("tools/run_clicker_fit_install_v2.jl")
+        cfg = read_json(config_path)
+        try:
+            self.c.run_job(name, julia_cmd(script, config_path), timeout_s=4 * 3600, on_progress=on_progress,
+                           stage=stage, env={"CLICKER_REGISTRY_V2": cfg["registry"]} if cfg.get("registry") else None)
+        finally:
+            log = read_json(Path(cfg["out_dir"]) / "fit_install_log.json")
+        return log or {}
+
+    # --- T23 / existing runner: smoke run
+    def smoke(self, rig_path, rig, folder, res_dir, profile_path, on_progress=None):
+        script = Path(res_dir) / "smoke_run.jl"
+        script.parent.mkdir(parents=True, exist_ok=True)
+        c = rig.get("sound_speed_m_s") or self.c.options.get("sound_speed_m_s") or 1530.0
+        dev = rig.get("device") or (rig["rig_id"][-1] if rig["rig_id"].startswith("gopro_d3_") else None)
+        prof = f'"{profile_path}"' if profile_path else ":auto"
+        script.write_text(f"""# generated by tools/calibrate_rig.py (S8 smoke run)
+cd(joinpath("{REPO}", "src")) do
+    include(joinpath(pwd(), "run_example.jl"))
+end
+include(joinpath("{REPO}", "src", "run_example_2.jl"))
+if isdefined(Main, :run_contiguous_folders_calibrated_2_1)
+    run_contiguous_folders_calibrated_2_1("{folder}", "{rig_path}"; res_dir="{res_dir}", c_m_s={c})
+elseif {('true' if dev else 'false')}
+    run_contiguous_folders_calibrated("{folder}", :{dev or 'A'}; res_dir="{res_dir}", c_m_s={c}, calibration_path={prof})
+else
+    error("The test run for this kind of rig is not installed yet (run_contiguous_folders_calibrated_2_1).")
+end
+""")
+        self.c.run_job(f"smoke_{rig['rig_id']}", julia_cmd(script), timeout_s=3 * 3600, on_progress=on_progress,
+                       stage="S8_smoke")
+        return {"res_dir": str(res_dir)}
+
+
+def _intrinsics_slug(eis):
+    import checkerboard_intrinsics as ci  # noqa: E402 (heavy import only when S2 runs)
+    return ci.slug(eis)
+
+
+class SimulatedHooks(Hooks):
+    """Fast fake implementations (options simulate=True): every stage writes small plausible files.
+    For tests and for developing the app; never for a real calibration."""
+
+    def prepare(self, plan_path, sessions, mode, on_progress=None):
+        out = {}
+        for s in sessions:
+            d = Path(s["session_dir"])
+            d.mkdir(parents=True, exist_ok=True)
+            frames = [{"frame_id": f"f{i:03d}", "video": s["videos"][0], "frame": i * 30} for i in range(6)]
+            with (d / "frames.csv").open("w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=list(frames[0]))
+                w.writeheader()
+                w.writerows(frames)
+            ev = [{"event_id": i, "video": s["videos"][0], "frame": i * 30, "t_s": i * 0.5,
+                   "rough_x": 100 + 400 * (i % 3), "rough_y": 80 + 300 * ((i // 3) % 3), "rough_status": "ok",
+                   "gate_pass": "true", "screening": "likely_visible"} for i in range(60)]
+            with (d / "precheck_events.csv").open("w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=list(ev[0]))
+                w.writeheader()
+                w.writerows(ev)
+            (d / "events.csv").write_text("event_id\n" + "\n".join(str(i) for i in range(60)) + "\n")
+            write_json(d / "split.json", {"events_sha256": sha_file(d / "events.csv")})
+            man = {"status": "light_complete" if mode == "light" else "complete", "message": "Simulated.",
+                   "simulated": True, "width": 1280, "height": 720}
+            write_json(d / "prepare_generic_manifest.json", man)
+            out[str(d)] = man
+        return out
+
+    def run_precheck(self, out_dir, checkerboard, sessions, pattern, thresholds, workers, on_progress, expected=None):
+        out_dir = Path(out_dir)
+        settings = {}
+        for g in checkerboard:
+            settings[f"{g['rig_id']}/{g['setting_id']}"] = {"verdict": "sufficient", "missing": [], "instructions": [],
+                                                           "board": {"verdict": "PASS"}}
+        for sd in sessions:
+            m = read_json(Path(sd) / "calibrate_rig_session.json", {})
+            key = f"{m.get('rig_id')}/{m.get('setting_id')}"
+            settings.setdefault(key, {"verdict": "marginal", "missing": ["no checkerboard for this setting"],
+                                      "instructions": ["Record the checkerboard in this setting."]})
+        verdict = {"schema": "calibrate_rig/precheck_verdict/1", "simulated": True, "settings": settings}
+        write_json(out_dir / "verdict.json", verdict)
+        atomic_write(out_dir / "report.html", "<!doctype html><title>Pre-check (simulated)</title><p>Simulated.</p>")
+        return verdict
+
+    def clicker_coverage_verdict(self, rows, width, height, thresholds):
+        return {"status": "ok" if len(rows) >= 50 else "insufficient", "missing": [], "instructions": [],
+                "n_events": len(rows)}
+
+    def final_report(self, out_dir, spec):
+        return write_minimal_report(out_dir, spec)
+
+    def intrinsics(self, group, out_root, pattern, on_progress=None):
+        run_dir = Path(out_root) / group["rig_id"] / slug(group["eis_mode"]).lower()
+        write_json(run_dir / "intrinsics.json", {"simulated": True, "eis_mode": group["eis_mode"]})
+        return {"run_dir": str(run_dir), "intrinsics_json": str(run_dir / "intrinsics.json"), "image_circle": None}
+
+    def prelabel(self, session_dir, choice, on_progress=None):
+        if choice == "off":
+            return {"status": "skipped", "harness": None, "model": None, "message": "AI pre-marking is switched off."}
+        return {"status": "manual", "harness": None, "model": None,
+                "message": "Simulated: no AI was run; every frame is marked by hand."}
+
+    def ingest(self, session_dir, reviewer):
+        d = Path(session_dir)
+        (d / "annotations.csv").write_text("frame_id,x,y\n")
+        receipt = {"schema": "clicker-human-confirmation-v1", "reviewer": reviewer, "created_utc": now(),
+                   "annotations_sha256": sha_file(d / "annotations.csv"), "split_sha256": sha_file(d / "split.json"),
+                   "simulated": True}
+        write_json(d / "human_confirmation.json", receipt)
+        return receipt
+
+    def fit_install(self, config_path, name, stage, on_progress=None):
+        cfg = read_json(config_path)
+        out = Path(cfg["out_dir"])
+        stages = cfg.get("stages") or (["fit", "acceptance"] if cfg.get("install") is False else ["fit", "acceptance", "install"])
+        if "fit" in stages:
+            write_json(out / "fit" / "report.json", {"simulated": True})
+        if "acceptance" in stages:
+            write_json(out / "acceptance.json", {"status": "provisional", "simulated": True,
+                                                 "reasons": ["Simulated run: nothing was measured."], "criteria": []})
+        if "install" in stages:
+            write_json(out / "install.json", {"status": "provisional", "simulated": True, "file": None,
+                                              "dry_run": True, "message": "Simulated: nothing installed."})
+        log = {"stages": {s: {"status": "done", "message": "Simulated."} for s in stages}}
+        write_json(out / "fit_install_log.json", log)
+        return log
+
+    def smoke(self, rig_path, rig, folder, res_dir, profile_path, on_progress=None):
+        Path(res_dir).mkdir(parents=True, exist_ok=True)
+        write_json(Path(res_dir) / "smoke.json", {"simulated": True, "folder": folder})
+        return {"res_dir": str(res_dir)}
+
+
+def write_minimal_report(out_dir, spec) -> dict:
+    """Fallback final report (used until T22's build_final_report exists): inventory, stages, checklist."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    esc = html.escape
+    rows = "".join(f"<tr><td>{esc(s['title'])}</td><td>{esc(s['status'])}</td><td>{esc(s.get('message') or '')}</td></tr>"
+                   for s in spec.get("stages", []))
+    items = "".join(f"<li class='{esc(i['level'])}'><b>{esc(i['level'])}</b> {esc(i['title'])}. "
+                    f"{esc(i['detail'])} <i>Next: {esc(i['action'])}</i></li>" for i in spec.get("checklist", []))
+    inv = spec.get("inventory_counts", {})
+    page = f"""<!doctype html><html><head><meta charset="utf-8"><title>Calibration report</title>
+<style>body{{font-family:sans-serif;max-width:60em;margin:2em auto;padding:0 1em}}td{{padding:.2em .6em;border-bottom:1px solid #ccc}}
+.FAIL{{color:#a00}}.MISSING{{color:#a60}}.WARN{{color:#660}}.PASS{{color:#060}}</style></head><body>
+<h1>Calibration report: {esc(spec.get('campaign', ''))}</h1>
+<p>Made {esc(spec.get('created', ''))}. This is the short report; the full report with figures needs the report module.</p>
+<h2>Recordings</h2><p>{inv.get('files', 0)} files: {inv.get('video_files', 0)} videos, {inv.get('audio_files', 0)} sound files,
+{inv.get('skipped_files', 0)} skipped.</p>
+<h2>Steps</h2><table>{rows}</table><h2>Checklist</h2><ul>{items}</ul></body></html>"""
+    atomic_write(out_dir / "index.html", page)
+    return {"index_html": str(out_dir / "index.html"), "minimal": True}
+
+
+# ====================================================================== campaign
+
+def _new_stage():
+    return {"status": "pending", "started": None, "finished": None, "outputs": {}, "verdict": None,
+            "message": "", "input_hash": None}
+
+
+def _prelabel_choice(opt):
+    if opt in (None, "", "default"):
+        return "default"
+    if opt == "off" or opt is False:
+        return "off"
+    if isinstance(opt, dict):
+        return {k: opt.get(k) for k in ("harness", "model", "effort")}
+    raise ValueError("prelabel must be 'default', 'off' or {harness, model, effort}")
+
+
+class Campaign:
+    """One calibration campaign in a work dir. Not thread-safe across processes except through the lock:
+    precheck/advance/finish_review take an exclusive lock on <work_dir>/.lock."""
+
+    def __init__(self, work_dir, state):
+        self.work_dir = Path(work_dir)
+        self.state = state
+        self._inventory = None
+        self.hooks = (SimulatedHooks if self.options.get("simulate") else Hooks)(self)
+
+    # ---------------------------------------------------------------- basics
+    @property
+    def options(self):
+        return self.state["options"]
+
+    @property
+    def paths(self):
+        return self.state["paths"]
+
+    def save(self):
+        self.state["updated"] = now()
+        write_json(self.work_dir / "state.json", self.state)
+
+    def stage(self, sid):
+        return self.state["stages"][sid]
+
+    def inventory(self) -> Inventory | None:
+        if self._inventory is None:
+            data = read_json(self.work_dir / "inventory.json")
+            self._inventory = Inventory(data) if data else None
+        return self._inventory
+
+    @contextlib.contextmanager
+    def _locked(self):
+        self.work_dir.mkdir(parents=True, exist_ok=True)
+        f = (self.work_dir / ".lock").open("a+")
+        try:
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            f.close()
+            raise CampaignBusy("This calibration is already running (in another window or terminal). "
+                               "Wait for it to finish, or close the other window.")
+        try:
+            disk = read_json(self.work_dir / "state.json")
+            if disk:
+                self.state = disk
+            yield
+        finally:
+            fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+            f.close()
+
+    def is_busy(self) -> bool:
+        p = self.work_dir / ".lock"
+        if not p.exists():
+            return False
+        with p.open("a+") as f:
+            try:
+                fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+                return False
+            except BlockingIOError:
+                return True
+
+    def _recover_interrupted(self):
+        """A stage left 'running' with no lock holder was interrupted (crash, reboot): mark it failed."""
+        changed = False
+        for sid in STAGES:
+            st = self.stage(sid)
+            if st["status"] == "running":
+                st.update(status="failed", finished=now(), input_hash=None,
+                          message="The program stopped while this step was running (the computer restarted or "
+                                  "the window was closed). Press Continue to run it again.")
+                changed = True
+        pc = self.state.get("precheck") or {}
+        if pc.get("status") == "running":
+            pc.update(status="failed", message="The data check was interrupted. Run it again.")
+            changed = True
+        if changed:
+            self.save()
+
+    # ---------------------------------------------------------------- jobs
+    def run_job(self, name, command, *, timeout_s, on_progress=None, stage=None, lightweight=False, env=None):
+        """Run a long command through tools/run_clicker_job.py (receipt in <work>/jobs/<name>__<time>/result.json,
+        failures appended to docs/error.log). Raises StageFailed with a plain message on failure."""
+        stamp = _dt.datetime.now().strftime("%Y%m%dT%H%M%S%f")
+        job_dir = self.work_dir / "jobs" / f"{slug(name, 70)}__{stamp}"
+        job_dir.parent.mkdir(parents=True, exist_ok=True)
+        cmd = [python_exe(), "-I", str(TOOLS / "run_clicker_job.py"), "--job-dir", str(job_dir),
+               "--timeout-s", str(int(timeout_s)), "--error-log", str(REPO / "docs" / "error.log")]
+        if lightweight:
+            cmd.append("--lightweight")
+        cmd += ["--", *command]
+        full_env = {**os.environ, **(env or {})}
+        with (self.work_dir / "jobs" / "launcher.log").open("ab") as log:
+            proc = subprocess.Popen(cmd, cwd=REPO, stdout=log, stderr=subprocess.STDOUT, env=full_env)
+            last = None
+            while proc.poll() is None:
+                time.sleep(1.0)
+                line = _last_line(job_dir / "process.log")
+                if line and line != last:
+                    last = line
+                    _emit(on_progress, stage or name, line[:200], None)
+        receipt = read_json(job_dir / "result.json", {})
+        self.state.setdefault("jobs", []).append({"name": name, "job_dir": str(job_dir),
+                                                  "status": receipt.get("status"), "finished": now()})
+        if receipt.get("status") != "complete":
+            raise StageFailed("A calculation step stopped with an error. The details were saved for the maintainer.",
+                              f"job {job_dir}: {receipt.get('exception') or 'no receipt'}; log {job_dir / 'process.log'}")
+        return receipt
+
+    # ---------------------------------------------------------------- rigs and overrides (app API)
+    def rigs(self) -> dict:
+        """{rig_id: rig dict} of the rigs this campaign uses."""
+        out = {}
+        for rid, meta in self.state["rigs"].items():
+            out[rid] = json.loads(Path(meta["path"]).read_text())
+        return out
+
+    def set_rig(self, rig, source="user") -> dict:
+        """Add or replace a rig (path, dict or preset id). Returns {rig_id, problems}; problems = plain messages."""
+        rig = load_rig(rig)
+        probs = check_rig(rig)
+        if probs:
+            return {"rig_id": rig.get("rig_id"), "problems": probs}
+        path = self.work_dir / "rigs" / f"{rig['rig_id']}.json"
+        write_json(path, rig)
+        self.state["rigs"][rig["rig_id"]] = {"path": str(path), "sha256": sha_file(path), "source": source}
+        self.save()
+        return {"rig_id": rig["rig_id"], "problems": []}
+
+    def assign_camera(self, camera_key, rig_id):
+        """Say that every video of `camera_key` comes from rig `rig_id` (answers 'unknown camera')."""
+        if rig_id not in self.state["rigs"]:
+            raise ValueError(f"Unknown rig {rig_id}; add it first.")
+        self.state["overrides"]["cameras"][camera_key] = rig_id
+        self.save()
+
+    def set_setting(self, recording_id, setting_id):
+        """Pick the camera setting of one video recording by hand (answers 'which setting is this?')."""
+        self.state["overrides"]["settings"][recording_id] = setting_id
+        self.save()
+
+    def set_sync(self, session_id, method, offset_s=None, events=None):
+        """Sync for one clicker session: camera_audio | marked_event (events=[{t_video_s, t_rec_s}]) | offset."""
+        if method not in ("camera_audio", "marked_event", "offset"):
+            raise ValueError("method must be camera_audio, marked_event or offset")
+        sync = {"method": method}
+        if method == "offset":
+            sync["offset_s"] = float(offset_s)
+        if method == "marked_event":
+            sync["events"] = list(events or [])
+        self.state["overrides"]["sync"][session_id] = sync
+        self.save()
+
+    def exclude_session(self, session_id, excluded=True):
+        ex = set(self.state["overrides"]["excluded_sessions"])
+        (ex.add if excluded else ex.discard)(session_id)
+        self.state["overrides"]["excluded_sessions"] = sorted(ex)
+        self.save()
+
+    def set_options(self, **opts):
+        for k, v in opts.items():
+            if k not in DEFAULT_OPTIONS:
+                raise ValueError(f"unknown option {k}")
+            if k == "prelabel":
+                v = _prelabel_choice(v)
+            self.options[k] = v
+        self.hooks = (SimulatedHooks if self.options.get("simulate") else Hooks)(self)
+        self.save()
+
+    # ---------------------------------------------------------------- resolution (inventory + rigs -> plan)
+    def _video_assignment(self, rec, rigs):
+        """(rig_id | None, setting_id | None, problem message | None) for one video recording."""
+        mi = _media_identity()
+        ident = rec.get("identity") or {}
+        key = rec["camera_key"]
+        rid = self.state["overrides"]["cameras"].get(key)
+        if rid is None:
+            hits = [r for r, rig in rigs.items() if (rig.get("camera") or {}).get("match")
+                    and _camera_matches(rig["camera"]["match"], ident)]
+            if len(hits) == 1:
+                rid = hits[0]
+            elif len(hits) > 1:
+                return None, None, "several rigs claim this camera"
+            else:
+                blanket = [r for r, rig in rigs.items() if not (rig.get("camera") or {}).get("match")]
+                if len(blanket) == 1:
+                    rid = blanket[0]
+        if rid is None or rid not in rigs:
+            return None, None, None
+        sid = self.state["overrides"]["settings"].get(rec["id"])
+        if sid:
+            return rid, sid, None
+        m = mi.match_rig({**ident, "camera_identity": ident.get("camera_identity")}, rigs[rid])
+        cands = m.get("candidates") or []
+        if len(cands) == 1:
+            return rid, cands[0], None
+        return rid, None, m.get("message") or "the recording mode matches no single setting"
+
+    def resolve(self):
+        """Combine the inventory with the rigs and the person's answers. Returns a plan dict:
+        {videos: {rec_id: {rig_id, setting_id, problem}}, boards: [...], clickers: [...], items: [...]}"""
+        inv = self.inventory()
+        rigs = self.rigs()
+        # auto-add matching presets
+        presets = list_rig_presets()
+        added = False
+        for r in inv.recordings:
+            if r["kind"] != "video" or r["camera_key"] in self.state["overrides"]["cameras"]:
+                continue
+            if any((rig.get("camera") or {}).get("match") and _camera_matches(rig["camera"]["match"], r.get("identity") or {})
+                   for rig in rigs.values()):
+                continue
+            for pid, prig in presets.items():
+                if pid not in rigs and _camera_matches(prig["camera"]["match"], r.get("identity") or {}):
+                    self.set_rig(prig, source="preset")
+                    rigs = self.rigs()
+                    added = True
+                    break
+        if added:
+            self.save()
+        vids = {}
+        for r in inv.recordings:
+            if r["kind"] == "video":
+                rid, sid, prob = self._video_assignment(r, rigs)
+                vids[r["id"]] = {"rig_id": rid, "setting_id": sid, "problem": prob}
+        excluded = set(self.state["overrides"]["excluded_sessions"])
+        boards, clickers = {}, []
+        for s in inv.sessions:
+            if s["id"] in excluded or s["kind"] == "audio_only":
+                continue
+            if s["kind"] == "checkerboard":
+                for vid in s["videos"]:
+                    a = vids[vid]
+                    if a["rig_id"] and a["setting_id"]:
+                        rec = inv.recording(vid)
+                        g = boards.setdefault((a["rig_id"], a["setting_id"]), {
+                            "rig_id": a["rig_id"], "setting_id": a["setting_id"],
+                            "setting_label": _setting_label(rigs[a["rig_id"]], a["setting_id"]),
+                            "eis_mode": (rec.get("setting_identity") or {}).get("eis_mode") or a["setting_id"],
+                            "identity": rec.get("identity") or {}, "videos": [], "files": [], "recordings": []})
+                        g["recordings"].append(vid)
+                        g["videos"].extend(rec["files"])
+                        for p in rec["files"]:
+                            f = inv.file(p)
+                            g["files"].append({"path": p, "duration_s": f.get("duration_s")})
+            else:
+                vid = s["videos"][0]
+                a = vids[vid]
+                rec = inv.recording(vid)
+                aud = [inv.recording(x) for x in s["audio"]]
+                clickers.append({"session_id": s["id"], "folder": s["folder"], "rig_id": a["rig_id"],
+                                 "setting_id": a["setting_id"], "video_recording": vid, "videos": rec["files"],
+                                 "audio_recordings": s["audio"], "audio": [p for x in aud for p in x["files"]],
+                                 "audio_channels": aud[0].get("channels") if aud else None,
+                                 "video_has_audio": rec.get("has_audio"), "start": rec.get("start"),
+                                 "end": rec.get("end"), "width": (rec.get("setting_identity") or {}).get("width"),
+                                 "height": (rec.get("setting_identity") or {}).get("height"),
+                                 "sync": self.state["overrides"]["sync"].get(s["id"])})
+        _label_clicker_groups(clickers)
+        return {"videos": vids, "boards": [boards[k] for k in sorted(boards)], "clickers": clickers, "rigs": rigs}
+
+    # ---------------------------------------------------------------- hashing
+    def _stage_inputs(self, sid, plan):
+        st = self.state["stages"]
+        fp = lambda s: (st[s].get("outputs") or {}).get("fingerprint")  # noqa: E731
+        rig_shas = {k: v["sha256"] for k, v in sorted(self.state["rigs"].items())}
+        boards = [{k: g[k] for k in ("rig_id", "setting_id", "videos")} for g in plan["boards"]] if plan else None
+        clickers = [{k: c[k] for k in ("session_id", "rig_id", "setting_id", "videos", "audio", "sync", "group")}
+                    for c in plan["clickers"]] if plan else None
+        o = self.options
+        base = {"driver": DRIVER_VERSION, "stage": sid}
+        if sid == "S0_discover":
+            return {**base, "listing": listing_fingerprint(self.paths, [self.work_dir])}
+        if sid == "S1_board_coverage":
+            return {**base, "precheck": self._precheck_inputs(plan)}
+        if sid == "S2_intrinsics":
+            return {**base, "boards": boards, "rigs": rig_shas, "pattern": o.get("pattern")}
+        if sid == "S3_prepare":
+            return {**base, "clickers": clickers, "rigs": rig_shas, "S2": fp("S2_intrinsics"),
+                    "thresholds": o.get("thresholds")}
+        if sid == "S4_prelabel":
+            return {**base, "S3": fp("S3_prepare"), "prelabel": o.get("prelabel")}
+        if sid == "S5_review":
+            return {**base, "S3": fp("S3_prepare"), "S4": fp("S4_prelabel")}
+        if sid == "S6_fit":
+            return {**base, "S5": fp("S5_review"), "S2": fp("S2_intrinsics"), "rigs": rig_shas,
+                    "prereg": o.get("fit_preregistration"), "S1": fp("S1_board_coverage")}
+        if sid == "S7_install":
+            return {**base, "S6": fp("S6_fit"), "registry": o.get("registry")}
+        if sid == "S8_smoke":
+            return {**base, "S7": fp("S7_install"), "smoke": o.get("smoke")}
+        if sid == "S9_report":
+            return {**base, "all": [fp(s) for s in STAGES[:-1]], "precheck": (self.state.get("precheck") or {}).get("input_hash")}
+        raise KeyError(sid)
+
+    def _precheck_inputs(self, plan):
+        boards = [{k: g[k] for k in ("rig_id", "setting_id", "videos")} for g in plan["boards"]]
+        clickers = [{k: c[k] for k in ("session_id", "rig_id", "setting_id", "videos", "audio", "sync", "group")}
+                    for c in plan["clickers"] if c["rig_id"] and c["setting_id"]]
+        return {"boards": boards, "clickers": clickers, "pattern": self.options.get("pattern"),
+                "thresholds": self.options.get("thresholds"),
+                "rigs": {k: v["sha256"] for k, v in sorted(self.state["rigs"].items())},
+                "simulate": bool(self.options.get("simulate"))}
+
+    # ---------------------------------------------------------------- public: status
+    def status(self) -> dict:
+        """Snapshot for the app: stages with plain titles, the next step, whether a person is needed."""
+        stages = []
+        for sid in STAGES:
+            st = self.stage(sid)
+            stages.append({"id": sid, "title": STAGE_TITLES[sid], "status": st["status"], "message": st["message"],
+                           "started": st["started"], "finished": st["finished"],
+                           "level": (st.get("verdict") or {}).get("level")})
+        nxt = next((s for s in stages if s["status"] not in ("done", "skipped")), None)
+        inv = self.inventory()
+        return {"schema": STATE_SCHEMA, "campaign": self.state["campaign"], "work_dir": str(self.work_dir),
+                "paths": self.paths, "stages": stages, "next": nxt["id"] if nxt else None,
+                "needs_person": any(s["status"] == "needs_person" for s in stages),
+                "failed": any(s["status"] == "failed" for s in stages), "finished": nxt is None,
+                "busy": self.is_busy(), "precheck": self.state.get("precheck"),
+                "counts": inv["counts"] if inv else None, "rigs": sorted(self.state["rigs"]),
+                "options": self.options}
+
+    # ---------------------------------------------------------------- public: precheck
+    def precheck(self, on_progress=None, force=False) -> dict:
+        """'Check my data': discovery, light preparation of the clicker sessions, then T22's PC1-PC3.
+        Nothing is fitted or installed. Writes precheck/report.html + precheck/verdict.json.
+        Returns the verdict dict (plus 'items', the plain-language checklist lines of the data check)."""
+        with self._locked():
+            return self._precheck(on_progress, force)
+
+    def _precheck(self, on_progress, force):
+        self._run_stage("S0_discover", on_progress)
+        if self.stage("S0_discover")["status"] != "done":
+            return {"settings": {}, "items": self.stage("S0_discover")["verdict"]["items"], "status": "failed"}
+        plan = self.resolve()
+        h = hash_obj(self._precheck_inputs(plan))
+        pc = self.state.get("precheck") or {}
+        if not force and pc.get("status") == "done" and pc.get("input_hash") == h and Path(pc.get("verdict_path", "")).is_file():
+            v = read_json(pc["verdict_path"])
+            v["items"] = pc.get("items", [])
+            return v
+        out_dir = self.work_dir / "precheck"
+        pc = {"status": "running", "started": now(), "input_hash": None, "items": []}
+        self.state["precheck"] = pc
+        self.save()
+        items = []
+        try:
+            light_dirs = []
+            ready = [c for c in plan["clickers"] if c["rig_id"] and c["setting_id"]]
+            if ready:
+                _emit(on_progress, "precheck", "Preparing the clicker recordings (quick mode)", 0.05)
+                specs = self._prepare_specs(ready, plan, mode="light", root=out_dir / "sessions")
+                mans = self._prepare_cached(specs, "light", on_progress)
+                for s in specs:
+                    m = mans.get(s["session_dir"], {})
+                    if m.get("status") in ("light_complete", "complete"):
+                        light_dirs.append(s["session_dir"])
+                    else:
+                        items.append(_prepare_item("precheck", s, m))
+            groups = [{k: g[k] for k in ("rig_id", "setting_id", "setting_label", "videos")} for g in plan["boards"]]
+            expected = sorted({(c["rig_id"], c["setting_id"]) for c in ready} | {(g["rig_id"], g["setting_id"]) for g in groups})
+            expected = [{"rig_id": r, "setting_id": s, "setting_label": _setting_label(plan["rigs"][r], s)} for r, s in expected]
+            _emit(on_progress, "precheck", "Checking the checkerboard and clicker coverage", 0.5)
+            verdict = self.hooks.run_precheck(str(out_dir), groups, light_dirs, self.options.get("pattern"),
+                                              self.options.get("thresholds"), self.options.get("workers", 8),
+                                              lambda p: _emit(on_progress, "precheck", p.get("message", ""),
+                                                              None if p.get("fraction") is None else 0.5 + 0.5 * p["fraction"]),
+                                              expected=expected)
+        except HookUnavailable as e:
+            items.append(_unavailable_item("precheck", str(e)))
+            pc.update(status="failed", finished=now(), items=items, message=items[-1]["title"])
+            self.save()
+            self._write_checklist()
+            return {"settings": {}, "items": items, "status": "failed"}
+        except StageFailed as e:
+            items.append(item("precheck.failed", "precheck", "FAIL", "The data check stopped with an error",
+                              e.message + (f" ({e.detail})" if e.detail else ""), _RETRY_ACTION))
+            pc.update(status="failed", finished=now(), items=items, message=e.message)
+            self.save()
+            self._write_checklist()
+            return {"settings": {}, "items": items, "status": "failed"}
+        vpath = out_dir / "verdict.json"
+        if not vpath.is_file():
+            write_json(vpath, verdict)
+        items += _precheck_items(verdict, plan)
+        pc.update(status="done", finished=now(), input_hash=h, verdict_path=str(vpath),
+                  report_path=str(out_dir / "report.html"), light_sessions=light_dirs, items=items,
+                  fingerprint=sha_file(vpath))
+        self.save()
+        self._write_checklist()
+        out = dict(verdict)
+        out["items"] = items
+        return out
+
+    # ---------------------------------------------------------------- public: advance
+    def advance(self, until=None, on_progress=None) -> dict:
+        """Run the stages in order until one needs a person, one fails, or `until` (a stage id) is done.
+        Done stages whose inputs did not change are skipped. Returns status()."""
+        if until is not None and until not in STAGES:
+            raise ValueError(f"until must be one of {STAGES}")
+        with self._locked():
+            for sid in STAGES:
+                self._run_stage(sid, on_progress)
+                st = self.stage(sid)["status"]
+                if st in ("needs_person", "failed", "running"):
+                    break
+                if sid == until:
+                    break
+            self._write_checklist()
+        return self.status()
+
+    def _run_stage(self, sid, on_progress):
+        st = self.stage(sid)
+        plan = None if sid == "S0_discover" else self._plan_or_none()
+        if sid != "S0_discover" and plan is None:
+            return
+        h = hash_obj(self._stage_inputs(sid, plan))
+        if st["status"] in ("done", "skipped") and st.get("input_hash") == h and sid != "S5_review":
+            return
+        st.update(status="running", started=now(), finished=None, message="", input_hash=None,
+                  runs=st.get("runs", 0) + 1)
+        self.save()
+        _emit(on_progress, sid, STAGE_TITLES[sid], 0.0)
+        try:
+            status, outputs, verdict, message = getattr(self, "_" + sid)(plan, on_progress)
+        except HookUnavailable as e:
+            status, outputs, message = "failed", {}, f"This step is not installed yet ({e})."
+            verdict = {"level": "FAIL", "items": [_unavailable_item(sid, str(e))]}
+        except StageFailed as e:
+            status, outputs, message = "failed", {"error_detail": e.detail}, e.message
+            verdict = {"level": "FAIL", "items": [item(f"{sid}.failed", sid, "FAIL", f"{STAGE_TITLES[sid]}: stopped with an error",
+                                                       e.message, _RETRY_ACTION, detail_technical=e.detail)]}
+        except Exception as e:  # unexpected: keep the campaign usable, log for the maintainer
+            _log_error(sid, e, self.work_dir)
+            status, outputs, message = "failed", {"error_detail": f"{type(e).__name__}: {e}"}, \
+                "An unexpected error stopped this step. The details were saved for the maintainer."
+            verdict = {"level": "FAIL", "items": [item(f"{sid}.failed", sid, "FAIL", f"{STAGE_TITLES[sid]}: unexpected error",
+                                                       message, _RETRY_ACTION, detail_technical=f"{type(e).__name__}: {e}")]}
+        if status in ("done", "skipped"):
+            outputs.setdefault("fingerprint", hash_obj(outputs))
+        st.update(status=status, finished=now(), outputs=outputs, verdict=verdict, message=message,
+                  input_hash=h if status in ("done", "skipped") else None)
+        if status in ("done", "skipped", "needs_person"):
+            # stages after this one are re-checked by their own input hashes; nothing to reset here
+            pass
+        self.save()
+        _emit(on_progress, sid, message or STAGE_TITLES[sid], 1.0)
+
+    def _plan_or_none(self):
+        if self.stage("S0_discover")["status"] != "done" or self.inventory() is None:
+            return None
+        return self.resolve()
+
+    # ---------------------------------------------------------------- stages
+    def _S0_discover(self, plan, on_progress):
+        for p in self.paths:
+            if _is_within(self.work_dir, Path(p)):
+                raise StageFailed("The work folder is inside one of your recording folders. Choose a work folder "
+                                  "somewhere else: the program never writes into the recording folders.")
+        inv = discover(self.paths, exclude=[self.work_dir], workers=self.options.get("workers", 8),
+                       on_progress=on_progress, identify=self.hooks.identify)
+        write_json(self.work_dir / "inventory.json", inv)
+        self._inventory = inv
+        plan = self.resolve()
+        items = _discovery_items(inv, plan, self)
+        level = _worst(items)
+        blocking = [i for i in items if i["level"] == "FAIL" or i.get("blocking")]
+        if not inv.files:
+            return "failed", {}, {"level": "FAIL", "items": items}, "No files were found."
+        status = "needs_person" if any(i.get("blocking") and i["level"] != "FAIL" for i in items) else "done"
+        if any(i["level"] == "FAIL" for i in blocking):
+            status = "failed"
+        outputs = {"inventory": str(self.work_dir / "inventory.json"), "counts": inv["counts"],
+                   "fingerprint": hash_obj([inv["recordings"], inv["sessions"], plan["videos"]])}
+        msg = (f"{inv['counts']['video_files']} videos and {inv['counts']['audio_files']} sound files found; "
+               f"{len(plan['boards'])} checkerboard setting(s), {len(plan['clickers'])} clicker session(s).")
+        return status, outputs, {"level": level, "items": items}, msg
+
+    def _S1_board_coverage(self, plan, on_progress):
+        v = self._precheck(on_progress, force=False)
+        pc = self.state.get("precheck") or {}
+        if pc.get("status") != "done":
+            return "failed", {}, {"level": "FAIL", "items": v.get("items", [])}, "The data check could not run."
+        items = v.get("items", [])
+        return "done", {"verdict": pc["verdict_path"], "report": pc["report_path"], "fingerprint": pc["fingerprint"]}, \
+            {"level": _worst(items), "items": items}, "Data check finished: see the coverage report."
+
+    def _S2_intrinsics(self, plan, on_progress):
+        items, runs = [], {}
+        if not plan["boards"]:
+            items.append(item("S2.no_boards", "S2_intrinsics", "MISSING", "No checkerboard recordings",
+                              "The lens cannot be measured without a checkerboard video. An earlier lens "
+                              "measurement of the same camera is used if one exists, and the result is marked provisional.",
+                              "Record the checkerboard with the same camera and housing in every setting you use "
+                              "(still in each corner and edge, plus one slow sweep across the whole picture)."))
+            return "skipped", {"runs": {}}, {"level": "MISSING", "items": items}, "No checkerboard videos."
+        for n, g in enumerate(plan["boards"]):
+            key = f"{g['rig_id']}/{g['setting_id']}"
+            gh = hash_obj([g["videos"], self.options.get("pattern"), g["eis_mode"]])[:10]
+            root = self.work_dir / "intrinsics" / f"{slug(g['rig_id'])}__{slug(g['setting_id'])}__{gh}"
+            _emit(on_progress, "S2_intrinsics", f"Measuring the lens: {g['setting_label']}", n / len(plan["boards"]))
+            done_marker = root / "calibrate_rig_intrinsics.json"
+            res = read_json(done_marker)
+            if res is None:
+                try:
+                    res = self.hooks.intrinsics(g, root, self.options.get("pattern"), on_progress)
+                except StageFailed as e:
+                    items.append(item(f"S2.{key}.failed", "S2_intrinsics", "FAIL",
+                                      f"Lens measurement failed for {g['setting_label']}", e.message, _RETRY_ACTION,
+                                      detail_technical=e.detail))
+                    continue
+                write_json(done_marker, res)
+            runs[key] = res
+            circ = res.get("image_circle") or {}
+            extra = " A dark border (image circle) was found and will be respected." if circ.get("found") else ""
+            items.append(item(f"S2.{key}", "S2_intrinsics", "PASS", f"Lens measured: {g['setting_label']}",
+                              f"The lens model for {g['setting_label']} was calculated.{extra}",
+                              "Nothing to do. You can look at the pictures in the final report."))
+        status = "failed" if any(i["level"] == "FAIL" for i in items) and not runs else "done"
+        return status, {"runs": runs, "fingerprint": hash_obj({k: sha_file(v["intrinsics_json"]) for k, v in runs.items()})}, \
+            {"level": _worst(items), "items": items}, f"{len(runs)} lens measurement(s) ready."
+
+    def _prepare_specs(self, clickers, plan, mode, root):
+        intr = (self.stage("S2_intrinsics").get("outputs") or {}).get("runs") or {}
+        specs = []
+        for c in clickers:
+            key = f"{c['rig_id']}/{c['setting_id']}"
+            rig_path = self.state["rigs"][c["rig_id"]]["path"]
+            lens = (intr.get(key) or {}).get("intrinsics_json")
+            gh = hash_obj([c["videos"], c["audio"], c["sync"], self.state["rigs"][c["rig_id"]]["sha256"],
+                           sha_file(lens) if lens else None, mode])[:10]
+            sdir = Path(root) / f"{c['group']}__{gh}" / slug(c["rig_id"])
+            spec = {"session_dir": str(sdir), "session": c["group"], "mode": mode, "rig_path": rig_path,
+                    "setting_id": c["setting_id"], "videos": c["videos"], "audio": c["audio"],
+                    "_session_id": c["session_id"], "_rig_id": c["rig_id"]}
+            if c.get("sync"):
+                spec["sync"] = c["sync"]
+            if lens:
+                spec["lens_prior"] = _lens_prior_from_intrinsics(lens)
+            specs.append(spec)
+        return specs
+
+    def _prepare_cached(self, specs, mode, on_progress):
+        """Run T21's prepare for the specs whose session dir has no finished manifest (one job)."""
+        ok_status = ("light_complete", "complete") if mode == "light" else ("complete",)
+        # needs_sync / refused are answers about unchanged inputs (an answer makes a new session dir): not retried
+        final = ok_status + ("needs_sync", "refused")
+        todo = [s for s in specs if (read_json(Path(s["session_dir"]) / "prepare_generic_manifest.json") or {}).get("status")
+                not in final]
+        for s in specs:
+            write_json(Path(s["session_dir"]) / "calibrate_rig_session.json",
+                       {"session_id": s["_session_id"], "rig_id": s["_rig_id"], "setting_id": s["setting_id"],
+                        "videos": s["videos"], "audio": s["audio"], "mode": mode})
+        if todo:
+            plan_path = self.work_dir / "plans" / f"prepare_{mode}_{hash_obj([s['session_dir'] for s in todo])[:10]}.json"
+            write_json(plan_path, {"sessions": [{k: v for k, v in s.items() if not k.startswith("_")} for s in todo],
+                                   "cross_check": True, "mode": mode, "options": {}})
+            self.hooks.prepare(str(plan_path), todo, mode, on_progress)
+        return {s["session_dir"]: read_json(Path(s["session_dir"]) / "prepare_generic_manifest.json", {}) for s in specs}
+
+    def _S3_prepare(self, plan, on_progress):
+        items = []
+        ready = [c for c in plan["clickers"] if c["rig_id"] and c["setting_id"]]
+        if not ready:
+            items.append(item("S3.no_sessions", "S3_prepare", "MISSING", "No clicker recordings to calibrate with",
+                              "A clicker session is a folder with the camera video and the sound recorder's file(s).",
+                              "Record the clicker held still at many places in the picture (top, bottom, corners) "
+                              "and at 1 to 4 m, with the camera and the sound recorder both running."))
+            return "needs_person", {}, {"level": "MISSING", "items": items}, "No clicker sessions."
+        specs = self._prepare_specs(ready, plan, "full", self.work_dir / "sessions")
+        mans = self._prepare_cached(specs, "full", on_progress)
+        sessions, waiting = [], False
+        for s in specs:
+            m = mans.get(s["session_dir"], {})
+            if m.get("status") != "complete":
+                it = _prepare_item("S3_prepare", s, m)
+                items.append(it)
+                waiting = waiting or it.get("blocking", False)
+                continue
+            sessions.append({"session_id": s["_session_id"], "rig_id": s["_rig_id"], "setting_id": s["setting_id"],
+                             "session_dir": s["session_dir"]})
+        # pre-fit event-coverage gate per (rig, setting), T22's verdict
+        by_key = {}
+        for s in sessions:
+            by_key.setdefault((s["rig_id"], s["setting_id"]), []).append(s)
+        gates = {}
+        for (rid, sid), ss in sorted(by_key.items()):
+            rows, wh = [], (None, None)
+            for s in ss:
+                p = Path(s["session_dir"]) / "precheck_events.csv"
+                if p.is_file():
+                    rows += read_csv_rows(p)
+                man = read_json(Path(s["session_dir"]) / "prepare_generic_manifest.json", {})
+                wh = (man.get("width") or wh[0], man.get("height") or wh[1])
+            c = next(c for c in ready if c["rig_id"] == rid and c["setting_id"] == sid)
+            wh = (wh[0] or c["width"], wh[1] or c["height"])
+            label = _setting_label(plan["rigs"][rid], sid)
+            try:
+                v = self.hooks.clicker_coverage_verdict(rows, wh[0], wh[1], self.options.get("thresholds"))
+            except HookUnavailable as e:
+                items.append(_unavailable_item("S3_prepare", str(e), blocking=False, level="WARN",
+                                               what="the clicker coverage check"))
+                continue
+            gates[f"{rid}/{sid}"] = v
+            items.append(_verdict_item("S3_prepare", f"S3.gate.{rid}/{sid}", f"{_rig_name(plan, rid)}, {label}",
+                                       v, kind="clicker positions"))
+        status = "needs_person" if waiting or not sessions else "done"
+        outputs = {"sessions": sessions, "gates": gates,
+                   "fingerprint": hash_obj([[s["session_dir"], sha_file(Path(s["session_dir"]) / "events.csv")]
+                                            for s in sessions])}
+        msg = f"{len(sessions)} of {len(specs)} clicker session(s) prepared."
+        return status, outputs, {"level": _worst(items) if items else "PASS", "items": items}, msg
+
+    def _S4_prelabel(self, plan, on_progress):
+        sessions = (self.stage("S3_prepare")["outputs"] or {}).get("sessions") or []
+        choice = _prelabel_choice(self.options.get("prelabel"))
+        items, results = [], {}
+        for n, s in enumerate(sessions):
+            d = Path(s["session_dir"])
+            marker = d / "calibrate_rig_prelabel.json"
+            prev = read_json(marker)
+            if prev and prev.get("choice") == choice:
+                results[s["session_id"]] = prev
+                continue
+            _emit(on_progress, "S4_prelabel", f"AI pre-marking: session {n + 1} of {len(sessions)}", n / max(1, len(sessions)))
+            if choice == "off":
+                r = {"status": "skipped", "message": "AI pre-marking is switched off."}
+            else:
+                try:
+                    r = self.hooks.prelabel(str(d), choice, on_progress)
+                except HookUnavailable as e:
+                    r = {"status": "manual", "message": f"AI pre-marking is not installed yet ({e})."}
+                except Exception as e:  # any AI failure falls back to the human review
+                    _log_error("S4_prelabel", e, self.work_dir)
+                    r = {"status": "manual", "message": "The AI pre-marking failed, so every frame is marked by hand."}
+            r = {**r, "choice": choice}
+            write_json(marker, r)
+            results[s["session_id"]] = r
+        manual = [k for k, r in results.items() if r.get("status") == "manual"]
+        if choice == "off":
+            items.append(item("S4.off", "S4_prelabel", "PASS", "AI pre-marking switched off",
+                              "You will mark the clicker in every frame yourself.", "Nothing to do; continue to the review."))
+        elif manual:
+            msgs = sorted({results[k].get("message", "") for k in manual})
+            items.append(item("S4.manual", "S4_prelabel", "WARN", "No AI pre-marking for some sessions",
+                              " ".join(msgs) + f" Sessions: {', '.join(manual)}.",
+                              "Nothing to fix: in the review, mark the clicker yourself where it is visible. "
+                              "To use another AI tool, change it in the AI settings and press Continue."))
+        else:
+            items.append(item("S4.done", "S4_prelabel", "PASS", "AI pre-marking done",
+                              "The AI suggested a clicker position in each frame.", "Check its suggestions in the review."))
+        status = "skipped" if choice == "off" else "done"
+        return status, {"results": results, "fingerprint": hash_obj(results)}, \
+            {"level": _worst(items), "items": items}, f"{len(results)} session(s) handled."
+
+    def _S5_review(self, plan, on_progress):
+        targets = self.review_targets()
+        todo = [t for t in targets if not t["ingested"]]
+        items = []
+        for t in todo:
+            items.append(item(f"S5.review.{t['session_id']}", "S5_review", "MISSING",
+                              f"Review needed: {t['label']}",
+                              "Mark the clicker where you can see it, and leave the other frames unmarked. "
+                              f"{t['n_frames'] or 'Some'} frames.",
+                              "Press 'Open review', mark the frames, then press 'Finish review'.",
+                              session_dir=t["session_dir"], blocking=True))
+        if not targets:
+            items.append(item("S5.none", "S5_review", "MISSING", "Nothing to review",
+                              "No clicker session was prepared, so there is nothing to review.",
+                              "Go back to the clicker preparation step and fix what it reports."))
+            return "needs_person", {}, {"level": "MISSING", "items": items}, "Nothing to review."
+        if todo:
+            return "needs_person", {"targets": targets}, {"level": "MISSING", "items": items}, \
+                f"{len(todo)} of {len(targets)} session(s) still to review."
+        items.append(item("S5.done", "S5_review", "PASS", "Review finished",
+                          f"All {len(targets)} session(s) were reviewed.", "Nothing to do; the calculation continues."))
+        fp = hash_obj([[t["session_dir"], t["receipt_sha256"]] for t in targets])
+        return "done", {"targets": targets, "fingerprint": fp}, {"level": "PASS", "items": items}, "All sessions reviewed."
+
+    def _fit_units(self, plan):
+        """One fit per (rig, setting); T17's runner takes exactly one sealed session per CONFIG."""
+        targets = [t for t in ((self.stage("S5_review")["outputs"] or {}).get("targets") or []) if t["ingested"]]
+        runs = (self.stage("S2_intrinsics").get("outputs") or {}).get("runs") or {}
+        units, notes = {}, []
+        for t in targets:
+            units.setdefault((t["rig_id"], t["setting_id"]), []).append(t)
+        out = []
+        for (rid, sid), ts in sorted(units.items()):
+            ts.sort(key=lambda t: -(t["n_frames"] or 0))
+            chosen = ts[0]
+            if len(ts) > 1:
+                notes.append(item(f"S6.{rid}/{sid}.one_session", "S6_fit", "WARN",
+                                  f"Only one session used for {_rig_name(plan, rid)}, {_setting_label(plan['rigs'][rid], sid)}",
+                                  f"This version can use one session per setting; the largest ({chosen['label']}) was used, "
+                                  f"{len(ts) - 1} other(s) were not.", "Nothing to do now. A later version will pool them."))
+            uh = hash_obj([chosen["session_dir"], chosen["receipt_sha256"], self.state["rigs"][rid]["sha256"],
+                           (runs.get(f"{rid}/{sid}") or {}).get("intrinsics_json")])[:10]
+            out.append({"rig_id": rid, "setting_id": sid, "session": chosen, "lens": runs.get(f"{rid}/{sid}"),
+                        "out_dir": str(self.work_dir / "fits" / f"{slug(rid)}__{slug(sid)}__{uh}")})
+        return out, notes
+
+    def _fit_config(self, u, plan, stages):
+        rid, sid = u["rig_id"], u["setting_id"]
+        pc = self.state.get("precheck") or {}
+        rig = plan["rigs"][rid]
+        cfg = {"schema_version": FIT_CONFIG_SCHEMA, "rig_path": self.state["rigs"][rid]["path"], "rig_id": rid,
+               "setting_id": sid, "campaign": self.state["campaign"], "campaign_date": self._campaign_date(plan, rid, sid),
+               "sessions": [u["session"]["session_dir"]], "out_dir": u["out_dir"], "stages": stages,
+               "registry": self.options.get("registry"), "precheck_verdict": pc.get("verdict_path"),
+               "remount_declared": (rig.get("mount") or {}).get("remount_declared", False)}
+        if rid.startswith("gopro_d3_"):
+            cfg["device"] = rid[-1]
+        if u["lens"]:
+            cfg["lens_prior"] = u["lens"]["intrinsics_json"]
+        if self.options.get("fit_preregistration"):
+            cfg["fit_preregistration"] = self.options["fit_preregistration"]
+        path = Path(u["out_dir"]) / f"config_{'_'.join(stages)}.json"
+        write_json(path, cfg)
+        return path
+
+    def _S6_fit(self, plan, on_progress):
+        units, items = self._fit_units(plan)
+        fits = {}
+        for n, u in enumerate(units):
+            key = f"{u['rig_id']}/{u['setting_id']}"
+            label = f"{_rig_name(plan, u['rig_id'])}, {_setting_label(plan['rigs'][u['rig_id']], u['setting_id'])}"
+            if not u["lens"]:
+                items.append(item(f"S6.{key}.no_lens", "S6_fit", "MISSING", f"No lens measurement for {label}",
+                                  "There is no checkerboard result for this setting, so it cannot be calibrated here.",
+                                  "Record the checkerboard in this setting and add the folder, then press Continue."))
+                continue
+            _emit(on_progress, "S6_fit", f"Calculating: {label}", n / max(1, len(units)))
+            cfg = self._fit_config(u, plan, ["fit", "acceptance"])
+            try:
+                log = self.hooks.fit_install(str(cfg), f"fit_{key}", "S6_fit", on_progress)
+            except StageFailed as e:
+                log = read_json(Path(u["out_dir"]) / "fit_install_log.json", {})
+                items.append(item(f"S6.{key}.failed", "S6_fit", "FAIL", f"The calculation failed for {label}",
+                                  _log_message(log) or e.message, _RETRY_ACTION, detail_technical=e.detail))
+                continue
+            acc = read_json(Path(u["out_dir"]) / "acceptance.json", {})
+            fits[key] = {**{k: u[k] for k in ("rig_id", "setting_id", "out_dir")}, "session_dir": u["session"]["session_dir"],
+                         "acceptance_json": str(Path(u["out_dir"]) / "acceptance.json"), "status": acc.get("status")}
+            items.append(_acceptance_item(key, label, acc))
+        if not units:
+            items.append(item("S6.none", "S6_fit", "MISSING", "Nothing to calculate",
+                              "No reviewed clicker session is available.", "Finish the review first."))
+        status = "done" if fits else ("failed" if any(i["level"] == "FAIL" for i in items) else "needs_person")
+        fp = hash_obj({k: sha_file(v["acceptance_json"]) for k, v in fits.items()})
+        return status, {"fits": fits, "fingerprint": fp}, {"level": _worst(items), "items": items}, \
+            f"{len(fits)} calibration(s) calculated."
+
+    def _S7_install(self, plan, on_progress):
+        fits = (self.stage("S6_fit")["outputs"] or {}).get("fits") or {}
+        units = {f"{u['rig_id']}/{u['setting_id']}": u for u in self._fit_units(plan)[0]}
+        items, installs = [], {}
+        for key, f in sorted(fits.items()):
+            u = units.get(key)
+            if u is None:
+                continue
+            label = f"{_rig_name(plan, f['rig_id'])}, {_setting_label(plan['rigs'][f['rig_id']], f['setting_id'])}"
+            cfg = self._fit_config(u, plan, ["install"])
+            try:
+                self.hooks.fit_install(str(cfg), f"install_{key}", "S7_install", on_progress)
+            except StageFailed as e:
+                log = read_json(Path(u["out_dir"]) / "fit_install_log.json", {})
+                items.append(item(f"S7.{key}.failed", "S7_install", "FAIL", f"Installing failed for {label}",
+                                  _log_message(log) or e.message, _RETRY_ACTION, detail_technical=e.detail))
+                continue
+            inst = read_json(Path(u["out_dir"]) / "install.json", {})
+            installs[key] = {"install_json": str(Path(u["out_dir"]) / "install.json"), "status": inst.get("status"),
+                             "file": inst.get("file") or inst.get("profile_path")}
+            prov = inst.get("status") == "provisional"
+            items.append(item(f"S7.{key}", "S7_install", "WARN" if prov else "PASS",
+                              f"Calibration installed for {label}" + (" (provisional)" if prov else ""),
+                              ("It is marked provisional because: " + "; ".join(inst.get("reasons") or ["see the report"]) + "."
+                               if prov else "It passed every check and is ready to use.")
+                              + (" Nothing was overwritten." if not inst.get("dry_run") else " (Trial run: nothing was written.)"),
+                              "Read 'what to record next' in the final report to replace it with a full calibration."
+                              if prov else "Nothing to do. New recordings of this rig will use it automatically."))
+        status = "done" if installs else ("failed" if items else "skipped")
+        fp = hash_obj({k: sha_file(v["install_json"]) for k, v in installs.items()})
+        return status, {"installs": installs, "fingerprint": fp}, {"level": _worst(items) if items else "PASS",
+                                                                   "items": items}, f"{len(installs)} profile(s) installed."
+
+    def _S8_smoke(self, plan, on_progress):
+        opt = self.options.get("smoke", True)
+        installs = (self.stage("S7_install")["outputs"] or {}).get("installs") or {}
+        if not opt or not installs:
+            return "skipped", {"runs": {}}, {"level": "PASS", "items": []}, "Test run skipped."
+        items, runs = [], {}
+        rigs_done = set()
+        for key, inst in sorted(installs.items()):
+            rid, sid = key.split("/")
+            if rid in rigs_done:
+                continue
+            rigs_done.add(rid)
+            folder = opt if isinstance(opt, str) else next((c["folder"] for c in plan["clickers"] if c["rig_id"] == rid
+                                                           and c["setting_id"] == sid), None)
+            if not folder:
+                continue
+            res_dir = self.work_dir / "smoke" / f"{slug(rid)}__{hash_obj([folder, inst.get('file')])[:10]}"
+            label = _rig_name(plan, rid)
+            try:
+                self.hooks.smoke(self.state["rigs"][rid]["path"], plan["rigs"][rid], folder, str(res_dir),
+                                 inst.get("file"), on_progress)
+                runs[rid] = {"res_dir": str(res_dir), "folder": folder}
+                items.append(item(f"S8.{rid}", "S8_smoke", "PASS", f"Test run finished: {label}",
+                                  f"The new calibration was used on {Path(folder).name}.",
+                                  "Look at the marked video frames in the final report: the dots should sit on the clicker."))
+            except (StageFailed, HookUnavailable) as e:
+                items.append(item(f"S8.{rid}", "S8_smoke", "WARN", f"Test run did not work: {label}",
+                                  getattr(e, "message", str(e)), "Not needed for the calibration itself. "
+                                  "Tell the maintainer if it keeps failing."))
+        return "done", {"runs": runs, "fingerprint": hash_obj(runs)}, \
+            {"level": _worst(items) if items else "PASS", "items": items}, f"{len(runs)} test run(s)."
+
+    def _S9_report(self, plan, on_progress):
+        out_dir = self.work_dir / "report"
+        spec = self.report_spec(plan)
+        try:
+            res = self.hooks.final_report(str(out_dir), spec)
+        except HookUnavailable:
+            res = write_minimal_report(out_dir, spec)
+        items = [item("S9.report", "S9_report", "PASS", "Final report ready",
+                      "All results of this calibration are in one page you can print or share.",
+                      "Open the final report.", path=str(out_dir / "index.html"))]
+        if isinstance(res, dict) and res.get("minimal"):
+            items[0]["detail"] += " (Short version: the full report module is not installed yet.)"
+        return "done", {"report": str(out_dir / "index.html"), "result": res if isinstance(res, dict) else str(res),
+                        "fingerprint": sha_file(out_dir / "index.html")}, {"level": "PASS", "items": items}, "Report written."
+
+    def report_spec(self, plan=None) -> dict:
+        """The spec passed to T22's build_final_report(out_dir, spec)."""
+        plan = plan or self._plan_or_none()
+        st = self.state["stages"]
+        outs = lambda s: st[s].get("outputs") or {}  # noqa: E731
+        inv = self.inventory() or {}
+        return {"schema": "calibrate_rig/report_spec/1", "campaign": self.state["campaign"], "created": now(),
+                "work_dir": str(self.work_dir), "inventory_path": str(self.work_dir / "inventory.json"),
+                "inventory_counts": inv.get("counts", {}),
+                "rigs": {k: v["path"] for k, v in self.state["rigs"].items()},
+                "precheck_dir": str(self.work_dir / "precheck"),
+                "precheck_verdict": (self.state.get("precheck") or {}).get("verdict_path"),
+                "intrinsics": [{"rig_id": k.split("/")[0], "setting_id": k.split("/")[1], **v}
+                               for k, v in (outs("S2_intrinsics").get("runs") or {}).items()],
+                "sessions": outs("S3_prepare").get("sessions") or [],
+                "coverage_gates": outs("S3_prepare").get("gates") or {},
+                "fits": [{**v, "install_json": (outs("S7_install").get("installs") or {}).get(k, {}).get("install_json")}
+                         for k, v in (outs("S6_fit").get("fits") or {}).items()],
+                "smoke": [{"rig_id": k, **v} for k, v in (outs("S8_smoke").get("runs") or {}).items()],
+                "checklist_path": str(self.work_dir / "checklist.json"),
+                "checklist": self._collect_items(),
+                "stages": [{"id": s, "title": STAGE_TITLES[s], "status": st[s]["status"], "message": st[s]["message"]}
+                           for s in STAGES]}
+
+    def _campaign_date(self, plan, rid, sid):
+        starts = [c["start"] for c in plan["clickers"] if c["rig_id"] == rid and c["setting_id"] == sid and c["start"]]
+        d = _parse_time(min(starts)) if starts else None
+        return (d.date() if d else _dt.date.today()).isoformat()
+
+    # ---------------------------------------------------------------- public: review
+    def review_targets(self) -> list[dict]:
+        """Sessions the person must review: {session_id, rig_id, setting_id, label, session_dir, n_frames,
+        ingested, receipt_sha256, review_command}. `review_command` starts the review UI (T21's tool)."""
+        sessions = (self.stage("S3_prepare").get("outputs") or {}).get("sessions") or []
+        plan_rigs = {}
+        try:
+            plan_rigs = self.rigs()
+        except OSError:
+            pass
+        out = []
+        for s in sessions:
+            d = Path(s["session_dir"])
+            rec = read_json(d / "human_confirmation.json")
+            ok = bool(rec) and rec.get("annotations_sha256") == sha_file(d / "annotations.csv") \
+                and rec.get("split_sha256") in (None, sha_file(d / "split.json"))
+            n = None
+            if (d / "frames.csv").is_file():
+                with (d / "frames.csv").open() as f:
+                    n = max(0, sum(1 for _ in f) - 1)
+            rig = plan_rigs.get(s["rig_id"], {})
+            label = f"{(rig.get('camera') or {}).get('name') or s['rig_id']}, {_setting_label(rig, s['setting_id'])} ({s['session_id']})"
+            out.append({**s, "label": label, "n_frames": n, "ingested": ok,
+                        "receipt_sha256": sha_file(d / "human_confirmation.json") if ok else None,
+                        "review_command": [python_exe(), "-I", str(TOOLS / "clicker_session_v2.py"), "review", str(d)]})
+        return out
+
+    def finish_review(self, session_dir, reviewer) -> dict:
+        """'Finish review' button: ingest + seal one session, then re-check the review step.
+        Returns {ok, message, remaining, receipt}. Never raises for a person's mistake."""
+        reviewer = str(reviewer or "").strip()
+        if not reviewer:
+            return {"ok": False, "message": "Please type your name, so the review can be credited.", "remaining": None}
+        with self._locked():
+            targets = self.review_targets()
+            d = str(Path(session_dir).resolve())
+            if d not in {str(Path(t["session_dir"]).resolve()) for t in targets}:
+                return {"ok": False, "message": "This folder is not one of the sessions to review in this calibration.",
+                        "remaining": sum(not t["ingested"] for t in targets)}
+            try:
+                receipt = self.hooks.ingest(d, reviewer)
+            except SystemExit as e:
+                return {"ok": False, "remaining": sum(not t["ingested"] for t in targets),
+                        "message": _ingest_message(str(e))}
+            except Exception as e:
+                _log_error("finish_review", e, self.work_dir)
+                return {"ok": False, "remaining": sum(not t["ingested"] for t in targets),
+                        "message": "Saving the review failed. Your marks are kept; try again, or tell the maintainer."}
+            self._run_stage("S5_review", None)
+            self._write_checklist()
+            remaining = sum(not t["ingested"] for t in self.review_targets())
+            return {"ok": True, "remaining": remaining, "receipt": receipt,
+                    "message": "Review saved." + (f" {remaining} session(s) left to review." if remaining
+                                                  else " All reviews are done: press Continue to calculate.")}
+
+    # ---------------------------------------------------------------- public: checklist
+    def _collect_items(self) -> list[dict]:
+        items, seen = [], set()
+        pc = self.state.get("precheck") or {}
+        s1_done = self.stage("S1_board_coverage")["status"] == "done"
+        if not s1_done:
+            items += pc.get("items", [])
+        for sid in STAGES:
+            st = self.stage(sid)
+            v = st.get("verdict") or {}
+            items += v.get("items", [])
+            if st["status"] == "failed" and not v.get("items"):
+                items.append(item(f"{sid}.failed", sid, "FAIL", f"{STAGE_TITLES[sid]}: stopped",
+                                  st.get("message") or "This step failed.", _RETRY_ACTION))
+        out = []
+        for it in items:
+            if it["id"] in seen:
+                continue
+            seen.add(it["id"])
+            out.append(it)
+        out.sort(key=lambda i: (LEVEL_ORDER[i["level"]], STAGES.index(i["stage"]) if i["stage"] in STAGES else -1))
+        return out
+
+    def checklist(self) -> list[dict]:
+        """Plain-language items {id, stage, level, title, detail, action} (+ optional form/session_dir/path),
+        worst first. Also written to checklist.json and checklist.md."""
+        return self._write_checklist()
+
+    def _write_checklist(self):
+        items = self._collect_items()
+        write_json(self.work_dir / "checklist.json", {"schema": CHECKLIST_SCHEMA, "campaign": self.state["campaign"],
+                                                      "updated": now(), "items": items})
+        atomic_write(self.work_dir / "checklist.md", render_checklist_md(self.state["campaign"], items))
+        return items
+
+
+# ====================================================================== checklist builders
+
+_RETRY_ACTION = ("Press Continue to try again. If it fails again, send the maintainer the file "
+                 "docs/error.log and the folder named in the details.")
+
+_LEVEL_WORDS = {"PASS": "OK", "WARN": "Check", "MISSING": "Missing", "FAIL": "Problem"}
+
+
+def render_checklist_md(campaign, items) -> str:
+    lines = [f"# Calibration checklist: {campaign}", ""]
+    if not items:
+        lines.append("Nothing to report yet.")
+    for i in items:
+        lines.append(f"- **{_LEVEL_WORDS[i['level']]}** ({i['level']}): {i['title']}.  ")
+        if i.get("detail"):
+            lines.append(f"  {i['detail']}  ")
+        lines.append(f"  *What to do next:* {i['action']}")
+    return "\n".join(lines) + "\n"
+
+
+def _worst(items):
+    if not items:
+        return "PASS"
+    return min((i["level"] for i in items), key=lambda l: LEVEL_ORDER[l])
+
+
+def _setting_label(rig, sid):
+    for s in ((rig or {}).get("camera") or {}).get("settings") or []:
+        if s.get("id") == sid:
+            return s.get("label") or sid
+    return sid or "unknown setting"
+
+
+def _rig_name(plan, rid):
+    rig = plan["rigs"].get(rid) or {}
+    return (rig.get("camera") or {}).get("name") or rig.get("label") or rid
+
+
+def _label_clicker_groups(clickers):
+    """Clicker sessions of different rigs, same setting and overlapping times were recorded together:
+    they get the same group label (T21 cross-checks a pair with the same 'session' label)."""
+    groups = []
+    for c in clickers:
+        g = next((g for g in groups if g["setting_id"] == c["setting_id"] and c["rig_id"] not in g["rigs"]
+                  and (_overlap_s(g["first"], c) or 0) > 0), None)
+        if g is None:
+            g = {"setting_id": c["setting_id"], "rigs": set(), "first": c,
+                 "n": 1 + sum(x["setting_id"] == c["setting_id"] for x in groups)}
+            groups.append(g)
+        g["rigs"].add(c["rig_id"])
+        c["group"] = f"{slug(c['setting_id'] or 'unknown')}_{g['n']:02d}"
+
+
+def _lens_prior_from_intrinsics(path):
+    d = read_json(path, {}) or {}
+    ph = d.get("pinhole") or {}
+    if all(k in ph for k in ("fx", "fy", "cx", "cy")):
+        return {k: ph[k] for k in ("fx", "fy", "cx", "cy")}
+    return path
+
+
+def _unavailable_item(stage, what, blocking=True, level="FAIL", what_plain=None, **kw):
+    name = kw.get("what") or what_plain or "a part of the program"
+    return item(f"{stage}.unavailable.{slug(what)}", stage, level, f"Not available yet: {name}",
+                f"This version of the program is missing {what}.",
+                "Nothing you did is wrong and nothing is lost. Tell the maintainer; once the missing part is "
+                "installed, press Continue and the run resumes here.", blocking=blocking)
+
+
+def _ingest_message(text):
+    t = text.lower()
+    if "undecided" in t:
+        n = re.search(r"(\d+) frames", text)
+        return (f"{n.group(1) if n else 'Some'} frames are not decided yet. In the review, mark the clicker or "
+                "leave the frame unmarked for every frame, then press Finish again.")
+    if "split.json" in t or "events.csv" in t or "frames.csv" in t:
+        return ("The session files changed after the review started. Press Continue to prepare the session again, "
+                "then review it.")
+    return "The review could not be saved: " + text[:300]
+
+
+def _log_message(log):
+    for s in (log or {}).get("stages", {}).values():
+        if isinstance(s, dict) and s.get("status") not in ("done", "skipped") and s.get("message"):
+            return s["message"]
+    return (log or {}).get("message")
+
+
+def _log_error(operation, error, work_dir):
+    import traceback
+    rec = {"timestamp": now(), "worker": "calibrate_rig", "pid": os.getpid(), "operation": operation,
+           "exception_type": type(error).__name__, "exception": str(error),
+           "traceback": traceback.format_exc(), "context": {"work_dir": str(work_dir)}}
+    try:
+        with (REPO / "docs" / "error.log").open("a") as f:
+            f.write(json.dumps(rec) + "\n")
+    except OSError:
+        pass
+
+
+def _last_line(path):
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, 2)
+            size = f.tell()
+            f.seek(max(0, size - 4096))
+            lines = [x for x in f.read().decode(errors="replace").splitlines() if x.strip()]
+            return lines[-1] if lines else None
+    except OSError:
+        return None
+
+
+def _prepare_item(stage, spec, man):
+    st = man.get("status")
+    msg = man.get("message") or "The preparation gave no result."
+    name = f"{Path(spec['videos'][0]).parent.name} ({spec['_rig_id']})"
+    if st == "needs_sync":
+        return item(f"{stage}.sync.{spec['_session_id']}", stage, "MISSING", f"Sound and video not lined up: {name}",
+                    msg, "Open this session's sync page and mark the clap or flash once in the video and in the sound, "
+                         "or type the time offset if you know it. Next time, clap once in view of the camera at the start.",
+                    form={"kind": "sync", "session_id": spec["_session_id"]}, blocking=True)
+    if st == "refused":
+        return item(f"{stage}.refused.{spec['_session_id']}", stage, "FAIL", f"Recording cannot be used: {name}",
+                    msg, "Follow the advice above, or exclude this session and continue without it.",
+                    form={"kind": "exclude_session", "session_id": spec["_session_id"]}, blocking=True)
+    return item(f"{stage}.failed.{spec['_session_id']}", stage, "FAIL", f"Preparation failed: {name}", msg,
+                _RETRY_ACTION + " You can also exclude this session and continue without it.",
+                form={"kind": "exclude_session", "session_id": spec["_session_id"]}, blocking=True)
+
+
+_VERDICT_LEVEL = {"sufficient": "PASS", "marginal": "WARN", "insufficient": "MISSING",   # pre-check verdicts
+                  "ok": "PASS", "missing": "MISSING"}                                    # S3 gate statuses
+
+
+def _verdict_item(stage, id, label, v, kind):
+    verdict = v.get("verdict") or v.get("status")
+    level = _VERDICT_LEVEL.get(verdict, "WARN")
+    miss = [str(m).rstrip(".") for m in v.get("missing") or []]
+    missing = "; ".join(miss[:4]) + (f"; and {len(miss) - 4} more (see the data-check report)" if len(miss) > 4 else "")
+    instr = " ".join(map(str, v.get("instructions") or []))
+    title = {"PASS": f"Enough {kind}: {label}", "WARN": f"Borderline {kind}: {label}",
+             "MISSING": f"Not enough {kind}: {label}"}[level]
+    detail = {"PASS": "The recordings cover the picture well enough.",
+              "WARN": "You can go on, but the result may be marked provisional.",
+              "MISSING": "Recording more is recommended before calibrating."}[level]
+    if missing:
+        detail += f" Missing: {missing}."
+    action = instr or ("Nothing to do." if level == "PASS" else "Record more as described in the data-check report.")
+    return item(id, stage, level, title, detail, action, verdict=verdict)
+
+
+def _precheck_items(verdict, plan):
+    items = []
+    for key, v in sorted((verdict.get("settings") or {}).items()):
+        rid, _, sid = key.partition("/")
+        rig = plan["rigs"].get(rid, {})
+        label = f"{(rig.get('camera') or {}).get('name') or rid}, {_setting_label(rig, sid)}"
+        items.append(_verdict_item("S1_board_coverage", f"S1.{key}", label, v, kind="data"))
+    return items
+
+
+def _acceptance_item(key, label, acc):
+    st = acc.get("status")
+    reasons = [r if isinstance(r, str) else (r.get("reason") or r.get("message") or str(r)) for r in acc.get("reasons") or []]
+    if st == "fitted":
+        return item(f"S6.{key}", "S6_fit", "PASS", f"Calibration passed every check: {label}",
+                    "The accuracy criteria were met.", "Nothing to do; it will be installed.")
+    return item(f"S6.{key}", "S6_fit", "WARN", f"Calibration is provisional: {label}",
+                "It did not pass every check: " + ("; ".join(reasons) or "see the report") + ".",
+                "It is still installed, marked provisional. To improve it, record what the final report lists "
+                "under 'what to record next'.")
+
+
+def _discovery_items(inv, plan, campaign):
+    items = []
+    S = "S0_discover"
+    for m in inv.get("missing_inputs", []):
+        items.append(item(f"S0.missing_input.{slug(m)}", S, "FAIL", "A folder was not found", f"{m} does not exist "
+                          "(maybe the drive is not connected).", "Connect the drive or pick the folder again.", blocking=True))
+    if not inv.files and not inv.get("missing_inputs"):
+        items.append(item("S0.empty", S, "FAIL", "No files found", "The chosen folders contain no files.",
+                          "Pick the folders that hold the camera videos and sound recordings.", blocking=True))
+    skipped = inv.skipped_files
+    if skipped:
+        names = ", ".join(f"{f['name']} ({f['reason']})" for f in skipped[:12]) + (" ..." if len(skipped) > 12 else "")
+        items.append(item("S0.skipped", S, "PASS" if all(f.get("reason") != "could not be read" for f in skipped) else "WARN",
+                          f"{len(skipped)} file(s) are not videos or sound recordings and were ignored", names,
+                          "Nothing to do, unless one of them is a recording: then check that the file is complete "
+                          "(copy it again from the camera or recorder).", files=[f["path"] for f in skipped]))
+    counts = inv["counts"]
+    items.append(item("S0.found", S, "PASS", f"{counts['video_files']} video file(s) and {counts['audio_files']} sound file(s) found",
+                      f"They form {counts['recordings']} recording(s) in {counts['sessions']} folder group(s).",
+                      "Check the list in 'Recordings' if you expected more."))
+    rigs = plan["rigs"]
+    # cameras without a rig
+    unknown = {}
+    for rid, a in plan["videos"].items():
+        rec = inv.recording(rid)
+        if a["rig_id"] is None:
+            unknown.setdefault(rec["camera_key"], []).append(rec)
+    for key, recs in sorted(unknown.items()):
+        ident = recs[0].get("identity") or {}
+        aud = next((r.get("channels") for s in inv.sessions if s["kind"] == "clicker" and recs[0]["id"] in s["videos"]
+                    for r in (inv.recording(x) for x in s["audio"])), None)
+        items.append(item(f"S0.camera.{slug(key)}", S, "MISSING", "Unknown camera: please name it",
+                          f"{len(recs)} video recording(s) come from a camera this program does not know "
+                          f"({_describe_camera(ident)}), e.g. {recs[0]['names'][0]}.",
+                          "Open 'Rig settings' and either pick the rig this camera belongs to, or create a new rig: "
+                          "give the camera a name and enter the positions of the sound recorder's sensors.",
+                          blocking=True, form={"kind": "new_rig", "camera_key": key,
+                                               "template": new_rig_template(ident, n_channels=aud),
+                                               "recordings": [r["id"] for r in recs]}))
+    for rid, a in sorted(plan["videos"].items()):
+        if a["rig_id"] and not a["setting_id"]:
+            rec = inv.recording(rid)
+            items.append(item(f"S0.setting.{slug(rid)}", S, "MISSING", f"Which camera setting is {rec['names'][0]}?",
+                              a["problem"] or "Its recording mode matches no single setting of the rig.",
+                              "Pick the setting for this video in 'Recordings', or add the setting in 'Rig settings'.",
+                              blocking=True, form={"kind": "pick_setting", "recording_id": rid, "rig_id": a["rig_id"],
+                                                   "choices": [s["id"] for s in rigs[a["rig_id"]]["camera"]["settings"]]}))
+        rec = inv.recording(rid)
+        if not rec.get("consistent", True):
+            items.append(item(f"S0.inconsistent.{slug(rid)}", S, "WARN", f"Settings change inside {rec['names'][0]}",
+                              "The parts of this recording do not all have the same camera settings.",
+                              "Check the camera; the first part's setting is used."))
+    for n in inv.get("notes", []):
+        if n["kind"] == "audio_only":
+            items.append(item(f"S0.audio_only.{slug(n['folder'])}", S, "WARN", f"Sound without video in {Path(n['folder']).name}",
+                              "This folder has sound recordings but no camera video, so it cannot be used.",
+                              "Put the camera video of the same session in this folder, or ignore this message."))
+        elif n["kind"] == "unused_audio":
+            items.append(item(f"S0.unused_audio.{slug(n['audio'][0])}", S, "PASS",
+                              f"Sound file not used: {inv.recording(n['audio'][0])['names'][0]} "
+                              f"(in {Path(n['folder']).parent.name}/{Path(n['folder']).name})",
+                              "It was recorded at a different time from the videos in its folder.",
+                              "Nothing to do, unless it belongs to a video: then check the recorder's clock."))
+        elif n["kind"] == "pairing_guess":
+            items.append(item(f"S0.pairing.{slug(n['video'])}", S, "WARN",
+                              f"Sound and video matched by guess in {Path(n['folder']).name}",
+                              f"The camera and recorder times do not overlap; matched by: {n['how']}.",
+                              "Check that the right sound file goes with the video; set the clocks of both devices next time."))
+    # array and sync checks on clicker sessions
+    for c in plan["clickers"]:
+        if not c["rig_id"]:
+            continue
+        rig = rigs[c["rig_id"]]
+        nch = ((rig.get("array") or {}).get("recorder") or {}).get("n_channels")
+        need = max(s["recorder_channel"] for s in rig["array"]["sensors"])
+        have = c["audio_channels"]
+        if have is not None and (have < need or (nch and have != nch)):
+            items.append(item(f"S0.channels.{c['session_id']}", S, "FAIL", f"Wrong number of sound channels in {Path(c['folder']).name}",
+                              f"The sound file has {have} channel(s), but the rig expects {nch or need}.",
+                              "Check that you picked the right rig and sound file, or fix the channel numbers in 'Rig settings'.",
+                              blocking=True))
+        sync = c.get("sync") or rig.get("sync") or {}
+        if sync.get("method", "camera_audio") == "camera_audio" and c["video_has_audio"] is False:
+            items.append(item(f"S0.sync.{c['session_id']}", S, "MISSING", f"No camera sound to line up {Path(c['folder']).name}",
+                              "The video has no sound track, so it cannot be lined up with the sound recorder automatically.",
+                              "Mark a clap or flash once in the video and the sound, or type the time offset. "
+                              "Next time, clap once in view of the camera at the start.",
+                              blocking=True, form={"kind": "sync", "session_id": c["session_id"]}))
+    have_board = {(g["rig_id"], g["setting_id"]) for g in plan["boards"]}
+    have_click = {(c["rig_id"], c["setting_id"]) for c in plan["clickers"] if c["rig_id"] and c["setting_id"]}
+    for rid, sid in sorted(have_click - have_board):
+        items.append(item(f"S0.no_board.{rid}/{sid}", S, "MISSING",
+                          f"No checkerboard video for {_rig_name(plan, rid)}, {_setting_label(rigs[rid], sid)}",
+                          "The lens of this setting cannot be measured from these folders.",
+                          "Record the checkerboard in this setting (still in each corner and edge, plus one slow "
+                          "sweep across the whole picture, including the bottom), and add that folder."))
+    for rid, sid in sorted(have_board - have_click):
+        items.append(item(f"S0.no_clicker.{rid}/{sid}", S, "WARN",
+                          f"Checkerboard but no clicker recording for {_rig_name(plan, rid)}, {_setting_label(rigs[rid], sid)}",
+                          "The lens can be measured, but the direction of the sounds cannot be calibrated in this setting.",
+                          "Record the clicker in this setting if you use it for observations."))
+    if not plan["clickers"] and inv.files:
+        items.append(item("S0.no_clicker_sessions", S, "MISSING", "No clicker recording found",
+                          "A clicker recording is a folder with the camera video and the sound recorder's file(s).",
+                          "Add the folder with the clicker video and sound, or record one."))
+    for rid, meta in sorted(campaign.state["rigs"].items()):
+        rig = rigs.get(rid, {})
+        items.append(item(f"S0.rig.{rid}", S, "PASS", f"Rig: {rig.get('label') or (rig.get('camera') or {}).get('name') or rid}",
+                          "Known rig (preset)." if meta["source"] == "preset" else "Rig entered by you.",
+                          "Nothing to do, unless this is the wrong rig: then change it in 'Rig settings'."))
+    return items
+
+
+def _describe_camera(ident):
+    co = ((ident.get("camera_identity") or {}).get("container")) or {}
+    bits = [x for x in (co.get("make"), co.get("model")) if x]
+    bits.append(f"{co.get('width')}x{co.get('height')}, {co.get('fps')} frames per second")
+    if co.get("serial"):
+        bits.append(f"serial {co['serial']}")
+    return ", ".join(bits)
+
+
+# ====================================================================== open_campaign
+
+def open_campaign(work_dir=None, paths=None, rig=None, options=None) -> Campaign:
+    """Open (or create) a campaign. `paths`: folders/files with the recordings (required for a new one);
+    `rig`: a rig file path, dict, preset id or a list of them; `options`: see DEFAULT_OPTIONS.
+    The default work dir is $CALF_ROOT/upload/results/calibrate_rig/<campaign>/."""
+    options = dict(options or {})
+    if "prelabel" in options:
+        options["prelabel"] = _prelabel_choice(options["prelabel"])
+    if work_dir is None:
+        if not paths:
+            raise ValueError("Choose the folders with your recordings first.")
+        name = options.get("campaign") or campaign_name_for(paths)
+        work_dir = default_work_root() / slug(name, 100)
+    work_dir = Path(work_dir).expanduser().resolve()
+    for p in paths or []:
+        if _is_within(work_dir, Path(p)):
+            raise ValueError("The work folder is inside one of your recording folders. Choose a work folder "
+                             "somewhere else: the program never writes into the recording folders.")
+    state = read_json(work_dir / "state.json")
+    if state is None:
+        if not paths:
+            raise ValueError(f"There is no calibration in {work_dir} yet. Choose the folders with your recordings.")
+        state = {"schema": STATE_SCHEMA, "campaign": options.get("campaign") or work_dir.name,
+                 "created": now(), "updated": now(), "work_dir": str(work_dir),
+                 "paths": [], "options": dict(DEFAULT_OPTIONS), "rigs": {},
+                 "overrides": {"cameras": {}, "settings": {}, "sync": {}, "excluded_sessions": []},
+                 "stages": {s: _new_stage() for s in STAGES}, "precheck": None, "jobs": []}
+        state["options"]["campaign"] = state["campaign"]
+    elif state.get("schema") != STATE_SCHEMA:
+        raise ValueError(f"{work_dir}/state.json is not a calibrate_rig campaign.")
+    if paths:
+        state["paths"] = [str(Path(p).expanduser().resolve()) for p in paths]
+    for k, v in options.items():
+        if k not in DEFAULT_OPTIONS:
+            raise ValueError(f"unknown option {k}")
+        state["options"][k] = v
+    work_dir.mkdir(parents=True, exist_ok=True)
+    c = Campaign(work_dir, state)
+    if not c.is_busy():
+        c._recover_interrupted()
+    c.save()
+    for r in (rig if isinstance(rig, (list, tuple)) else ([rig] if rig is not None else [])):
+        res = c.set_rig(r)
+        if res["problems"]:
+            raise ValueError("The rig settings have problems: " + " ".join(res["problems"]))
+    return c
+
+
+# ====================================================================== CLI
+
+def _cli_image_circle(argv):
+    ap = argparse.ArgumentParser(prog="calibrate_rig.py _image-circle")
+    ap.add_argument("run_dir")
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args(argv)
+    import image_circle
+    s = image_circle.process_run(a.run_dir, dry_run=True)
+    if s.get("found") and s.get("image_circle"):
+        # image circle by DETECTION (black corners present), not by the mode name
+        image_circle.write_image_circle(a.run_dir, s["image_circle"])
+        s["written"] = True
+    write_json(a.out, s)
+    print(json.dumps({"found": s.get("found"), "written": s.get("written")}))
+    return 0
+
+
+def _print_progress(p):
+    frac = p.get("fraction")
+    pct = f"{100 * frac:5.1f}% " if isinstance(frac, (int, float)) else ""
+    print(f"[{p.get('stage')}] {pct}{p.get('message')}", file=sys.stderr, flush=True)
+
+
+def _print_checklist(c):
+    print(render_checklist_md(c.state["campaign"], c.checklist()))
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["_image-circle"]:
+        return _cli_image_circle(argv[1:])
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    d = sub.add_parser("discover", help="print the inventory (writes nothing)")
+    d.add_argument("paths", nargs="+")
+    d.add_argument("--json", action="store_true", help="full JSON instead of the summary")
+    for name in ("precheck", "run"):
+        p = sub.add_parser(name)
+        p.add_argument("paths", nargs="*")
+        p.add_argument("--work-dir")
+        p.add_argument("--campaign")
+        p.add_argument("--rig", action="append", help="rig.json path or preset id (repeatable)")
+        p.add_argument("--pattern", help="checkerboard inner corners, e.g. 9x6")
+        p.add_argument("--prelabel", choices=["default", "off"])
+        p.add_argument("--prelabel-harness")
+        p.add_argument("--prelabel-model")
+        p.add_argument("--prelabel-effort")
+        p.add_argument("--registry", help="install into this registry file/dir instead of the default")
+        p.add_argument("--no-smoke", action="store_true")
+        p.add_argument("--simulate", action="store_true", help="fake stage outputs (testing only)")
+        if name == "run":
+            p.add_argument("--until", choices=STAGES)
+    for name in ("status", "checklist"):
+        p = sub.add_parser(name)
+        p.add_argument("--work-dir", required=True)
+    f = sub.add_parser("finish-review")
+    f.add_argument("--work-dir", required=True)
+    f.add_argument("session_dir")
+    f.add_argument("--reviewer", required=True)
+    a = ap.parse_args(argv)
+
+    if a.cmd == "discover":
+        inv = discover(a.paths, on_progress=_print_progress)
+        if a.json:
+            print(json.dumps(inv, indent=1, default=str))
+        else:
+            print(json.dumps({"counts": inv["counts"], "sessions": [{k: s[k] for k in ("id", "kind", "videos", "audio")}
+                                                                    for s in inv.sessions],
+                              "skipped": [(f["name"], f["reason"]) for f in inv.skipped_files]}, indent=1))
+        return 0
+    if a.cmd in ("precheck", "run"):
+        opts = {}
+        if a.campaign:
+            opts["campaign"] = a.campaign
+        if a.pattern:
+            opts["pattern"] = a.pattern
+        if a.prelabel_harness or a.prelabel_model or a.prelabel_effort:
+            opts["prelabel"] = {"harness": a.prelabel_harness, "model": a.prelabel_model, "effort": a.prelabel_effort}
+        elif a.prelabel:
+            opts["prelabel"] = a.prelabel
+        if a.registry:
+            opts["registry"] = a.registry
+        if a.no_smoke:
+            opts["smoke"] = False
+        if a.simulate:
+            opts["simulate"] = True
+        c = open_campaign(a.work_dir, a.paths or None, rig=a.rig, options=opts)
+        print(f"work dir: {c.work_dir}", file=sys.stderr)
+        if a.cmd == "precheck":
+            v = c.precheck(on_progress=_print_progress)
+            print(json.dumps({"report": (c.state.get("precheck") or {}).get("report_path"),
+                              "settings": {k: x.get("verdict") for k, x in (v.get("settings") or {}).items()}}, indent=1))
+        else:
+            st = c.advance(until=a.until, on_progress=_print_progress)
+            print(json.dumps({s["id"]: s["status"] for s in st["stages"]}, indent=1))
+        _print_checklist(c)
+        return 0
+    c = open_campaign(a.work_dir)
+    if a.cmd == "status":
+        print(json.dumps(c.status(), indent=1, default=str))
+    elif a.cmd == "checklist":
+        _print_checklist(c)
+    else:
+        r = c.finish_review(a.session_dir, a.reviewer)
+        print(r["message"])
+        return 0 if r["ok"] else 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
