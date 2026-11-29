@@ -15,7 +15,7 @@ import media_identity
 
 def log(op,e):
     try:
-        with open('docs/error.log','a') as f: f.write(f'\n{datetime.datetime.now(datetime.timezone.utc).isoformat()} pid={os.getpid()} sync_drift_analyze {op}: {type(e).__name__}: {e}\n{traceback.format_exc()}\n')
+        with open(os.environ.get('SYNC_DRIFT_ERROR_LOG','docs/error.log'),'a') as f: f.write(f'\n{datetime.datetime.now(datetime.timezone.utc).isoformat()} pid={os.getpid()} sync_drift_analyze {op}: {type(e).__name__}: {e}\n{traceback.format_exc()}\n')
     except Exception as le: print('Cannot log error:',le,file=sys.stderr)
 def scalar(v):
     if isinstance(v,(dict,list,tuple)): return json.dumps(v,allow_nan=False)
@@ -91,6 +91,14 @@ def hdr(p):
             f.seek(start+n+(n%2))
     return out
 
+def choose_candidate(candidates):
+    """Refuse to choose when multiple independently valid takes could match."""
+    def rank(d):
+        fit=d.get('dense_fit',{}); count=sum(bool(a.get('fit_inlier')) for a in d.get('dense_anchors',[]))
+        return (fit.get('status')=='valid',count,-float(fit.get('rms_residual_s',1e10)))
+    if not candidates:return None,False
+    return max(candidates,key=rank),sum(d.get('dense_fit',{}).get('status')=='valid' for d in candidates)>1
+
 def main():
     inv=list(csv.DictReader(open(O/'inventory.csv')))
     cache_path=O/'media_metadata.json'
@@ -109,12 +117,9 @@ def main():
     temperature={q['video_file']:q for q in csv.DictReader(temp_path.open())} if 'temperature' in analyses and temp_path.exists() else {}
     for r in inv:
         vids=json.loads(r['video_files']); candidates=index.get((r['folder'],tuple(vids)),[])
-        # Select among independently attempted takes by valid sync then dense inliers; do not concatenate separate takes.
-        def rank(d):
-            fit=d.get('dense_fit',{}); accepted=sum(bool(a.get('fit_inlier')) for a in d.get('dense_anchors',[]))
-            return (fit.get('status')=='valid',accepted,-float(fit.get('rms_residual_s',1e10)))
-        best=max(candidates,key=rank) if candidates else None
-        fps=rational(json.loads(r['fps'])[0]); s={'folder':r['folder'],'recording_id':r['recording_id'],'video_files':vids,'chapters':json.loads(r['chapters']),'video_duration_s':float(r['video_duration_s']),'fps':fps,'candidate_takes':json.loads(r['same_folder_recorder_takes']),'candidate_attempts':len(candidates),'chapter_missing_01':r['chapter_missing_01'],'status':'not_processed'}
+        # Select separately attempted takes; refuse multiple independently valid matches.
+        best,ambiguous=choose_candidate(candidates)
+        fps=rational(json.loads(r['fps'])[0]); s={'folder':r['folder'],'recording_id':r['recording_id'],'video_files':vids,'chapters':json.loads(r['chapters']),'video_duration_s':float(r['video_duration_s']),'fps':fps,'candidate_takes':json.loads(r.get('candidate_recorder_takes') or r['same_folder_recorder_takes']),'pairing_rule':r.get('pairing_rule','same_folder' if int(r['n_candidate_takes']) else 'none'),'pairing_error':r.get('pairing_error') or None,'candidate_attempts':len(candidates),'chapter_missing_01':r['chapter_missing_01'],'status':'not_processed'}
         if vids[0] in temperature:
             temp=temperature[vids[0]];s['gpmf_initial_tempc_median']=float(temp['tempc_median']) if temp.get('tempc_median') else None;s['gpmf_temperature_status']=temp['status']
         try:
@@ -129,18 +134,18 @@ def main():
             s['rig_folder_label']=next(iter(rig_parts)) if len(rig_parts)==1 else None
         except Exception as e:log('camera metadata '+vids[0],e);s['metadata_error']=str(e)
         if best is None:
-            s['status']='no_same_folder_recorder' if not int(r['n_candidate_takes']) else 'not_processed'
+            s['status']='ambiguous_sibling_folders' if r.get('pairing_rule')=='ambiguous_sibling_folders' else ('no_same_folder_recorder' if not int(r['n_candidate_takes']) else 'not_processed')
             failures.append({'recording_id':r['recording_id'],'folder':r['folder'],'status':s['status']})
             summaries.append(s);continue
         job=best['job']; prod=best.get('production',{}); dfit=best.get('dense_fit',{}); all_a=best.get('dense_anchors',[])
         s['candidate_summaries']=[{'take':d['job']['take'],'status':d.get('production',{}).get('status','analysis_failed' if d.get('error') else 'unknown'),'coarse_count':len(d.get('production',{}).get('coarse_anchors',[])),'coarse_accepted':sum(bool(z.get('accepted')) for z in d.get('production',{}).get('coarse_anchors',[])),'error':d.get('error')} for d in candidates]
-        s.update(selected_take=job['take'],recorder_files=job['recorders'],attempt_json=best['_json'],production_status=prod.get('status'),status=dfit.get('status','analysis_failed' if best.get('error') else prod.get('status','unknown')),analysis_error=best.get('error'),accepted_count=sum(bool(a.get('accepted')) for a in all_a),rejected_count=sum(not a.get('accepted',False) for a in all_a),fit_inliers=sum(bool(a.get('fit_inlier')) for a in all_a))
+        s.update(selected_take=None if ambiguous else job['take'],recorder_files=None if ambiguous else job['recorders'],attempt_json=best['_json'],production_status=prod.get('status'),status=dfit.get('status','analysis_failed' if best.get('error') else prod.get('status','unknown')),analysis_error=best.get('error'),accepted_count=sum(bool(a.get('accepted')) for a in all_a),rejected_count=sum(not a.get('accepted',False) for a in all_a),fit_inliers=sum(bool(a.get('fit_inlier')) for a in all_a))
         import re
         split_parts=[re.search(r'_(\d{4})\.WAV$',Path(p).name) for p in job['recorders']]
         split_numbers=sorted(int(m.group(1)) for m in split_parts if m)
         s['recorder_split_numbers']=split_numbers
         s['recorder_split_gap']=bool(split_numbers and split_numbers != list(range(1,max(split_numbers)+1)))
-        if best.get('recorder_infos'):
+        if best.get('recorder_infos') and not ambiguous:
             q=best['recorder_infos'][0];h=hdr(job['recorders'][0]);s.update(recorder_channels=q['channels'],recorder_fs=q['fs'],recorder_bits=q['bits'],recorder_header=h,recorder_type=h.get('bext_originator','unknown'),recorder_serial=h.get('ixml_device_serial') or h.get('bext_originator_reference') or None,recorder_boundaries=best.get('boundaries'))
         for attempt in candidates:
             production=attempt.get('production',{})
@@ -155,7 +160,13 @@ def main():
                         if eligible:a['video_file']=eligible[-1]['path']
                     m=re.match(r'(?:GH|GX)(\d{2})\d{4}\.MP4$',Path(a.get('video_file','')).name)
                     a['chapter']=int(m.group(1)) if m else None
-                    anchors.append({'recording_id':r['recording_id'],'folder':r['folder'],'take':attempt['job']['take'],'selected_take':attempt is best,'anchor_kind':kind,**a})
+                    anchors.append({'recording_id':r['recording_id'],'folder':r['folder'],'take':attempt['job']['take'],'pairing_rule':attempt['job'].get('pairing_rule',s['pairing_rule']),'selected_take':attempt is best and not ambiguous,'anchor_kind':kind,**a})
+        if ambiguous:
+            s.update(accepted_count=None,rejected_count=None,fit_inliers=None,recorder_split_numbers=None,recorder_split_gap=None)
+            s['status']='ambiguous_multiple_takes'
+            s['analysis_error']='More than one recorder take yielded a valid dense fit; no take was selected.'
+            failures.append({'recording_id':r['recording_id'],'folder':r['folder'],'status':s['status'],'error':s['analysis_error'],'attempts':len(candidates)})
+            summaries.append(s);continue
         aa=[a for a in all_a if a.get('accepted') and a.get('fit_inlier') and math.isfinite(a.get('video_global_time_s',float('nan')))]
         if len(aa)<8:
             failures.append({'recording_id':r['recording_id'],'folder':r['folder'],'status':s['status'],'production_status':prod.get('status'),'error':best.get('error'),'accepted':len(aa),'attempts':len(candidates)})

@@ -2,8 +2,8 @@
 """Reproducible folder-level GoPro / recorder clock-drift study.
 
 Import `run_sync_drift_study` or run `python tools/sync_drift_pipeline.py --help`.
-The source folder is only read. Files are written under output_dir, except the
-repository's append-only docs/error.log for caught failures.
+The source folder is only read. Files and append-only failure logs are written
+under output_dir.
 """
 from __future__ import annotations
 import argparse, csv, datetime, hashlib, importlib.metadata, json, os, subprocess, sys, tempfile, traceback, zipfile
@@ -12,11 +12,11 @@ from pathlib import Path
 REPO=Path(__file__).resolve().parent.parent
 DEFAULT_SETTINGS={'window_s':6.0,'spacing_s':25.0,'dense_band_high_hz':10000.0,
                   'min_score':0.08,'min_ambiguity':1.15,'residual_limit_s':0.015,
-                  'recorder_channel':1}
+                  'recorder_channel':1,'allow_sibling_pairs':False}
 
-def _log(op,exc):
+def _log(op,exc,path=None):
     try:
-        with (REPO/'docs/error.log').open('a') as f:
+        with Path(path or os.environ.get('SYNC_DRIFT_ERROR_LOG',REPO/'docs/error.log')).open('a') as f:
             f.write(f'\n{datetime.datetime.now(datetime.timezone.utc).isoformat()} pid={os.getpid()} sync_drift_pipeline {op}: {type(exc).__name__}: {exc}\n{traceback.format_exc()}\n')
     except Exception as logerr:
         print(f'Failed to append error log: {logerr}',file=sys.stderr)
@@ -40,11 +40,11 @@ def generate_sync_drift_report(output_dir, *, report_path=None, plots=True, anal
     target.parent.mkdir(parents=True,exist_ok=True)
     cfg_path.write_text(json.dumps({'analyses':analyses,'plots':bool(plots)},indent=2)+'\n')
     env=os.environ.copy();env.update(SYNC_DRIFT_OUTPUT=str(out),SYNC_DRIFT_REPORT=str(target),
-        SYNC_DRIFT_ANALYSES=json.dumps(analyses),SYNC_DRIFT_PLOTS='1' if plots else '0')
+        SYNC_DRIFT_ANALYSES=json.dumps(analyses),SYNC_DRIFT_PLOTS='1' if plots else '0',SYNC_DRIFT_ERROR_LOG=str(out/'error.log'))
     env.setdefault('MPLCONFIGDIR',str(Path(tempfile.gettempdir())/'sync_drift_mpl'))
     def run(cmd):
         try:subprocess.run(cmd,cwd=REPO,env=env,check=True)
-        except Exception as e:_log('report generation '+str(cmd[0]),e);raise
+        except Exception as e:_log('report generation '+str(cmd[0]),e,out/'error.log');raise
     if plots:run([sys.executable,'-I','tools/sync_drift_plots.py'])
     run([sys.executable,'-I','tools/sync_drift_report.py'])
     archive=out/'code_snapshot.zip';manifest_path=out/'manifest.json'
@@ -65,7 +65,7 @@ def generate_sync_drift_report(output_dir, *, report_path=None, plots=True, anal
     return {'report':str(target),'report_html':str(target.with_suffix('.html')) if target.with_suffix('.html').exists() else None,
             'output_dir':str(out),'plots':bool(plots),'analyses':analyses}
 
-def run_sync_drift_study(folder, output_dir=None, *, settings=None, inventory_only=False,
+def run_sync_drift_study(folder, output_dir=None, *, settings=None, allow_sibling_pairs=None, inventory_only=False,
                          synchronize=True, analyze=True, report=True, analyses=None, plots=True, recording_ids=None, sensitivity_ids=None,
                          julia_executable='julia', python_executable=None, threads='auto', hash_media=None, verify_media=False,
                          ffmpeg=None, ffprobe=None):
@@ -76,6 +76,7 @@ def run_sync_drift_study(folder, output_dir=None, *, settings=None, inventory_on
     process all. `inventory_only` disables audio decoding. `synchronize=False`
     recomputes analysis from existing checkpoints. One JSON checkpoint is written
     per candidate take, and a manifest prevents mixing different fit settings.
+    `allow_sibling_pairs` opts in to a direct GoPro/Recorder sibling layout.
     Returns paths and counts. Raise on a failed subprocess; per-recording failures
     are instead checkpointed and exposed as failures in the analysis.
     """
@@ -89,11 +90,15 @@ def run_sync_drift_study(folder, output_dir=None, *, settings=None, inventory_on
     if out==source or (out.is_relative_to(source) and not out.is_relative_to(source/'results')):
         raise ValueError('Output must be outside the source folder, or inside its results/ subtree')
     cfg={**DEFAULT_SETTINGS,**(settings or {})}
+    if allow_sibling_pairs is not None:
+        if settings and 'allow_sibling_pairs' in settings and settings['allow_sibling_pairs']!=allow_sibling_pairs:raise ValueError('Conflicting allow_sibling_pairs settings')
+        cfg['allow_sibling_pairs']=allow_sibling_pairs
     unknown=set(cfg)-set(DEFAULT_SETTINGS)
     if unknown:raise ValueError(f'Unknown settings: {sorted(unknown)}')
     for key in ('window_s','spacing_s','dense_band_high_hz','min_score','min_ambiguity','residual_limit_s'):
         cfg[key]=float(cfg[key])
     cfg['recorder_channel']=int(cfg['recorder_channel'])
+    if not isinstance(cfg['allow_sibling_pairs'],bool):raise ValueError('allow_sibling_pairs must be a boolean')
     if not (cfg['window_s']>0 and cfg['spacing_s']>0 and 200<cfg['dense_band_high_hz']<24000 and
             0<=cfg['min_score']<=1 and cfg['min_ambiguity']>=1 and cfg['residual_limit_s']>0 and cfg['recorder_channel']>=1):
         raise ValueError('Invalid window, spacing, band, quality threshold, residual limit, or channel')
@@ -110,7 +115,7 @@ def run_sync_drift_study(folder, output_dir=None, *, settings=None, inventory_on
         raise ValueError('Output directory is nonempty and has no study manifest; use a new or empty directory')
     else:manifest_path.write_text(json.dumps(manifest,indent=2)+'\n')
     config_path=out/'settings.json'; config_path.write_text(json.dumps(cfg,indent=2)+'\n')
-    snapshot_files=code_files + [REPO/'tools'/x for x in ('sync_drift_pipeline.py','sync_drift_inventory.py','sync_drift_jobs.py','sync_drift_temperature.py','sync_drift_analyze.py','sync_drift_plots.py','sync_drift_report.py','sync_drift_sensitivity.jl','sync_drift_run_20261130.jl','gpmf_lens_info.py','media_identity.py')]
+    snapshot_files=code_files + [REPO/'tools'/x for x in ('sync_drift_pipeline.py','sync_drift_inventory.py','sync_drift_jobs.py','sync_drift_temperature.py','sync_drift_analyze.py','sync_drift_plots.py','sync_drift_report.py','sync_drift_compare.py','test_sync_drift_pairing.py','sync_drift_sensitivity.jl','sync_drift_run_20261130.jl','gpmf_lens_info.py','media_identity.py')]
     snapshot_files.append(REPO/'docs'/'sync_drift_study.md')
     with zipfile.ZipFile(out/'code_snapshot.zip','w',compression=zipfile.ZIP_DEFLATED) as z:
         for p in sorted(set(snapshot_files)):
@@ -120,14 +125,14 @@ def run_sync_drift_study(folder, output_dir=None, *, settings=None, inventory_on
     if set(analyses)-{'curvature','prediction','boundaries','temperature'}: raise ValueError('Unknown analysis')
     analysis_cfg={'analyses':analyses,'plots':bool(plots)}
     (out/'analysis_settings.json').write_text(json.dumps(analysis_cfg,indent=2)+'\n')
-    env=os.environ.copy();env.update(SYNC_DRIFT_SOURCE=str(source),SYNC_DRIFT_OUTPUT=str(out),SYNC_DRIFT_REPORT=str(out/'report.md'),SYNC_DRIFT_ANALYSES=json.dumps(analyses),SYNC_DRIFT_PLOTS='1' if plots else '0')
+    env=os.environ.copy();env.update(SYNC_DRIFT_SOURCE=str(source),SYNC_DRIFT_OUTPUT=str(out),SYNC_DRIFT_REPORT=str(out/'report.md'),SYNC_DRIFT_ANALYSES=json.dumps(analyses),SYNC_DRIFT_PLOTS='1' if plots else '0',SYNC_DRIFT_ALLOW_SIBLING_PAIRS='1' if cfg['allow_sibling_pairs'] else '0',SYNC_DRIFT_ERROR_LOG=str(out/'error.log'),CLICKER_ERROR_LOG=str(out/'error.log'))
     if ffmpeg:env['FFMPEG']=str(ffmpeg)
     if ffprobe:env['FFPROBE']=str(ffprobe)
     env.setdefault('MPLCONFIGDIR',str(out/'matplotlib_cache'))
     py=python_executable or sys.executable
     def run(cmd):
         try:subprocess.run(cmd,cwd=REPO,env=env,check=True)
-        except Exception as e:_log('subprocess '+str(cmd[0]),e);raise
+        except Exception as e:_log('subprocess '+str(cmd[0]),e,out/'error.log');raise
     run([py,'-I','tools/sync_drift_inventory.py'])
     run([py,'-I','tools/sync_drift_jobs.py'])
     jobs=json.loads((out/'jobs.json').read_text())
@@ -159,7 +164,7 @@ def run_sync_drift_study(folder, output_dir=None, *, settings=None, inventory_on
             now=Path(path).stat()
             if now.st_size!=info['size_bytes'] or now.st_mtime_ns!=info['mtime_ns']:
                 raise ValueError('Input changed while hashing: '+path)
-        except Exception as e:_log('hash media '+path,e);raise
+        except Exception as e:_log('hash media '+path,e,out/'error.log');raise
         if 'sha256' in info and info['sha256']!=digest.hexdigest():raise ValueError('Media hash changed: '+path)
         info['sha256']=digest.hexdigest();completed+=1;save_snapshot()
         print(f'Hashed {completed}/{len(snapshot) if verify_media else missing}: {path}',flush=True)
@@ -173,12 +178,12 @@ def run_sync_drift_study(folder, output_dir=None, *, settings=None, inventory_on
             v=subprocess.run([str(exe),'-version'],capture_output=True,text=True,check=True,timeout=10)
             versions[name]=v.stdout.splitlines()[0]
         except Exception as e:
-            _log('version '+name,e);versions[name]='unavailable: '+str(e)
+            _log('version '+name,e,out/'error.log');versions[name]='unavailable: '+str(e)
     if not inventory_only and synchronize and jobs:
         try:
             v=subprocess.run([str(julia_executable),'--version'],capture_output=True,text=True,check=True,timeout=20)
             versions['julia']=v.stdout.strip()
-        except Exception as e:_log('Julia version probe',e);raise
+        except Exception as e:_log('Julia version probe',e,out/'error.log');raise
     runtime_path=out/'runtime_versions.json'
     if runtime_path.exists():
         old=json.loads(runtime_path.read_text())
@@ -213,7 +218,9 @@ def run_sync_drift_study(folder, output_dir=None, *, settings=None, inventory_on
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('folder',nargs='?');ap.add_argument('--output-dir')
+    ap.add_argument('folder',nargs='?',help='run or a legacy source folder');ap.add_argument('--output-dir','--out',dest='output_dir')
+    ap.add_argument('--source',help='Source folder; otherwise SYNC_DRIFT_SOURCE or the original study manifest')
+    ap.add_argument('--allow-sibling-pairs',action='store_true',help='Allow GoPro/ recordings to pair with a sibling Recorder/ folder')
     ap.add_argument('--report-only',action='store_true',help='Regenerate charts and report from saved CSVs without source media')
     ap.add_argument('--report-path',help='Markdown destination for --report-only; HTML uses the same stem')
     ap.add_argument('--inventory-only',action='store_true');ap.add_argument('--no-sync',action='store_true')
@@ -233,11 +240,16 @@ def main():
     if args.report_only:
         if not args.output_dir:ap.error('--report-only requires --output-dir')
         print(json.dumps(generate_sync_drift_report(args.output_dir,report_path=args.report_path,plots=not args.no_plots,analyses=args.analysis),indent=2));return
-    if not args.folder:ap.error('folder is required unless --report-only is used')
+    if args.folder=='run':
+        default_manifest=REPO/'calibration_runs'/'sync_drift_study'/'manifest.json'
+        original_source=json.loads(default_manifest.read_text()).get('source') if default_manifest.exists() else None
+        source=args.source or os.environ.get('SYNC_DRIFT_SOURCE') or original_source
+    else:source=args.source or args.folder or os.environ.get('SYNC_DRIFT_SOURCE')
+    if not source:ap.error('provide --source, SYNC_DRIFT_SOURCE, or a legacy folder argument')
     if args.report_path:ap.error('--report-path requires --report-only')
     settings={'window_s':args.window_s,'spacing_s':args.spacing_s,'dense_band_high_hz':args.band_high_hz,
-        'min_score':args.min_score,'min_ambiguity':args.min_ambiguity,'residual_limit_s':args.residual_limit_s,'recorder_channel':args.recorder_channel}
-    result=run_sync_drift_study(args.folder,args.output_dir,settings=settings,inventory_only=args.inventory_only,
+        'min_score':args.min_score,'min_ambiguity':args.min_ambiguity,'residual_limit_s':args.residual_limit_s,'recorder_channel':args.recorder_channel,'allow_sibling_pairs':args.allow_sibling_pairs}
+    result=run_sync_drift_study(source,args.output_dir,settings=settings,inventory_only=args.inventory_only,
         synchronize=not args.no_sync,analyze=not args.no_analysis,report=not args.no_report,analyses=args.analysis,plots=not args.no_plots,recording_ids=args.recording,sensitivity_ids=args.sensitivity,
         julia_executable=args.julia_executable,threads=args.threads,hash_media=args.hash_media,verify_media=args.verify_media,ffmpeg=args.ffmpeg,ffprobe=args.ffprobe)
     print(json.dumps(result,indent=2))

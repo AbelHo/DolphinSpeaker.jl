@@ -1,6 +1,36 @@
 # Recorder–camera clock drift study
 
-`run_sync_drift_study(folder)` inventories original GoPro chapters, pairs co-located Zoom takes, obtains waveform anchors, and optionally performs the statistical analysis and makes plots. It reads the source media without modifying it. The default output is a deterministic folder-specific subdirectory of `calibration_runs/sync_drift_study/reproducible/`. The only other write is append-only failure reporting to the repository's `docs/error.log`.
+## Quickstart
+
+Run the complete study twice, first using only same-folder pairs and then allowing the `GoPro/` plus sibling `Recorder/` layout. Both commands inventory the source, fit dense anchors, calculate statistics, generate plots, and build Markdown and standalone HTML reports. They write outputs only to the requested `/tmp` directories:
+
+```sh
+.venv/bin/python -I tools/sync_drift_pipeline.py run --out /tmp/sync_drift_rerun/same_folder --julia-executable "${JULIA_BIN:-julia}"
+.venv/bin/python -I tools/sync_drift_pipeline.py run --out /tmp/sync_drift_rerun/with_sibling --allow-sibling-pairs --julia-executable "${JULIA_BIN:-julia}"
+```
+
+`JULIA_BIN` is optional. The source is selected in order from `--source`, `SYNC_DRIFT_SOURCE`, or the source recorded in the original study's `manifest.json`. For a different dataset, pass `--source /path/to/recordings`. Settings such as `--spacing-s 30`, `--window-s 6`, `--band-high-hz 8000`, and `--recorder-channel 1` can be supplied to either command.
+
+Regenerate every applicable chart and the embedded reports from saved CSVs without re-reading the media:
+
+```sh
+.venv/bin/python -I tools/sync_drift_pipeline.py --report-only --output-dir /tmp/sync_drift_rerun/with_sibling
+```
+
+To recreate the three-way comparison after both reruns finish:
+
+```sh
+.venv/bin/python -I tools/sync_drift_compare.py calibration_runs/sync_drift_study /tmp/sync_drift_rerun/same_folder /tmp/sync_drift_rerun/with_sibling --out /tmp/sync_drift_rerun
+```
+
+## Pairing rules and ambiguity
+
+Same-folder pairing is always preferred and remains the default. With `--allow-sibling-pairs` (or the Python setting `allow_sibling_pairs=True`), a video folder named `GoPro` may use a direct sibling folder named `Recorder` when there is no same-folder take. Folder names are compared without case; eligible recorder files are original uppercase Zoom takes matching `YYMMDD_TTT.WAV` or `YYMMDD_TTT_NNNN.WAV`. Split files in the same take are concatenated in suffix order, not by BEXT time. A same-folder take prevents sibling fallback, even if its waveform match later fails.
+
+Each inventory, job, per-recording summary, and anchor row records `pairing_rule` as `same_folder` or `sibling` when paired. Missing pairs use `none`; multiple sibling Recorder folders with eligible files are labeled `ambiguous_sibling_folders` and refused. All candidate takes in the chosen folder are attempted separately. If more than one candidate produces a valid dense fit, the recording is labeled `ambiguous_multiple_takes`, all candidate anchors are retained, and no take is selected for the statistical conclusions. An automatically found sibling is only a candidate; waveform matching must still succeed. `candidate_recorder_takes`, candidate statuses, and recorder paths are retained for inspection.
+
+
+`run_sync_drift_study(folder)` inventories original GoPro chapters, pairs co-located Zoom takes, obtains waveform anchors, and optionally performs the statistical analysis and makes plots. It reads the source media without modifying it. The default output is a deterministic folder-specific subdirectory of `calibration_runs/sync_drift_study/reproducible/`. Append-only failure reporting goes to `error.log` in the selected output directory.
 
 From the repository root, with the project dependencies installed:
 
@@ -37,7 +67,7 @@ result = run_sync_drift_study(
 
 The equivalent CLI options include `--spacing-s`, `--window-s`, `--band-high-hz`, `--min-score`, `--min-ambiguity`, `--residual-limit-s`, `--recorder-channel`, and repeatable `--analysis curvature`, `--analysis prediction`, `--analysis boundaries` or `--analysis temperature`. If no `--analysis` is supplied, all four run. Linear fit and autocorrelation summaries are always computed when sufficient anchors exist. `--no-plots`, `--no-report`, `--no-analysis`, and `--no-sync` suppress the named stages. `--no-sync` permits analysis of existing per-take checkpoints. Optional band and window sensitivity is enabled with `sensitivity_ids=["GH2051"]` or repeatable `--sensitivity GH2051`; `--sensitivity all` processes all available candidate checkpoints. It is disabled by default and requires the waveform stage to have produced usable anchors.
 
-Each candidate take has a JSON checkpoint; independent takes are tried separately. `inventory.csv` describes the scan, `anchors.csv` contains coarse, production and dense measurements including rejected anchors, `recordings.csv` has one row per video recording, `recording_summaries/` has one JSON per recording, and `failures.csv` enumerates missing and failed cases. Plots and `report.md` summarize completed analyses, with figures embedded in the Markdown at the relevant findings. If Pandoc is available, the pipeline also produces a standalone `report.html` with the figures embedded as data, so the HTML can be opened without separate image files. Check per-recording JSON for the attempted but unselected takes and detailed production diagnostics. A recording with missing/corrupt chapters or no audio will remain a failure, not a clock measurement.
+Each candidate take has a JSON checkpoint; independent takes are tried separately and multiple valid candidates are treated as ambiguous. `inventory.csv` describes the scan, `anchors.csv` contains coarse, production and dense measurements including rejected anchors, `recordings.csv` has one row per video recording, `recording_summaries/` has one JSON per recording, and `failures.csv` enumerates missing and failed cases. Plots and `report.md` summarize completed analyses, with figures embedded in the Markdown at the relevant findings. If Pandoc is available, the pipeline also produces a standalone `report.html` with the figures embedded as data, so the HTML can be opened without separate image files. Check per-recording JSON for the attempted but unselected takes and detailed production diagnostics. A recording with missing/corrupt chapters or no audio will remain a failure, not a clock measurement.
 
 `manifest.json` records the source folder, settings and hashes of measurement source and dependency files. `input_snapshot.json` records source paths, sizes and modification times; this detects ordinary changes but is **not** a cryptographic integrity check on the media bytes. The study records file path, size, modification time, and media metadata by default. If stronger byte-level identity is needed, `hash_media=True` or `--hash-media` reads all media bytes and records SHA-256 hashes, checkpointing after each file; `verify_media=True` or `--verify-media` rereads and verifies previously recorded hashes. An inventory-only run is header-only by default. `runtime_versions.json` records available software versions and `code_snapshot.zip` contains the relevant source and dependency declarations. A resume refuses changed inputs or incompatible measurement settings/code. To intentionally change those, use a new output directory. For a historical replay after workspace sources have changed, extract the saved `code_snapshot.zip` to a separate directory and set up its recorded dependencies. Analysis settings may be changed on resume; do not confuse older plot files remaining in an existing directory with the newly selected analyses.
 
