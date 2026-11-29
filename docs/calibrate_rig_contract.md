@@ -321,6 +321,9 @@ of the 2.0 `project_tdoas` record.
 ### 5.4 Pixel status reasons (shared with T17)
 `ok`, `nonfinite_tdoa`, `invalid_reference`, `impossible_tdoa`, `behind_camera`, `invalid_distortion`,
 `outside_image_circle`, `outside_image` (finite but off the frame; `in_frame = false`, pixel kept, as now).
+Also emitted by the code (as in 2.0): `nonfinite_projection` (the lens returned a non-finite pixel) and, for angle
+input, `nonfinite_angle`, `invalid_elevation`, `back_array_branch` (planar arrays: a direction behind the array).
+T17's `pixel_status_from_angles_2` adds `no_direction` (NaN angle kept by the runner, §7.4).
 
 ## 6. Function signatures (final)
 
@@ -414,3 +417,100 @@ test fixtures `test/clicker_calibration/fixtures/rig_tetra_testcam.json` (4-hydr
 - CSV parsing: a device/rig label such as `T` or `F` is read as a Boolean by CSV.jl; generic prepare should
   write device labels of 2+ characters.
 - One recorder per array; lenses with projection only for `Z > 0`; `brown_conrady` not yet fittable.
+
+## 7. Fit, acceptance and install (S6/S7; T17)
+
+Owner: T17 (cal2-t17-accept-1129); pasted by T20 on 2026-11-29 from `calibration_runs/t17/contract_section_fit_install.md`.
+
+### 7.1 `tools/run_clicker_fit_install_v2.jl CONFIG.json`
+
+One CONFIG per (rig, setting, session). Paths are relative to the CONFIG file's folder.
+
+| key | type | rule |
+|---|---|---|
+| `schema_version` | string | `"calibrate_rig/fit_install_config/1"` (`schema` accepted too) |
+| `rig_path` | path or null | rig.json; null only for the D3 presets (`gopro_d3_A/B`) |
+| `rig_id` | string | required unless `rig_path` gives it; must equal the rig file's |
+| `device` | `"A"`/`"B"` or null | only for the 2.0 D3 fit path; derived from `gopro_d3_X` when absent |
+| `setting_id` | string | required; `[a-z0-9_]+` |
+| `campaign`, `campaign_date` | string, ISO date | `campaign_date` required; the default `valid_from` |
+| `sessions` | [path] | exactly ONE sealed session for now (several are refused, with a message) |
+| `lens_prior` / `intrinsics_dir` | path | intrinsics.json, or `<intrinsics_dir>/intrinsics.json`; required when the fit runs |
+| `fit_preregistration` | path | default `calibration_runs/clicker_20260209/constrained_v2/preregistration_v6.json` |
+| `event_gate` | string | `"primary"` (default) or `"none"` |
+| `transfer_profiles` | [path] | optional |
+| `precheck_verdict` | path | optional; recorded in acceptance.json |
+| `lens_coverage_verdict` | path | optional PC1/S1 verdict (`pass` or `verdict` PASS/LOW, `low_regions`); else the fit report's lens coverage |
+| `clicker_coverage` | path | optional T22 coverage for this setting; its counts are used only when `position_source == "marked"`, otherwise the fit's marked, gated clicks are counted (with a warning) |
+| `remount_declared` | bool | default: rig.json `mount.remount_declared`, else false |
+| `out_dir` | path | writes `fit/`, `acceptance.json`, `install.json`, `fit_install_log.json` |
+| `stages` | ["fit","acceptance","install"] subset | default all; `install: false` = fit + acceptance |
+| `registry` | path or null | file or directory (§3.1); null = `CLICKER_REGISTRY_V2`, else the installed `calibrations/` |
+| `valid_from`, `note`, `dry_run` | ISO date, string, bool | `valid_from` defaults to `campaign_date`; `dry_run` writes the install plan only |
+
+Behaviour:
+- Resumable. A complete `fit/` is reused, an existing `acceptance.json` is kept, and an install already done is
+  not redone. A half-written `fit/` is refused, with a message.
+- Fit: `fit_constrained_v2_1_session(session; rig, setting_id, out_dir, preregistration, lens_prior,
+  transfer_profiles, event_gate)` when a rig file is given; otherwise `fit_constrained_v2_session` (D3).
+- Exit code 0 when the requested stages ran, whether the result is fitted or provisional; 1 on an error.
+  The plain-language message is in `fit_install_log.json` (`status`, `message`, per-stage `status`/`message`).
+
+### 7.2 `acceptance.json` (`clicker-acceptance/1.0`)
+
+Written by `acceptance_v2(fit_dir; preregistration, previous_profile, remount_declared, lens_coverage_verdict,
+clicker_coverage, out_path)`. Rules: `calibration_records/preregistration/acceptance_v1.json`.
+
+Keys:
+- `status` `fitted` | `provisional`;
+- `summary` (plain language);
+- `criteria` [`{id, title, result: pass|fail|not_applicable|missing_input, value, threshold, detail, reason, action, source, warnings}`];
+- `reasons`, `actions`, `warnings`;
+- `preregistration` `{id, path, sha256}`;
+- `inputs` (paths + sha256);
+- `rig_id`, `setting_id`, `campaign`, `precheck_verdict`.
+
+The criterion ids are `lens_coverage`, `heldout_accuracy`, `beats_baseline`, `clicker_regions` and
+`rotation_stability`. Any `fail` or `missing_input` makes the status `provisional`.
+
+### 7.3 Install (`install_profile_v2_1`, `install.json`)
+
+- The profile file is new: `<rig_id>__<setting_id>__<yyyymmdd>.json` (`__r2`, `__r3`… only if an unlisted file
+  already has that name). Its content is the candidate plus `valid_from`, `valid_until = null` and an `install`
+  block `{status, reasons, rig_id, setting_id, source {path, sha256}, acceptance {path, sha256}, installed_utc}`.
+- The 2.1 entry has the §3.2 keys plus `source_sha256` and `acceptance_sha256`.
+- The only edit of an existing entry: the previous open-ended entry of the same rig + setting + camera key that
+  starts before `valid_from` gets `valid_until = valid_from − 1 day`. This applies to `registry_v2.json` or
+  `registry_v2_1.json`.
+- Any other overlap is refused before anything is written. The same candidate installed again is a no-op
+  (`already_installed`).
+- Each registry write is preceded by a copy in `registry_backups/<name>.<UTC stamp>.json`, and each change is
+  appended to `registry_changes.log` (one JSON object per line).
+- `install.json` keys:
+  - `action` (`installed` | `already_installed` | `dry_run`), `status`, `reasons`, `message`;
+  - `profile_path`, `registry_path`, `entry`;
+  - `closed_entry` `{file, registry, index, valid_until_after}` or null;
+  - `backups`, `candidate`, `acceptance`.
+- Helpers: `registry_location_v2_1`, `registry_entries_v2_1`, `registry_overlaps_v2_1`, `previous_profile_v2_1`.
+
+### 7.4 Pixel status reasons (`pixel_status_2.jl`; names of §5.4)
+
+- `pixel_status_reasons_2(calibration, tdoas::AbstractMatrix; fs, reference_column=size(tdoas,2)) -> Vector{String}`.
+  This is the per-click reason from the same delays the runtime gives `tdoa2dir`, re-referenced like
+  `calibrated_tdoa2dir`. A vector input gives one String. Schema-2.1 profiles use `project_tdoas_2_1`.
+  For a 2.1 profile the reference is the profile's `array.reference_index` (sensor order, §0), which need not
+  be the last column; `project_tdoas_2_1` also accepts the N−1 non-reference columns.
+- `pixel_status_from_records_2(records)` gives the reasons from any projection records.
+- `pixel_status_from_angles_2(calibration, angles)` is used when only angles were kept. A NaN angle gives
+  `no_direction`.
+- `write_valid_detection_pixels_2(csv, reasons; out_path, status_path, imsize, kinds)` writes the same valid CSV as
+  T6, and a status CSV `row,frame,status,projection_status[,kind]`.
+- `validity_summary_2(status_csv; fps, bin_s=10)` writes `validity_summary.csv` + `.png` (time bins × status, per kind).
+- Runner wiring (for T23, or a `run_contiguous_folders_2` copy):
+  1. Keep the delays next to the angles.
+  2. Call `pixel_status_reasons_2(active_calibration, tdoas; fs)` right after `tdoa2dir` for every detection type.
+  3. Concatenate the reasons in the order the rows of `detection_pixels.csv` are written, with tonal rows repeated
+     like `PARAM_TONALSPREAD`.
+  4. Replace the `write_valid_detection_pixels(detection_pixels; imsize)` call (run_example_2.jl line 215) with
+     `write_valid_detection_pixels_2(detection_pixels, reasons; imsize, kinds)`.
+  5. Call `validity_summary_2(status_path; fps)`.
