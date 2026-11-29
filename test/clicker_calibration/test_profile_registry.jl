@@ -46,8 +46,10 @@ message(f)=try f(); "" catch err sprint(showerror,err) end
         p=C.load_calibration_2(path;device=e["device"])
         @test p["eis_mode"]==e["eis_mode"] && p["zfov_deg"]==e["zfov_deg"] && p["camera_identity"]["CASN"]==e["CASN"]==casn[e["device"]]
         @test p["valid_from"]==e["valid_from"] && p["valid_until"]==e["valid_until"]
-        @test e["status"]==(startswith(p["fit_status"],"provisional") ? "provisional" : "fitted")
-        @test (e["status"]=="provisional") == (e["device"]=="B")
+        # the registry may downgrade a fitted profile (acceptance_v1, status_source set), never upgrade one
+        expected=startswith(p["fit_status"],"provisional") ? "provisional" : "fitted"
+        @test e["status"]==expected || (e["status"]=="provisional" && haskey(e,"status_source"))
+        @test (e["status"]=="provisional") == (e["device"]=="B" || haskey(e,"status_source"))
         @test !isempty(e["note"])
         @test haskey(p,"image_circle")==(e["eis_mode"]=="N/A")
         if e["device"]=="B"
@@ -81,7 +83,7 @@ end
         path,entry,warnings=pick(device,mode,Date(2027,3,1))
         @test basename(path)=="clicker_20261125_$(device)_$(slug[mode])_v2.json" && isfile(path)
         @test entry["device"]==device && entry["eis_mode"]==mode
-        @test isempty(warnings)==(device=="A")
+        @test isempty(warnings)==(entry["status"]=="fitted")   # provisional entries always warn
     end
     @test basename(pick("A","HS Boost",Date(2026,2,9)).path)=="clicker_20260209_A_v2.json"
     @test basename(pick("B","HS EIS",Date(2026,2,9)).path)=="clicker_20260209_B_v2.json"
@@ -141,7 +143,7 @@ end
     edge(w)=filter(x->occursin("days from the",x),w)
     @test isempty(pick("A","HS Boost",Date(2026,6,1)).warnings)
     @test occursin("30 days from the valid_from",only(edge(pick("A","HS Boost",Date(2026,12,25)).warnings)))
-    @test isempty(pick("A","HS Boost",Date(2026,12,26)).warnings)
+    @test isempty(edge(pick("A","HS Boost",Date(2026,12,26)).warnings))   # no edge warning (the provisional one remains)
     @test occursin("valid_until",only(edge(pick("A","HS Boost",Date(2026,10,25)).warnings)))   # 30 days before 11-24
     @test isempty(pick("A","HS Boost",Date(2026,10,24)).warnings)
     @test occursin("valid_from edge (2025-09-01)",only(edge(pick("A","HS Boost",Date(2025,9,1)).warnings)))
@@ -187,7 +189,7 @@ end
         @test r["profile_sha256"]==s["entry"]["sha256"] && s["mode"]=="auto" && s["registry_sha256"]==C.sha256_file(registry)
         @test occursin("only installed profile",s["reason"]) && occursin("2026-11-26 (creation_time)",s["reason"])
         @test s["inputs"]["eis_mode"]=="HS Boost" && s["inputs"]["casn"]==casn["A"] && s["inputs"]["date_source"]=="creation_time"
-        @test length(s["warnings"])==1 && r["warnings"]==s["warnings"] && r["in_validity_window"]===true   # 1 day from valid_from
+        @test length(filter(x->occursin("days from the",x),s["warnings"]))==1 && r["warnings"]==s["warnings"] && r["in_validity_window"]===true   # 1 day from valid_from (+ provisional)
         @test L.SEEN[]["rotation_array_to_camera"]==rotation(r["calibration_path"]) && L.active_clicker_calibration()===nothing
         # same folder, earlier date: the Feb era
         L.CREATION[]="2026-02-09T10:00:00.000000Z"; run_it()
