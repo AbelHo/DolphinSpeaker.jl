@@ -2,13 +2,17 @@
 
     .venv/bin/python -I -m pytest -q tools/test_calibrate_rig_reports.py
 """
+import ast
 import csv
 import json
+import ntpath
+import os
 import re
 import subprocess
 import sys
 import urllib.parse
 from pathlib import Path
+from types import SimpleNamespace
 
 import cv2
 import numpy as np
@@ -54,7 +58,7 @@ def assert_links_resolve(root):
     pages = list(root.rglob("*.html"))
     assert pages
     for page in pages:
-        for url in re.findall(r"(?:href|src)='([^']+)'", page.read_text()):
+        for url in re.findall(r"(?:href|src)='([^']+)'", page.read_text(encoding="utf-8")):
             if url.startswith(("#", "data:")):
                 continue
             assert not url.startswith(("http:", "https:", "//")), url
@@ -178,10 +182,10 @@ def test_precheck_clicker_report(tmp_path):
     assert entry["clicker"]["n_events"] == 74 and entry["clicker"]["status"] == "ok"
     assert entry["verdict"] == "insufficient"                                  # no checkerboard
     assert verdict["inputs"]["skipped"][0]["file"].endswith("not_prepared")
-    assert json.loads((out / "verdict.json").read_text())["schema"] == rr.VERDICT_SCHEMA
+    assert json.loads((out / "verdict.json").read_text(encoding="utf-8"))["schema"] == rr.VERDICT_SCHEMA
     pages = sorted((out / "galleries").rglob("*.html"))
     assert len(pages) == 2                                                     # 74 clicks, 60 per page
-    assert "loading='lazy'" in pages[0].read_text()
+    assert "loading='lazy'" in pages[0].read_text(encoding="utf-8")
     assert_links_resolve(out)
 
 
@@ -190,7 +194,7 @@ def test_read_session_accepts_the_generic_prepare_writer(tmp_path):
     session = write_session(tmp_path / "s", clicks(["centre"], 2))
     (session / "review_work" / "previews").mkdir(parents=True)
     (session / "frame.jpg").rename(session / "review_work" / "previews" / "frame.jpg")
-    meta = json.loads((session / "precheck_session.json").read_text())
+    meta = json.loads((session / "precheck_session.json").read_text(encoding="utf-8"))
     del meta["camera_name"]
     (session / "precheck_session.json").write_text(json.dumps(dict(meta, camera="Reef camera", events=2)))
     s = rr.read_precheck_session(session)
@@ -212,7 +216,7 @@ def test_missing_click_pictures_are_pointed_out(tmp_path):
     (session / "frame.jpg").unlink()
     verdict = rr.run_precheck(tmp_path / "out", sessions=[session], workers=1, on_progress=lambda e: None)
     assert any("3 of 3 click pictures could not be found" in n for n in verdict["settings"]["my_rig/wide"]["notes"])
-    assert "could not be found" in (tmp_path / "out" / "report.html").read_text()
+    assert "could not be found" in (tmp_path / "out" / "report.html").read_text(encoding="utf-8")
 
 
 def test_read_session_refuses_bad_input(tmp_path):
@@ -426,7 +430,7 @@ def test_final_report_from_what_exists(tmp_path):
         "intrinsics": [{"run_dir": str(tmp_path / "nothing_here")}], "smoke": [{"rig_id": "gopro_d3_A", "res_dir": str(run)}],
         "checklist_path": str(tmp_path / "checklist.json"), "inventory_path": str(tmp_path / "inventory.json"),
         "registry": str(registry)})
-    text = index.read_text()
+    text = index.read_text(encoding="utf-8")
     for needle in ("provisional", "Only 4 regions.", "Click at the top.", "p.json", "Film the board.", "/v/a.mp4",
                    "impossible tdoa", "data:image/png", "could not be read", "Installed as PROVISIONAL.",
                    "not needed", "First time.", "Optimistic number."):
@@ -535,7 +539,7 @@ def test_checkerboard_with_dark_corners_is_judged_inside_the_circle(tmp_path):
     verdict = rr.build_verdict([group], [])
     assert any("dark corners" in n for n in verdict["settings"]["my_rig/off_mode"]["notes"])
     rr.write_precheck_report(out, [group], [], verdict)
-    assert "Part the lens sees" in (out / "report.html").read_text()
+    assert "Part the lens sees" in (out / "report.html").read_text(encoding="utf-8")
     assert_links_resolve(out)
 
 
@@ -559,6 +563,78 @@ def test_figures_and_result_frame_commands(tmp_path):
         rr.draw_result_frame(tmp_path / "fit", 1, out)
 
 
+def test_every_text_read_and_write_names_its_encoding():
+    """Windows would otherwise use cp1252, garbling or refusing non-ASCII names."""
+    tree = ast.parse(Path(rr.__file__).read_text(encoding="utf-8"))
+    unnamed = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        name = getattr(node.func, "id", None) or getattr(node.func, "attr", None)
+        keywords = {k.arg for k in node.keywords}
+        mode = node.args[1] if len(node.args) > 1 and isinstance(node.args[1], ast.Constant) else None
+        binary = mode is not None and "b" in str(mode.value)
+        text_mode = (name in ("write_text", "read_text") or (name == "open" and isinstance(node.func, ast.Name))
+                     or (name == "run" and "text" in keywords))
+        if text_mode and not binary and "encoding" not in keywords:
+            unnamed.append(node.lineno)
+    assert unnamed == []
+
+
+def refuse(*args, **kwargs):
+    raise OSError(1314, "A required privilege is not held by the client")
+
+
+def test_second_names_without_symbolic_links(tmp_path, monkeypatch):
+    source = tmp_path / "clip.video"
+    source.write_bytes(b"abc")
+    monkeypatch.setattr(rr.Path, "symlink_to", refuse)                      # Windows without Developer Mode
+    link = tmp_path / "hard.mp4"
+    rr._link_or_copy(source, link)
+    assert not link.is_symlink() and os.path.samefile(link, source)
+    monkeypatch.setattr(rr.os, "link", refuse)                              # another drive
+    copy = tmp_path / "copy.mp4"
+    rr._link_or_copy(source, copy)
+    assert copy.read_bytes() == b"abc" and not os.path.samefile(copy, source)
+    stamp = copy.stat().st_ino
+    rr._link_or_copy(source, copy)                                          # unchanged source: copy kept
+    assert copy.stat().st_ino == stamp
+    source.write_bytes(b"abcdef")
+    rr._link_or_copy(source, copy)
+    assert copy.read_bytes() == b"abcdef"
+    monkeypatch.setattr(rr.shutil, "copy2", refuse)                         # disk full: nothing half-made stays
+    with pytest.raises(OSError):
+        rr._link_or_copy(source, tmp_path / "none.mp4")
+    assert not (tmp_path / "none.mp4").exists()
+    (group,) = rr.precheck_checkerboard([source], tmp_path / "out", rig_id="r", setting_id="s", workers=1,
+                                        on_progress=lambda e: None)
+    assert "could not be made" in group["message"] and rr.checkerboard_verdict(group)["status"] == "insufficient"
+
+
+def test_checkerboard_without_symbolic_links_end_to_end(tmp_path, monkeypatch):
+    """Same file name twice, unusual extension, non-ASCII folder, and no symbolic or hard links."""
+    monkeypatch.setattr(rr.Path, "symlink_to", refuse)
+    monkeypatch.setattr(rr.os, "link", refuse)
+    videos = []
+    for folder, positions in (("bassin_\u00e9", [(0.2, 0.3), (0.7, 0.3)]), ("\u6c34\u69fd", [(0.5, 0.6)])):
+        (tmp_path / folder).mkdir()
+        videos.append(board_video(tmp_path / folder / "clip.video", positions))
+    out = tmp_path / "out"
+    (group,) = rr.precheck_checkerboard(videos, out, rig_id="my_rig", setting_id="wide", pattern="9x6", workers=2,
+                                        on_progress=lambda e: None)
+    assert group["n_views_used"] >= 2 and [v["video"] for v in group["videos"]] == [str(v) for v in videos]
+    assert sorted(p.suffix for p in out.rglob("links/*")) == [".mp4", ".mp4"] and not any(out.rglob("videos.csv"))
+    rr.write_precheck_report(out, [group], [], rr.build_verdict([group], []))
+    assert "\u6c34\u69fd" not in group["images"]["regions"] and "\\" not in group["videos"][0]["gallery"]
+    assert_links_resolve(out)
+
+
+def test_relative_links_use_forward_slashes_on_windows(monkeypatch):
+    monkeypatch.setattr(rr, "os", SimpleNamespace(path=ntpath, sep="\\"))
+    assert rr._rel("C:\\work\\pre\\galleries\\a b.html", "C:\\work\\pre") == "galleries/a b.html"
+    assert rr._url("C:\\work\\pre\\galleries\\a b.html", "C:\\work\\pre") == "galleries/a%20b.html"
+
+
 def test_final_report_with_nothing(tmp_path):
-    text = rr.build_final_report(tmp_path / "r", {}).read_text()
+    text = rr.build_final_report(tmp_path / "r", {}).read_text(encoding="utf-8")
     assert "No calibration fit yet." in text and "The data check has not been run." in text
