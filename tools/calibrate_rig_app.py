@@ -43,6 +43,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 TOOLS = REPO / "tools"
 STATIC = TOOLS / "calibrate_rig_app"
+GUIDE = REPO / "docs" / "calibrate_rig_biologist_guide.md"
+GUIDE_SCREENS = REPO / "calibration_runs" / "t16_screens"     # local only; the guide links to them
 LAUNCHERS = TOOLS / "launchers"
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
@@ -60,7 +62,7 @@ STAGE_HINTS = {   # rough, shown before a step has run
     "S2_intrinsics": "about 10 to 60 minutes per camera setting",
     "S3_prepare": "about 5 to 20 minutes per clicker recording",
     "S4_prelabel": "about 5 to 30 minutes per recording when the AI is on",
-    "S5_review": "your turn: about 5 seconds per picture",
+    "S5_review": "about 5 seconds per picture, done by you",
     "S6_fit": "a few minutes to half an hour per camera setting",
     "S7_install": "a few minutes",
     "S8_smoke": "10 to 60 minutes",
@@ -211,6 +213,65 @@ def browse(path: str | None) -> dict:
     parent = "" if p.parent == p else str(p.parent)
     return {"path": str(p), "parent": parent, "roots": browse_roots(), "dirs": dirs, "videos": videos,
             "sounds": sounds, "others": others, "files": files}
+
+
+# ====================================================================== the help page (the guide, a small Markdown subset)
+
+def _md_inline(text: str) -> str:
+    """**bold** and [label](target) on escaped text. Pictures of the guide are served by the app when this
+    computer has them; any other target must be a web address, else only the label is shown."""
+    out = html.escape(text, quote=True)
+
+    def link(m):
+        label, target = m.group(1), m.group(2)
+        name = target.rsplit("/", 1)[-1]
+        if re.fullmatch(r"demo_\d\d_[a-z0-9_]+\.png", name):
+            if not (GUIDE_SCREENS / name).is_file():
+                return label
+            target = "/guide-screens/" + name
+        elif not target.startswith(("https://", "http://")):
+            return label
+        return f'<a href="{target}" target="_blank" rel="noopener noreferrer">{label}</a>'
+
+    out = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, out)
+    return re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", out)
+
+
+def render_markdown(text: str) -> str:
+    """Headings, paragraphs, bullet lists and tables; everything else is plain text. HTML is escaped."""
+    html_parts, bullets, rows = [], [], []
+
+    def flush():
+        if bullets:
+            html_parts.append("<ul>" + "".join(f"<li>{_md_inline(b)}</li>" for b in bullets) + "</ul>")
+            bullets.clear()
+        if rows:
+            cells = [[c.strip() for c in r.strip().strip("|").split("|")] for r in rows
+                     if not re.fullmatch(r"[\s|:-]+", r)]
+            head = "".join(f"<th>{_md_inline(c)}</th>" for c in cells[0]) if cells else ""
+            body = "".join("<tr>" + "".join(f"<td>{_md_inline(c)}</td>" for c in r) + "</tr>" for r in cells[1:])
+            html_parts.append(f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>")
+            rows.clear()
+
+    for line in text.splitlines():
+        heading = re.match(r"(#{1,3})\s+(.*)", line)
+        if line.startswith("- "):
+            if rows:
+                flush()
+            bullets.append(line[2:])
+        elif line.startswith("|"):
+            if bullets:
+                flush()
+            rows.append(line)
+        else:
+            flush()
+            if heading:
+                n = len(heading.group(1))
+                html_parts.append(f"<h{n}>{_md_inline(heading.group(2))}</h{n}>")
+            elif line.strip():
+                html_parts.append(f"<p>{_md_inline(line)}</p>")
+    flush()
+    return "\n".join(html_parts)
 
 
 # ====================================================================== setup check
@@ -1029,13 +1090,13 @@ class App:
         return {"ok": True, "path": str(path)}
 
     def help_page(self) -> str:
-        guide = REPO / "docs" / "calibrate_rig_biologist_guide.md"
-        if guide.is_file():
-            body = f"<pre style='white-space:pre-wrap;font:inherit'>{html.escape(guide.read_text(encoding='utf-8'))}</pre>"
+        if GUIDE.is_file():
+            body = render_markdown(GUIDE.read_text(encoding="utf-8"))
         else:
             body = (STATIC / "help.html").read_text(encoding="utf-8")
-        return ("<!doctype html><meta charset='utf-8'><title>Calibration Assistant help</title>"
-                "<link rel='stylesheet' href='/static/app.css'><main class='doc'>" + body + "</main>")
+        return ("<!doctype html><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>"
+                "<title>Calibration Assistant help</title><link rel='stylesheet' href='/static/app.css'>"
+                "<main class='doc'>" + body + "</main>")
 
 
 # ====================================================================== HTTP
@@ -1146,6 +1207,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._file(STATIC, path[len("/static/"):], cache=False)
         if path == "/help":
             return self.send_bytes(200, self.app.help_page().encode("utf-8"), STATIC_TYPES[".html"])
+        if path.startswith("/guide-screens/"):
+            name = path[len("/guide-screens/"):]
+            if not re.fullmatch(r"demo_\d\d_[a-z0-9_]+\.png", name):
+                return self.send_bytes(404, b"not found", "text/plain")
+            return self._file(GUIDE_SCREENS, name)
         if path == "/favicon.ico":
             return self.send_bytes(204, b"", "image/x-icon")
         if path.startswith("/files/"):
