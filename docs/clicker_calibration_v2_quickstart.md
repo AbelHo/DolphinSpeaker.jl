@@ -7,11 +7,11 @@ can be switched off.
 
 | You are… | Read |
 |---|---|
-| a biologist running a calibration | this page, then `docs/calibrate_rig_biologist_guide.md` (one page, every screen) |
-| installing it on a computer | `tools/launchers/SETUP.md` |
-| adding a new rig | `docs/calibrate_rig_contract.md` §1 (`rig.json`) |
-| a developer / command line | `docs/calibrate_rig_driver.md` |
-| looking for results, decisions, history | `docs/clicker_calibration_v2_process.md` |
+| a biologist running a calibration | this page, then [`docs/calibrate_rig_biologist_guide.md`](../docs/calibrate_rig_biologist_guide.md) (one page, every screen) |
+| installing it on a computer | [`tools/launchers/SETUP.md`](../tools/launchers/SETUP.md) |
+| adding a new rig | [`docs/calibrate_rig_contract.md`](../docs/calibrate_rig_contract.md) §1 (`rig.json`) |
+| a developer / command line | [`docs/calibrate_rig_driver.md`](../docs/calibrate_rig_driver.md) |
+| looking for results, decisions, history | [`docs/clicker_calibration_v2_process.md`](../docs/clicker_calibration_v2_process.md) |
 
 ## 1. Record
 
@@ -22,7 +22,7 @@ accurate on clean clicks: 1.4–1.5°), to be confirmed with the next Off sessio
 - Hold the board still for ~3 s in every corner and edge region, including the **bottom third and the
   bottom corners** (the 2026-11-27 A boards missed those). All board corners must be in the picture.
 - Add one slow sweep across the whole frame.
-- Reference: what was missing for A is in `calibration_runs/intrinsics/A/COVERAGE.md` (maps per mode,
+- Reference: what was missing for A is in [`calibration_runs/intrinsics/A/COVERAGE.md`](../calibration_runs/intrinsics/A/COVERAGE.md) (maps per mode,
   hatched cells = where to add board positions) and in the latest data check
   `$CALF_ROOT/upload/results/calibrate_rig_dev/t18_e2e/precheck/report.html` (board galleries).
 
@@ -38,7 +38,7 @@ accurate on clean clicks: 1.4–1.5°), to be confirmed with the next Off sessio
 ## 2. Start the app
 
 Double-click **Calibration Assistant** (Linux `.desktop`, macOS `.command`, Windows `.bat`, in
-`tools/launchers/`; setup in `tools/launchers/SETUP.md`). It opens in the browser; nothing needs a terminal.
+[`tools/launchers/`](../tools/launchers/); setup in [`tools/launchers/SETUP.md`](../tools/launchers/SETUP.md)). It opens in the browser; nothing needs a terminal.
 
 ## 3. Check my data first
 
