@@ -135,6 +135,23 @@ v2_scratch() do root
         @test a["status"] == "fitted" && crit(a, "beats_baseline")["value"]["baseline_deg"] == 2.5
         @test a["inputs"]["calibration_v2.json"]["path"] == joinpath(fit, "calibration_v2_1.json")
     end
+    @testset "plain setting names; near-duplicate actions merged (T18 report)" begin
+        @test C.acceptance_setting_phrase_v2(Dict("eis_mode" => "N/A")) == " (camera setting: \"Stabilisation off\")"
+        @test C.acceptance_setting_phrase_v2(Dict("eis_mode" => "Off")) == " (camera setting: \"Stabilisation off\")"
+        @test C.acceptance_setting_phrase_v2(Dict("eis_mode" => "HS Boost")) == " (camera setting: \"HyperSmooth Boost\")"
+        @test C.acceptance_setting_phrase_v2(Dict("eis_mode" => "N/A"), "My label") == " (camera setting: \"My label\")"
+        @test C.acceptance_setting_phrase_v2(Dict("eis_mode" => "Weird")) == " (camera setting: \"Weird\")"
+        @test C.acceptance_setting_phrase_v2(Dict{String,Any}()) == ""
+        @test C.acceptance_merge_actions_v2(["A.", "B.", "A. More.", "B.", "C."]) == ["A. More.", "B.", "C."]
+        # held-out and baseline both fail: the clicker advice appears once, with the baseline sentence
+        a = C.acceptance_v2(t17_fit_dir(joinpath(root, "dups"); heldout=9.0, heldout_base=2.0, lens_low=["centre"]);
+            setting_label="Stabilisation off", out_path=nothing)
+        clicker = filter(x -> startswith(x, "Record a new clicker session"), a["actions"])
+        @test length(clicker) == 1 && occursin("no better than without calibration", only(clicker))
+        @test !any(x -> any(y -> y != x && startswith(y, x), a["actions"]), a["actions"])
+        @test occursin("(camera setting: \"Stabilisation off\")", crit(a, "lens_coverage")["action"])
+        @test !any(x -> occursin("\"N/A\"", x), a["actions"])
+    end
     @testset "rotation angle" begin
         @test isapprox(C.acceptance_rotation_angle_deg(t17_rotz(0.0), t17_rotz(2.5)), 2.5; atol=1e-9)
         @test C.acceptance_rotation_angle_deg(t17_rotz(30.0), t17_rotz(30.0)) < 1e-6

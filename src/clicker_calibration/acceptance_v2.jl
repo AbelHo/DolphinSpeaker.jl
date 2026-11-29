@@ -110,6 +110,45 @@ function _acc_anomaly_blocks(predictions, rule)
     return out
 end
 
+# Plain names of the GoPro stabilisation settings, from the profile's eis_mode or the rig's setting_id.
+const _ACC_SETTING_LABELS = Dict("hs boost" => "HyperSmooth Boost", "hs eis" => "HyperSmooth On", "hs" => "HyperSmooth On",
+    "on" => "HyperSmooth On", "n/a" => "Stabilisation off", "off" => "Stabilisation off", "none" => "Stabilisation off",
+    "hs_boost" => "HyperSmooth Boost", "hs_eis" => "HyperSmooth On")
+
+"""
+    acceptance_setting_phrase_v2(profile, setting_label=nothing) -> String
+
+The words that name the camera setting in the actions, e.g. ` (camera setting: "Stabilisation off")`. Uses
+`setting_label` (the rig file's label) when given; otherwise maps the profile's `eis_mode` ("N/A" and "Off" are
+stabilisation off) or `setting_id`; an unknown value is quoted as is, and no value gives "".
+"""
+function acceptance_setting_phrase_v2(profile, setting_label=nothing)
+    label = setting_label
+    if label === nothing || isempty(strip(string(label)))
+        raw = something(get(profile, "eis_mode", nothing), get(profile, "setting_id", nothing), Some(nothing))
+        raw === nothing && return ""
+        label = get(_ACC_SETTING_LABELS, lowercase(strip(string(raw))), string(raw))
+    end
+    return " (camera setting: \"$(strip(string(label)))\")"
+end
+
+"""
+    acceptance_merge_actions_v2(actions) -> Vector{String}
+
+The actions once each, in order. An action that is the start of a longer one (the same advice with a sentence
+added) is merged into the longest one, which keeps the place where the advice first appears.
+"""
+function acceptance_merge_actions_v2(actions)
+    a = unique(String.(strip.(string.(actions))))
+    out = String[]
+    for x in a
+        longer = filter(y -> startswith(y, x), a)                    # x itself and the same advice with more added
+        y = longer[argmax(length.(longer))]
+        y in out || push!(out, y)
+    end
+    return [x for x in out if !any(y -> y != x && startswith(y, x), out)]
+end
+
 const _ACC_CLICKER_ACTION = "Record a new clicker session in this setting: hold the clicker still for a few seconds at many positions " *
     "across the picture (top, bottom, corners), 1 to 4 m from the array, in open water away from walls and the surface " *
     "so that the direct sound is the loudest."
@@ -284,8 +323,7 @@ function acceptance_v2(fit_dir::AbstractString; preregistration::AbstractString=
     report = isfile(files["report.json"]) ? read_json(files["report.json"]) : nothing
     evaluation = isfile(files["evaluation.json"]) ? read_json(files["evaluation.json"]) : nothing
     predictions = _acc_predictions(files["predictions.csv"])
-    label = setting_label === nothing ? (haskey(profile, "eis_mode") && profile["eis_mode"] !== nothing ?
-        " in stabilisation setting \"$(profile["eis_mode"])\"" : "") : " in setting \"$setting_label\""
+    label = acceptance_setting_phrase_v2(profile, setting_label)
     criteria = Dict{String,Any}[]
     push!(criteria, report === nothing && lens_coverage_verdict === nothing ?
         _acc_missing("lens_coverage", "Checkerboard covers the whole image, and the lens was measured on this camera", "report.json is absent") :
@@ -312,7 +350,7 @@ function acceptance_v2(fit_dir::AbstractString; preregistration::AbstractString=
     result = Dict{String,Any}("schema_version" => CLICKER_ACCEPTANCE_SCHEMA, "fit_dir" => abspath(fit_dir),
         "preregistration" => Dict("id" => prereg["id"], "path" => abspath(preregistration), "sha256" => sha256_file(preregistration)),
         "status" => status, "summary" => summary, "criteria" => criteria,
-        "reasons" => [c["reason"] for c in failing], "actions" => unique([c["action"] for c in failing if c["action"] !== nothing]),
+        "reasons" => [c["reason"] for c in failing], "actions" => acceptance_merge_actions_v2([c["action"] for c in failing if c["action"] !== nothing]),
         "warnings" => reduce(vcat, [c["warnings"] for c in criteria]; init=String[]),
         "remount_declared" => remount_declared, "inputs" => inputs, "created_utc" => string(Dates.now(Dates.UTC)) * "Z")
     out_path === nothing || write_json(out_path, result)
