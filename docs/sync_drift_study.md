@@ -41,6 +41,16 @@ Each candidate take has a JSON checkpoint; independent takes are tried separatel
 
 `manifest.json` records the source folder, settings and hashes of measurement source and dependency files. `input_snapshot.json` records source paths, sizes and modification times; this detects ordinary changes but is **not** a cryptographic integrity check on the media bytes. The study records file path, size, modification time, and media metadata by default. If stronger byte-level identity is needed, `hash_media=True` or `--hash-media` reads all media bytes and records SHA-256 hashes, checkpointing after each file; `verify_media=True` or `--verify-media` rereads and verifies previously recorded hashes. An inventory-only run is header-only by default. `runtime_versions.json` records available software versions and `code_snapshot.zip` contains the relevant source and dependency declarations. A resume refuses changed inputs or incompatible measurement settings/code. To intentionally change those, use a new output directory. For a historical replay after workspace sources have changed, extract the saved `code_snapshot.zip` to a separate directory and set up its recorded dependencies. Analysis settings may be changed on resume; do not confuse older plot files remaining in an existing directory with the newly selected analyses.
 
+To regenerate every applicable chart and both report formats from saved result CSVs, without re-reading the media or rerunning synchronization, use:
+
+```python
+from sync_drift_pipeline import generate_sync_drift_report
+
+generate_sync_drift_report("/path/to/study-output", report_path="/path/to/report.md")
+```
+
+Or run `.venv/bin/python -I tools/sync_drift_pipeline.py --report-only --output-dir /path/to/study-output --report-path /path/to/report.md`. The resulting HTML uses the same stem and embeds the figures. The anchor figures plot dense and production matches alongside the fitted line for each usable recording; their offsets are subtracted so the drift is visible. The residual charts magnify departures from those fits. Report-only regeneration preserves the historical measurement code in the study snapshot even if the current workspace has changed.
+
 The optional temperature analysis extracts up to 20 distinct GPMF `TMPC` values from the first five seconds per first chapter and reports their median as a device-temperature proxy. The source sensor identity is not established; it is neither a validated ambient measurement nor a time-weighted mean.
 
 The scientific conclusions are conditional on successful waveform matches. The 15 ms inlier filter, ±0.3 s fine search, finite anchor windows, chapter-timeline definition, propagation and waveform changes can hide or mimic some clock behavior. The quadratic F tests have independent-error assumptions; the additional block-wild bootstrap and HAC intervals require their own dependence assumptions. First-half prediction measures extrapolation only on observed accepted windows, while evenly spaced sparse-anchor tests interpolate within the observed span. None proves a universal drift bound or guarantees errors in unobserved gaps. Full output limitations and study-specific results are in the generated report.

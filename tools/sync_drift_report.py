@@ -49,6 +49,8 @@ if selected != {'curvature','prediction','boundaries','temperature'}:
     for q in f:L.append(f"| {q['recording_id']} | {float(q['drift_ppm']):.3f} | {float(q['residual_max_us']):.1f} | {q['status']} |")
     L += ['',f'Fit settings: `{json.dumps(settings,sort_keys=True)}`. Full requested metrics and failure reasons are in `recordings.csv`, `anchors.csv`, and `failures.csv`.']
     L += ['', '## Figures']
+    L += figure('anchors_and_fits_small_multiples.png','Detected anchors and fitted clock lines by recording','Dense and production anchors are shown separately. The fitted intercept is removed to make clock drift visible; red crosses mark excluded matches when present.')
+    L += figure('anchors_and_fits_overlay.png','Detected anchors and fitted clock lines across recordings','Each recording is aligned to its fitted value at the first dense anchor; points are dense inliers and lines are per-recording affine fits.')
     L += figure('residuals_overlay.png','Residual curves for completed recordings','Dense anchor residuals after the per-recording affine fit; see the labeled small multiples for individual curves.')
     L += figure('residuals_small_multiples.png','Residual curves shown separately by recording','Observed inlier residuals; the vertical scales differ between panels.')
     L += figure('drift_distribution.png','Drift by camera and over time','Camera grouping does not establish a unique recorder identity.')
@@ -156,6 +158,10 @@ visual=['','## Observed errors and clock models']
 visual+=figure('timing_tolerances.png','Observed timing errors compared with 1 ms and quarter-frame tolerances','Each row is one recording. Blue is the maximum residual from a fit using all accepted anchors; orange predicts later anchors from a first-half fit. The quarter-frame panel normalizes each recording by its actual frame rate.')
 visual+=figure('drift_model_comparison.png','Errors for per-recording affine, camera-median, and no-drift models','The affine fit uses all anchors and is in-sample. The other two models align to the first observed anchor; camera-median drift excludes the target recording and may pool recorder devices. The horizontal scale is logarithmic.')
 before('## Source population and timeline',visual if len(visual)>2 else [])
+anchors_section=['','## Detected anchors and fitted clock lines']
+anchors_section+=figure('anchors_and_fits_small_multiples.png','Detected anchors and fitted clock lines for each usable recording','Each panel shows the video-minus-recorder time difference after subtracting that recording’s fitted offset. Blue dots are dense fit inliers, orange crosses are production fit inliers, red crosses are rejected or non-inlier matches if present, and the black line is the affine fit to the dense inliers. The line is drawn over the dense-inlier span. Recordings without a usable fit are listed in the failure catalogue.')
+anchors_section+=figure('anchors_and_fits_overlay.png','Overlaid detected anchors and fitted clock lines','Each recording is aligned to the fitted line at its first dense inlier; points show dense fit inliers and lines show their corresponding affine fits. This removes starting offset so the drift rates can be compared; the next residual figures magnify departures from the lines.')
+before('## Per-recording measurements',anchors_section if len(anchors_section)>2 else [])
 curves=['','## Residual curves and curvature tests']
 curves+=figure('residuals_overlay.png','Overlay of all recording residuals','Residuals against time since each recording’s first inlier. The next figure shows the recordings separately.')
 curves+=figure('residuals_small_multiples.png','Residual time series for every usable recording','One panel per recording. Vertical scales differ; only accepted fit-inlier windows are shown.')
