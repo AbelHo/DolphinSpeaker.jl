@@ -97,7 +97,7 @@ _v21_entry_line(e) = "  $(e["rig_id"]) $(get(e, "setting_id", "?")) camera $(som
 
 §3.3: same `rig_id`; same camera key ([`camera_key_2_1`](@ref) of `camera_identity`; an entry without one matches
 any camera); the setting (`setting_id` when given, else the entry's `setting_match` against `camera_identity`);
-the validity window containing `recording_date`. Exactly one entry must remain, otherwise an error lists the
+the validity window containing `recording_date`. Entries with status `superseded` are skipped. Exactly one entry must remain, otherwise an error lists the
 rig's installed entries in plain language. The file's sha256 must match. Warnings are returned, not logged.
 For the same inputs a lifted 1.0 entry gives the same file as `select_profile_v2`.
 """
@@ -109,7 +109,8 @@ function select_profile_v2_1(; rig_id, camera_identity, recording_date, setting_
     key = camera_key_2_1(camera_identity)
     entries = load_registry_v2_1(registry_location)
     rig_entries = [e for e in entries if e["rig_id"] == rig_id]
-    same_camera = [e for e in rig_entries if get(e, "camera_key", nothing) === nothing || (key !== nothing && string(e["camera_key"]) == key)]
+    active = [e for e in rig_entries if get(e, "status", "") != "superseded"]   # re-installed within a campaign (T17): never selected
+    same_camera = [e for e in active if get(e, "camera_key", nothing) === nothing || (key !== nothing && string(e["camera_key"]) == key)]
     same_setting = setting_id === nothing ?
         [e for e in same_camera if get(e, "setting_match", nothing) isa AbstractDict && setting_matches_2_1(e["setting_match"], camera_identity)] :
         [e for e in same_camera if get(e, "setting_id", nothing) == string(setting_id)]
