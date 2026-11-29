@@ -101,6 +101,8 @@ DEFAULT_OPTIONS = {
     "sound_speed_m_s": None,
     "borrow_lens": True,       # no checkerboard for a (rig, setting): use the lens of another rig recorded in the
                                # same setting (same mode, field of view, resolution); the result is provisional
+    "isolated_board_detection": False,  # True: one fresh process per checkerboard frame, so board detection is
+                               # bit-identical on every run (slower); False: shared workers (default, faster)
 }
 
 GOPRO_RE = re.compile(r"^G([HXLP])(\d{2})(\d{4})$", re.IGNORECASE)
@@ -1310,7 +1312,10 @@ class Campaign:
                 box["receipt"] = rcj.run_job(command, job_dir, timeout_s=timeout_s, serialize=not lightweight,
                                              error_log=REPO / "docs" / "error.log",
                                              env={"CHECKERBOARD_FRAME_CACHE": str(self.work_dir / "cache" / "board_frames"),
-                                                  **os.environ, **(env or {})})
+                                                  **os.environ,
+                                                  **({"CHECKERBOARD_ISOLATED_DETECTION": "1"}
+                                                     if self.options.get("isolated_board_detection") else {}),
+                                                  **(env or {})})
             except BaseException as e:  # noqa: BLE001  (reported through the receipt below)
                 box["error"] = e
 
@@ -1575,7 +1580,8 @@ class Campaign:
         if sid == "S1_board_coverage":
             return {**base, "precheck": self._precheck_inputs(plan)}
         if sid == "S2_intrinsics":
-            return {**base, "boards": boards, "rigs": rig_shas, "pattern": o.get("pattern")}
+            return {**base, "boards": boards, "rigs": rig_shas, "pattern": o.get("pattern"),
+                    "isolated_board_detection": bool(o.get("isolated_board_detection"))}
         if sid == "S3_prepare":
             return {**base, "clickers": clickers, "rigs": rig_shas, "S2": fp("S2_intrinsics"),
                     "thresholds": o.get("thresholds"), "layout": PREPARE_LAYOUT}
@@ -1802,7 +1808,8 @@ class Campaign:
             return "skipped", {"runs": {}}, {"level": "MISSING", "items": items}, "No checkerboard videos."
         for n, g in enumerate(plan["boards"]):
             key = f"{g['rig_id']}/{g['setting_id']}"
-            gh = hash_obj([g["videos"], self.options.get("pattern"), g["eis_mode"]])[:10]
+            gh = hash_obj([g["videos"], self.options.get("pattern"), g["eis_mode"]]
+                         + ([True] if self.options.get("isolated_board_detection") else []))[:10]
             root = self.work_dir / "intrinsics" / f"{slug(g['rig_id'])}__{slug(g['setting_id'])}__{gh}"
             _emit(on_progress, "S2_intrinsics", f"Measuring the lens: {g['setting_label']}", n / len(plan["boards"]))
             done_marker = root / "calibrate_rig_intrinsics.json"
@@ -3193,6 +3200,8 @@ def main(argv=None):
         p.add_argument("--prelabel-effort")
         p.add_argument("--registry", help="install into this registry file/dir instead of the default")
         p.add_argument("--no-smoke", action="store_true")
+        p.add_argument("--isolated-board-detection", action="store_true",
+                       help="reproducible checkerboard detection: one fresh process per frame (slower)")
         p.add_argument("--simulate", action="store_true", help="fake stage outputs (testing only)")
         if name == "run":
             p.add_argument("--until", choices=STAGES)
@@ -3228,6 +3237,8 @@ def main(argv=None):
             opts["registry"] = a.registry
         if a.no_smoke:
             opts["smoke"] = False
+        if getattr(a, "isolated_board_detection", False):
+            opts["isolated_board_detection"] = True
         if a.simulate:
             opts["simulate"] = True
         c = open_campaign(a.work_dir, a.paths or None, rig=a.rig, options=opts)
