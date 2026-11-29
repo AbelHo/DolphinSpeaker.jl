@@ -7,6 +7,7 @@ Small, durable copies of the inputs and decisions behind the installed v2 profil
 - `preregistration/`: the pre-registered selection protocols v1 to v6. Each later version amends and never edits the earlier ones. The disclosures inside each file record what had been seen.
 - `intrinsics/A/<mode>/`: checkerboard lens models (`intrinsics.json`, which the profiles reference by sha256) and their reports. `COVERAGE.md` and `SUMMARY.md` summarise all A runs; the images are in `calibration_runs/intrinsics/A/<mode>/qa/`.
 - `fit_drivers/`: the exact scripts that produced the 2026-11-25 session fits and the gated analysis.
+- `rollout/`: drivers of the real-recording rollouts of the calibrated runner (results in the process doc §5).
 - `prepare_plans/`: the prepare_v2 session plans (input files, pairing, settings).
 - `fit_reports/`: per-session comparison tables (held-out, baseline, transfer, EIS stage).
 

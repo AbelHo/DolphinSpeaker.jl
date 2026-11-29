@@ -87,7 +87,7 @@ tools honour `$CALF_ROOT`.
 | 5 | Human confirmation: **mark the clicker or leave it unmarked**, nothing else. Marked frames are fit-eligible; unmarked ones (clicker absent, occluded or irrelevant) are excluded. Medium is an optional note in the UI (key m); it is never used for fitting, because the calibration clicker is always underwater. | `tools/clicker_session_v2.py review <session dir>` (click places the centre; drag sets the radius), then `ingest <dir> --reviewer NAME` | **person** (minutes per session) | established |
 | 6 | Delay tables, then the constrained fit | `p2_write_estimator_review(dir)`, then `fit_constrained_v2_session(dir; device, out_dir, preregistration, lens_prior, transfer_profiles)` | code | established; **acoustic quality gate being added (v5)** |
 | 7 | Review and install the profile | Read `comparison.md`/`report.json`; copy `calibration_v2.json` to `src/clicker_calibration/calibrations/` (never edit the run output), set `valid_from`/`valid_until` (and `mount_note` if the mount is uncertain), and list it in `calibrations/registry_v2.json` (device, EIS mode, ZFOV, CASN, window, file, sha256, fitted/provisional). `test/clicker_calibration/test_profile_registry.jl` checks the hashes; its expected set of installed profiles is updated with it. | person or agent | installed 2026-11-28: Nov-2026 A and B in Off, HS EIS and HS Boost (B provisional), plus the Feb A (HS Boost) and B (HS EIS) profiles, valid to 2026-11-24. Manual for now [todo: acceptance criteria] |
-| 8 | Run on recordings | `run_contiguous_folders_calibrated(folder, :A; res_dir, c_m_s)`: by default (`calibration_path=:auto`) `select_profile_v2` picks the registry profile from the first chapter's EISA/ZFOV/CASN and the recording date. Exactly one must match, else it errors and lists them; a path overrides it. Provisional status, mount notes and dates within 30 days of a window edge are warned and written with the registry entry to `calibration_used.json`. Then drift-aware sync, exact frames, NaN-safe overlay. | code | established; rollout not yet run on real recordings [todo] |
+| 8 | Run on recordings | `run_contiguous_folders_calibrated(folder, :A; res_dir, c_m_s)`: by default (`calibration_path=:auto`) `select_profile_v2` picks the registry profile from the first chapter's EISA/ZFOV/CASN and the recording date. Exactly one must match, else it errors and lists them; a path overrides it. Provisional status, mount notes and dates within 30 days of a window edge are warned and written with the registry entry to `calibration_used.json`. Then drift-aware sync, exact frames, NaN-safe overlay. | code | established; first real rollout 2026-11-28 (Tutti 2026-11-13, §5) |
 
 ## 4. Validation rules (always)
 
@@ -151,6 +151,34 @@ Open findings:
 - The gate keeps about half of the clicks. A fresh, untouched session is needed to confirm it.
 - The per-frame EIS correction cannot be identified at the clicker events so far.
 
+**First real rollout, Tutti 2026-11-13 (HS Boost, both rigs; 2026-11-28).** Driver
+`calibration_runs/rollout/run_tutti.jl`, outputs under
+`$CALF_ROOT/upload/results/calibrated_v2_rollout_20261128/tutti_20261113/`.
+- Profile selection behaved as designed. A auto-selected `clicker_20260209_A_v2.json`, with a warning
+  because the date is 11 days from that profile's window edge. B auto was refused: no B HS Boost profile
+  covers dates before 2026-11-25, and the B remount date is unknown. The error lists the installed
+  profiles and the explicit override. B explicit ran with the provisional `clicker_20261125_B_hs_boost_v2.json`.
+- Sync: 6/6 anchors were inliers, residuals < 50 µs. Overlay videos were written, and
+  `detection_pixels_valid.csv` has no NaN.
+- About 64% of the pixel rows are NaN (status `nonfinite`). All of them are **impossible TDOAs**: the
+  plane-wave disk test fails (|uv| > 1), which v2 refuses rather than clamps. The legacy optimiser
+  (`tdoa2dir`) always returns an angle, so the same clicks appeared there at extreme angles, mostly out of
+  frame. The NaN count matches the impossible-TDOA count exactly (A 2280, B 2597 impulsive). Delays reach
+  100 samples, against a physical maximum of 22.6 samples at 192 kHz. Sound speed (1450–1530 m/s)
+  changes the fraction by only 3 points.
+- **By time:** in 0–160 s and after 361 s the rig is out of the water (as the user noted); there,
+  92–100% of rows are NaN. Underwater (160–361 s): A has 39–62% NaN, 19–53% outside the frame
+  (clicks from outside the field of view), and up to 29% in frame.
+- **Visual check (overlay frames):**
+  - A (Feb profile): dots on the dolphin's melon (frames 11080–11085).
+  - B (provisional): mixed. At frame 17734 one dot is on the head and the others are scattered. At frame
+    20641 the dots are about 800 px from the dolphin. B is not trustworthy until its checkerboard and
+    remount questions are resolved.
+- `detection_pixels_valid.csv` drops only NaN rows; `outside_image` rows (e.g. px 9304) are kept on purpose.
+  Use `detection_pixels_status.csv` == `ok` for in-frame points. **[todo]** Have the status file name the
+  reason (`impossible_tdoa`, `behind_camera`, `outside_image_circle`) instead of a generic `nonfinite`, and
+  print a per-run time-binned validity summary.
+
 ## 6. Data-sufficiency feedback
 
 Exists now:
@@ -173,3 +201,4 @@ checklist: what passed, and what is missing, by stabilisation mode, image region
 - 2026-11-28: Off-mode image-circle mask (A Off: r 1395 px, 96% of the frame inside; 1% margin kept although the port outline is slightly flatter at the bottom corners).
 - 2026-11-28: label-free gate (pre-registration v5) and marked-only label policy (v6). Off fitted with the image circle; Off is the most accurate mode on clean clicks.
 - 2026-11-28: the review is simplified to mark/unmark only. Medium is derived (marked = underwater), as the user decided; the 6 sessions were re-sealed.
+- 2026-11-28: first real rollout (Tutti 2026-11-13). Selection and refusal work; NaN pixels are impossible TDOAs (acoustic, mostly out-of-water parts), refused by design rather than clamped.
