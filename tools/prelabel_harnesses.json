@@ -1,0 +1,61 @@
+{
+ "schema_version": "calibrate_rig/prelabel_harnesses/1",
+ "comment": "AI tools that can pre-mark the clicker. A person always confirms the marks. Placeholders: {exe} {model} {effort} {prompt_file} {images_dir} {out_csv} {out_dir} {session_dir}. An element of run_template that is a list is an optional group: it is dropped when one of its placeholders is empty. prompt_via 'stdin' pipes the prompt text to the command. A personal copy of this file in the app's settings folder (prelabel_harnesses.json) overrides entries with the same id.",
+ "default_chain": ["codex", "claude"],
+ "chunk_size": 60,
+ "parallel": 2,
+ "chunk_timeout_s": 1800,
+ "test_timeout_s": 180,
+ "harnesses": [
+  {
+   "id": "codex",
+   "label": "Codex",
+   "detect_cmd": ["codex", "--version"],
+   "login_cmd": ["codex", "login", "status"],
+   "login_check": "regex",
+   "login_regex": "(?i)^\\s*logged in",
+   "models_cmd": ["codex", "debug", "models"],
+   "models_format": "codex_catalog",
+   "default_model": null,
+   "default_model_regex": "^gpt-(\\d+(?:\\.\\d+)*)-terra$",
+   "default_effort": "high",
+   "efforts": ["low", "medium", "high", "xhigh"],
+   "prompt_via": "stdin",
+   "run_template": ["{exe}", "exec", "--skip-git-repo-check", "--ephemeral", "-C", "{out_dir}", "-s", "workspace-write",
+                    "-m", "{model}", ["-c", "model_reasoning_effort=\"{effort}\""], "-"],
+   "install_help": "Install the Codex command line tool, then run 'codex login' once.",
+   "install_url": "https://developers.openai.com/codex/cli"
+  },
+  {
+   "id": "claude",
+   "label": "Claude Code",
+   "detect_cmd": ["claude", "--version"],
+   "login_cmd": ["claude", "auth", "status"],
+   "login_check": "json_true",
+   "login_key": "loggedIn",
+   "models": ["haiku", "sonnet", "opus"],
+   "default_model": "haiku",
+   "default_effort": null,
+   "efforts": ["low", "medium", "high"],
+   "prompt_via": "stdin",
+   "run_template": ["{exe}", "-p", "--model", "{model}", ["--effort", "{effort}"], "--safe-mode", "--strict-mcp-config",
+                    "--no-session-persistence", "--tools", "Read,Write,Edit,Glob", "--allowedTools", "Read,Glob",
+                    "--permission-mode", "acceptEdits"],
+   "install_help": "Install Claude Code, then run 'claude' once and sign in.",
+   "install_url": "https://code.claude.com/docs/en/setup"
+  },
+  {
+   "id": "command",
+   "label": "Other command",
+   "detect_cmd": null,
+   "login_cmd": null,
+   "default_model": null,
+   "default_effort": null,
+   "efforts": [],
+   "prompt_via": "file",
+   "run_template": [],
+   "install_help": "Type the command that starts your tool. It must read the instructions in {prompt_file} and write its marks to {out_csv}.",
+   "install_url": null
+  }
+ ]
+}

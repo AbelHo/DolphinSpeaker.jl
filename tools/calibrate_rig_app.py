@@ -1,0 +1,1288 @@
+#!/usr/bin/env python3
+"""Calibration Assistant: the local web app of the calibrate_rig driver (T16).
+
+Start it with the launcher in tools/launchers/ (double-click), or:
+
+    .venv/bin/python -I tools/calibrate_rig_app.py [--demo] [--port N] [--no-browser]
+
+A small server listens on 127.0.0.1 only and the browser opens. Everything goes through the Python API of
+tools/calibrate_rig.py (T15); long work runs in a separate process (cr.launch), so closing the app does
+not stop it. The review screen is T21's (tools/clicker_session_v2.py), served from inside this app.
+--demo uses the driver's simulated mode: nothing is measured or installed.
+
+Settings are kept in ~/.calibration_assistant (CALIBRATION_ASSISTANT_HOME). Cross-platform (Linux, macOS,
+Windows): pathlib, argument lists, no shell.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as _dt
+import hashlib
+import hmac
+import html
+import json
+import math
+import mimetypes
+import os
+import re
+import secrets
+import shutil
+import string
+import subprocess
+import sys
+import threading
+import time
+import traceback
+import urllib.error
+import urllib.parse
+import urllib.request
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+TOOLS = REPO / "tools"
+STATIC = TOOLS / "calibrate_rig_app"
+LAUNCHERS = TOOLS / "launchers"
+if str(TOOLS) not in sys.path:
+    sys.path.insert(0, str(TOOLS))
+
+import prelabel_runner as pr  # noqa: E402
+
+DEFAULT_PORT = 8765
+SECONDS_PER_FRAME = 5          # review time estimate
+IDLE_EXIT_S = 3 * 3600         # the server stops itself when no page has been open this long
+VIDEO_EXT = {".mp4", ".mov", ".mkv", ".avi", ".m4v", ".mts", ".m2ts", ".lrv", ".webm", ".mpg", ".wmv", ".360"}
+AUDIO_EXT = {".wav", ".flac", ".aif", ".aiff", ".mp3", ".m4a", ".ogg", ".wv", ".caf", ".bwf", ".rf64", ".w64"}
+STAGE_HINTS = {   # rough, shown before a step has run
+    "S0_discover": "a minute or two",
+    "S1_board_coverage": "a few minutes to an hour, depending on how much video there is",
+    "S2_intrinsics": "about 10 to 60 minutes per camera setting",
+    "S3_prepare": "about 5 to 20 minutes per clicker recording",
+    "S4_prelabel": "about 5 to 30 minutes per recording when the AI is on",
+    "S5_review": "your turn: about 5 seconds per picture",
+    "S6_fit": "a few minutes to half an hour per camera setting",
+    "S7_install": "a few minutes",
+    "S8_smoke": "10 to 60 minutes",
+    "S9_report": "a minute",
+}
+VERDICT_TEXT = {"sufficient": ("good", "Enough data, continue"),
+                "marginal": ("borderline", "Probably enough; the result may be provisional"),
+                "insufficient": ("bad", "Record more first")}
+
+
+class AppError(Exception):
+    """A problem to show to the user: plain message, optional technical details, HTTP status."""
+
+    def __init__(self, message, details="", status=400):
+        super().__init__(message)
+        self.message, self.details, self.status = message, details, status
+
+
+def now() -> str:
+    return _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")
+
+
+def read_json(path, default=None):
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def write_json(path, obj):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.tmp.{os.getpid()}.{threading.get_ident()}")
+    tmp.write_text(json.dumps(obj, indent=1, default=str) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def campaign_id(work_dir) -> str:
+    return hashlib.sha1(str(Path(work_dir).resolve()).encode("utf-8")).hexdigest()[:12]
+
+
+def _is_inside(path: Path, base: Path) -> bool:
+    try:
+        path.resolve().relative_to(base.resolve())
+        return True
+    except (ValueError, OSError):
+        return False
+
+
+_ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+_NOISE = re.compile(r"juliaup|`release` channel|terminal shell|latest version of Julia|^[\u2502\u2514]")
+
+
+def plain_message(text) -> str:
+    """The last log line of a job, made readable: no colour codes, log decorations or update notices."""
+    line = _ANSI.sub("", str(text or "")).strip()
+    if _NOISE.search(line):
+        return ""
+    return re.sub(r"^\u250c\s*|^\[\s*|^(Info|Warning):\s*", "", re.sub(r"^\u250c\s*", "", line))[:160]
+
+
+def folder_label(paths) -> str:
+    parts = [Path(p).name or str(p) for p in paths or []]
+    return ", ".join(parts[:3]) + (f" and {len(parts) - 3} more" if len(parts) > 3 else "")
+
+
+# ====================================================================== operating system helpers
+
+def os_name() -> str:
+    return "windows" if os.name == "nt" else "macos" if sys.platform == "darwin" else "linux"
+
+
+def open_in_file_manager(path: Path) -> None:
+    if os.name == "nt":
+        os.startfile(str(path))  # type: ignore[attr-defined]
+    else:
+        exe = "open" if sys.platform == "darwin" else "xdg-open"
+        if not shutil.which(exe):
+            raise AppError(f"The folder could not be opened automatically. It is here: {path}")
+        subprocess.Popen([exe, str(path)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL)
+
+
+def browse_roots() -> list[dict]:
+    """Starting points of the folder chooser: home folders and every connected drive."""
+    roots, seen = [], set()
+
+    def add(label, p):
+        p = Path(p)
+        try:
+            if p.is_dir() and str(p) not in seen:
+                seen.add(str(p))
+                roots.append({"name": label, "path": str(p)})
+        except OSError:
+            pass
+
+    home = Path.home()
+    if os.environ.get("CALF_ROOT"):
+        add("Lab recordings", Path(os.environ["CALF_ROOT"]) / "upload")
+    add("Home", home)
+    for name in ("Desktop", "Documents", "Videos", "Movies", "Downloads"):
+        add(name, home / name)
+    if os.name == "nt":
+        drives = os.listdrives() if hasattr(os, "listdrives") else \
+            [f"{d}:\\" for d in string.ascii_uppercase if os.path.exists(f"{d}:\\")]
+        for d in drives:
+            add(f"Drive {d}", d)
+    else:
+        bases = [Path("/Volumes")] if sys.platform == "darwin" else \
+            [Path("/media") / home.name, Path("/run/media") / home.name, Path("/media"), Path("/mnt")]
+        for base in bases:
+            try:
+                for child in sorted(base.iterdir()):
+                    if child.is_dir() and any(True for _ in child.iterdir()):
+                        add(f"Drive: {child.name}", child)
+            except OSError:
+                continue
+        add("This computer", "/")
+    return roots
+
+
+def browse(path: str | None) -> dict:
+    if not path:
+        return {"path": "", "parent": None, "roots": browse_roots(), "dirs": [], "videos": 0, "sounds": 0,
+                "others": 0, "files": []}
+    p = Path(path).expanduser()
+    if not p.is_dir():
+        raise AppError(f"The folder {path} is not there. Is the drive connected?")
+    dirs, files, videos, sounds, others = [], [], 0, 0, 0
+    try:
+        entries = sorted(os.scandir(p), key=lambda e: e.name.lower())
+    except PermissionError:
+        raise AppError(f"This computer does not allow looking inside {p.name or p}.")
+    for e in entries:
+        if e.name.startswith(".") or e.name in ("$RECYCLE.BIN", "System Volume Information"):
+            continue
+        try:
+            if e.is_dir():
+                dirs.append({"name": e.name, "path": e.path})
+                continue
+        except OSError:
+            continue
+        ext = os.path.splitext(e.name)[1].lower()
+        kind = "video" if ext in VIDEO_EXT else "sound" if ext in AUDIO_EXT else "other"
+        videos, sounds, others = videos + (kind == "video"), sounds + (kind == "sound"), others + (kind == "other")
+        if len(files) < 200:
+            files.append({"name": e.name, "kind": kind})
+    parent = "" if p.parent == p else str(p.parent)
+    return {"path": str(p), "parent": parent, "roots": browse_roots(), "dirs": dirs, "videos": videos,
+            "sounds": sounds, "others": others, "files": files}
+
+
+# ====================================================================== setup check
+
+def _version_of(exe, args=("--version",), timeout=90, contains=""):
+    r = pr.run_command([exe, *args], timeout_s=timeout)
+    if r["rc"] != 0:
+        return None
+    lines = r["out"].strip().splitlines() or [""]
+    return next((x for x in lines if contains in x), lines[0])[:100]       # skip e.g. juliaup update notices
+
+
+FIXES = {
+    "uv": {"linux": "curl -LsSf https://astral.sh/uv/install.sh | sh",
+           "macos": "curl -LsSf https://astral.sh/uv/install.sh | sh",
+           "windows": 'powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"',
+           "url": "https://docs.astral.sh/uv/getting-started/installation/"},
+    "julia": {"linux": "curl -fsSL https://install.julialang.org | sh",
+              "macos": "curl -fsSL https://install.julialang.org | sh",
+              "windows": "winget install --name Julia --id 9NJNWW8PVKMN -e -s msstore",
+              "url": "https://julialang.org/downloads/"},
+    "ffmpeg": {"linux": "sudo apt install ffmpeg", "macos": "brew install ffmpeg",
+               "windows": "winget install Gyan.FFmpeg", "url": "https://ffmpeg.org/download.html"},
+}
+
+
+def setup_check(results_dir: Path, ai: dict | None, system: str | None = None) -> dict:
+    """Everything the program needs, each with a plain state and how to fix it on this operating system."""
+    system = system or os_name()
+    checks = []
+
+    def add(id_, name, ok, message, required=True, fix=None, command=None, url=None):
+        level = "ok" if ok else "missing" if required else "optional"
+        if fix and not ok:
+            command, url = FIXES[fix][system], FIXES[fix]["url"]
+        checks.append({"id": id_, "name": name, "ok": bool(ok), "required": required, "level": level,
+                       "message": message, "command": None if ok else command, "url": None if ok else url})
+
+    in_venv = Path(sys.prefix).resolve() == (REPO / ".venv").resolve()
+    missing = []
+    for mod in ("numpy", "scipy", "cv2", "PIL", "matplotlib", "psutil"):
+        try:
+            __import__(mod)
+        except Exception:  # a broken install raises more than ImportError
+            missing.append(mod)
+    if missing:
+        add("python", "Python parts", False, f"Some Python parts are missing ({', '.join(missing)}). Ask the person "
+            "who installs software to run the command below in the program folder.", command="uv sync",
+            url=FIXES["uv"]["url"])
+    else:
+        add("python", "Python parts", True, "Installed." + ("" if in_venv else " (Not running from the program's "
+            "own .venv.)"))
+    uv = pr.find_exe("uv")
+    add("uv", "uv (installs the Python parts)", bool(uv), "Found." if uv else
+        "Not found. Only needed to install or update the Python parts.", required=False, fix="uv")
+    julia = pr.find_exe("julia")
+    jv = _version_of(julia, contains="julia version") if julia else None
+    add("julia", "Julia (does the calculations)", bool(jv), jv or "Not found. The person who installs software "
+        "can install it with the command below, then restart this program.", fix="julia")
+    manifest = (REPO / "Manifest.toml").is_file()
+    add("julia_packages", "Julia packages", bool(jv) and manifest, "Installed." if jv and manifest else
+        "Not set up yet. Run the command below once in the program folder (it takes a while).",
+        command='julia --project=. -e "using Pkg; Pkg.instantiate()"')
+    for tool in ("ffmpeg", "ffprobe"):
+        exe = pr.find_exe(tool)
+        v = _version_of(exe, ("-version",)) if exe else None
+        add(tool, f"{tool} (reads video and sound)", bool(v), (v or "Not found. Install ffmpeg with the command below.")
+            [:90], fix="ffmpeg")
+    try:
+        import calibrate_rig  # noqa: F401
+        add("driver", "Calibration engine", True, "Loaded.")
+    except Exception as e:
+        add("driver", "Calibration engine", False, f"The calibration engine did not load ({type(e).__name__}: {e}). "
+            "Send this text to the maintainer.")
+    try:
+        results_dir.mkdir(parents=True, exist_ok=True)
+        probe = results_dir / f".write_test_{os.getpid()}"
+        probe.write_text("ok")
+        probe.unlink()
+        free = shutil.disk_usage(results_dir).free / 1e9
+        add("results", "Folder for results", free >= 20, f"{results_dir} ({free:.0f} GB free)." + (
+            "" if free >= 20 else " This is little space: calibrations need many GB. Choose another folder below."),
+            required=False)
+    except OSError as e:
+        add("results", "Folder for results", False, f"{results_dir} cannot be written ({e}). Choose another folder below.")
+    for h in (ai or {}).get("harnesses", []):
+        if h["id"] != "command":
+            add(f"ai_{h['id']}", f"{h['label']} (optional AI pre-marking)", h["ready"], h["message"], required=False,
+                url="https://developers.openai.com/codex/cli" if h["id"] == "codex" else
+                "https://code.claude.com/docs/en/setup")
+    if system != "linux":
+        checks.append({"id": "os", "name": "Operating system", "ok": False, "required": False, "level": "optional",
+                       "message": "This program has only been tested on Linux so far. If a step fails here, send the "
+                                  "details to the maintainer.", "command": None, "url": None})
+    return {"os": system, "checks": checks, "ok": all(c["ok"] for c in checks if c["required"]),
+            "repo": str(REPO), "results_dir": str(results_dir)}
+
+
+# ====================================================================== the application
+
+class App:
+    def __init__(self, home=None, demo=False, driver=None):
+        self.home = Path(home) if home else pr.app_home()
+        self.demo = bool(demo)
+        self.token = secrets.token_urlsafe(24)
+        self.lock = threading.RLock()
+        self.reviews = {}          # session_dir -> (server, handler class)
+        self.found_cache = {}      # work_dir -> last "what was found"
+        self.last_request = time.monotonic()
+        self._ai_cache = (0.0, None)
+        self._driver = driver
+        self.home.mkdir(parents=True, exist_ok=True)
+
+    # ------------------------------------------------------------ basics
+    @property
+    def cr(self):
+        if self._driver is None:
+            try:
+                import calibrate_rig
+            except Exception as e:
+                raise AppError("The calibration engine could not be loaded. Open 'Setup check' to see what is "
+                               "missing.", f"{type(e).__name__}: {e}\n{traceback.format_exc()}", 500)
+            self._driver = calibrate_rig
+        return self._driver
+
+    def config(self) -> dict:
+        cfg = {"reviewer": "", "results_dir": None, "prelabel": "default", "recent": [], "parked": []}
+        cfg.update(read_json(self.home / "config.json", {}))
+        return cfg
+
+    def save_config(self, **changes) -> dict:
+        with self.lock:
+            cfg = self.config()
+            cfg.update(changes)
+            write_json(self.home / "config.json", cfg)
+            return cfg
+
+    def results_dir(self) -> Path:
+        if self.demo:
+            return self.home / "demo_calibrations"
+        chosen = self.config().get("results_dir")
+        return Path(chosen).expanduser() if chosen else self.cr.default_work_root()
+
+    def log_error(self, operation, error, **context):
+        record = {"timestamp": now(), "worker": "calibration-assistant", "pid": os.getpid(), "operation": operation,
+                  "exception_type": type(error).__name__, "exception": str(error),
+                  "traceback": traceback.format_exc(), "context": context}
+        target = Path(os.environ.get("CALIBRATION_ASSISTANT_ERROR_LOG") or REPO / "docs" / "error.log")
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with open(target, "a", encoding="utf-8") as f:
+                f.write(json.dumps(record, default=str) + "\n")
+        except OSError as e:
+            print(f"could not write the error log: {e}; {record}", file=sys.stderr)
+
+    # ------------------------------------------------------------ campaigns
+    def known_work_dirs(self) -> list[Path]:
+        cfg = self.config()
+        dirs = [Path(p) for p in cfg.get("recent", [])]
+        try:
+            root = self.results_dir()
+            dirs += [p for p in root.iterdir() if (p / "state.json").is_file()]
+        except OSError:
+            pass
+        out, seen = [], set()
+        for d in dirs:
+            key = str(d.resolve())
+            if key not in seen and (d / "state.json").is_file():
+                seen.add(key)
+                out.append(d.resolve())
+        return out
+
+    def work_dir(self, cid: str) -> Path:
+        for d in self.known_work_dirs():
+            if campaign_id(d) == cid:
+                return d
+        raise AppError("This calibration was not found. Is the drive with the results connected?", status=404)
+
+    def remember(self, wd: Path):
+        with self.lock:
+            cfg = self.config()
+            recent = [str(wd)] + [p for p in cfg["recent"] if p != str(wd)]
+            self.save_config(recent=recent[:30], parked=[p for p in cfg["parked"] if p != str(wd)])
+
+    def run_state(self, wd: Path) -> dict:
+        """{busy, run} from the latest background run and the campaign lock."""
+        run = self.cr.latest_run(wd)
+        st = run.poll() if run else None
+        running = bool(st) and st.get("state") in ("starting", "running")
+        info = None
+        if st:
+            elapsed = None
+            try:
+                end = _dt.datetime.fromisoformat(st["finished"]) if st.get("finished") else _dt.datetime.now(_dt.timezone.utc)
+                elapsed = max(0, int((end - _dt.datetime.fromisoformat(st["started"])).total_seconds()))
+            except (KeyError, TypeError, ValueError):
+                pass
+            info = {k: st.get(k) for k in ("run_id", "action", "state", "progress", "message", "detail", "started", "finished")}
+            info["elapsed_s"] = elapsed
+            if info.get("progress"):
+                info["progress"] = {**info["progress"], "message": plain_message(info["progress"].get("message"))}
+        return {"busy": running or self.cr.campaign_busy(wd), "run": info}
+
+    def _view(self, wd: Path, busy: bool):
+        """A Campaign object built from state.json for reading only (opening would rewrite the file)."""
+        state = read_json(wd / "state.json")
+        if not state:
+            raise AppError("The saved state of this calibration cannot be read.", str(wd / "state.json"), 500)
+        c = self.cr.Campaign(wd, state)
+        c.is_busy = lambda: busy
+        return c
+
+    def status_word(self, wd: Path, state: dict, busy: bool) -> dict:
+        stages = {k: v.get("status") for k, v in state.get("stages", {}).items()}
+        demo = " (demo)" if state.get("options", {}).get("simulate") else ""
+
+        def word(code, text):
+            return {"code": code, "word": text + demo}
+
+        if busy:
+            return word("busy", "Working now")
+        if "failed" in stages.values():
+            return word("failed", "Stopped with a problem")
+        if stages.get("S5_review") == "needs_person":
+            return word("review", "Waiting for your review")
+        if "needs_person" in stages.values():
+            return word("answer", "Waiting for your answer")
+        if stages and all(v in ("done", "skipped") for v in stages.values()):
+            installs = ((state["stages"].get("S7_install") or {}).get("outputs") or {}).get("installs") or {}
+            if not installs:
+                return word("done", "Finished: nothing was installed")
+            prov = any(i.get("status") == "provisional" for i in installs.values())
+            return word("done", "Finished: profiles installed" + (" (provisional)" if prov else ""))
+        pc = state.get("precheck") or {}
+        if str(wd) in self.config().get("parked", []):
+            return word("more", "Needs more recordings")
+        if pc.get("status") == "failed":
+            return word("failed", "The data check stopped")
+        if pc.get("status") == "done" and stages.get("S2_intrinsics") == "pending":
+            verdict = read_json(pc.get("verdict_path") or "", {})
+            if verdict.get("overall") == "insufficient":
+                return word("more", "Needs more recordings")
+            return word("checked", "Data checked: ready to calibrate")
+        return word("new", "Not finished yet")
+
+    def home_data(self) -> dict:
+        cfg = self.config()
+        campaigns = []
+        for wd in self.known_work_dirs():
+            state = read_json(wd / "state.json")
+            if not state or state.get("schema") != self.cr.STATE_SCHEMA:
+                continue
+            try:
+                busy = self.cr.campaign_busy(wd)
+                campaigns.append({"id": campaign_id(wd), "name": state.get("campaign") or wd.name, "work_dir": str(wd),
+                                  "folders": folder_label(state.get("paths")), "updated": state.get("updated"),
+                                  **self.status_word(wd, state, busy)})
+            except OSError:
+                continue
+        campaigns.sort(key=lambda c: c.get("updated") or "", reverse=True)
+        return {"campaigns": campaigns, "demo": self.demo, "reviewer": cfg["reviewer"],
+                "results_dir": str(self.results_dir()), "os": os_name()}
+
+    @staticmethod
+    def _names(rigs, rid, sid):
+        rig = rigs.get(rid) or {}
+        camera = (rig.get("camera") or {}).get("name") or rid or "Unknown camera"
+        setting = next((s.get("label") or s.get("id") for s in (rig.get("camera") or {}).get("settings", [])
+                        if s.get("id") == sid), sid or "setting not chosen")
+        return camera, setting
+
+    def found(self, c) -> dict | None:
+        """What discovery found, in the user's terms."""
+        inv = c.inventory()
+        if inv is None or c.stage("S0_discover")["status"] not in ("done", "needs_person", "failed"):
+            return None
+        out = {"counts": inv.get("counts", {}), "clickers": [], "boards": [],
+               "skipped": [{"name": Path(s["path"]).name, "reason": s.get("reason")} for s in inv.get("skipped", [])],
+               "videos": []}
+        if c.stage("S0_discover")["status"] == "failed":
+            return out
+        plan = c.resolve()
+        rigs = plan["rigs"]
+        for cl in plan["clickers"]:
+            camera, setting = self._names(rigs, cl["rig_id"], cl["setting_id"])
+            out["clickers"].append({"session_id": cl["session_id"], "folder": "/".join(Path(cl["folder"]).parts[-2:]),
+                                    "camera": camera, "setting": setting,
+                                    "videos": [{"name": Path(p).name, "path": p} for p in cl["videos"]],
+                                    "sounds": [Path(p).name for p in cl["audio"]]})
+        for g in plan["boards"]:
+            camera, setting = self._names(rigs, g["rig_id"], g["setting_id"])
+            out["boards"].append({"camera": camera, "setting": setting, "videos": len(g["videos"])})
+        for rec in inv.recordings:
+            if rec["kind"] == "video":
+                a = plan["videos"].get(rec["id"], {})
+                camera, setting = self._names(rigs, a.get("rig_id"), a.get("setting_id"))
+                out["videos"].append({"recording_id": rec["id"], "name": rec["names"][0], "camera": camera,
+                                      "setting": setting, "camera_key": rec.get("camera_key"), "rig_id": a.get("rig_id")})
+        return out
+
+    def precheck_data(self, c, cid) -> dict | None:
+        pc = c.state.get("precheck") or {}
+        if not pc:
+            return None
+        out = {"status": pc.get("status"), "message": pc.get("message"), "started": pc.get("started"),
+               "finished": pc.get("finished"), "cards": [], "overall": None, "report_url": None}
+        report = Path(pc.get("report_path") or "")
+        if pc.get("status") == "done":
+            verdict = read_json(pc.get("verdict_path") or "", {})
+            rigs = c.rigs()
+            order = ("sufficient", "marginal", "insufficient")
+            for key, e in (verdict.get("settings") or {}).items():
+                rid, _, sid = key.partition("/")
+                camera, setting = self._names(rigs, rid, sid)
+                v = e.get("verdict") or "marginal"
+                tone, words = VERDICT_TEXT.get(v, VERDICT_TEXT["marginal"])
+                out["cards"].append({"key": key, "title": f"{e.get('camera_name') or camera}, {e.get('setting_label') or setting}",
+                                     "verdict": v, "tone": tone, "words": words,
+                                     "instructions": e.get("instructions") or [], "missing": e.get("missing") or [],
+                                     "notes": e.get("notes") or []})
+            values = [card["verdict"] for card in out["cards"] if card["verdict"] in order]
+            out["overall"] = verdict.get("overall") or (max(values, key=order.index) if values else "insufficient")
+            if report.is_file() and _is_inside(report, c.work_dir):
+                out["report_url"] = self.file_url(cid, c.work_dir, report)
+        return out
+
+    def file_url(self, cid, wd: Path, path: Path) -> str:
+        rel = Path(path).resolve().relative_to(wd.resolve()).as_posix()
+        return f"/files/{self.token}/{cid}/{urllib.parse.quote(rel)}"
+
+    def reviews_data(self, c) -> list[dict]:
+        out = []
+        for t in c.review_targets():
+            n = t.get("n_frames")
+            out.append({"session_dir": t["session_dir"], "label": t["label"], "n_frames": n, "done": t["ingested"],
+                        "minutes": max(1, math.ceil(n * SECONDS_PER_FRAME / 60)) if n else None,
+                        "ai": read_json(Path(t["session_dir"]) / "calibrate_rig_prelabel.json", {}).get("message")})
+        return out
+
+    def results_data(self, c, cid) -> dict:
+        wd = c.work_dir
+        report = wd / "report" / "index.html"
+        stages = c.state["stages"]
+        fits = (stages["S6_fit"].get("outputs") or {}).get("fits") or {}
+        installs = (stages["S7_install"].get("outputs") or {}).get("installs") or {}
+        rigs = c.rigs()
+        rows = []
+        for key, f in fits.items():
+            camera, setting = self._names(rigs, f.get("rig_id"), f.get("setting_id"))
+            acc = read_json(f.get("acceptance_json") or "", {})
+            inst = read_json((installs.get(key) or {}).get("install_json") or "", {})
+            status = inst.get("status") or acc.get("status")
+            reasons = [r if isinstance(r, str) else (r.get("reason") or r.get("message") or str(r))
+                       for r in acc.get("reasons") or []]
+            rows.append({"title": f"{camera}, {setting}", "status": status, "reasons": reasons,
+                         "installed": bool(inst) and not inst.get("dry_run"),
+                         "file": inst.get("file") or inst.get("profile_path")})
+        ready = report.is_file() and stages["S9_report"].get("status") == "done"
+        return {"report_url": self.file_url(cid, wd, report) if report.is_file() else None, "final": ready,
+                "report_dir": str(report.parent) if report.is_file() else None, "profiles": rows}
+
+    @staticmethod
+    def next_action(state, status, precheck, busy) -> str:
+        """The one thing to do now, in a sentence."""
+        stages = {k: v.get("status") for k, v in state["stages"].items()}
+        if busy:
+            return ("The computer is working. You can leave this page or close it: the work goes on. "
+                    "Come back later.")
+        if stages.get("S0_discover") == "pending":
+            return "Press 'Look at the recordings' to see what is in your folders."
+        if stages.get("S0_discover") in ("needs_person", "failed"):
+            return "Answer the questions in the checklist on the right (start at the top)."
+        if status["code"] == "review":
+            return "Your turn: open 'Review' and confirm where the clicker is."
+        if status["code"] == "failed":
+            return "A step stopped. Read the checklist on the right, then press the same button to try again."
+        if status["code"] == "done":
+            return "Finished. Open 'Results' to read the report and what to record next."
+        if status["code"] == "answer":
+            return "Answer the questions in the checklist on the right, then press Continue."
+        if not precheck or precheck["status"] != "done":
+            return "Press 'Check my data'. Nothing is calibrated or installed by this check."
+        if precheck["overall"] == "insufficient" and stages.get("S2_intrinsics") == "pending":
+            return ("Some data is missing. Record more (see the cards) and add the new folder, or tick "
+                    "'Continue anyway' to calibrate with what you have.")
+        if stages.get("S2_intrinsics") == "pending":
+            return "The data looks usable. Press 'Continue to full calibration'."
+        return "Press Continue to go on from where it stopped."
+
+    def campaign_data(self, cid: str) -> dict:
+        with self.lock:
+            wd = self.work_dir(cid)
+            rs = self.run_state(wd)
+            busy = rs["busy"]
+            c = self._view(wd, busy)
+            status = c.status()
+            word = self.status_word(wd, c.state, busy)
+            if busy:
+                checklist = read_json(wd / "checklist.json", {}).get("items", [])
+                found = self.found_cache.get(str(wd))
+            else:
+                checklist = c.checklist()
+                try:
+                    found = self.found(c)
+                except (OSError, ValueError, KeyError) as e:
+                    self.log_error("found", e, work_dir=str(wd))
+                    found = None
+                self.found_cache[str(wd)] = found
+            precheck = self.precheck_data(c, cid)
+            stages = [{**s, "hint": STAGE_HINTS.get(s["id"], "")} for s in status["stages"]]
+            return {"id": cid, "name": status["campaign"], "work_dir": str(wd), "paths": status["paths"],
+                    "demo": bool(c.options.get("simulate")), "busy": busy, "run": rs["run"], "status": word,
+                    "stages": stages, "checklist": checklist, "found": found, "precheck": precheck,
+                    "reviews": self.reviews_data(c), "results": self.results_data(c, cid),
+                    "prelabel": c.options.get("prelabel"), "rigs": c.rigs(),
+                    "next": self.next_action(c.state, word, precheck, busy)}
+
+    def run_data(self, cid: str) -> dict:
+        wd = self.work_dir(cid)
+        return self.run_state(wd)
+
+    # ------------------------------------------------------------ actions
+    def _busy_check(self, wd):
+        if self.cr.campaign_busy(wd):
+            raise AppError("The computer is still working on this calibration. Wait for it to finish, or press "
+                           "'Stop' first.", status=409)
+
+    def _open(self, wd):
+        self._busy_check(wd)
+        return self.cr.open_campaign(wd)
+
+    def _launch(self, wd, action, until=None, force=False):
+        run = self.cr.launch(wd, action=action, until=until, force=force)
+        return {"run_id": run.run_id}
+
+    def _paths(self, paths) -> list[str]:
+        paths = [str(Path(p).expanduser()) for p in paths or [] if str(p).strip()]
+        if not paths:
+            raise AppError("Tick at least one folder with your recordings.")
+        for p in paths:
+            if not Path(p).exists():
+                raise AppError(f"The folder {p} is not there. Is the drive connected?")
+        return paths
+
+    def new_campaign(self, paths) -> dict:
+        paths = self._paths(paths)
+        with self.lock:
+            name = self.cr.campaign_name_for(paths)
+            wd = (self.results_dir() / self.cr.slug(name, 100)).resolve()
+            existed = (wd / "state.json").is_file()
+            if existed:
+                self._busy_check(wd)
+                c = self.cr.open_campaign(wd, paths=paths)
+            else:
+                options = {"prelabel": self.config()["prelabel"]}
+                if self.demo:
+                    options["simulate"] = True
+                c = self.cr.open_campaign(wd, paths=paths, options=options)
+            self.remember(c.work_dir)
+            self._launch(c.work_dir, "advance", until="S0_discover")
+        return {"id": campaign_id(c.work_dir), "existed": existed}
+
+    def add_folders(self, cid, paths) -> dict:
+        paths = self._paths(paths)
+        with self.lock:
+            wd = self.work_dir(cid)
+            self._busy_check(wd)
+            old = read_json(wd / "state.json")["paths"]
+            self.cr.open_campaign(wd, paths=old + [p for p in paths if str(Path(p).resolve()) not in old])
+            self.remember(wd)
+            return self._launch(wd, "advance", until="S0_discover")
+
+    def look(self, cid) -> dict:
+        with self.lock:
+            return self._launch(self.work_dir(cid), "advance", until="S0_discover")
+
+    def check_data(self, cid, force=False) -> dict:
+        with self.lock:
+            wd = self.work_dir(cid)
+            self.remember(wd)
+            return self._launch(wd, "precheck", force=bool(force))
+
+    def advance(self, cid) -> dict:
+        with self.lock:
+            wd = self.work_dir(cid)
+            self.remember(wd)
+            return self._launch(wd, "advance")
+
+    def stop(self, cid) -> dict:
+        wd = self.work_dir(cid)
+        run = self.cr.latest_run(wd)
+        if run is None or run.poll().get("state") not in ("starting", "running"):
+            raise AppError("Nothing started from this app is running for this calibration.")
+        run.cancel()
+        return {"ok": True}
+
+    def park(self, cid) -> dict:
+        with self.lock:
+            wd = self.work_dir(cid)
+            cfg = self.config()
+            self.save_config(parked=sorted(set(cfg["parked"]) | {str(wd)}))
+        return {"ok": True, "message": "Saved. When you have recorded more, open this calibration again, press "
+                                      "'Add folders', then 'Check my data'."}
+
+    def _after_answer(self, c):
+        """Re-read the recordings when discovery was waiting for the answer."""
+        if c.stage("S0_discover")["status"] in ("needs_person", "failed", "done"):
+            c.state["stages"]["S0_discover"].update(status="pending", input_hash=None)
+            c.save()
+            self._launch(c.work_dir, "advance", until="S0_discover")
+
+    # ------------------------------------------------------------ rigs
+    def saved_rigs(self) -> dict:
+        out = {}
+        for p in sorted((self.home / "rigs").glob("*.json")):
+            rig = read_json(p)
+            if rig and rig.get("rig_id"):
+                out[rig["rig_id"]] = rig
+        return out
+
+    def presets(self) -> dict:
+        out = {rid: {"rig": rig, "source": "preset"} for rid, rig in self.cr.list_rig_presets().items()}
+        out.update({rid: {"rig": rig, "source": "yours"} for rid, rig in self.saved_rigs().items()})
+        return {"presets": [{"rig_id": rid, "label": e["rig"].get("label") or (e["rig"].get("camera") or {}).get("name")
+                             or rid, **e} for rid, e in sorted(out.items())]}
+
+    def check_rig(self, rig) -> dict:
+        try:
+            problems = self.cr.check_rig(rig)
+        except (TypeError, AttributeError, KeyError, ValueError) as e:
+            problems = [f"Some fields are filled in wrongly ({e})."]
+        sync = rig.get("sync") or {}
+        if sync.get("method") == "offset" and not isinstance(sync.get("offset_s"), (int, float)):
+            problems.append("Type the time offset between the sound recorder and the camera (in seconds).")
+        return {"problems": problems}
+
+    def save_rig(self, cid, rig, camera_key=None, preset_id=None) -> dict:
+        with self.lock:
+            if preset_id:
+                entry = {p["rig_id"]: p for p in self.presets()["presets"]}.get(preset_id)
+                if not entry:
+                    raise AppError("That rig is not known any more.")
+                rig = entry["rig"]
+            problems = self.check_rig(rig or {})["problems"]
+            if problems:
+                return {"ok": False, "problems": problems}
+            c = self._open(self.work_dir(cid))
+            res = c.set_rig(rig, source="preset" if preset_id else "user")
+            if res["problems"]:
+                return {"ok": False, "problems": res["problems"]}
+            if camera_key:
+                c.assign_camera(camera_key, res["rig_id"])
+            if not preset_id:
+                write_json(self.home / "rigs" / f"{res['rig_id']}.json", rig)
+            self._after_answer(c)
+            return {"ok": True, "problems": [], "rig_id": res["rig_id"]}
+
+    def new_rig_template(self, cid, camera_key=None) -> dict:
+        """The rig wizard's prefilled start, from every video of the camera: one setting per recording mode,
+        camera-sound sync if any of its videos has sound, and the channel count of its clicker recordings."""
+        with self.lock:
+            c = self._view(self.work_dir(cid), True)
+            inv = c.inventory()
+            videos = [] if inv is None else [r for r in inv.recordings if r["kind"] == "video"
+                                             and camera_key in (None, "", r.get("camera_key"))]
+            if not videos:
+                return {"template": self.cr.new_rig_template(None), "camera_key": camera_key}
+            camera_key = camera_key or videos[0].get("camera_key")
+            videos.sort(key=lambda r: not r.get("has_audio"))
+            template = self.cr.new_rig_template(videos[0].get("identity"))
+            settings, seen = [], []
+            for rec in videos:
+                s = self.cr.new_rig_template(rec.get("identity"))["camera"]["settings"][0]
+                if s["match"] not in seen:
+                    seen.append(s["match"])
+                    ids = {x["id"] for x in settings}
+                    n = 2
+                    base = s["id"]
+                    while s["id"] in ids:
+                        s["id"] = f"{base}_{n}"
+                        n += 1
+                    settings.append(s)
+            template["camera"]["settings"] = settings
+            template["sync"] = {"method": "camera_audio" if any(r.get("has_audio") for r in videos) else "marked_event"}
+            ids = {r["id"] for r in videos}
+            for session in inv.sessions:
+                if session["kind"] == "clicker" and ids & set(session["videos"]) and session.get("audio"):
+                    template["array"]["recorder"]["n_channels"] = inv.recording(session["audio"][0]).get("channels")
+                    break
+            return {"template": template, "camera_key": camera_key}
+
+    def set_setting(self, cid, recording_id, setting_id) -> dict:
+        with self.lock:
+            c = self._open(self.work_dir(cid))
+            if not setting_id:
+                raise AppError("Pick a setting first.")
+            c.set_setting(recording_id, setting_id)
+            self._after_answer(c)
+        return {"ok": True}
+
+    def set_sync(self, cid, session_id, method, offset_s=None, events=None) -> dict:
+        def number(v, what):
+            try:
+                x = float(str(v).replace(",", "."))
+            except (TypeError, ValueError):
+                raise AppError(f"Type {what} as a number of seconds, for example 12.5.")
+            if not math.isfinite(x):
+                raise AppError(f"Type {what} as a number of seconds, for example 12.5.")
+            return x
+
+        with self.lock:
+            c = self._open(self.work_dir(cid))
+            if method == "offset":
+                c.set_sync(session_id, "offset", offset_s=number(offset_s, "the offset"))
+            elif method == "marked_event":
+                if not events:
+                    raise AppError("Mark at least one clap or flash.")
+                clean = []
+                for e in events:
+                    ev = {"t_video_s": number(e.get("t_video_s"), "the time in the video"),
+                          "t_rec_s": number(e.get("t_rec_s"), "the time in the sound file")}
+                    if e.get("video_file"):
+                        ev["video_file"] = e["video_file"]
+                    clean.append(ev)
+                c.set_sync(session_id, "marked_event", events=clean)
+            else:
+                c.set_sync(session_id, method)
+            self._after_answer(c)
+        return {"ok": True}
+
+    def exclude(self, cid, session_id, excluded=True) -> dict:
+        with self.lock:
+            c = self._open(self.work_dir(cid))
+            c.exclude_session(session_id, bool(excluded))
+            self._after_answer(c)
+        return {"ok": True}
+
+    # ------------------------------------------------------------ review
+    def _target(self, c, session_dir) -> dict:
+        wanted = str(Path(session_dir).resolve())
+        for t in c.review_targets():
+            if str(Path(t["session_dir"]).resolve()) == wanted:
+                return t
+        raise AppError("This folder is not one of the sessions to review in this calibration.")
+
+    def open_review(self, cid, session_dir, reviewer) -> dict:
+        reviewer = str(reviewer or "").strip()
+        if not reviewer:
+            raise AppError("Type your name first, so the review can be credited to you.")
+        with self.lock:
+            wd = self.work_dir(cid)
+            c = self._view(wd, self.cr.campaign_busy(wd))
+            d = Path(self._target(c, session_dir)["session_dir"]).resolve()
+            self.save_config(reviewer=reviewer)
+            frames = self.cr.read_csv_rows(d / "frames.csv")
+            if not frames or "image_path" not in frames[0]:
+                if c.options.get("simulate"):
+                    return {"demo": True, "url": None,
+                            "message": "Demo mode has no pictures. Press 'Finish review' to go on."}
+                raise AppError("This session has no pictures to review. Run the preparation again.")
+            return {"url": self._review_server(d, reviewer), "demo": False}
+
+    def _review_server(self, d: Path, reviewer: str) -> str:
+        import clicker_session_v2 as cs
+        key = str(d)
+        if key in self.reviews:
+            server, handler = self.reviews[key]
+            handler.reviewer = reviewer
+            return f"http://127.0.0.1:{server.server_address[1]}/"
+        (d / "review_work").mkdir(exist_ok=True)
+        state = cs._load_state(d)
+        if state.get("frames_sha256") != cs.sha(d / "frames.csv"):
+            raise AppError("The pictures of this session changed after an earlier review was saved. Send this to "
+                           "the maintainer: the old marks are kept and must not be mixed with the new pictures.",
+                           str(d / "review_work" / "review_state.json"))
+        if not (d / "review_work" / "review_state.json").is_file():
+            cs.atomic_json(d / "review_work" / "review_state.json", state)
+
+        class Guarded(cs.ReviewHandler):
+            session = d
+            lock = threading.Lock()
+
+            def _allowed(self, post=False):
+                port = self.server.server_address[1]
+                hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+                ok = self.headers.get("Host") in hosts
+                if post:
+                    origin = self.headers.get("Origin")
+                    ok = ok and (self.headers.get("Content-Type") or "").startswith("application/json") and \
+                        (origin is None or origin.split("//")[-1] in hosts)
+                if not ok:
+                    self._send(403, b"not allowed", "text/plain")
+                return ok
+
+            def do_GET(self):
+                if self._allowed():
+                    super().do_GET()
+
+            def do_POST(self):
+                if self._allowed(post=True):
+                    super().do_POST()
+
+        Guarded.reviewer = reviewer
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Guarded)
+        server.daemon_threads = True
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.reviews[key] = (server, Guarded)
+        return f"http://127.0.0.1:{server.server_address[1]}/"
+
+    def finish_review(self, cid, session_dir, reviewer) -> dict:
+        with self.lock:
+            c = self._open(self.work_dir(cid))
+            res = c.finish_review(session_dir, reviewer)
+            if res.get("ok"):
+                self.save_config(reviewer=str(reviewer).strip())
+        return {k: res.get(k) for k in ("ok", "message", "remaining")}
+
+    def close_reviews(self):
+        for server, _ in self.reviews.values():
+            server.shutdown()
+            server.server_close()
+        self.reviews.clear()
+
+    # ------------------------------------------------------------ AI settings
+    def ai_detection(self, refresh=False) -> dict:
+        t, value = self._ai_cache
+        if value is None or refresh or time.monotonic() - t > 300:
+            value = pr.detect_all()
+            self._ai_cache = (time.monotonic(), value)
+        return value
+
+    def ai_data(self, refresh=False) -> dict:
+        det = self.ai_detection(refresh)
+        command = next((h.get("command_text") for h in det["harnesses"] if h["id"] == "command"), None)
+        if command is None:
+            command = (pr.entry_of(pr.load_registry(), "command") or {}).get("command_text") or ""
+        keys = ("id", "label", "installed", "logged_in", "ready", "message", "models", "model_efforts",
+                "default_model", "efforts", "default_effort")
+        return {"choice": self.config()["prelabel"], "command": command, "default_message": det["default_message"],
+                "harnesses": [{k: h.get(k) for k in keys} for h in det["harnesses"]]}
+
+    @staticmethod
+    def _clean_choice(choice):
+        if choice in ("default", "off"):
+            return choice
+        if isinstance(choice, dict) and choice.get("harness"):
+            return {k: (choice.get(k) or None) for k in ("harness", "model", "effort")}
+        raise AppError("Choose Automatic, a tool, or Off.")
+
+    def _save_command(self, command):
+        if command is not None and str(command).strip():
+            try:
+                pr.save_custom_command(command)
+            except ValueError as e:
+                raise AppError(f"The command could not be read ({e}). Check the quotation marks.")
+            self._ai_cache = (0.0, None)
+
+    def set_ai(self, choice, command=None, cid=None) -> dict:
+        choice = self._clean_choice(choice)
+        with self.lock:
+            self._save_command(command)
+            self.save_config(prelabel=choice)
+            message = "Saved. New calibrations use this."
+            if cid:
+                wd = self.work_dir(cid)
+                if self.cr.campaign_busy(wd):
+                    message = "Saved for new calibrations. The one that is running keeps its setting."
+                else:
+                    self.cr.open_campaign(wd).set_options(prelabel=choice)
+                    message = "Saved, also for this calibration."
+        return {"ok": True, "message": message}
+
+    def test_ai(self, choice, command=None, send=False) -> dict:
+        choice = self._clean_choice(choice)
+        if choice == "off":
+            return {"ok": True, "message": "AI pre-marking is off: you mark every picture yourself."}
+        self._save_command(command)
+        return pr.check_choice(choice, send_test=bool(send))
+
+    # ------------------------------------------------------------ other
+    def setup_data(self, refresh=False) -> dict:
+        try:
+            results = self.results_dir()
+        except AppError:
+            results = Path.home() / "CalibrationAssistant" / "calibrations"
+        try:
+            ai = self.ai_detection(refresh)
+        except (OSError, ValueError):
+            ai = None
+        return setup_check(results, ai)
+
+    def set_config(self, reviewer=None, results_dir=None) -> dict:
+        changes = {}
+        if reviewer is not None:
+            changes["reviewer"] = str(reviewer).strip()
+        if results_dir is not None:
+            if str(results_dir).strip():
+                p = Path(str(results_dir)).expanduser()
+                if not p.is_dir():
+                    raise AppError(f"{p} is not a folder on this computer.")
+                changes["results_dir"] = str(p.resolve())
+            else:
+                changes["results_dir"] = None
+        # calibrations already made stay listed
+        if "results_dir" in changes:
+            changes["recent"] = [str(d) for d in self.known_work_dirs()][:100]
+        self.save_config(**changes)
+        return {"ok": True}
+
+    def open_folder(self, cid, which) -> dict:
+        wd = self.work_dir(cid)
+        path = wd / "report" if which == "report" else wd
+        if not path.is_dir():
+            raise AppError("That folder does not exist yet.")
+        open_in_file_manager(path)
+        return {"ok": True, "path": str(path)}
+
+    def help_page(self) -> str:
+        guide = REPO / "docs" / "calibrate_rig_biologist_guide.md"
+        if guide.is_file():
+            body = f"<pre style='white-space:pre-wrap;font:inherit'>{html.escape(guide.read_text(encoding='utf-8'))}</pre>"
+        else:
+            body = (STATIC / "help.html").read_text(encoding="utf-8")
+        return ("<!doctype html><meta charset='utf-8'><title>Calibration Assistant help</title>"
+                "<link rel='stylesheet' href='/static/app.css'><main class='doc'>" + body + "</main>")
+
+
+# ====================================================================== HTTP
+
+GET_ROUTES = {
+    "/api/ping": lambda app, q: {"ok": True, "app": "calibration-assistant", "demo": app.demo},
+    "/api/home": lambda app, q: app.home_data(),
+    "/api/setup": lambda app, q: app.setup_data(refresh=q.get("refresh") == "1"),
+    "/api/browse": lambda app, q: browse(q.get("path")),
+    "/api/campaign": lambda app, q: app.campaign_data(q.get("id", "")),
+    "/api/run": lambda app, q: app.run_data(q.get("id", "")),
+    "/api/presets": lambda app, q: app.presets(),
+    "/api/ai": lambda app, q: app.ai_data(refresh=q.get("refresh") == "1"),
+    "/api/rig/template": lambda app, q: app.new_rig_template(q.get("id", ""), q.get("camera_key")),
+}
+
+POST_ROUTES = {
+    "/api/new": lambda app, b: app.new_campaign(b.get("paths")),
+    "/api/add_folders": lambda app, b: app.add_folders(b["id"], b.get("paths")),
+    "/api/look": lambda app, b: app.look(b["id"]),
+    "/api/precheck": lambda app, b: app.check_data(b["id"], b.get("force", False)),
+    "/api/continue": lambda app, b: app.advance(b["id"]),
+    "/api/stop": lambda app, b: app.stop(b["id"]),
+    "/api/park": lambda app, b: app.park(b["id"]),
+    "/api/rig/check": lambda app, b: app.check_rig(b.get("rig") or {}),
+    "/api/rig/save": lambda app, b: app.save_rig(b["id"], b.get("rig"), b.get("camera_key"), b.get("preset_id")),
+    "/api/setting": lambda app, b: app.set_setting(b["id"], b["recording_id"], b.get("setting_id")),
+    "/api/sync": lambda app, b: app.set_sync(b["id"], b["session_id"], b.get("method"), b.get("offset_s"), b.get("events")),
+    "/api/exclude": lambda app, b: app.exclude(b["id"], b["session_id"], b.get("excluded", True)),
+    "/api/review/open": lambda app, b: app.open_review(b["id"], b["session_dir"], b.get("reviewer")),
+    "/api/review/finish": lambda app, b: app.finish_review(b["id"], b["session_dir"], b.get("reviewer")),
+    "/api/ai": lambda app, b: app.set_ai(b.get("choice"), b.get("command"), b.get("id")),
+    "/api/ai/test": lambda app, b: app.test_ai(b.get("choice"), b.get("command"), b.get("send", False)),
+    "/api/config": lambda app, b: app.set_config(b.get("reviewer"), b.get("results_dir")),
+    "/api/open_folder": lambda app, b: app.open_folder(b["id"], b.get("which")),
+}
+
+STATIC_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
+                ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".png": "image/png",
+                ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".md": "text/plain; charset=utf-8",
+                ".txt": "text/plain; charset=utf-8", ".csv": "text/plain; charset=utf-8"}
+
+
+class Handler(BaseHTTPRequestHandler):
+    app: App = None
+    server_version = "CalibrationAssistant/1"
+
+    def log_message(self, fmt, *args):
+        pass
+
+    def send_bytes(self, code, body: bytes, ctype: str, cache=False):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "max-age=300" if cache else "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def send_json(self, code, obj):
+        self.send_bytes(code, json.dumps(obj, default=str).encode("utf-8"), "application/json")
+
+    def _host_ok(self) -> bool:
+        port = self.server.server_address[1]
+        return self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}")
+
+    def _token_ok(self, value) -> bool:
+        return hmac.compare_digest(str(value or "").encode(), self.app.token.encode())
+
+    def _guarded(self, fn):
+        try:
+            fn()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except AppError as e:
+            self.send_json(e.status, {"error": e.message, "details": e.details})
+        except Exception as e:  # noqa: BLE001
+            busy = type(e).__name__ == "CampaignBusy"
+            if busy:
+                self.send_json(409, {"error": str(e), "details": ""})
+            elif isinstance(e, ValueError):
+                self.send_json(400, {"error": str(e), "details": traceback.format_exc()})
+            else:
+                self.app.log_error(f"{self.command} {urllib.parse.urlsplit(self.path).path.split('/')[1]}", e)
+                self.send_json(500, {"error": "Something went wrong inside the program. Press 'Copy details for "
+                                             "support' and send them to the maintainer.",
+                                     "details": traceback.format_exc()})
+
+    def do_GET(self):
+        self._guarded(self._get)
+
+    def do_POST(self):
+        self._guarded(self._post)
+
+    def _get(self):
+        if not self._host_ok():
+            return self.send_bytes(403, b"not allowed", "text/plain")
+        url = urllib.parse.urlsplit(self.path)
+        path = url.path
+        query = {k: v[0] for k, v in urllib.parse.parse_qs(url.query).items()}
+        if path in ("/", "/index.html"):
+            self.app.last_request = time.monotonic()
+            page = (STATIC / "index.html").read_text(encoding="utf-8").replace("__TOKEN__", self.app.token)
+            return self.send_bytes(200, page.encode("utf-8"), STATIC_TYPES[".html"])
+        if path.startswith("/static/"):
+            return self._file(STATIC, path[len("/static/"):], cache=False)
+        if path == "/help":
+            return self.send_bytes(200, self.app.help_page().encode("utf-8"), STATIC_TYPES[".html"])
+        if path == "/favicon.ico":
+            return self.send_bytes(204, b"", "image/x-icon")
+        if path.startswith("/files/"):
+            parts = path[len("/files/"):].split("/", 2)
+            if len(parts) != 3 or not self._token_ok(parts[0]):
+                return self.send_bytes(403, b"not allowed", "text/plain")
+            return self._file(self.app.work_dir(parts[1]), parts[2])
+        if path in GET_ROUTES:
+            if not self._token_ok(self.headers.get("X-CA-Token")):
+                return self.send_json(403, {"error": "This page is out of date. Reload it.", "details": ""})
+            self.app.last_request = time.monotonic()
+            return self.send_json(200, GET_ROUTES[path](self.app, query))
+        self.send_bytes(404, b"not found", "text/plain")
+
+    def _file(self, base: Path, rel: str, cache=False):
+        target = (base / urllib.parse.unquote(rel)).resolve()
+        if not _is_inside(target, base) or not target.is_file():
+            return self.send_bytes(404, b"not found", "text/plain")
+        ctype = STATIC_TYPES.get(target.suffix.lower()) or mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+        self.send_bytes(200, target.read_bytes(), ctype, cache=cache)
+
+    def _post(self):
+        if not self._host_ok() or not self._token_ok(self.headers.get("X-CA-Token")):
+            return self.send_json(403, {"error": "This page is out of date. Reload it.", "details": ""})
+        if not (self.headers.get("Content-Type") or "").startswith("application/json"):
+            return self.send_json(400, {"error": "Bad request.", "details": ""})
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > 2_000_000:
+            return self.send_json(413, {"error": "Too much data.", "details": ""})
+        body = json.loads(self.rfile.read(length) or b"{}")
+        path = urllib.parse.urlsplit(self.path).path
+        self.app.last_request = time.monotonic()
+        if path == "/api/quit":
+            self.send_json(200, {"ok": True})
+            threading.Thread(target=self.server.shutdown, daemon=True).start()
+            return
+        route = POST_ROUTES.get(path)
+        if route is None:
+            return self.send_json(404, {"error": "Unknown request.", "details": ""})
+        try:
+            result = route(self.app, body)
+        except KeyError as e:
+            raise AppError("The page sent an incomplete request. Reload the page and try again.", f"missing {e}")
+        self.send_json(200, result)
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = os.name != "nt"     # on Windows this would let two apps share the port
+
+
+def make_server(app: App, port=DEFAULT_PORT) -> Server:
+    handler = type("BoundHandler", (Handler,), {"app": app})
+    try:
+        return Server(("127.0.0.1", port), handler)
+    except OSError:
+        return Server(("127.0.0.1", 0), handler)
+
+
+# ====================================================================== start
+
+def apply_environment(home: Path) -> None:
+    """Make the tools findable when started from a desktop icon, and point the calculation steps at this
+    Python (they read these variables)."""
+    os.environ["PATH"] = pr.augmented_path()
+    os.environ["CALIBRATION_ASSISTANT_HOME"] = str(home)
+    for var in ("CLICKER_PYTHON", "CLICKER_PLOT_PYTHON", "CLICKER_V2_PYTHON"):
+        os.environ.setdefault(var, sys.executable)
+
+
+def running_instance(home: Path) -> str | None:
+    """The address of an app that is already running (same settings folder), else None."""
+    info = read_json(home / "server.json")
+    if not info:
+        return None
+    url = f"http://127.0.0.1:{info.get('port')}/"
+    try:
+        req = urllib.request.Request(url + "api/ping", headers={"X-CA-Token": info.get("token", "")})
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(req, timeout=3) as r:
+            return url if json.load(r).get("app") == "calibration-assistant" else None
+    except (OSError, ValueError, urllib.error.URLError):
+        return None
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--port", type=int, default=DEFAULT_PORT)
+    ap.add_argument("--no-browser", action="store_true")
+    ap.add_argument("--demo", action="store_true", help="simulated mode: nothing is measured or installed")
+    ap.add_argument("--home", help="settings folder (default ~/.calibration_assistant)")
+    args = ap.parse_args(argv)
+    home = Path(args.home).expanduser().resolve() if args.home else pr.app_home()
+    if args.demo and not args.home:
+        home = home / "demo"
+    home.mkdir(parents=True, exist_ok=True)
+    if sys.stdout is None or sys.stderr is None:     # started without a console (Windows pythonw)
+        log = open(home / "app_console.log", "a", encoding="utf-8")
+        sys.stdout = sys.stderr = log
+    apply_environment(home)
+    already = running_instance(home)
+    if already:
+        print(f"The Calibration Assistant is already running at {already}")
+        if not args.no_browser:
+            webbrowser.open(already)
+        return 0
+    app = App(home=home, demo=args.demo)
+    server = make_server(app, args.port)
+    url = f"http://127.0.0.1:{server.server_address[1]}/"
+    write_json(home / "server.json", {"port": server.server_address[1], "token": app.token, "pid": os.getpid()})
+    try:
+        os.chmod(home / "server.json", 0o600)
+    except OSError:
+        pass
+
+    def idle_watch():
+        while True:
+            time.sleep(60)
+            if time.monotonic() - app.last_request > IDLE_EXIT_S:
+                server.shutdown()
+                return
+
+    threading.Thread(target=idle_watch, daemon=True).start()
+    print(f"Calibration Assistant: {url}  (close this window or press 'Quit' in the page to stop)", flush=True)
+    if not args.no_browser:
+        threading.Timer(0.3, webbrowser.open, args=(url,)).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        app.close_reviews()
+        server.server_close()
+        if (read_json(home / "server.json") or {}).get("token") == app.token:     # not a newer instance's file
+            (home / "server.json").unlink(missing_ok=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
