@@ -340,6 +340,34 @@ def test_review_server(served, tmp_path):
     assert not (d / "annotations.csv").exists()
 
 
+# ---------------------------------------------------------------- help page (the biologist guide)
+
+def test_markdown_is_rendered_and_escaped(tmp_path, monkeypatch):
+    monkeypatch.setattr(app_mod, "GUIDE_SCREENS", tmp_path)
+    (tmp_path / "demo_01_home.png").write_bytes(b"png")
+    out = app_mod.render_markdown("# T <script>x</script>\n\n- **bold** item\n\n| A | B |\n|---|---|\n"
+                                  "| [here](../x/demo_01_home.png) | [gone](../x/demo_02_missing.png) |\n"
+                                  "[bad](javascript:alert(1)) [web](https://example.org/a)\n")
+    assert "<h1>T &lt;script&gt;" in out and "<script>" not in out
+    assert "<li><b>bold</b> item</li>" in out and "<th>A</th>" in out and "---" not in out
+    assert 'href="/guide-screens/demo_01_home.png"' in out and "<td>gone</td>" in out
+    assert 'href="javascript' not in out
+    assert 'href="https://example.org/a"' in out
+
+
+def test_help_page_shows_the_guide(served):
+    code, page = served.raw("/help")
+    text = page.decode()
+    assert code == 200 and "one-page guide" in text and "<table>" in text and "**" not in text
+    assert "demo_" not in text.replace("/guide-screens/demo_", "")           # no raw relative links left
+    guide = app_mod.GUIDE.read_text(encoding="utf-8")
+    for name in sorted(set(__import__("re").findall(r"demo_\d\d_[a-z0-9_]+\.png", guide))):
+        if (app_mod.GUIDE_SCREENS / name).is_file():
+            assert served.raw("/guide-screens/" + name)[0] == 200, name
+    for bad in ("/guide-screens/real_01_home.png", "/guide-screens/..%2Fx.png", "/guide-screens/demo_99_no.png"):
+        assert served.raw(bad)[0] == 404, bad
+
+
 # ---------------------------------------------------------------- launcher
 
 def fake_install(tmp_path) -> Path:

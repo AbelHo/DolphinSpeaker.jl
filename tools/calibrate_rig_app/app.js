@@ -327,15 +327,24 @@ function inlineForm(d, item) {
   if (f.kind === "exclude_session") return card(head, exclude());
   if (f.kind === "sync") {
     const videos = ((d.found || {}).clickers || []).find(c => c.session_id === f.session_id);
-    const file = videos && videos.videos.length > 1 ? h("select", {}, videos.videos.map(v => h("option", {value: v.path}, v.name))) : null;
-    const tv = h("input", {type: "text", inputmode: "decimal", placeholder: "e.g. 12.5", size: 8});
-    const tr = h("input", {type: "text", inputmode: "decimal", placeholder: "e.g. 74.2", size: 8});
+    const files = (videos && videos.videos) || [];
+    const clap = (label, hint, selected) => {
+      const file = files.length > 1 ? h("select", {"aria-label": "Video file"}, files.map((v, k) => h("option", {value: v.path, selected: k === selected}, v.name))) : null;
+      const tv = h("input", {type: "text", inputmode: "decimal", placeholder: hint[0], size: 8, "aria-label": label + " in the video, seconds"});
+      const tr = h("input", {type: "text", inputmode: "decimal", placeholder: hint[1], size: 8, "aria-label": label + " in the sound file, seconds"});
+      return {row: h("div", {cls: "row"}, h("b", {}, label), file, "seen in the video at", tv, "s, heard in the sound file at", tr, "s"),
+        filled: () => tv.value.trim() || tr.value.trim(),
+        event: () => ({t_video_s: tv.value, t_rec_s: tr.value, video_file: file ? file.value : (files[0] && files[0].path)})};
+    };
+    const first = clap("First clap", ["e.g. 12.5", "e.g. 74.2"], 0);
+    const last = clap("Clap at the end (optional)", ["", ""], files.length - 1);
     const off = h("input", {type: "text", inputmode: "decimal", placeholder: "e.g. -61.7", size: 8});
     return card(head,
-      h("h3", {}, "Either: mark one clap or flash"),
-      h("div", {cls: "row"}, file, "seen in the video at", tv, "s, heard in the sound file at", tr, "s",
-        act("Use this clap", () => send("/api/sync", {session_id: f.session_id, method: "marked_event",
-          events: [{t_video_s: tv.value, t_rec_s: tr.value, video_file: file ? file.value : (videos && videos.videos[0] && videos.videos[0].path)}]}), {cls: "primary"})),
+      h("h3", {}, "Either: mark a clap or flash"),
+      h("p", {cls: "muted small"}, "Times in seconds from the start of that video and of the sound recording. A second clap near the end makes the timing more exact."),
+      first.row, last.row,
+      h("p", {}, act("Use these claps", () => send("/api/sync", {session_id: f.session_id, method: "marked_event",
+        events: [first.event(), ...(last.filled() ? [last.event()] : [])]}), {cls: "primary"})),
       h("h3", {}, "Or: type the time difference"),
       h("div", {cls: "row"}, "video time = sound time +", off, "s",
         act("Use this offset", () => send("/api/sync", {session_id: f.session_id, method: "offset", offset_s: off.value}))),
