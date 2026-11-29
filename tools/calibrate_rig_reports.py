@@ -205,9 +205,17 @@ def _esc(s):
     return html.escape(str(s))
 
 
+def _rel(path, start):
+    """Relative path with "/" separators (it goes into HTML links and JSON, also on Windows)."""
+    return os.path.relpath(path, start).replace(os.sep, "/")
+
+
 def _url(path, start):
-    """Relative URL of `path` as seen from the directory `start`."""
-    return urllib.parse.quote(os.path.relpath(path, start).replace(os.sep, "/"))
+    """Relative URL of `path` as seen from the directory `start` (a file: URL when on another drive)."""
+    try:
+        return urllib.parse.quote(_rel(path, start))
+    except ValueError:
+        return Path(path).resolve().as_uri()
 
 
 def _json_safe(x):
@@ -230,12 +238,12 @@ def _write_json(path, obj):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(_json_safe(obj), indent=1))
+    tmp.write_text(json.dumps(_json_safe(obj), indent=1), encoding="utf-8")
     os.replace(tmp, path)
 
 
 def _read_csv(path):
-    with open(path, newline="") as f:
+    with open(path, newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
@@ -327,7 +335,8 @@ def write_gallery(gallery_dir, name, title, items, back_href, per_page=60):
             src = _url(it["thumb"], gallery_dir)
             figs.append(f"<figure><a href='{src}'><img loading='lazy' src='{src}' alt='{_esc(it['caption'])}'></a>"
                         f"<figcaption>{_esc(it['caption'])}</figcaption></figure>")
-        path.write_text(_page(title, f"<h1>{_esc(title)}</h1>{nav}<div class='grid'>{''.join(figs)}</div>{nav}"))
+        path.write_text(_page(title, f"<h1>{_esc(title)}</h1>{nav}<div class='grid'>{''.join(figs)}</div>{nav}"),
+                        encoding="utf-8")
     return files[0]
 
 
@@ -370,7 +379,7 @@ def _final_statuses(run_dir, frame_root):
     When detection did not finish (no board anywhere), every sampled frame is returned as 'not_found'."""
     det = run_dir / "detections.json" if run_dir else None
     if det and det.exists():
-        recs = json.load(open(det))["records"]
+        recs = json.load(open(det, encoding="utf-8"))["records"]
         ns = SimpleNamespace(run_dir=run_dir, clips=[{"clip": c} for c in sorted({r["clip"] for r in recs})])
         used = {v["frame_file"] for v in ci.load_views(ns)[0]}
         for r in recs:
@@ -378,7 +387,7 @@ def _final_statuses(run_dir, frame_root):
         return recs
     recs = []
     for done in sorted(Path(frame_root).glob("frames/*/*/done.json")):
-        info = json.load(open(done))
+        info = json.load(open(done, encoding="utf-8"))
         for f, t in zip(info["files"], info["times_s"]):
             recs.append({"clip": info["clip"], "frame_file": str((done.parent / f).relative_to(frame_root)),
                          "time_s": t, "final": "not_found"})
@@ -497,19 +506,40 @@ def board_region_counts(records, width, height, rows=None):
              "ok": bool(table.get(n, {}).get("ok", False))} for n in ccc.REGIONS]
 
 
+def _link_or_copy(source, link):
+    """Give `source` a second name `link`: a symbolic link, else a hard link, else a copy (Windows allows
+    symbolic links only to administrators or in Developer Mode; hard links need the same drive)."""
+    if link.is_symlink():
+        link.unlink()
+    elif link.exists():
+        a, b = source.stat(), link.stat()
+        if a.st_size == b.st_size and abs(a.st_mtime - b.st_mtime) < 2:     # an earlier hard link or copy
+            return
+        link.unlink()
+    attempts = (lambda: link.symlink_to(source), lambda: os.link(source, link), lambda: shutil.copy2(source, link))
+    for n, attempt in enumerate(attempts, 1):
+        try:
+            attempt()
+            return
+        except OSError:
+            link.unlink(missing_ok=True)
+            if n == len(attempts):
+                raise
+
+
 def _unique_video_list(videos, link_dir):
-    """The quick engine names clips by file stem: give files with the same stem a distinct link name.
+    """The quick engine names clips by file stem and only accepts the usual video extensions: files that share a
+    stem, or have another extension, get a distinct name ending in a usual one.
     Returns [(path given to the engine, original path)]."""
     stems = Counter(Path(v).stem for v in videos)
     out = []
     for i, v in enumerate(videos):
         v = Path(v).resolve()
-        if stems[v.stem] > 1:
+        usual = v.suffix.lower() in ccr.VIDEO_EXT
+        if stems[v.stem] > 1 or not usual:
             link_dir.mkdir(parents=True, exist_ok=True)
-            link = link_dir / f"{v.stem}__{i:02d}{v.suffix}"
-            if link.is_symlink() or link.exists():
-                link.unlink()
-            link.symlink_to(v)
+            link = link_dir / f"{v.stem}__{i:02d}{v.suffix if usual else '.mp4'}"
+            _link_or_copy(v, link)
             out.append((link, v))
         else:
             out.append((v, v))
@@ -523,10 +553,10 @@ def _drop_stale_frames(engine, session, pairs):
         st = Path(original).stat()
         signature = f"{original}:{st.st_size}:{st.st_mtime_ns}"
         mark = d / "source.txt"
-        if d.exists() and (not mark.exists() or mark.read_text() != signature):
+        if d.exists() and (not mark.exists() or mark.read_text(encoding="utf-8") != signature):
             shutil.rmtree(d)
         d.mkdir(parents=True, exist_ok=True)
-        mark.write_text(signature)
+        mark.write_text(signature, encoding="utf-8")
 
 
 def precheck_checkerboard(videos, out_dir, rig_id=None, setting_id=None, setting_label=None, camera_name=None,
@@ -547,17 +577,18 @@ def precheck_checkerboard(videos, out_dir, rig_id=None, setting_id=None, setting
     videos = [v for v in videos if v.is_file()]
     if not videos:
         return [_empty_board_group(declared, "No checkerboard video was found.", missing)]
-    pairs = _unique_video_list(videos, engine / "links")
+    try:
+        pairs = _unique_video_list(videos, engine / "links")
+    except OSError as e:
+        return [_empty_board_group(declared, "Some checkerboard videos have the same name or an unusual ending, and a "
+                                   "second copy of them could not be made. Free some disk space, or give each video "
+                                   "its own name ending in .mp4 or .mov.", videos + missing, str(e))]
     _drop_stale_frames(engine, f"quick_{_slug(name)}", pairs)
     for old in engine.glob("*/*__quick_*"):
         shutil.rmtree(old)
-    listing = engine / "videos.csv"
-    with open(listing, "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["path"])
-        w.writerows([[str(used)] for used, _ in pairs])
     _progress(on_progress, "PC1", f"looking for the checkerboard in {len(videos)} video(s) ({name})", 0.0)
-    args = argparse.Namespace(inputs=[str(listing)], recursive=False, name=name, pattern=pattern, device=device,
+    # paths are handed over directly: a list file would be read with the system's default text encoding
+    args = argparse.Namespace(inputs=[str(used) for used, _ in pairs], recursive=False, name=name, pattern=pattern, device=device,
                               workers=workers, out=str(engine), min_cell=t["board_min_cell"],
                               min_region=t["board_min_region_corners"], min_cell_fraction=t["board_min_cell_fraction"])
     error = None
@@ -575,7 +606,7 @@ def precheck_checkerboard(videos, out_dir, rig_id=None, setting_id=None, setting
     originals = {Path(used).stem: orig for used, orig in pairs}
     groups = []
     for run_dir in run_dirs:
-        quick = json.load(open(run_dir / "quick_coverage.json")) if run_dir and (run_dir / "quick_coverage.json").exists() else None
+        quick = json.load(open(run_dir / "quick_coverage.json", encoding="utf-8")) if run_dir and (run_dir / "quick_coverage.json").exists() else None
         records = _final_statuses(run_dir, engine)
         if not records:
             continue
@@ -613,13 +644,13 @@ def precheck_checkerboard(videos, out_dir, rig_id=None, setting_id=None, setting
                                            _url(out_dir / "report.html", gallery_dir), per_page)
                 counts = Counter(r["final"] for r in recs)
                 per_video.append({"video": str(video), "sampled": len(recs), "used": counts.get("used", 0),
-                                  "status_counts": dict(counts), "gallery": os.path.relpath(first_page, out_dir)})
+                                  "status_counts": dict(counts), "gallery": _rel(first_page, out_dir)})
         images = {}
         if run_dir:
             for key, fname in (("regions", "coverage_regions.jpg"), ("overlay", "coverage_overlay.jpg"),
                                ("map", "coverage_map.png"), ("funnel", "selection_funnel.png")):
                 if (run_dir / "qa" / fname).exists():
-                    images[key] = os.path.relpath(run_dir / "qa" / fname, out_dir)
+                    images[key] = _rel(run_dir / "qa" / fname, out_dir)
         region_rows = quick["regions"] if quick else None
         passed = bool(quick and quick["pass"])
         circle = None
@@ -637,7 +668,7 @@ def precheck_checkerboard(videos, out_dir, rig_id=None, setting_id=None, setting
                 out_dir / "plots" / f"{gallery_dir.name}_regions.jpg",
                 [engine / r["frame_file"] for r in records if r["final"] == "used"] or
                 [engine / r["frame_file"] for r in records], width, height, occupancy, fractions, region_rows, circle, t)
-            images["regions"] = os.path.relpath(picture, out_dir)
+            images["regions"] = _rel(picture, out_dir)
         n_used = sum(r["final"] == "used" for r in records)
         groups.append({**who, "warning": warning, "zfov_deg": quick.get("zfov_deg") if quick else None,
                        "casn": quick.get("CASN") if quick else None, "frame_size": [int(width), int(height)],
@@ -714,7 +745,7 @@ def read_precheck_session(session_dir):
     required = {"event_id", "video", "frame", "t_s", "rough_x", "rough_y", "rough_status", "gate_pass", "screening"}
     if rows and not required <= set(rows[0]):
         raise ValueError(f"{csv_path} lacks column(s): {', '.join(sorted(required - set(rows[0])))}")
-    info = json.load(open(d / "precheck_session.json")) if (d / "precheck_session.json").exists() else {}
+    info = json.load(open(d / "precheck_session.json", encoding="utf-8")) if (d / "precheck_session.json").exists() else {}
     for r in rows:
         image = r.get("image") or ""
         if image:   # absolute, relative to the session, relative to the repository, or a preview of that name
@@ -1017,13 +1048,13 @@ def precheck_clicker(session_dirs, out_dir, thresholds=None, on_progress=None, w
                                      _url(out_dir / "report.html", gallery_dir), per_page)
                 videos.append({"video": video, "session": session, "clicks": len(vr),
                                "good": sum(_truthy(r["gate_pass"]) for r in vr),
-                               "gallery": os.path.relpath(page, out_dir)})
+                               "gallery": _rel(page, out_dir)})
         groups.append({**who, "warning": warning, "frame_size": [width, height], "coverage": verdict,
                        "sessions": [s["dir"] for s in items], "videos": videos,
                        "rough_source": sorted({s["rough_source"] for s in items}),
                        "gate_rule": sorted({s["gate_rule"] for s in items}),
-                       "images": {"coverage": os.path.relpath(map_png, out_dir),
-                                  "levels": os.path.relpath(level_png, out_dir) if level_png else None},
+                       "images": {"coverage": _rel(map_png, out_dir),
+                                  "levels": _rel(level_png, out_dir) if level_png else None},
                        "skipped": []})
     if skipped:
         for s in skipped:
@@ -1201,7 +1232,7 @@ def write_precheck_report(out_dir, board_groups, clicker_groups, verdict):
     body.append("<h2>Rules used for the results</h2><table><tr><th>Rule</th><th>Value</th><th>Name</th></tr>")
     body += [f"<tr><td>{_esc(THRESHOLD_TEXT[k])}</td><td>{t[k]}</td><td class='muted'>{k}</td></tr>" for k in t]
     body.append("</table><p class='muted'>These are starting values from the 2026 recordings and can be changed.</p>")
-    (out_dir / "report.html").write_text(_page("Check my data", "".join(body)))
+    (out_dir / "report.html").write_text(_page("Check my data", "".join(body)), encoding="utf-8")
     _write_json(out_dir / "verdict.json", verdict)
     return out_dir / "report.html"
 
@@ -1245,7 +1276,7 @@ def select_installed_profile(camera, setting, zfov=None, casn=None, registry=Non
     registry = Path(registry or default_registry_path())
     if not registry.exists():
         return None
-    matches = [e for e in json.load(open(registry))["profiles"]
+    matches = [e for e in json.load(open(registry, encoding="utf-8"))["profiles"]
                if e["device"] == camera and _eis_key(e["eis_mode"]) == _eis_key(setting)
                and (zfov is None or abs(e["zfov_deg"] - zfov) <= 0.01)
                and (casn is None or e.get("CASN") in (None, casn))]
@@ -1259,7 +1290,7 @@ def rough_positions_julia(rows, work_dir, julia="julia"):
     work_dir = Path(work_dir)
     work_dir.mkdir(parents=True, exist_ok=True)
     src, dst = work_dir / "rough_in.csv", work_dir / "rough_out.csv"
-    with open(src, "w", newline="") as f:
+    with open(src, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["key", "profile", "d1", "d2", "d3", "fs"])
         w.writeheader()
         w.writerows(rows)
@@ -1284,7 +1315,7 @@ def adapt_prepare_v2_sessions(pairs, matches_name="cross_device_matches.csv", cl
         if src == dst:
             raise ValueError("the adapter must not write into the source session directory")
         events = _read_csv(src / "events.csv")
-        session = json.load(open(src / "session.json")) if (src / "session.json").exists() else {}
+        session = json.load(open(src / "session.json", encoding="utf-8")) if (src / "session.json").exists() else {}
         camera = session.get("device") or events[0]["device"]
         setting = _eis_key(session.get("eis_mode") or events[0].get("session"))
         profile = select_installed_profile(camera, setting, session.get("zfov_deg"), session.get("CASN"), registry)
@@ -1341,7 +1372,7 @@ def adapt_prepare_v2_sessions(pairs, matches_name="cross_device_matches.csv", cl
             if marks is not None:
                 a = marks.get(e["frame_id"], {})
                 out_rows[-1].update(marked_x=a.get("x", ""), marked_y=a.get("y", ""))
-        with open(dst / "precheck_events.csv", "w", newline="") as f:
+        with open(dst / "precheck_events.csv", "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=list(out_rows[0]))
             w.writeheader()
             w.writerows(out_rows)
@@ -1375,10 +1406,10 @@ def load_fit_dir(fit_dir):
     """predictions.csv, calibration_v2.json and (optional) report.json / evaluation.json / acceptance.json."""
     d = Path(fit_dir)
     out = {"dir": str(d.resolve()), "rows": _read_csv(d / "predictions.csv")}
-    out["cal"] = json.load(open(d / "calibration_v2.json"))
+    out["cal"] = json.load(open(d / "calibration_v2.json", encoding="utf-8"))
     for name in ("report", "evaluation", "acceptance", "install"):
         path = d / f"{name}.json"
-        out[name] = json.load(open(path)) if path.exists() else None
+        out[name] = json.load(open(path, encoding="utf-8")) if path.exists() else None
     return out
 
 
@@ -1592,7 +1623,7 @@ def _pct(x):
 
 def _lens_info(run_dir, rig_id=None, setting_id=None):
     run_dir = Path(run_dir)
-    intr = json.load(open(run_dir / "intrinsics.json"))
+    intr = json.load(open(run_dir / "intrinsics.json", encoding="utf-8"))
     model = intr.get("model") or {}
     variant = model.get("variant", "")
     qa = run_dir / "qa"
@@ -1664,7 +1695,7 @@ def installed_entries(fit_dir, registry=None):
     found = []
     for f in dict.fromkeys(files):
         if f.exists():
-            found += [e for e in json.load(open(f)).get("profiles", [])
+            found += [e for e in json.load(open(f, encoding="utf-8")).get("profiles", [])
                       if digest in (e.get("sha256"), e.get("source_sha256"))]
     return found
 
@@ -1674,7 +1705,7 @@ def _load_optional(value):
     if isinstance(value, (dict, list)):
         return value
     try:
-        return json.load(open(value)) if value and Path(value).exists() else None
+        return json.load(open(value, encoding="utf-8")) if value and Path(value).exists() else None
     except (OSError, ValueError):
         return None
 
@@ -1693,7 +1724,8 @@ def _video_stream(video):
     values = {}
     for key in ("width", "height", "avg_frame_rate"):
         probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", f"stream={key}",
-                                "-of", "default=nw=1:nk=1", str(video)], capture_output=True, text=True)
+                                "-of", "default=nw=1:nk=1", str(video)], capture_output=True, text=True, encoding="utf-8",
+                               errors="replace")
         values[key] = probe.stdout
     fps = parse_frame_rate(values["avg_frame_rate"])
     size = [_float(next((x.strip() for x in values[k].splitlines() if x.strip()), None)) for k in ("width", "height")]
@@ -1729,7 +1761,7 @@ def _lens_circle_picture(lens, figures):
     run = Path(lens["dir"])
     detections = _load_optional(run / "detections.json") or {}
     files = [run.parent.parent / r["frame_file"] for r in detections.get("records", []) if "frame_file" in r]
-    intr = json.load(open(run / "intrinsics.json"))
+    intr = json.load(open(run / "intrinsics.json", encoding="utf-8"))
     size = intr["resolution"]
     return draw_regions_in_circle(figures / f"lens_{_slug(lens['key'])}_regions.jpg", [f for f in files if f.is_file()],
                                   int(size["width"]), int(size["height"]), intr["coverage"]["occupancy"],
@@ -2024,7 +2056,7 @@ def build_final_report(out_dir, spec):
     todo += spec.get("notes") or []
     body.append(_list(dict.fromkeys(todo)) if todo else "<p>Nothing specific.</p>")
     index = out_dir / "index.html"
-    index.write_text(_page(title, "".join(body)))
+    index.write_text(_page(title, "".join(body)), encoding="utf-8")
     _write_json(out_dir / "summary.json", {"created": _now(), "fits": {f["key"]: f["summary"] for f in fits},
                                            "lenses": [{k: v for k, v in l.items() if k not in ("videos", "fractions")}
                                                       for l in lenses]})
@@ -2098,7 +2130,7 @@ def main(argv=None):
     elif args.cmd == "result-frame":
         print(f"{draw_result_frame(args.results_dir, args.frame, args.out, args.width)} sound(s) drawn on {args.out}")
     else:
-        print(build_final_report(args.out, json.load(open(args.spec))))
+        print(build_final_report(args.out, json.load(open(args.spec, encoding="utf-8"))))
     return 0
 
 
