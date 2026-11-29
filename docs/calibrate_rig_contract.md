@@ -1,0 +1,416 @@
+# calibrate_rig contract: rig file, profile schema 2.1, registry 2.1
+
+Owner: T20 (cal2-t3-fit-1116). Status: **implemented (PHASE 2, 2026-11-29)**; spec reviewed by the lead (GO with 4 amendments, folded in). Implements the plan
+`reviews/plans/calibrate-rig-turnkey-driver-2026-11-29.md` (rev 3), sections "What is D3/GoPro-specific
+today", "Julia" and "Interfaces". Final function signatures: section 6.
+
+Goals:
+- any camera (GoPro metadata used when present, never required);
+- any acoustic array of ≥ 3 channels, on one recorder;
+- GoPro + D3 (rigs A, B) is one preset;
+- every existing 2.0 profile, `registry_v2.json` and `select_profile_v2` keep working unchanged.
+
+## 0. Conventions used everywhere
+
+- **Array frame:** x right, y up, z forward (as now), in metres. The origin is arbitrary; only differences
+  between sensor positions matter. "Forward" is the side the camera looks to; for a planar array, the array
+  plane is z = const and +z is the front hemisphere.
+- **Camera frame:** x right, y up, z forward; xn = X/Z, yn = Y/Z. Image pixels: zero-origin, x right,
+  y down (as in the 2.0 contract).
+- **Delays (TDOA):** one value per sensor, in sensor order, `dt_i = t_i − t_ref` (seconds, or samples with
+  `fs`). The reference entry is 0. The far-field model is `(p_i − p_ref)·u = −c·dt_i`, with `u` the unit
+  direction **from the array to the source**. This is exactly the sign of the existing
+  `project_tdoas` (`uv = −(baseline \ dt)·c`).
+- **Rotation:** `rotation_array_to_camera` R maps array-frame vectors to camera-frame vectors (as 2.0).
+- **Units:** metres, seconds, Hz, m/s, degrees only where the key says `_deg`.
+
+## 1. Rig file `rig.json` (`calibrate_rig/rig/1`)
+
+Written by the app's rig wizard (or by hand), stored with the campaign, and copied verbatim (plus its
+sha256) into every profile it produces.
+
+```json
+{
+  "schema_version": "calibrate_rig/rig/1",
+  "rig_id": "gopro_d3_A",
+  "label": "GoPro A on D3 (0.18 m triangle)",
+  "camera": {
+    "name": "GoPro A",
+    "match": {"casn": "C3441325988007"},
+    "settings": [
+      {"id": "hs_boost", "label": "HyperSmooth Boost",
+       "match": {"eis_mode": "HS Boost", "zfov_deg": 122.113}},
+      {"id": "hs_eis",   "label": "HyperSmooth On",
+       "match": {"eis_mode": "HS EIS",   "zfov_deg": 138.034}},
+      {"id": "off",      "label": "Stabilisation off",
+       "match": {"eis_mode": "Off",      "zfov_deg": 148.277}}
+    ]
+  },
+  "array": {
+    "array_id": "d3_triangle_0p18",
+    "sensors": [
+      {"id": "h3", "position_m": [0.09, -0.0519615242270663, 0.0], "recorder_channel": 3},
+      {"id": "h4", "position_m": [0.0, 0.103923048454133, 0.0],    "recorder_channel": 4},
+      {"id": "h5", "position_m": [-0.09, -0.0519615242270663, 0.0], "recorder_channel": 5}
+    ],
+    "reference": "h5",
+    "position_uncertainty_m": 0.001,
+    "recorder": {"name": "Zoom F6", "n_channels": 5, "sample_rate_hz": 192000}
+  },
+  "source": {"kind": "clicker", "band_hz": null, "threshold": null, "min_spacing_s": null},
+  "sync": {"method": "camera_audio"},
+  "sound_speed_m_s": null,
+  "mount": {"mounted_on": "2025-09-01", "remount_declared": false, "rotation_prior_euler_xyz_rad": [0, 0, 0],
+            "rotation_prior_sigma_deg": 10.0},
+  "frames": {"array": "x_right_y_up_z_forward", "camera": "x_right_y_up_z_forward"}
+}
+```
+
+### 1.1 Keys
+
+| key | type | rule |
+|---|---|---|
+| `schema_version` | string | `"calibrate_rig/rig/1"` |
+| `rig_id` | string | `[A-Za-z0-9_.-]+`, unique per physical camera+array mounting family; the registry key. Presets: `gopro_d3_A`, `gopro_d3_B` |
+| `label` | string | optional, shown to the user |
+| `camera.name` | string | user-facing name; also the camera key of last resort (below) |
+| `camera.match` | object | how a video is recognised as this camera, any subset of: `casn` (GPMF serial), `make`, `model`, `serial` (container tags via ffprobe). Empty `{}` = "any video given to this campaign" (user asserts it) |
+| `camera.settings` | array, ≥ 1 | one entry per recording mode that needs its own intrinsics. `id` `[a-z0-9_]+`, unique; `match` any subset of `eis_mode`, `zfov_deg` (±0.01°), `lens_mode` (GPMF), `width`, `height`, `fps` (±0.5%), `codec`. A video's setting is the unique setting whose `match` it satisfies; zero or several matches → the driver asks the user to pick |
+| `array.array_id` | string | names the geometry; changes whenever positions change |
+| `array.sensors` | array, ≥ 3 | `id` unique string; `position_m` 3 finite numbers; `recorder_channel` 1-based channel index in the recorder file(s); channels unique |
+| `array.reference` | string | the `id` of the reference sensor (delays are relative to it) |
+| `array.front_hint` | 3 numbers | optional (default `[0,0,1]`); planar arrays only: the side the sources are on (§5.1) |
+| `array.position_uncertainty_m` | number | optional (default 0.001); used only for the validity tolerance (§4.2) |
+| `array.recorder` | object | `name`; `n_channels` (expected; mismatch = refusal with a message); `sample_rate_hz` null = read from the file, or a number that must match the file |
+| `source` | object | `kind` ∈ `clicker`, `pinger`, `tap`, `other`; `band_hz` [lo, hi]; `threshold` (detector-specific, null = the kind's default); `min_spacing_s`. The `clicker` defaults are today's preset values (T21 owns the defaults table) |
+| `sync` | object | `method` ∈ `camera_audio`, `marked_event`, `offset`; `offset` also needs `offset_s` (t_video = t_rec + offset_s); `marked_event` is filled by the UI (`events: [{t_video_s, t_rec_s}]`). T21 owns the details |
+| `sound_speed_m_s` | number or null | 1400–1600 in water (or 300–360 in air if `medium: "air"`); null = site default `CLICKER_SITE_SOUND_SPEED_M_S` |
+| `medium` | string | optional `"water"` (default) or `"air"` (only changes the sound-speed range check) |
+| `mount` | object | optional. `mounted_on` ISO date (start of the profile validity window); `remount_declared` (relaxes acceptance's "rotation within 2° of the previous profile"); `rotation_prior_euler_xyz_rad` + `rotation_prior_sigma_deg` (rough prior for pre-check positions and as the fit's starting point; never a fit constraint) |
+| `frames` | object | fixed strings, present so a reader can check the convention; any other value is refused |
+
+### 1.2 Refinements to the plan's draft, and why
+
+1. **`schema_version`, `label`, `frames` made explicit.** These make the file self-describing. A hand-written
+   file with a y-down convention is refused instead of silently mirrored.
+2. **`reference` is a sensor `id`, not a channel number.** The 2.0 profile carries two reference numbers,
+   `reference_channel` 3 (index among the selected channels) and `reference_physical_channel` 5. That was a
+   source of confusion. One name removes it, and the profile derives both numbers from it.
+3. **`camera.settings` is a list with `match` rules, not a bare list of names.** Selection needs a
+   machine-checkable "which setting is this video" rule. For GoPro it is EISA+ZFOV, exactly as
+   `select_profile_v2` uses today. For a generic camera it is resolution/fps/codec plus a user-named setting.
+4. **`mount` added.** Three needs: the validity window start, the acceptance rule "unless a remount is
+   declared", and the rough rotation that PC2 needs for uncalibrated positions. The plan names all three; the
+   draft had no home for them.
+5. **One recorder per array (refusal otherwise).** A TDOA needs sample-synchronous channels. Two recorders
+   would need a clock model nobody has validated. `array.recorder` is therefore one object; a multi-file
+   recording (chapters) is still one recorder.
+6. **`position_uncertainty_m`.** The validity test for non-planar arrays (§4.2) needs a tolerance with
+   physical units. It is part of the rig, not a magic number in code.
+7. **`sound_speed_m_s` nullable + `medium`.** The site default stays the single source of truth. Air is
+   allowed so a lab test (microphones, tapping) is not refused by the water range check.
+
+### 1.3 Refusals (plain language; the driver shows them as checklist FAIL items)
+
+| condition | message (shortened) |
+|---|---|
+| < 3 sensors | "The array has only N sensor(s). At least 3 are needed to find a direction. Add the missing sensors in the rig settings." |
+| all sensors on one line (collinear; §4.1) | "All sensors lie on one line, so a direction cannot be found (it is only known up to a cone). Check the sensor positions, or use an array whose sensors are not in a line." |
+| sensors closer than 1 cm to each other | "Sensors X and Y are at the same place. Check their positions." |
+| duplicate ids or channels, unknown reference, channel > n_channels | names the item to fix |
+| two recorders | "Not supported yet: the channels must be sample-synchronous. Record all sensors on one recorder." |
+| unknown `frames` value | "This rig file uses an unsupported axis convention." |
+
+## 2. Profile schema 2.1 (`clicker-physical-calibration/2.1`)
+
+A 2.1 profile is a 2.0 profile with the D3-fixed parts made explicit, plus rig and camera identity.
+**All 2.0 keys keep their meaning and are still written** (so `load_calibration_2` readers of a lifted copy,
+and the existing projection code, keep working for D3-shaped 2.1 profiles). The changes:
+
+| key | 2.1 rule |
+|---|---|
+| `schema_version` | `"clicker-physical-calibration/2.1"` |
+| `rig_id` | string; the rig file's `rig_id` |
+| `rig` | object; the rig file verbatim, plus `rig_sha256` |
+| `array` | object `{array_id, sensor_ids [N], recorder_channels [N], reference_sensor, reference_index (1-based in sensor order), planar (bool), normal_array (unit 3-vector or null), aperture_m}` |
+| `geometry_m` | N×3 rows, N ≥ 3, in sensor order; the D3 check is **not** applied in 2.1 |
+| `physical_channels` | = `array.recorder_channels` (kept for the 2.0 readers) |
+| `reference_channel` | = `array.reference_index` |
+| `reference_physical_channel` | = the reference sensor's recorder channel |
+| `relative_delay_offsets_s` | N zeros (still exactly zero) |
+| `device` | optional in 2.1 (string or null). Present ("A"/"B") only for the GoPro+D3 preset so the 2.0 runner stays usable |
+| `camera_identity` | object, see 2.1 below |
+| `setting_id` | string; the rig setting this profile is for |
+| `lens` | `{family, params, source}`; families in 2.2 below |
+| `camera` | `fx, fy, cx, cy, k1, k2` always present (the pinhole view, as 2.0) |
+| `width`, `height` | from the calibration video, any size (not fixed to 2704×1520) |
+| `image_circle` | optional, as 2.0 (T13 rule) |
+| `lens_mode`, `zfov_deg`, `eis_mode`, `camera_chain` | kept, **nullable** (GoPro only) |
+| `estimator_spec.sample_rate_hz` | the recorder's fs |
+| everything else | unchanged from 2.0 (`rotation_*`, `sound_speed_*`, `valid_from/until`, `model_ladder_choice`, `metrics`, `fit_status`, `provenance`, `event_gate`, `eis_correction`, ...) |
+
+### 2.1 `camera_identity` block
+
+```json
+{"source": "gpmf" | "container" | "user",
+ "name": "GoPro A",
+ "gpmf": {"CASN": "...", "CAME": null, "LINF": "...", "EISA": "HS Boost", "ZFOV": 122.113, "VFOV": "S"} | null,
+ "container": {"make": "...", "model": "...", "serial": "...", "width": 2704, "height": 1520,
+               "fps": 59.94, "codec": "hevc"} | null}
+```
+- `source = "gpmf"` when GPMF was read; `gpmf` filled, `container` also filled (always available from ffprobe).
+- `source = "container"` when only container tags exist.
+- `source = "user"` when neither gives a serial; then `name` is the only identity.
+- **Camera key** (used by selection): GPMF `CASN`, else container `serial`, else `make|model|name`.
+  2.0 profiles: `CASN` at the top of `camera_identity` (2.0 layout) is read as the camera key.
+
+### 2.2 Lens families
+
+All in the camera frame of §0; `lens.params` per family. Invalid projection returns NaN with status
+`invalid_distortion`; invalid unprojection returns `(NaN, NaN)`; nothing is clamped (as 2.0).
+
+| family | params | definition |
+|---|---|---|
+| `pinhole` | `{}` | 2.0: uses `camera` (`fx, fy, cx, cy, k1, k2`, radial only). Unchanged |
+| `brown_conrady` (new) | `{fx, fy, cx, cy, k1, k2, k3, p1, p2}` | OpenCV `calibrateCamera` 5-coefficient model, converted to y up: with `x' = xn`, `y' = −yn` (OpenCV y down), `r² = x'²+y'²`, `x'' = x'(1+k1r²+k2r⁴+k3r⁶) + 2p1x'y' + p2(r²+2x'²)`, `y'' = y'(...) + p1(r²+2y'²) + 2p2x'y'`, pixel `(cx + fx·x'', cy + fy·y'')`. Valid only where `1+k1r²+k2r⁴+k3r⁶ > 0` and its radial derivative `1+3k1r²+5k2r⁴+7k3r⁶ > 0`, and `Z > 0`. Unproject by Newton (from the distorted point); fails (NaN) unless it reprojects to 1e-10 inside the valid region |
+| `fisheye` | `{fx, fy, cx, cy, k1, k2, k3, k4}` | 2.0 definition (OpenCV fisheye = **Kannala–Brandt**, θ-polynomial). Equidistant = KB with `k1..k4 = 0`; it is not a separate family. Like every family, projection needs `Z > 0` (the 2.0 rule; wider-than-180° lenses are not supported) |
+| `superview` | 2.0 | unchanged |
+| `superview2d` | 2.0 | unchanged |
+
+`camera` for `brown_conrady` and `fisheye` holds `fx, fy, cx, cy` and `k1, k2` (a pinhole approximation) so
+the 2.0 key stays filled. The lens family is chosen by S2 (checkerboard, held-out whole clips); SuperView
+families are offered only for GoPro (or when the user selects them).
+
+**Fit support.** `fit_constrained_v2_1_session` accepts lens priors of the families `pinhole` (radial k1, k2),
+`fisheye`, `superview` and `superview2d` (the families the existing fitter scales). A `brown_conrady` prior is
+refused with a plain message ("does not support the lens family ... yet"): loading, validation and projection of
+`brown_conrady` profiles work, but the fitter would need a new focal/shape scaling for it. Open item.
+
+### 2.3 Lifting 2.0 → 2.1 (in memory; the file on disk is never rewritten)
+
+`load_calibration_2_1(path)` accepts 2.0 and 2.1. A 2.0 profile is first validated by the existing
+`validate_calibration_2`, then lifted:
+- `schema_version` → kept as read in `"source_schema_version"`; the in-memory object reports 2.1;
+- `rig_id` = `"gopro_d3_" * device`; `rig` = the A/B preset of §4 (marked `"lifted_from_2_0": true`);
+- `array` = `{array_id "d3_triangle_0p18", sensor_ids ["h3","h4","h5"], recorder_channels [3,4,5], reference_sensor "h5", reference_index 3, planar true, normal_array [0,0,1], aperture_m 0.18}`;
+- `camera_identity` → `{source "gpmf", name "GoPro " * device, gpmf {CASN, CAME, LINF, EISA = eis_mode, ZFOV = zfov_deg, VFOV = lens_mode}, container null}`;
+- `setting_id` from `eis_mode`: `"HS Boost"` → `hs_boost`, `"HS EIS"` → `hs_eis`, `"Off"`/`"N/A"` → `off`;
+- everything else unchanged. Projection of a lifted 2.0 profile through the 2.1 code must equal the 2.0 code to ≤ 1e-9 px (PHASE 2 equivalence test).
+
+## 3. Registry 2.1 (`clicker-profile-registry/2.1`)
+
+### 3.1 Files
+
+- The installed `registry_v2.json` (schema 1.0) **is not changed in format**, so `select_profile_v2` and
+  the 2.0 runner keep working. Only the allowed `valid_until` close (plan, Install rule) may touch it.
+- New installs go into `registry_v2_1.json` in the same directory (schema 2.1).
+- `select_profile_v2_1` reads both: 1.0 entries lifted (3.3), then 2.1 entries.
+- `CLICKER_REGISTRY_V2` (env) overrides the location:
+  - a file: only that file is read (1.0 or 2.1, detected by `schema_version`);
+  - a directory: `registry_v2.json` and `registry_v2_1.json` inside it, each optional.
+  - Tests set it to a temporary directory and never read the installed registry.
+
+### 3.2 Entry
+
+```json
+{"rig_id": "gopro_d3_A", "setting_id": "hs_boost", "camera_key": "C3441325988007",
+ "setting_match": {"eis_mode": "HS Boost", "zfov_deg": 122.113},
+ "valid_from": "2026-11-25", "valid_until": null,
+ "file": "gopro_d3_A__hs_boost__20261125.json", "sha256": "...",
+ "status": "fitted" | "provisional", "reasons": ["..."], "note": "...", "source": "...", "installed": "ISO datetime"}
+```
+
+### 3.3 Selection
+
+`select_profile_v2_1(; rig_id, camera_identity, setting_id=nothing, recording_date, registry_path=env/default)`:
+1. Keep entries with the same `rig_id` and the same camera key (an entry's `camera_key` null matches any).
+2. Setting:
+   - when `setting_id` is given, keep entries with that id;
+   - otherwise keep entries whose `setting_match` the recording's identity satisfies (same tolerances as §1.1;
+     `"Off"` ≡ `"N/A"` as now).
+3. Keep entries whose `[valid_from, valid_until]` contains `recording_date`.
+4. Exactly one must remain. Otherwise error with a plain message listing the installed entries for that rig,
+   as `select_profile_v2` does. A sha256 mismatch of the file is an error. Warnings (provisional,
+   near a window edge) are returned, not logged.
+
+Lifting of a 1.0 entry: `rig_id = "gopro_d3_" * device`, `camera_key = CASN`,
+`setting_match = {eis_mode, zfov_deg}`, `setting_id` from `eis_mode` (2.3), `reasons = []`, other keys copied.
+For the same inputs, selecting a lifted entry returns the same file as `select_profile_v2`.
+
+## 4. Presets A and B (rig.json)
+
+Stored as `src/clicker_calibration/rigs/gopro_d3_A.json` and `gopro_d3_B.json` (new files, PHASE 2).
+They differ only in `rig_id`, `label`, `camera.name`, `camera.match.casn`, `mount`. B's `hs_eis` setting
+matches ZFOV 138.034 (B's 2026-02 data) and its `hs_boost` 122.113 (2026-11). B has been in use only since ~2026-02 (no 2025 data).
+
+```json
+{"schema_version": "calibrate_rig/rig/1", "rig_id": "gopro_d3_B", "label": "GoPro B on D3 (0.18 m triangle)",
+ "camera": {"name": "GoPro B", "match": {"casn": "C3441327549773"},
+   "settings": [{"id": "hs_boost", "match": {"eis_mode": "HS Boost", "zfov_deg": 122.113}},
+                {"id": "hs_eis",   "match": {"eis_mode": "HS EIS",   "zfov_deg": 138.034}},
+                {"id": "off",      "match": {"eis_mode": "Off",      "zfov_deg": 148.277}}]},
+ "array": {"array_id": "d3_triangle_0p18",
+   "sensors": [{"id": "h3", "position_m": [0.09, -0.0519615242270663, 0.0], "recorder_channel": 3},
+               {"id": "h4", "position_m": [0.0, 0.103923048454133, 0.0], "recorder_channel": 4},
+               {"id": "h5", "position_m": [-0.09, -0.0519615242270663, 0.0], "recorder_channel": 5}],
+   "reference": "h5", "recorder": {"name": "Zoom F6", "n_channels": 5, "sample_rate_hz": 192000}},
+ "source": {"kind": "clicker", "band_hz": null, "threshold": null, "min_spacing_s": null},
+ "sync": {"method": "camera_audio"}, "sound_speed_m_s": null,
+ "mount": {"mounted_on": "2026-02-01", "remount_declared": false},
+ "frames": {"array": "x_right_y_up_z_forward", "camera": "x_right_y_up_z_forward"}}
+```
+- Positions: in the preset JSON they are written to 17 significant digits. The loader checks them
+  against `clicker_geometry()` to 1e-12, so the D3 path stays bit-identical. `source` nulls mean "the clicker
+  defaults of today's prepare" (T21).
+- A: `casn` `C3441325988007`, `mounted_on` `2025-09-01`.
+- The mount note for B: the Feb→Nov rotation differs by 3.1–3.6° (T3 gated analysis). Whether that was a
+  remount is open; the preset does not declare one.
+
+## 5. Array model (array_model.jl) — behaviour fixed here, signatures in §6
+
+Input: delays (§0), geometry N×3, reference index, c. Baselines `B_i = p_i − p_ref` (i ≠ ref), (N−1)×3,
+and `b_i = −c·dt_i`.
+
+### 5.1 Classification (from geometry only, at load time)
+SVD of the centred positions, singular values `σ1 ≥ σ2 ≥ σ3`:
+- `σ2 / σ1 < 1e-3` → **collinear** → refused (§1.3).
+- `σ3 / σ1 < 1e-3` → **planar**. The normal `n` is oriented towards `array.front_hint` (optional unit
+  3-vector in the array frame, the half-space the sources are in; default `[0,0,1]`), i.e. `n·hint > 0`.
+  Refused only when the hint lies in the array plane (`|n·hint| < 1e-3`): "The sensors lie in a plane that
+  contains the forward direction, so the program cannot tell which side the sounds come from. In the rig
+  settings, set 'front_hint' to a direction pointing to the side where the sounds are." The D3 (plane z = 0,
+  default hint) is unchanged: n = [0,0,1].
+- otherwise **non-planar**.
+
+### 5.2 Direction
+- **Planar** (N ≥ 3): least squares in the plane, giving the in-plane component `w`, with
+  `|w|² = disk ≤ 1` required (status `impossible_tdoa` otherwise, never clamped). Then
+  `u = w + sqrt(1 − disk)·n` (the front hemisphere). For N = 3 with the D3 geometry, this is
+  **algebraically the existing formula**; the code keeps the existing operations for that case so the result is
+  bit-identical.
+- **Non-planar** (N ≥ 4): unconstrained least squares `v = argmin |B v − b|²` (the full sphere), then
+  `u = v/|v|`. Validity: `| |v| − 1 | ≤ tol_norm`, with
+  `tol_norm = 3·(σ_t·c + position_uncertainty_m)/ aperture_m` (σ_t = 1 sample by default). Status
+  `impossible_tdoa` when it fails. A planar-only "front" check does not exist here: rays behind the camera
+  get `behind_camera` at projection.
+- Returned record: `u`, `valid`, `status`, `residual_s` (RMS of `B u/c + dt` over non-reference sensors,
+  seconds), `norm` (planar: `sqrt(disk)`, the in-plane radius; non-planar: `|v|`, 1 is ideal).
+- Bit-identity: for the D3 (plane z = const, default hint) the code uses the exact operations of
+  `project_tdoas` (the same `B \ dt` solve, `-x*c`, `sqrt(1 − disk)`), so rays are bit-identical (tested).
+
+### 5.3 Single-rig per-click quality (for T17's outlier study)
+- `residual_s` (above) needs redundancy: it is identically 0 for N = 3 planar (exactly determined).
+- For the D3 (N = 3) the single-rig metrics are:
+  - `closure_samples`: the GCC triplet closure `τ12 + τ23 + τ31` from prepare (already computed there);
+  - `disk` (how far inside the unit disk; near 1 = grazing, poorly conditioned);
+  - `angle_gain_deg_per_sample`: the delay-to-direction error gain for that `u` (spectral norm of the
+    Jacobian du/d(dt), times 1/fs), i.e. the worst angular error per sample of delay error. It is what turns
+    a 1-sample error into degrees; it grows towards grazing directions.
+- Exposed as one record `{residual_s, closure_samples, disk_or_norm, angle_gain_deg_per_sample, n_redundant,
+  status}`, so one flag rule works for every array. `n_redundant` = N−3 (planar) or N−4 (non-planar);
+  `residual_s` is informative only when it is > 0. The flag thresholds are T17's (outlier study).
+
+### 5.3b Runtime use (many clicks; for T23)
+`delays_to_direction`, `click_quality` and `project_tdoas_2_1` accept an `N_clicks × N` delay matrix (one row
+per click) and return column-oriented results (vectors/matrices plus a `status::Vector{String}` per click,
+§5.4). The array model (baselines, factorization, pseudo-inverse, plane basis) is precomputed once per
+profile (`ArrayModel`, `ProfileProjector`); the per-click loop allocates nothing beyond the outputs (tested:
+< 200 B per click including the outputs; ~2 µs per click). Vector input returns one record with the field names
+of the 2.0 `project_tdoas` record.
+
+### 5.4 Pixel status reasons (shared with T17)
+`ok`, `nonfinite_tdoa`, `invalid_reference`, `impossible_tdoa`, `behind_camera`, `invalid_distortion`,
+`outside_image_circle`, `outside_image` (finite but off the frame; `in_frame = false`, pixel kept, as now).
+
+## 6. Function signatures (final)
+
+All inside `module ClickerCalibration` (exported). New files only; the 2.0 functions are untouched.
+
+### `src/clicker_calibration/array_model.jl`
+```julia
+ArrayModel(positions::AbstractMatrix; reference_index=N, ids=nothing, channels=nothing,
+           front_hint=[0,0,1], position_uncertainty_m=0.001) -> ArrayModel      # refusals: ArgumentError, plain text
+validate_rig(rig::AbstractDict) -> Dict{String,Any}         # calibrate_rig/rig/1, §1; ArgumentError on refusal
+load_rig(path) -> Dict{String,Any}                           # validated; adds "rig_sha256"
+rig_preset_path(name) -> String                              # "A"/"B"/"gopro_d3_A"/"gopro_d3_B" -> src/clicker_calibration/rigs/*.json
+rig_array(rig) -> ArrayModel
+array_from_profile(profile) -> ArrayModel                    # 2.1 array block, or the D3 for 2.0
+is_d3_array(am) -> Bool
+delays_to_direction(am, delays::AbstractMatrix; c, fs=nothing, units="samples", offsets_s=nothing, timing_sigma_s=nothing)
+    -> (U::3×n, valid::BitVector, status::Vector{String}, residual_s, norm)
+delays_to_direction(am, delays::AbstractVector; ...) -> (u, valid, status, residual_s, norm)
+click_quality(am, delays::AbstractMatrix; c, fs, units="samples", closure_samples=nothing)
+    -> (residual_s, closure_samples, disk_or_norm, angle_gain_deg_per_sample, n_redundant, status, U, valid)
+click_quality(am, delays::AbstractVector; ...) -> same fields, scalars (u instead of U)
+angle_gain_deg_per_sample(am, u; c, fs) -> Float64
+```
+`delays`: one row per click, N columns (sensor order, reference = 0; a non-zero reference gives
+`invalid_reference`) or N−1 columns (non-reference sensors in order).
+
+### `src/clicker_calibration/calibration_v2_1.jl`
+```julia
+validate_calibration_2_1(raw) -> CalibrationV2               # 2.1 checked; 2.0 validated by validate_calibration_2, then lifted
+load_calibration_2_1(path) -> CalibrationV2
+lift_calibration_2_0(profile) -> Dict{String,Any}           # §2.3, in memory
+camera_key_2_1(camera_identity) -> String or nothing         # §2.1
+profile_projector(profile; c_m_s=nothing) -> ProfileProjector  # precomputed; c_m_s = runtime sound speed
+project_tdoas_2_1(profile_or_projector, delays::AbstractMatrix; fs=nothing, units="samples", c_m_s=nothing)
+    -> (x, y, valid, status, in_frame, direction_array::3×n, direction_camera::3×n, residual_s, norm)
+project_tdoas_2_1(profile_or_projector, delays::AbstractVector; ...) -> (x, y, valid, status, direction_array, direction_camera, in_frame)
+project_angles_2_1(profile_or_projector, angles::AbstractMatrix|AbstractVector; units="radians") -> same shapes
+calibration_v2_1_profile(; rig, setting_id, rotation, lens, width, height, sound_speed_m_s, model_ladder_choice,
+    metrics, provenance, camera_identity, sample_rate_hz, valid_from=nothing, valid_until=nothing,
+    lens_mode=nothing, zfov_deg=nothing, eis_mode=nothing, extra=Dict()) -> Dict      # validated 2.1 profile
+write_calibration_v2_1(path; same kwargs) -> Dict
+```
+Plus the `brown_conrady` methods of `_v2_lens_project` / `_v2_lens_unproject`. Projection reuses every 2.0 lens
+method and `_v2_inside_image_circle`; for lifted 2.0 profiles the pixels equal the 2.0 code (0.0 px difference on
+all 8 installed profiles, 3000 random delay sets each; tested ≤ 1e-9 px).
+
+### `src/clicker_calibration/profile_registry_v2_1.jl`
+```julia
+default_registry_location_v2_1() -> String                   # ENV CLICKER_REGISTRY_V2 (file or dir), else the calibrations dir
+registry_files_v2_1(location) -> Vector{String}
+load_registry_v2_1(location=default) -> Vector{Dict}         # 1.0 entries lifted (lift_registry_entry_1_0), 2.1 entries checked
+setting_matches_2_1(match, camera_identity) -> Bool
+select_profile_v2_1(; rig_id, camera_identity, recording_date, setting_id=nothing,
+                    registry_location=default) -> (path, entry, warnings)
+```
+Install naming (T17): `<rig_id>__<setting_id>__<YYYYMMDD>.json` in the registry directory, entry appended to
+`registry_v2_1.json`.
+
+### `src/clicker_calibration/fit_v2_1.jl`
+```julia
+fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_prior, setting_id=nothing,
+    transfer_profiles=String[], fit_status_label=nothing, threads=true, event_gate=:none) -> Dict   # report
+```
+- `rig`: rig.json path or Dict. Protocols 4–6 (same preregistrations), same model ladder, selection, gate,
+  single held-out replay, deployment refit, transfer test, coverage, sound-speed sensitivity.
+- **Session inputs** (T21's generic prepare writes them): the `prepare_v2` files with N delay columns:
+  `events.csv` `minmax2_d1..d<N>` (sensor order, reference = 0, samples) and optional `gcc_closure_samples`;
+  `estimator_review.csv` `d1..d<N>`; `split.json`, `session.json`, sealed annotations. `event_iori.csv` is
+  optional: without it, EIS stage B is "not applicable" and the convention is `none`. `session.json` may carry
+  `rig_id` (must match), `camera_identity` (§2.1) or GoPro fields / `container`, and `recording_date`
+  (else the first `recorder_files[].bext_date`, else `rig.mount.mounted_on`).
+- **Outputs** in `out_dir`: `selection.json`, `evaluation.json`, `calibration_v2_1.json` (schema 2.1),
+  `report.json`, `comparison.md`, `predictions.csv`.
+- **Uncalibrated baseline**: for the D3 array, the 2.0 D3 baseline (metrics keep the `heldout_d3_baseline` and
+  `d3_baseline_in_sample` keys); otherwise identity mounting through the prior lens, rays at c = 1540 m/s.
+  Always also reported as `heldout_uncalibrated_baseline` / `uncalibrated_in_sample` with `baseline_kind`.
+- **Mechanism**: delays are an `ArrayDelays <: AbstractMatrix` (rows = events, columns = sensors, seconds)
+  carrying the `ArrayModel`; a new method `_cf_acoustic(::ArrayDelays, c; offsets)` makes every existing fitter
+  step (`_cf_with_c`, M3 offsets, `_cf_fit_angles`, `_cf_fit_pixels`) use the rig array. The M3 diagnostic's two
+  offsets apply to the first two non-reference sensors.
+- **Equivalence (D3)**: refitting all six 2026-11-25 gated r2 sessions (On/Boost/Off × A/B, protocol 6) through this
+  entry gives the same selection, EIS convention, gate counts, R, focal and medians with max difference 0.0
+  (`calibration_runs/clicker_20261125/constrained_v2_1_equiv/equivalence.json`).
+
+### Presets and fixtures
+`src/clicker_calibration/rigs/gopro_d3_A.json`, `gopro_d3_B.json` (positions bit-equal to `clicker_geometry()`);
+test fixtures `test/clicker_calibration/fixtures/rig_tetra_testcam.json` (4-hydrophone tetrahedron, generic
+1080p camera, container serial) and `intrinsics_pinhole_synthetic_1920x1080.json`.
+
+### Known limits
+- CSV parsing: a device/rig label such as `T` or `F` is read as a Boolean by CSV.jl; generic prepare should
+  write device labels of 2+ characters.
+- One recorder per array; lenses with projection only for `Z > 0`; `brown_conrady` not yet fittable.

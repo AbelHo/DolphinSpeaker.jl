@@ -1,0 +1,30 @@
+{
+  "schema_version": "calibrate_rig/rig/1",
+  "rig_id": "testcam_tetra",
+  "label": "Synthetic test rig: generic 1080p camera on a 4-hydrophone tetrahedron (T20 tests)",
+  "camera": {
+    "name": "TestCam 1",
+    "match": {"make": "TestMaker", "model": "TC-1", "serial": "TC1-0001"},
+    "settings": [
+      {"id": "p1080_30", "label": "1920x1080 30 fps", "match": {"width": 1920, "height": 1080, "fps": 30.0}},
+      {"id": "p720_60", "label": "1280x720 60 fps", "match": {"width": 1280, "height": 720, "fps": 60.0}}
+    ]
+  },
+  "array": {
+    "array_id": "tetra_0p12",
+    "sensors": [
+      {"id": "t1", "position_m": [0.06928203230275509, 0.06928203230275509, 0.06928203230275509], "recorder_channel": 1},
+      {"id": "t2", "position_m": [0.06928203230275509, -0.06928203230275509, -0.06928203230275509], "recorder_channel": 2},
+      {"id": "t3", "position_m": [-0.06928203230275509, 0.06928203230275509, -0.06928203230275509], "recorder_channel": 3},
+      {"id": "t4", "position_m": [-0.06928203230275509, -0.06928203230275509, 0.06928203230275509], "recorder_channel": 4}
+    ],
+    "reference": "t1",
+    "position_uncertainty_m": 0.001,
+    "recorder": {"name": "Generic 4-channel recorder", "n_channels": 4, "sample_rate_hz": 96000}
+  },
+  "source": {"kind": "clicker", "band_hz": null, "threshold": null, "min_spacing_s": null},
+  "sync": {"method": "offset", "offset_s": 0.0},
+  "sound_speed_m_s": 1500.0,
+  "mount": {"mounted_on": "2026-01-01", "remount_declared": false},
+  "frames": {"array": "x_right_y_up_z_forward", "camera": "x_right_y_up_z_forward"}
+}

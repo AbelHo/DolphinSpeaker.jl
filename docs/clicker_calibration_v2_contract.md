@@ -166,3 +166,11 @@ In stabilisation Off mode (`eis_mode` `"Off"`, ZFOV 148.277) the frame corners a
   - `_v2_apply_image_circle(calibration, record) -> record`: runtime projection; reads `calibration["image_circle"]`, uses `_v2_inside_image_circle`, and returns already-invalid records and calibrations without the key unchanged. `_pf_project_direction(::CalibrationV2, …)` calls it, so `project_tdoas`/`project_angles` are masked. A plain `Dict` profile (untyped v1 method) is not masked.
   - `validate_calibration_2` checks the optional key.
 - **Limit of the model:** the port outline in output pixels is only approximately circular (the Off image is SuperView-warped and the outline is flatter near the bottom corners). The mask is the fitted circle; the deviations are printed by the tool.
+
+## Generic rigs: schema 2.1 (T20, 2026-11-29)
+
+Any camera and any acoustic array of ≥ 3 channels: the rig file `calibrate_rig/rig/1`, profile schema
+`clicker-physical-calibration/2.1`, registry `clicker-profile-registry/2.1` and the generic array model, loader,
+projection, selection and fit entry are specified in `docs/calibrate_rig_contract.md`. Everything in this 2.0
+contract stays valid: 2.0 profiles are read by the 2.1 loader (lifted in memory) and `registry_v2.json` keeps
+its 1.0 format.
