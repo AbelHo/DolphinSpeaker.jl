@@ -380,3 +380,28 @@ class GenericModel(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class IsolatedDetectionOption(unittest.TestCase):
+    """Optional reproducible board detection: one fresh worker process per frame (off by default)."""
+
+    def test_default_is_shared_pool(self):
+        import checkerboard_intrinsics as ci
+        old = os.environ.pop(ci.ISOLATED_ENV, None)
+        try:
+            self.assertFalse(ci._isolated())
+            with ci._board_pool(1) as ex:
+                self.assertIsNone(getattr(ex, "_max_tasks_per_child", None))
+        finally:
+            if old is not None:
+                os.environ[ci.ISOLATED_ENV] = old
+
+    def test_env_turns_on_one_process_per_frame(self):
+        import checkerboard_intrinsics as ci
+        os.environ[ci.ISOLATED_ENV] = "1"
+        try:
+            self.assertTrue(ci._isolated())
+            with ci._board_pool(1) as ex:
+                self.assertEqual(getattr(ex, "_max_tasks_per_child", None), 1)
+        finally:
+            os.environ.pop(ci.ISOLATED_ENV, None)

@@ -736,6 +736,22 @@ def _pattern_probe_task(args):
 # the data check and the lens measurement look at (mostly) the same frames and the second one reuses the answers.
 # Set FRAME_CACHE_ENV to a folder to switch it on (calibrate_rig does, per calibration); unset, nothing is kept.
 FRAME_CACHE_ENV = "CHECKERBOARD_FRAME_CACHE"
+# Optional reproducible board detection (off by default). OpenCV's findChessboardCornersSB depends on the earlier
+# calls in its process, so with a shared worker pool a borderline frame can be found in one run and not the next
+# (frames reach workers in a timing-dependent order). With this set, every probe/detection frame runs in a fresh
+# worker process (max_tasks_per_child=1): bit-identical results on every run, at the cost of a process start per
+# frame. Set by `run --isolated-detection` or by the env var (the calibrate_rig driver option
+# isolated_board_detection sets it for its jobs).
+ISOLATED_ENV = "CHECKERBOARD_ISOLATED_DETECTION"
+
+
+def _isolated():
+    return os.environ.get(ISOLATED_ENV, "") not in ("", "0", "false", "False")
+
+
+def _board_pool(workers):
+    """Process pool for board probing/detection: one fresh process per frame when isolated."""
+    return ProcessPoolExecutor(max_workers=workers, max_tasks_per_child=1) if _isolated() else ProcessPoolExecutor(max_workers=workers)
 
 
 def _frame_cached(kind, path, key, fn, arg):
@@ -765,12 +781,12 @@ def _pattern_probe_task_cached(args):
     findChessboardCornersSB depends on the earlier calls in its process (the same frame finds 4x4 when the sizes
     are tried in order and not in reverse), so splitting them across workers would change small sub-sizes."""
     path, sizes = args
-    return [tuple(x) for x in _frame_cached("probe", path, [list(x) for x in sizes], _pattern_probe_task, args)]
+    return [tuple(x) for x in _frame_cached("probe_iso" if _isolated() else "probe", path, [list(x) for x in sizes], _pattern_probe_task, args)]
 
 
 def _detect_task_cached(args):
     path, sizes, subpix_win = args
-    return _frame_cached("detect", path, [[list(x) for x in sizes], subpix_win], _detect_task, args)
+    return _frame_cached("detect_iso" if _isolated() else "detect", path, [[list(x) for x in sizes], subpix_win], _detect_task, args)
 
 
 def grid_regularity(grid):
@@ -918,12 +934,13 @@ def stage_detect(ctx, workers, pattern=None):
     probe_cache = ctx.run_dir / "pattern_probe.json"
     probe_files = [str(paths[j][3]) for j in probe]
     cached = json.load(open(probe_cache)) if probe_cache.exists() else None
-    if cached and cached.get("files") == probe_files and cached.get("sizes") == [list(x) for x in sizes]:
+    if (cached and cached.get("files") == probe_files and cached.get("sizes") == [list(x) for x in sizes]
+            and bool(cached.get("isolated", False)) == _isolated()):
         found = [[tuple(s) for s in f] for f in cached["found"]]
     else:
-        with ProcessPoolExecutor(max_workers=workers) as ex:
+        with _board_pool(workers) as ex:
             found = list(ex.map(_pattern_probe_task_cached, [(paths[j][3], sizes) for j in probe]))
-        json.dump({"files": probe_files, "sizes": sizes, "found": found}, open(probe_cache, "w"))
+        json.dump({"files": probe_files, "sizes": sizes, "found": found, "isolated": _isolated()}, open(probe_cache, "w"))
     hist = {}
     largest = []
     for f in found:
@@ -951,7 +968,7 @@ def stage_detect(ctx, workers, pattern=None):
     ladder = pattern_ladder(winner, *min_pattern)
     todo = [j for j in range(len(paths)) if keep_sharp[j]]
     t0 = time.time()
-    with ProcessPoolExecutor(max_workers=workers) as ex:
+    with _board_pool(workers) as ex:
         det = list(ex.map(_detect_task_cached, [(paths[j][3], ladder, 11) for j in todo], chunksize=1))
     print(f"  detection on {len(todo)} sharp frames in {time.time() - t0:.1f} s")
 
@@ -2165,7 +2182,11 @@ def main(argv=None):
     ap.add_argument("--generic-degree", type=int, default=5)
     ap.add_argument("--loss", default="soft_l1", choices=["soft_l1", "huber", "linear", "cauchy"])
     ap.add_argument("--f-scale", type=float, default=1.0)
+    ap.add_argument("--isolated-detection", action="store_true",
+                    help="reproducible board detection: one fresh process per frame (slower; default: shared workers)")
     args = ap.parse_args(argv)
+    if args.isolated_detection:
+        os.environ[ISOLATED_ENV] = "1"   # inherited by the worker processes
     ctx = make_context(args)
     ctx.run_dir.mkdir(parents=True, exist_ok=True)
     pattern = tuple(int(x) for x in args.pattern.lower().split("x")) if args.pattern else None
