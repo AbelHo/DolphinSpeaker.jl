@@ -1,0 +1,193 @@
+# calibrate_rig driver: API reference (T15, for the web app T16)
+
+`tools/calibrate_rig.py` turns folders of recordings into an installed calibration. It is resumable and
+reports in plain language what passed and what is missing. The web app (`tools/calibrate_rig_app.py`, T16)
+uses only this Python API. The CLI is a thin wrapper over the same calls.
+
+Plan: `reviews/plans/calibrate-rig-turnkey-driver-2026-11-29.md`. Rig file and profile spec:
+`docs/calibrate_rig_contract.md`.
+
+```python
+import sys; sys.path.insert(0, "tools")
+import calibrate_rig as cr
+c = cr.open_campaign(paths=["/data/clicker_20261125", "/data/checkerboard_20261127"])   # or work_dir=...
+c.precheck(on_progress=cb)        # "Check my data" (nothing fitted or installed)
+c.advance(on_progress=cb)         # runs until a person is needed, a step fails, or everything is done
+c.checklist()                     # plain-language items, worst first
+c.review_targets(); c.finish_review(session_dir, "Abel")
+```
+
+## 1. Calls
+
+| call | returns | notes |
+|---|---|---|
+| `discover(paths, exclude=(), workers=8, on_progress=None)` | `Inventory` (a dict) | Read-only and writes nothing. Takes every file under the paths, with any extension. |
+| `open_campaign(work_dir=None, paths=None, rig=None, options=None)` | `Campaign` | Creates or reopens a campaign. A new campaign needs `paths`. With no `work_dir`, the work dir is `$CALF_ROOT/upload/results/calibrate_rig/<campaign>/`, and `<campaign>` is derived from the folder names, so the same folders reopen the same campaign. `rig` is a rig path, rig dict, preset id or a list of them. A work dir inside a source folder is refused (`ValueError`, plain message). |
+| `Campaign.status()` | dict | `{campaign, work_dir, paths, stages:[{id, title, status, message, started, finished, level}], next, needs_person, failed, finished, busy, precheck, counts, rigs, options}`. Cheap; it never walks the folders. |
+| `Campaign.precheck(on_progress=None, force=False)` | verdict dict + `items` | Runs S0, a light prepare of every clicker session (T21), then T22's `run_precheck`. Writes `precheck/report.html` (serve the whole `precheck/` folder: relative links), `precheck/verdict.json` and the checklist. It is cached by an input hash; `force=True` reruns it. On a missing part: `{"status": "failed", "items": [...]}`. |
+| `Campaign.advance(until=None, on_progress=None)` | `status()` | Runs the stages in order. It stops at `needs_person`, at `failed`, or after the stage `until`. Done stages whose inputs did not change are skipped. |
+| `Campaign.checklist()` | `[item]` | Also writes `checklist.json` and `checklist.md`. |
+| `Campaign.review_targets()` | `[{session_id, rig_id, setting_id, session_dir, label, n_frames, ingested, receipt_sha256, review_command}]` | `review_command` is the argv that starts the review UI (`clicker_session_v2.py review <dir>`; the app adds `--port`/`--reviewer`, or calls T21's functions directly). |
+| `Campaign.finish_review(session_dir, reviewer)` | `{ok, message, remaining, receipt?}` | The "Finish review" button: ingest + seal, then S5 is re-checked. It never raises for a person's mistake (undecided frames, empty name, wrong folder); `message` says what to do. Call `advance()` afterwards to continue. |
+| `Campaign.set_rig(rig, source="user")` | `{rig_id, problems:[str]}` | The rig wizard's Save. `problems` is a list of plain messages from `check_rig`. The rig is stored in `<work>/rigs/<rig_id>.json`. |
+| `Campaign.assign_camera(camera_key, rig_id)` | — | Answers "Unknown camera": every video of that camera belongs to the rig. |
+| `Campaign.set_setting(recording_id, setting_id)` | — | Answers "Which camera setting is …?". |
+| `Campaign.set_sync(session_id, method, offset_s=None, events=None)` | — | Answers "Sound and video not lined up". `method` is `camera_audio`, `marked_event` (`events=[{t_video_s, t_rec_s, video_file?}]`) or `offset` (`t_video = t_rec + offset_s`). |
+| `Campaign.exclude_session(session_id, excluded=True)` | — | "Continue without this session". |
+| `Campaign.set_options(**opts)` | — | Changes options. Only the stages that read an option rerun. |
+| `Campaign.inventory()`, `.rigs()`, `.resolve()`, `.report_spec()` | dicts | Read-only views. `resolve()` gives `{videos, boards, clickers, rigs}`: which rig and setting each recording belongs to. |
+| `list_rig_presets()` | `{rig_id: rig}` | T20's `src/clicker_calibration/rigs/*.json`. A built-in copy of the A/B presets is used only when those files are missing. |
+| `new_rig_template(identity, rig_id=None, n_channels=None)` | rig dict | The wizard's prefilled skeleton (camera match and one setting, taken from a video's identity). Sensors are left empty. |
+| `check_rig(rig)` | `[str]` | Plain-language problems (contract §1.3); `[]` means usable. |
+
+Errors the app should catch: `CampaignBusy` (another window holds `<work>/.lock`; show its message) and
+`ValueError` (bad input; plain message). Every other failure is turned into a `failed` stage plus a FAIL
+checklist item.
+
+**Progress callback:** `on_progress({"stage": id, "message": str, "fraction": float | None})`, the same
+shape as T22's. A callback that raises is ignored. A long job reports the last line of its log as the message.
+
+**Concurrency:** `precheck`, `advance` and `finish_review` take an exclusive non-blocking lock. The app may
+run `advance` in a worker thread: jobs run as subprocesses, so no signal handlers are installed in the
+caller. `status()` reads the in-memory state. After a background run, reopen with
+`open_campaign(work_dir)` to read the file. A stage left `running` when nobody holds the lock (for example
+after a crash) is marked `failed` on open with "Press Continue to run it again".
+
+## 2. Options (`state.options`)
+
+| key | default | meaning |
+|---|---|---|
+| `campaign` | from the folder names | name of the campaign |
+| `pattern` | `None` (detected) | checkerboard inner corners, e.g. `"9x6"` |
+| `thresholds` | `None` (T22 defaults) | pre-check / coverage-gate thresholds, passed to T22 |
+| `prelabel` | `"default"` | `"default"` (codex terra → claude haiku → manual, T16's chain), `"off"`, or `{harness, model, effort}` |
+| `smoke` | `True` | S8: `True` = the first clicker folder of each rig; a folder path; `False` = skip |
+| `registry` | `None` | install target (file or dir); `None` = `CLICKER_REGISTRY_V2`, else the installed registry |
+| `fit_preregistration` | `None` | passed to T17 (its default: preregistration_v6) |
+| `workers` | 8 | parallel ffprobe / detection workers |
+| `sound_speed_m_s` | `None` | S8 fallback when the rig has none (else 1530) |
+| `simulate` | `False` | **testing and app development only**: `SimulatedHooks` write small fake outputs for every stage within seconds |
+
+CLI: `--pattern`, `--prelabel default|off`, `--prelabel-harness/--prelabel-model/--prelabel-effort`,
+`--registry`, `--no-smoke`, `--simulate`, `--rig` (repeatable), `--campaign`, `--work-dir`.
+
+## 3. Stages and state
+
+`<work>/state.json`, schema `calibrate_rig/1`:
+`{schema, campaign, created, updated, work_dir, paths, options, rigs:{rig_id:{path, sha256, source}},
+overrides:{cameras, settings, sync, excluded_sessions}, stages:{id: {status, started, finished, outputs,
+verdict:{level, items}, message, input_hash, runs}}, precheck, jobs}`.
+
+Status values: `pending | running | needs_person | done | failed | skipped`.
+
+| stage | title shown | what it does | output (under `<work>/`) | needs a person when |
+|---|---|---|---|---|
+| `S0_discover` | Find and identify the recordings | ffprobe each file (T21 `media_identity.identify`), link chapters, group folders, match rigs | `inventory.json` | unknown camera; setting not unique; a camera-audio rig whose video has no sound |
+| `S1_board_coverage` | Check the checkerboard and clicker coverage | = `precheck()` (reused when the pre-check is current) | `precheck/` | — |
+| `S2_intrinsics` | Measure the camera lens | `checkerboard_intrinsics.py run` per (rig, setting), then image-circle **detection** (written only when black corners are found, whatever the mode) | `intrinsics/<rig>__<setting>__<hash>/` | — (no boards → `skipped` + MISSING) |
+| `S3_prepare` | Prepare the clicker recordings | T21 full prepare (one job), then T22's `clicker_coverage_verdict` gate per (rig, setting) | `sessions/<group>__<hash>/<rig>/` | sync failed (`needs_sync`), recording refused, or no session |
+| `S4_prelabel` | AI pre-marking of the clicker | T16 `prelabel_runner.run_prelabel` per session; any failure → manual | `<session>/calibrate_rig_prelabel.json` | — |
+| `S5_review` | Your review of the clicker positions | done when every session has a valid `human_confirmation.json` | — | until every target is ingested |
+| `S6_fit` | Calculate the calibration | T17 runner, stages fit+acceptance, one sealed session per (rig, setting) | `fits/<rig>__<setting>__<hash>/` | no lens for a setting |
+| `S7_install` | Check and install the calibration | T17 runner, stage install (always installs; provisional on failed criteria; never overwrites) | `…/install.json` | — |
+| `S8_smoke` | Test run on one recording | the generic runtime runner (T23) if defined, else the D3 runner with the installed profile | `smoke/<rig>__<hash>/` | — (failures are WARN) |
+| `S9_report` | Final report | T22 `build_final_report(out_dir, report_spec())` | `report/index.html` | — |
+
+**Idempotence and invalidation.** Each stage stores `input_hash`, a hash of its own inputs: S0 hashes the
+file listing (path, size, mtime); later stages hash their plan slice, the rig hashes, the options they read
+and the upstream `outputs.fingerprint`. A rerun skips a stage whose hash is unchanged. A change reruns
+exactly the stages it reaches. Session, intrinsics and fit dirs carry a hash of their inputs in their name,
+so changed inputs make a new dir and **old dirs (and a person's review work in them) are never deleted or
+overwritten**. A finished session dir whose manifest says `complete` is reused, never re-prepared.
+
+**Jobs.** Long stages run through `tools/run_clicker_job.py` as a subprocess. The receipt goes to
+`<work>/jobs/<name>__<time>/result.json`, the job log to `process.log`, and failures are appended to
+`docs/error.log`. Unexpected Python errors in the driver are also appended to `docs/error.log`
+(worker `calibrate_rig`).
+
+## 4. Checklist items
+
+```json
+{"id": "S0.camera.TestCam_X1", "stage": "S0_discover", "level": "MISSING",
+ "title": "Unknown camera: please name it",
+ "detail": "2 video recording(s) come from a camera this program does not know (TestCam, X1, 320x240, ...)",
+ "action": "Open 'Rig settings' and either pick the rig this camera belongs to, or create a new rig: ...",
+ "blocking": true,
+ "form": {"kind": "new_rig", "camera_key": "TestCam|X1", "template": {"...rig.json skeleton..."}, "recordings": ["..."]}}
+```
+- `level`: `PASS | WARN | MISSING | FAIL`. Items are sorted worst first, and ids are stable across reruns.
+- `title`, `detail` and `action` are plain language; `action` is always "what to do next".
+- Optional keys:
+  - `blocking` (true: the stage waits for an answer);
+  - `form`, which the app turns into a form:
+    - `new_rig` → wizard (then `set_rig` or `assign_camera`);
+    - `pick_setting` `{recording_id, rig_id, choices}` → `set_setting`;
+    - `sync` `{session_id}` → `set_sync`;
+    - `exclude_session` `{session_id}` → `exclude_session`;
+  - `session_dir` (review items);
+  - `path` (report);
+  - `files` (skipped files);
+  - `verdict` (pre-check verdict word);
+  - `detail_technical` (for the maintainer; hide it by default).
+- Pre-check verdicts map `sufficient → PASS`, `marginal → WARN`, `insufficient → MISSING`. The S3 gate maps
+  `ok / marginal / insufficient / missing` to PASS / WARN / MISSING / MISSING.
+- "Not available yet: …" (FAIL) means another task's file is not installed. The run resumes at that
+  step once it is.
+
+## 5. Discovery rules
+
+- Every file under the inputs, in any extension; the campaign's work dir is excluded.
+- Classification: an empty file → skipped. ffprobe unreadable → skipped ("not a video or sound file"). A
+  real video stream that is not cover art → video, unless it is a still image (an image demuxer or ≤ 1
+  frame), which is skipped. Audio streams only → audio.
+- Multi-file recordings, per folder and kind, in time order:
+  - video: GoPro chapters (`GHccNNNN`, `GXccNNNN`, `GOPRNNNN`/`GPccNNNN`), else contiguous creation times
+    (±2 s) with the same camera and setting;
+  - audio: BWF timecode contiguity (`time_reference`, ±10 ms), else numbered parts (`take_0001`,
+    `take_0002`), else contiguous times;
+  - parts must share channels and sample rate.
+- Sessions (one per folder):
+  - video + audio → clicker. Each video recording is paired with the sound recording(s) that really
+    overlap it: more than min(30 s, 25 % of the shorter recording). Recorder clocks can be minutes off, so
+    an edge overlap does not count. With no overlap, the pairing is a guess (WARN). A sound file that
+    overlaps no video → "not used" (PASS item);
+  - video only → checkerboard;
+  - audio only → WARN.
+- Clicker sessions of different rigs with the same setting and overlapping times get the same group
+  label, so T21 cross-checks them (A/B recorded together).
+- Camera key: T21's `camera_key` (GPMF CASN, else serial, else make|model). With none,
+  `unnamed:<w>x<h>@<fps>:<codec>`.
+- Rig: an override, else the unique campaign rig whose `camera.match` fits, else a matching preset (added
+  automatically), else the single campaign rig with an empty match `{}` ("any video"), else "Unknown
+  camera". Setting: T21 `match_rig`, or an override.
+- Dry run on the real A/B data (`test/calibrate_rig/driver`, 2026-11-29): 47 files, 6 skipped, 6 clicker
+  sessions and 3 board groups (A only). The pairing is the same as the hand-made prepare_v2 plans
+  (Boost = `261125_003.WAV` for A and B; `261125_002.WAV` is not used). MISSING: no B checkerboards.
+
+## 6. Interfaces called (owners)
+
+| hook | called as | owner |
+|---|---|---|
+| identity | `media_identity.identify(path)`, `match_rig`, `setting_matches`, `camera_matches` | T21 |
+| prepare | `julia tools/run_calibrate_prepare_generic.jl PLAN.json` (via run_clicker_job), PLAN `{sessions:[{session_dir, session, mode, rig_path, setting_id, videos, audio, sync?, lens_prior?}], cross_check, mode}`; reads `<session_dir>/prepare_generic_manifest.json` `{status: complete \| light_complete \| needs_sync \| refused \| failed, message}` | T21 |
+| pre-check | `calibrate_rig_reports.run_precheck(out_dir, checkerboard=[{rig_id, setting_id, setting_label, videos}], sessions=[dirs], pattern, thresholds, workers, on_progress, expected=[{rig_id, setting_id, setting_label}])` | T22 |
+| S3 gate | `calibrate_rig_reports.clicker_coverage_verdict(rows, width, height, thresholds)` with the rows of `<session>/precheck_events.csv` | T22 |
+| final report | `calibrate_rig_reports.build_final_report(out_dir, spec)`; `spec = Campaign.report_spec()`. Falls back to a short built-in page | T22 |
+| intrinsics | `checkerboard_intrinsics.py run --device <rig_id> --eis-mode <eis or setting> --clips clips.csv --out <dir>`, then `calibrate_rig.py _image-circle RUN_DIR` (detection-based) | existing |
+| pre-labels | `prelabel_runner.run_prelabel(session_dir, choice, on_progress=None) -> {status: done \| manual \| skipped, harness, model, message}`; `choice` = `"default"` or `{harness, model, effort}` (`"off"` never reaches it). **Expected file `tools/prelabel_runner.py`: tell T15/the lead if you name it differently.** | T16 |
+| ingest | `clicker_session_v2.ingest(session_dir, reviewer)` (SystemExit messages translated) | T21 |
+| fit / install | `julia tools/run_clicker_fit_install_v2.jl CONFIG.json`; CONFIG `calibrate_rig/fit_install_config/1` with `stages` `["fit","acceptance"]` (S6), then `["install"]` (S7); reads `acceptance.json`, `install.json`, `fit_install_log.json` | T17 |
+| smoke | a generated `smoke_run.jl`: `run_contiguous_folders_calibrated_2_1(folder, rig_path; res_dir, c_m_s)` if defined (T23), else `run_contiguous_folders_calibrated(folder, :A/:B; calibration_path=<installed file>)` for the D3 presets | T23 / existing |
+
+## 7. Tests
+
+```sh
+.venv/bin/python -I -m pytest -p no:cacheprovider -q tools/test_calibrate_rig.py test/calibrate_rig/driver
+```
+- `tools/test_calibrate_rig.py`, about 5 s, on synthetic folders made with ffmpeg at test time: a non-GoPro
+  video with audio plus a 4-channel FLAC, GoPro-named video-only chapters, a BWF recording in two parts,
+  junk files with odd extensions, a still image, an mp3 with cover art, and a video with a `.weird`
+  extension. It covers discovery, grouping, resume, invalidation, the simulated full flow with review,
+  stub failures, lock and crash recovery, checklist wording, and the CLI.
+- `test/calibrate_rig/driver/test_driver_real_dry_run.py`: discovery + S0 on the real A/B folders,
+  read-only (it checks that the source folders are unchanged); skipped when the data is absent.
