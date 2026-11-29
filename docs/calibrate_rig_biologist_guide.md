@@ -47,7 +47,7 @@ The **Checklist** on the right lists what needs attention, worst first, and what
 
 ## 5. What "provisional" means
 
-The calibration is installed and usable, but it did not pass every check; the Results screen says why. Use its positions with care, check that the dots in the report's test pictures sit on the clicker, and record what is asked to replace it. Nothing is ever overwritten. To pass, the checkerboard must cover all parts of the picture with this camera, clicks must cover at least 6 of the 9 parts, the typical error on clicks kept aside must be under 3 degrees and better than with no calibration, and the camera must not have turned more than 2 degrees since its last calibration. If you took the camera off the array and put it back, tell the maintainer.
+The calibration is installed and usable, but it did not pass every check; the Results screen says why. Use its positions with care, check that the dots in the report's test pictures sit on the clicker, and record what is asked to replace it. Nothing is ever overwritten. To pass, the checkerboard must cover all parts of the picture with this camera, clicks must cover at least 6 of the 9 parts, the typical error on clicks kept aside must be under 3 degrees and better than with no calibration, and the camera must not have turned more than 2 degrees since its last calibration. If the camera or hydrophones were moved or re-mounted, say so **before calculating**: "Rig settings", tick "Moved or re-mounted?" and give the date.
 
 ## 6. When to ask for help
 

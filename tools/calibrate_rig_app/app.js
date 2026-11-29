@@ -488,7 +488,9 @@ function rigForm(cid, camera, template) {
     offset: h("input", {type: "number", step: "any", value: sync.offset_s ?? ""}),
     source: h("select", {}, [["clicker", "Clicker"], ["pinger", "Pinger"], ["tap", "Tapping"], ["other", "Other short sound"]]
       .map(([v, t]) => h("option", {value: v, selected: (original.source || {}).kind === v}, t))),
-    mounted: h("input", {type: "date", value: (original.mount || {}).mounted_on || ""}),
+    moved: h("input", {type: "checkbox", checked: !!(original.mount || {}).remount_declared}),
+    movedOn: h("input", {type: "date", "aria-label": "Date of the move or re-mounting",
+      value: (original.mount || {}).remount_declared ? (original.mount.mounted_on || "") : ""}),
   };
   const table = h("tbody", {});
   const refSel = h("select", {});
@@ -519,7 +521,8 @@ function rigForm(cid, camera, template) {
     rig.sync = {method: F.sync.value};
     if (F.sync.value === "offset" && number(F.offset.value) !== null) rig.sync.offset_s = number(F.offset.value);
     rig.source = {...(rig.source || {}), kind: F.source.value};
-    rig.mount = {...(rig.mount || {}), mounted_on: F.mounted.value || null};
+    rig.mount = {...(rig.mount || {}), remount_declared: F.moved.checked};
+    if (F.moved.checked) rig.mount.mounted_on = F.movedOn.value || null;
     return rig;
   }
 
@@ -530,10 +533,11 @@ function rigForm(cid, camera, template) {
     clearTimeout(timer);
     timer = setTimeout(async () => {
       try {
-        const r = await api("/api/rig/check", {rig: build()});
+        const r = await api("/api/rig/check", {rig: build(), id: cid, camera_key: camera});
         problems.replaceChildren(r.problems.length
           ? h("div", {cls: "warnbox"}, h("b", {}, "Still to fix:"), h("ul", {}, r.problems.map(p => h("li", {}, p))))
-          : h("p", {cls: "good"}, "✓ The rig description is complete."));
+          : h("p", {cls: "good"}, "✓ The rig description is complete."),
+          ...(r.warnings || []).map(w => h("div", {cls: "warnbox", role: "alert"}, w)));
       } catch (e) { showError(e); }
     }, 400);
   }
@@ -551,8 +555,8 @@ function rigForm(cid, camera, template) {
     }));
   }
   refSel.addEventListener("change", () => { state.reference = refSel.value; changed(); });
-  for (const el of [F.name, F.label, F.rigId, F.recName, F.nch, F.offset, F.mounted, ...F.settings.map(x => x.input)]) el.addEventListener("input", changed);
-  for (const el of [F.sync, F.source]) el.addEventListener("change", changed);
+  for (const el of [F.name, F.label, F.rigId, F.recName, F.nch, F.offset, F.movedOn, ...F.settings.map(x => x.input)]) el.addEventListener("input", changed);
+  for (const el of [F.sync, F.source, F.moved]) el.addEventListener("change", changed);
   rows(); refOptions(); changed();
 
   const field = (label, ...el) => h("div", {cls: "field"}, h("label", {}, label), ...el);
@@ -572,7 +576,10 @@ function rigForm(cid, camera, template) {
       sketch),
     card(h("h3", {}, "Recording"),
       field("How video and sound are lined up", F.sync), offsetField,
-      field("Calibration sound", F.source), field("Camera on the array since", F.mounted)),
+      field("Calibration sound", F.source)),
+    card(h("h3", {}, "Moved or re-mounted?"),
+      h("div", {cls: "row"}, h("label", {}, F.moved, " Yes, the camera or hydrophones were moved or re-mounted on"), F.movedOn),
+      h("p", {cls: "muted small"}, "Tick this if they were moved, or taken off and put back, since the last calibration. A changed position is then expected and does not by itself make the result provisional. The clicker must be recorded after that date.")),
     card(problems, h("div", {cls: "row"}, act("Save this rig", async () => {
       const r = await api("/api/rig/save", {id: cid, rig: build(), camera_key: camera});
       if (!r.ok) { problems.replaceChildren(h("div", {cls: "warnbox"}, h("ul", {}, r.problems.map(p => h("li", {}, p))))); return; }
