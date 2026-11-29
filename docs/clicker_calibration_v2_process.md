@@ -149,6 +149,13 @@ Open findings:
   transfers to Nov Boost (2.99° held-out). A vs B agree within 0.2–0.8° in Nov. B Feb differs from
   B Nov by 3.1–3.6° (pitch), consistent with a remount or with the contaminated ungated Feb fit.
 - The gate keeps about half of the clicks. A fresh, untouched session is needed to confirm it.
+- **Heavy tail after the gate (2026-11-29):** 12–35% of the gated clicks are still > 15° off, for v2 and
+  the uncalibrated baseline alike (acoustic outliers, not calibration). Medians are reliable, single clicks
+  are not. Deployment output needs a per-click quality flag that works with one rig.
+- In HS Boost, v2 is no better than the uncalibrated baseline (A 1.97° vs 2.33°; B 3.01° vs 2.56°; held-out
+  A 3.40° vs 3.44°, B 2.33° vs 1.63°). In Off and On, v2 is 2–4× better.
+- Figures: `calibration_records/fit_reports/figures/` (error CDFs, frame coverage, rollout overlay frames),
+  made by `calibration_records/fit_drivers/plot_gated_results_20261125.py`.
 - The per-frame EIS correction cannot be identified at the clicker events so far.
 
 **First real rollout, Tutti 2026-11-13 (HS Boost, both rigs; 2026-11-28).** Driver
