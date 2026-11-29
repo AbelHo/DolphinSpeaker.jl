@@ -122,7 +122,7 @@ async function viewHome() {
 // ---------------------------------------------------------------- folder chooser
 async function viewChoose(cid) {
   const mine = renderId;
-  const data = await api("/api/browse?path=" + encodeURIComponent(ui.browsing));
+  const [data, home] = await Promise.all([api("/api/browse?path=" + encodeURIComponent(ui.browsing)), api("/api/home")]);
   if (mine !== renderId) return;
   const open = p => { ui.browsing = p; clearError(); route(); };
   const toggle = (p, on) => { on ? ui.chosen.add(p) : ui.chosen.delete(p); route(); };
@@ -141,6 +141,13 @@ async function viewChoose(cid) {
         h("label", {}, h("input", {type: "checkbox", checked: ui.chosen.has(here), onchange: ev => toggle(here, ev.target.checked)}), " Use this whole folder")),
       h("p", {cls: "muted"}, `Directly in this folder: ${data.videos} video file(s), ${data.sounds} sound file(s), ${data.others} other file(s).`),
       h("div", {cls: "folders"}, rows.length ? rows : h("div", {cls: "f muted"}, "No folders inside."))) : null,
+    cid ? null : card(h("h3", {}, "Where to save the results"),
+      h("p", {}, "Results will be saved in: ", h("span", {cls: "mono"}, home.results_dir)),
+      h("p", {cls: "muted small"}, "To change it, open the folder you want in the list above, then press the button. " +
+        "Pick a folder with plenty of free space (about 5–20 GB per calibration). Your recordings are never changed."),
+      here ? act("Save results in the folder shown above", async () => {
+        await api("/api/config", {results_dir: here}); setNotice("Results will be saved in " + here); route();
+      }) : null),
     card(h("h3", {}, `Ticked (${ui.chosen.size})`),
       [...ui.chosen].map(p => h("div", {cls: "row"}, h("span", {cls: "mono grow"}, p),
         h("button", {type: "button", cls: "link", onclick: () => toggle(p, false)}, "remove"))),

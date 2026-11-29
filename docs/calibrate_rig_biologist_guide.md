@@ -25,7 +25,7 @@ Double-click **Calibration Assistant** (Linux and Windows: desktop icon; macOS: 
 | Screen | What you do | Picture |
 |---|---|---|
 | Home | Start a new calibration or open an earlier one. Its label says what it is waiting for. | [start](../calibration_runs/t16_screens/demo_01_home.png), [later](../calibration_runs/t16_screens/demo_14_home_finished.png) |
-| Choose recordings | Tick the folders with your videos and sound. Folder names do not matter. | [choose](../calibration_runs/t16_screens/demo_02_choose_recordings.png) |
+| Choose recordings | Tick the folders with your videos and sound. Folder names do not matter. Under "Where to save the results", open a folder with free space and press the button (default: CalibrationAssistant in your home folder). | [choose](../calibration_runs/t16_screens/demo_02_choose_recordings.png) |
 | 1. Recordings | Check what was found. A camera the program does not know shows "Describe this rig". | [new camera](../calibration_runs/t16_screens/demo_03_unknown_camera.png), [known](../calibration_runs/t16_screens/demo_06_recordings_known.png) |
 | Describe this rig | Pick a rig you already use, or type each sensor's position (cm) and recorder channel. Compare the drawings with the real array. | [empty](../calibration_runs/t16_screens/demo_04_rig_wizard_empty.png), [filled](../calibration_runs/t16_screens/demo_05_rig_wizard_filled.png) |
 | 2. Check my data | Press the button, read each card, look at the pictures. Nothing is calibrated yet. | [before](../calibration_runs/t16_screens/demo_07_check_before.png), [result](../calibration_runs/t16_screens/demo_08_check_green.png) |

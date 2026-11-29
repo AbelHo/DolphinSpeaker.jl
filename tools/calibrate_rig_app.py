@@ -1135,6 +1135,12 @@ class App:
                 p = Path(str(results_dir)).expanduser()
                 if not p.is_dir():
                     raise AppError(f"{p} is not a folder on this computer.")
+                probe = p / f".write_test_{os.getpid()}"
+                try:
+                    probe.write_text("ok", encoding="utf-8")
+                    probe.unlink()
+                except OSError:
+                    raise AppError(f"This program cannot save files in {p}. Choose a folder you can write to.")
                 changes["results_dir"] = str(p.resolve())
             else:
                 changes["results_dir"] = None
