@@ -1,0 +1,100 @@
+{
+  "label": "GoPro B on D3 (0.18 m triangle)",
+  "sound_speed_m_s": null,
+  "medium": "water",
+  "mount": {
+    "remount_declared": false,
+    "mounted_on": "2026-02-01"
+  },
+  "camera": {
+    "name": "GoPro B",
+    "settings": [
+      {
+        "label": "HyperSmooth Boost",
+        "id": "hs_boost",
+        "match": {
+          "zfov_deg": 122.113,
+          "eis_mode": "HS Boost"
+        }
+      },
+      {
+        "label": "HyperSmooth On",
+        "id": "hs_eis",
+        "match": {
+          "zfov_deg": 138.034,
+          "eis_mode": "HS EIS"
+        }
+      },
+      {
+        "label": "Stabilisation off",
+        "id": "off",
+        "match": {
+          "zfov_deg": 148.277,
+          "eis_mode": "Off"
+        }
+      }
+    ],
+    "match": {
+      "casn": "C3441327549773"
+    }
+  },
+  "rig_id": "gopro_d3_B",
+  "sync": {
+    "method": "camera_audio"
+  },
+  "frames": {
+    "camera": "x_right_y_up_z_forward",
+    "array": "x_right_y_up_z_forward"
+  },
+  "source": {
+    "kind": "clicker",
+    "threshold": null,
+    "band_hz": null,
+    "min_spacing_s": null
+  },
+  "array": {
+    "sensors": [
+      {
+        "recorder_channel": 3,
+        "position_m": [
+          0.09000000000000001,
+          -0.05196152422706631,
+          0.0
+        ],
+        "id": "h3"
+      },
+      {
+        "recorder_channel": 4,
+        "position_m": [
+          6.363451432349441e-18,
+          0.10392304845413264,
+          0.0
+        ],
+        "id": "h4"
+      },
+      {
+        "recorder_channel": 5,
+        "position_m": [
+          -0.09,
+          -0.05196152422706633,
+          0.0
+        ],
+        "id": "h5"
+      }
+    ],
+    "recorder": {
+      "name": "Zoom F6",
+      "n_channels": 5,
+      "sample_rate_hz": 192000
+    },
+    "reference": "h5",
+    "array_id": "d3_triangle_0p18",
+    "front_hint": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "position_uncertainty_m": 0.001
+  },
+  "schema_version": "calibrate_rig/rig/1"
+}

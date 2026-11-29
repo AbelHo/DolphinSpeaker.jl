@@ -1,0 +1,6 @@
+{
+  "note": "Synthetic pinhole checkerboard prior for the T20 generic-rig tests (not a real camera).",
+  "resolution": {"width": 1920, "height": 1080},
+  "model": {"family": "pinhole", "params": {},
+            "camera": {"fx": 1400.0, "fy": 1400.0, "cx": 959.5, "cy": 539.5, "k1": -0.05, "k2": 0.01, "k3": 0.0, "p1": 0.0, "p2": 0.0}}
+}
