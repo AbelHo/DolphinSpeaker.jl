@@ -7,11 +7,10 @@ import torch
 from torch import nn
 import torch.nn.functional as F
 
-from corpus import ALIGN, CONTEXT, HOP, SR, read
+from corpus import ALIGN, CONTEXT, HOP, SR, PCMWindow
 
 LOW, HIGH, BANDS = 250, 16000, 192
 STEPS = (1, 4)
-FREQUENCIES = (48, 12)
 NORM_FRAMES = 2 * SR // HOP
 CORE = 32 * SR
 PROPOSAL_FLOOR = 0.05
@@ -78,9 +77,10 @@ def project(cin, cout, kernel, stride, padding):
 
 
 class Detector(nn.Module):
-    def __init__(self, long_extra=False):
+    def __init__(self, long_extra=False, finer_frequency=False):
         super().__init__()
-        self.fine = nn.Sequential(project(4, 24, (3, 5), (1, 4), (1, 2)), Residual(24))
+        stride = 2 if finer_frequency else 4
+        self.fine = nn.Sequential(project(4, 24, (3, 5), (1, stride), (1, 2)), Residual(24))
         self.middle = nn.Sequential(project(24, 40, 3, 2, 1), Residual(40))
         self.coarse = nn.Sequential(project(40, 64, 3, 2, 1), Residual(64))
         self.mid_link = nn.Conv2d(40, 24, 1)
@@ -117,14 +117,16 @@ def regression(values, head):
 
 def decode(heads, start, a, b, eof, minimum=PROPOSAL_FLOOR):
     batches = []
-    for head, (feature, step, nf) in enumerate(zip(heads, STEPS, FREQUENCIES)):
+    for head, (feature, step) in enumerate(zip(heads, STEPS)):
         z = feature[0].float()
+        nf = z.shape[-1]
         logits = z[0]
         peak = F.max_pool2d(logits[None, None], 3, stride=1, padding=1)[0, 0]
         t, f = ((logits == peak) & (logits >= math.log(minimum / (1 - minimum)))).nonzero(as_tuple=True)
         values = z[:, t, f].T
         delta, sides, widths = regression(values[:, 1:], head)
-        centers_gpu = (t + delta).double() * (step * HOP / SR) + start / SR
+        grid_sample = t * (step * HOP) + start
+        centers_gpu = (grid_sample.double() + delta.double() * (step * HOP)) / SR
         keep = (centers_gpu >= a / SR) & (centers_gpu < b / SR)
         # Bin centers and anchors are identical in target construction.
         anchor = LOW + (f + 0.5) * ((HIGH - LOW) / nf)
@@ -177,12 +179,13 @@ def scan(model, spec, record, region, source=None, minimum=PROPOSAL_FLOOR, core=
     device = next(model.parameters()).device
     candidates = []
     model.eval()
+    window = PCMWindow(record, region, source)
     for a in range(region.start, region.end, core):
         b = min(a + core, region.end)
         start = a - CONTEXT
         frames = ((b + CONTEXT - start + ALIGN - 1) // ALIGN) * (ALIGN // HOP)
         raw_a, raw_b = support(start, frames)
-        pcm = read(record, raw_a, raw_b, region, source)
+        pcm = window.read(raw_a, raw_b)
         audio = torch.from_numpy(pcm)[None].to(device)
         features = spec(audio, frames)
         with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):

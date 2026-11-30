@@ -26,3 +26,21 @@ The input features are 192 bands. A frequency stride of four at the stem gives t
 The central 1.28 s of each training window receives supervision. The model sees 4.16 s of feature halo on each side plus the raw 2 s normalization support. The sampler reserves eight seconds on the training side of every held-region boundary. Source reads during training, augmentation, and mining are clamped to permitted regions. The sampler chooses a class in a 2:1 ratio and then a bout and call. It supervises other eligible call centers in the same crop, rescales Raven boxes under speed augmentation, and masks ambiguous boxes in the negative loss. Sparse unmarked background receives lower negative weight. Each epoch rounds its planned window count up to a multiple of the effective batch size of eight.
 
 Continuous inference assigns each peak to the 32 s core containing its decoded center. Pilot holdouts are scored at the cut selected on the two inner holdouts. Separate all-pilot fits are replayed over the entire recording. The permitted reporting floor is 0.05. Candidate diagnostics at this floor refer to local peaks before joint duplicate suppression. Predictions at every confidence above the floor remain available in the raw and reduced arrays.
+
+## April development and independent June benchmark
+
+Commit the measured pilot report before loading the joint April inventory. The launcher compares the report to its committed contents before opening April recordings.
+
+```sh
+python run_job.py runs/april.log python -u experiment.py april
+```
+
+The runner first fits and scores the baseline on all four date folds. The measured balance of proposal, timing, duplicate and threshold misses selects one revision. The revised fits retain the held dates and seeds. All April prediction arrays, checkpoints, detailed scoring and coverage stay under `artifacts/april/`. The runner selects one recipe, phase and cutoff from held-date predictions, refits that selection on all April recordings, and writes `APRIL_DEVELOPMENT.md` and `frozen_april.json`.
+
+Commit the freeze and April report before opening the June folder. The June command checks the committed manifest, source digests and exact weight SHA-256 before loading June. Use a distinct output tree for any future experiment.
+
+```sh
+python run_job.py runs/june.log python -u experiment.py june
+```
+
+Preserve the full per-file Raven exports, raw peaks, coverage audit and digest manifest in `artifacts/june/`. June uses the single frozen threshold across both subtypes and every recording. The ridge comparison reuses its two archived per-file exports.

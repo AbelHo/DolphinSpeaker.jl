@@ -117,7 +117,7 @@ def details(held, refit):
     return lines
 
 
-def report_text(stages, artifacts, first_call):
+def report_text(stages, artifacts, first_call, receipt):
     base, mined = stages["base"], stages["mined"]
     lines = [
         "# Dugong chirp and trill pilot",
@@ -127,9 +127,9 @@ def report_text(stages, artifacts, first_call):
         f"The first target starts at {first_call:.4f} s. All predictions count against Raven, including "
         "background between bouts and the prefix with no target rows.",
         "",
-        f"The mined held-bout fit **{'passed' if gate(mined['held']) else 'missed'}** the common operating-point gate. "
-        "The gate requires both recalls above 90% and pooled precision above 80% at each fold's selected setting "
-        "and uses the combined held counts. Full-pilot replay measures fitting and memorization on the same audio.",
+        f"The mined held-bout result **{'passed' if gate(mined['held']) else 'missed'}** the three-part gate "
+        "of both recalls above 90% and pooled precision above 80%. Each fold uses a cutoff shared by both subtypes. "
+        "Full-pilot replay measures performance on audio used for fitting.",
         "",
         "## Full-duration scores",
         "",
@@ -170,8 +170,11 @@ def report_text(stages, artifacts, first_call):
                   "`python run_job.py runs/pilot.log python -u pilot_run.py` trains all seven roles. "
                   "`python pilot_report.py` runs whole-file replay, scores at both IoUs, and regenerates this report. "
                   "See the [execution notes](REPRODUCE.md) for the CUDA environment.", "",
+                  "The seven fits and their held scans used `377a69d`. The whole-file replay used integer "
+                  "sample-grid decoding. The earlier decoder's equivalent 16/32 s partition check differed "
+                  "by at most 1.954 μs because the offset was added in float32 before conversion to absolute time.", "",
                   f"- [Sample ownership and annotation inventory]({artifacts}/coverage.json)",
-                  f"- [Model and prediction digests]({artifacts}/manifest.json)",
+                  f"- Artifact manifest SHA-256 `{receipt}`. [Model and prediction digests]({artifacts}/manifest.json).",
                   f"- [Counts, thresholds, precise timing errors, curves, and per-selection ledger]({artifacts}/metrics.json)",
                   f"- [Precision–recall curves]({artifacts}/precision_recall.png)",
                   f"- [Spectrograms with Raven and predicted boxes]({artifacts}/trills_and_overlap.png)",
@@ -231,12 +234,15 @@ def main():
             write_raven(output / "raven" / phase / name / (record.path.stem + ".Table.1.selections.txt"), rows)
     dump(output / "metrics.json", stages)
     os.environ.setdefault("MPLCONFIGDIR", "/tmp/dugong-matplotlib")
+    import matplotlib
+    matplotlib.use("Agg")
     matched_curve_plot(output / "precision_recall.png", stages)
     box_plot(output / "trills_and_overlap.png", record, stages["mined"]["held"], stages["mined"]["refit"])
     manifest = {str(path.relative_to(output)): digest(path) for path in sorted(output.rglob("*"))
                 if path.is_file() and path.name != "manifest.json"}
     dump(output / "manifest.json", {"files": manifest, "pilot_audio_sha256": digest(record.path)})
-    args.report.write_text(report_text(stages, os.path.relpath(output, args.report.resolve().parent), first_call))
+    args.report.write_text(report_text(stages, os.path.relpath(output, args.report.resolve().parent),
+                                       first_call, digest(output / "manifest.json")))
     for key, s in stages.items():
         print(row_line(f"{key} held", s["held"]))
         print(row_line(f"{key} refit", s["refit"]))

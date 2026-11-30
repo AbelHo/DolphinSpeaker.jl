@@ -193,6 +193,27 @@ def read(record, start, stop, region, source=None):
     return out
 
 
+class PCMWindow:
+    """Reuse adjacent scan cores' raw overlap with bounded memory."""
+
+    def __init__(self, record, region, source):
+        self.record = record
+        self.region = region
+        self.source = source
+        self.start = 0
+        self.stop = 0
+        self.buffer = None
+
+    def read(self, start, stop):
+        if self.buffer is not None and self.start <= start < self.stop < stop:
+            tail = read(self.record, self.stop, stop, self.region, self.source)
+            samples = np.concatenate((self.buffer[start - self.start:], tail))
+        else:
+            samples = read(self.record, start, stop, self.region, self.source)
+        self.start, self.stop, self.buffer = start, stop, samples
+        return samples
+
+
 if __name__ == "__main__":
     records, regions, bouts = pilot()
     for index, bout in enumerate(bouts, 1):
