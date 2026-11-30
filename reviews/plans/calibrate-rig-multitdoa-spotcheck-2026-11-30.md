@@ -1,7 +1,8 @@
 # Plan: calibrated multitdoa runner + dolphin spot check (replaces S8) — 2026-11-30
 
-Status: **draft for user review, not delegated yet.** Proposed owner: `cal2-t15-driver-1129`, switched to
-**claude sonnet / high** (`/model sonnet`) after its compaction. One agent does everything; small fixes go in any
+Status: **reviewed by the user (edits d0176d5) and the lead.** Owner: **a fresh claude sonnet / high agent**
+(`cal2-t26-multitdoa-1130`). Most of the work is in the Julia runtime and the multitdoa code, not in T15's driver;
+the driver part is documented in `docs/calibrate_rig_driver.md`. One agent does everything; small fixes go in any
 of the files below, with no hand-offs.
 
 ## Goal
@@ -49,7 +50,13 @@ This becomes the default S8 of the turnkey driver. The current full test run sta
 
 ## Design
 
-### 1. Setter (in `src/config.jl`)
+### 1. Setter (in `src/config.jl`, next to `set_device__ophk_acoustic_D3()`)
+
+`config.jl` includes `clicker_calibration/preset_bridge.jl` on line 2, and through it T23's `preset_bridge_2_1.jl`,
+so the setters are thin NEW functions in `config.jl` that call T23's code. Keep them small: the selection and
+activation logic stays in the clicker-calibration files, where it is tested. `config.jl` is included several
+times, so definitions only, with no top-level state that a re-include would reset (guard it like
+`preset_bridge_2.jl` does). The existing `set_device__…` functions stay untouched.
 
 - **Explicit:** `set_rig_calibration!(rig; calibration_path=:auto, recording=nothing, c_m_s=nothing, setting_id=nothing)`.
   - `rig` = a preset id (`:A`, `:B`, `"gopro_d3_A"`), a `rig.json` path or a Dict.
@@ -62,7 +69,11 @@ This becomes the default S8 of the turnkey driver. The current full test run sta
   - Prints what it chose and why, and writes it to `calibration_used.json` at run time.
 - `clear_rig_calibration!()` and `current_rig_calibration()`.
 - Refusals and warnings exactly as `select_profile_v2_1` gives them (plain language).
-- Allow a bypass parameter to be set to bypass this check to force this configuration.
+- **Bypass:** `force=true` uses the rig and the given `calibration_path` (or the auto-selected candidate) even when
+  `select_profile_v2_1` refuses: outside the validity window, no unique match, an undeclared remount gap (e.g. B on
+  2026-11-13). The override and the refusal text are recorded as a warning in `calibration_used.json`, and the run
+  prints it. It never overrides a hard mismatch that would make the pixels wrong: frame size, sample rate,
+  channel count, or a different camera serial than the profile.
 - Usage, as in `run_syncVid.jl`:
   ```julia
   include("run_example.jl"); include("run_multitdoa_2.jl")
@@ -76,7 +87,9 @@ This becomes the default S8 of the turnkey driver. The current full test run sta
 - **Requires an active rig calibration.** It refuses plainly otherwise, unless `uncalibrated=true` is passed
   explicitly.
 - **Sync:** drift-aware affine (`fit_folder_sync_affine_2` with the rig), exact chapter frames. No joined
-  video, no overlay video combination unless `render=true`. Look and follow the previous conventions too.
+  video and no overlay video unless `render=true`. Otherwise follow the existing conventions of
+  `run_contiguous_folders_multitdoa`: the same result folder layout and file names, the per-method webui CSVs, the
+  combined audacity label files, and the summary table.
 - **Per file:** `process_detections_multitdoa_2`.
   - Impulse1–4 as now (calibrated via the active calibration).
   - Impulse5/6 directions via the calibrated path (finding 1).
@@ -93,7 +106,9 @@ This becomes the default S8 of the turnkey driver. The current full test run sta
 
 `spotcheck(res_dir, method="Impulse6_srpPhat", n=30, bins=15, out=None)`:
 - **Pick by ACOUSTIC quality only, never by where the dot lands:**
-  - status not `impossible_tdoa` / `nonfinite_*`;
+  - status not `impossible_tdoa` / `nonfinite_*`. SRP-PHAT (Impulse6) always returns a feasible direction, so
+    for it this filter removes nothing; use the gated twin's flag instead (GCC closure ≤ `closure_max`, as
+    `Impulse6g_srpPhat-gated` does);
   - part of a click train;
   - high received level;
   - low closure / residual.
