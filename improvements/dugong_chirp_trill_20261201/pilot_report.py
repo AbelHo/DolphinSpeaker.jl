@@ -32,7 +32,7 @@ def matched_curve_plot(output, stages):
     import matplotlib.pyplot as plt
 
     fig, panels = plt.subplots(2, 2, figsize=(11, 7), sharex=True, sharey=True, constrained_layout=True)
-    for panel, (phase, stage) in zip(panels, (
+    for panel, (phase, stage) in zip(panels.flat, (
         ("base", "held"), ("mined", "held"), ("base", "refit"), ("mined", "refit")
     )):
         report = stages[phase]
