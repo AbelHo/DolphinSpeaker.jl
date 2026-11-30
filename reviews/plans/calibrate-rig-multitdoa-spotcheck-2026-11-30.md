@@ -49,7 +49,7 @@ This becomes the default S8 of the turnkey driver. The current full test run sta
 
 ## Design
 
-### 1. Setter (new file `src/clicker_calibration/rig_setter_2_1.jl`, or next to `preset_bridge_2_1.jl`)
+### 1. Setter (in `src/config.jl`)
 
 - **Explicit:** `set_rig_calibration!(rig; calibration_path=:auto, recording=nothing, c_m_s=nothing, setting_id=nothing)`.
   - `rig` = a preset id (`:A`, `:B`, `"gopro_d3_A"`), a `rig.json` path or a Dict.
@@ -62,6 +62,7 @@ This becomes the default S8 of the turnkey driver. The current full test run sta
   - Prints what it chose and why, and writes it to `calibration_used.json` at run time.
 - `clear_rig_calibration!()` and `current_rig_calibration()`.
 - Refusals and warnings exactly as `select_profile_v2_1` gives them (plain language).
+- Allow a bypass parameter to be set to bypass this check to force this configuration.
 - Usage, as in `run_syncVid.jl`:
   ```julia
   include("run_example.jl"); include("run_multitdoa_2.jl")
@@ -75,7 +76,7 @@ This becomes the default S8 of the turnkey driver. The current full test run sta
 - **Requires an active rig calibration.** It refuses plainly otherwise, unless `uncalibrated=true` is passed
   explicitly.
 - **Sync:** drift-aware affine (`fit_folder_sync_affine_2` with the rig), exact chapter frames. No joined
-  video, no overlay video and no audacity combination unless `render=true`.
+  video, no overlay video combination unless `render=true`. Look and follow the previous conventions too.
 - **Per file:** `process_detections_multitdoa_2`.
   - Impulse1–4 as now (calibrated via the active calibration).
   - Impulse5/6 directions via the calibrated path (finding 1).
