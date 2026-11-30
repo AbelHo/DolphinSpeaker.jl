@@ -12,6 +12,7 @@ can be switched off.
 | adding a new rig | [`docs/calibrate_rig_contract.md`](../docs/calibrate_rig_contract.md) §1 (`rig.json`) |
 | a developer / command line | [`docs/calibrate_rig_driver.md`](../docs/calibrate_rig_driver.md) |
 | looking for results, decisions, history | [`docs/clicker_calibration_v2_process.md`](../docs/clicker_calibration_v2_process.md) |
+| picking up the work (state, decisions, open items) | `docs/clicker_calibration_v2_handoff.md` |
 
 ## 1. Record
 
