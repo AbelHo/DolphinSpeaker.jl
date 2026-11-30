@@ -13,6 +13,8 @@ from detector import COLUMNS, PROPOSAL_FLOOR
 from event import counts, intervals, iou_matrix, match
 from training import saved_rows
 
+STRATA = (*KINDS, "faint", "nonfaint", *(f"{k}/{f}" for k in KINDS for f in ("faint", "nonfaint")))
+
 
 @dataclass
 class Block:
@@ -53,8 +55,10 @@ def score(blocks, cutoff, threshold=0.30, layer="reduced", prefix=None, audit=Fa
         matched_predictions = {j for _, j, _ in pairs}
         totals.update(label.kind for label in truth)
         totals.update("faint" if label.faint else "nonfaint" for label in truth)
+        totals.update(f"{x.kind}/{'faint' if x.faint else 'nonfaint'}" for x in truth)
         hits.update(truth[i].kind for i, _, _ in pairs)
         hits.update("faint" if truth[i].faint else "nonfaint" for i, _, _ in pairs)
+        hits.update(f"{truth[i].kind}/{'faint' if truth[i].faint else 'nonfaint'}" for i, _, _ in pairs)
         if prefix is not None and r.start < prefix * SR:
             initial_fp += sum(row[6] < prefix and j not in matched_predictions
                               for j, row in enumerate(detections))
@@ -96,10 +100,10 @@ def score(blocks, cutoff, threshold=0.30, layer="reduced", prefix=None, audit=Fa
     summary = counts(n_hit, n_det - n_hit, totals["chirp"] + totals["trill"] - n_hit, frames / SR / 3600)
     summary["by_type"] = {k: dict(hits=hits[k], total=totals[k],
                                   recall=hits[k] / totals[k] if totals[k] else None)
-                          for k in (*KINDS, "faint", "nonfaint")}
+                          for k in STRATA}
     summary["cutoff"] = cutoff
     if prefix is not None:
-        summary["prefix_false_alarms"] = initial_fp
+        summary["prefix_false_alarms"] = int(initial_fp)
     if timing:
         timing = np.asarray(timing)
         summary["timing"] = dict(

@@ -12,7 +12,7 @@ import torch
 import torch.nn.functional as F
 
 from corpus import ALIGN, HOP, KINDS, SR, center, read
-from detector import Detector, FREQUENCIES, HIGH, LOW, STEPS, Spectrogram, regression, scan, support
+from detector import Detector, HIGH, LOW, STEPS, Spectrogram, regression, scan, support
 from run_job import log_error
 
 SEED = 20261201
@@ -46,8 +46,9 @@ def overlap(labels, start, stop):
 
 
 class Sampler:
-    def __init__(self, records, regions):
+    def __init__(self, records, regions, recipe):
         self.records = records
+        self.recipe = recipe
         self.regions = [r for r in regions if r.end > r.start]
         sizes = np.asarray([r.end - r.start for r in self.regions], dtype=np.float64)
         self.probabilities = sizes / sizes.sum()
@@ -78,12 +79,12 @@ class Sampler:
         assert sum(map(len, self.targets.values())) == expected
         self.hard = []
 
-    def background(self, rng):
+    def background(self, rng, radius=CORE_SAMPLES):
         for _ in range(500):
             region = self.regions[rng.choice(len(self.regions), p=self.probabilities)]
             sample = rng.integers(region.start, region.end)
             labels = self.targets[region] + self.ambiguities[region]
-            if not overlap(labels, (sample - CORE_SAMPLES) / SR, (sample + CORE_SAMPLES) / SR):
+            if not overlap(labels, (sample - radius) / SR, (sample + radius) / SR):
                 return region, sample
         raise ValueError("Could not sample a label-free background window")
 
@@ -97,7 +98,7 @@ class Sampler:
             return region, center(label), 1.0
         if slot < 9 and mining and self.hard:
             region, sample = self.hard[rng.integers(len(self.hard))]
-            return region, sample, 0.55
+            return region, sample, self.recipe.get("mine_weight", 0.55)
         region, sample = self.background(rng)
         return region, sample, 0.25
 
@@ -120,7 +121,8 @@ class Sampler:
             pcm = affine_transform(src, [speed], offset=start + (a - start) * speed - read_a,
                                    output_shape=(b - a,), order=1, prefilter=False)
         if rng.random() < 0.45:
-            donor, point = self.background(rng)
+            radius = (b - a + 1) // 2 if self.recipe.get("clean_donor") else CORE_SAMPLES
+            donor, point = self.background(rng, radius)
             donor_start = int(point) - (b - a) // 2
             mix = read(self.records[donor.key], donor_start, donor_start + b - a, donor)
             pcm += np.float32(rng.uniform(0.10, 0.45)) * mix
@@ -158,8 +160,9 @@ def eligible(duration, head):
     return (duration <= 0.320 if head == 0 else duration >= 0.200)
 
 
-def encode(boxes, ambiguous, valid, weight, head):
-    step, nf = STEPS[head], FREQUENCIES[head]
+def encode(boxes, ambiguous, valid, weight, head, nf=None):
+    step = STEPS[head]
+    nf = (48, 12)[head] if nf is None else nf
     nt = CORE_FRAMES // step
     hz = (HIGH - LOW) / nf
     heat = np.zeros((nt, nf), np.float32)
@@ -203,7 +206,7 @@ def head_loss(output, examples, head, iou_weight):
     output = output[:, :, begin:begin + nt].float()
     heat, masks, rows = [], [], []
     for i, (_, boxes, ambiguity, valid, weight) in enumerate(examples):
-        h, m, encoded = encode(boxes, ambiguity, valid, weight, head)
+        h, m, encoded = encode(boxes, ambiguity, valid, weight, head, output.shape[-1])
         heat.append(h)
         masks.append(m)
         rows.extend((i, *row) for row in encoded)
@@ -239,7 +242,9 @@ def head_loss(output, examples, head, iou_weight):
 
 def new_model(seed, device, recipe):
     torch.manual_seed(seed)
-    return Detector(long_extra=recipe.get("long_extra", False)).to(device, memory_format=torch.channels_last)
+    model = Detector(long_extra=recipe.get("long_extra", False),
+                     finer_frequency=recipe.get("finer_frequency", False))
+    return model.to(device, memory_format=torch.channels_last)
 
 
 def get_model(path, device):
@@ -340,14 +345,16 @@ def saved_rows(dest, region, kind="reduced"):
         return data[kind]
 
 
-def fit(records, regions, dest, seed, recipe, device, workers):
-    if (dest / "mined.pt").exists():
+def fit(records, regions, dest, seed, recipe, device, workers, through="mined"):
+    if (dest / f"{through}.pt").exists():
         return
-    sampler = Sampler(records, regions)
+    sampler = Sampler(records, regions, recipe)
     model = new_model(seed, device, recipe)
     spec = Spectrogram().to(device)
     dest.mkdir(parents=True, exist_ok=True)
     run_epochs(model, spec, sampler, dest, seed, recipe, "base", device, workers)
+    if through == "base":
+        return
     mining = dest / "mining"
     scan_saved(model, spec, records, sampler.regions, mining, minimum=recipe.get("mine_floor", 0.15))
     for r in sampler.regions:
