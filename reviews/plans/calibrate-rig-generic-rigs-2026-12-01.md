@@ -1,6 +1,6 @@
 # Plan: make the "any rig" promise true (review group B) — 2026-12-01
 
-Status: **draft for the user's review.** Owner: one fresh **claude opus / high** agent (the work is mostly
+Status: **approved by the user 2026-12-01, with phase 2 (the old device) added.** Owner: one fresh **claude opus / high** agent (the work is mostly
 Julia design across preparation, fit and runtime; one agent, no hand-offs). Source:
 `reviews/calibrate_rig_review_2026-12-01.md`, group B (I03, I05, I06, I08, I12, I21, M02), plus the items T28
 left open.
@@ -47,6 +47,33 @@ not change: the D3 protocol, preregistrations v1–v7 and acceptance_v1 stay fro
      functions; the legacy mapper stays). Prove Tutti A frames identical where the GoPro is constant-frame-rate.
    - Chapter-setting checks compare GoPro keys only: add the generic equivalent from item 3.
    - The fit-protocol readability check also before S1 ("Check my data").
+
+9. **The best lens model is found automatically (user, 2026-12-01).** S2 fits every supported lens family
+   (brown_conrady, a fisheye/Kannala–Brandt family, superview2d, …) and picks the one with the lowest held-out
+   board error by a rule fixed in advance (written in the generic preregistration, with a tie rule that prefers
+   the simpler family). The choice and every family's error go into the report. No camera-name rule decides it.
+10. **Recordings that are not continuous: each pair synced on its own.** A `sync.mode = "per_recording"` (or
+    detected from gaps between files) processes every video + recorder pair separately, with its own sync,
+    in discovery, preparation, the runtime and the spot check.
+11. **Sync tone method.** New `rig.json` sync method `sync_tone`: a tone fed to the camera audio and to one recorder
+    channel (band, channel). It reuses the logic of `findVidAudioBlip` / `findAudioBlip` (`src/synchronization.jl`,
+    as `process_one_set` does with band 2900–3100 Hz) through new `_2` wrappers; the old functions stay untouched.
+
+## Phase 2: the old device (after phase 1 passes)
+
+Rig "OLD" (`rigs/calf_hk_old.json`): IP camera, HEVC 3840×2160 at 20 fps, μ-law 8 kHz camera audio; NI recorder
+FLAC 4 channels at 500 kHz. Array = `set_device__calf_hk` (0.4 m triangle, angles 150°/−90°/30°, channels 1–3,
+reference 3); channel 4 = sync tone. The user confirmed the rig did not change from 2023-03 to 2025-10.
+- Checkerboard: `$CALF_ROOT/Calibration/Checkerboard_Calibration/2023-03-31` (three `.mkv`; a folder of 352 PNG
+  frames from one of them).
+- Clicker: `$CALF_ROOT/Clicktest/20231006` (two 6-min pairs).
+- Dolphin recording (S8 spot check): `$CALF_ROOT/upload/Two-way/Two-way_2males_06_10_2025/Old_device` (six pairs
+  with small gaps; ignore the `UW taptest` subfolder).
+- The whole campaign runs through the driver/app as a biologist would. **AI pre-marks: codex terra, but STOP and
+  ask (lead → user) before launching them.**
+- **Compare** the old way (`set_device__calf_hk()` + `process_folder`, linear 54°×34° field of view) with the new
+  profile + `run_contiguous_folders_multitdoa_2`-style per-pair runs (Impulse1–6): held-out clicker angular error
+  per method, and the dolphin spot check (galleries for the user to judge).
 
 ## Validation
 
