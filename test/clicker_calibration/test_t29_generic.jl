@@ -9,7 +9,8 @@ if !isdefined(@__MODULE__,:ClickerCalibration)
     include(joinpath(V2_REPO_ROOT,"src","clicker_calibration","ClickerCalibration.jl"))
 end
 const C=ClickerCalibration
-const GENERIC_PREREG=joinpath(V2_REPO_ROOT,"calibration_records","preregistration","preregistration_generic_v1.json")
+const GENERIC_PREREG=joinpath(V2_REPO_ROOT,"calibration_records","preregistration","preregistration_generic_v2.json")   # the default (phase 2)
+const GENERIC_PREREG_V1=joinpath(V2_REPO_ROOT,"calibration_records","preregistration","preregistration_generic_v1.json")
 const V6_PREREG=joinpath(V2_REPO_ROOT,"calibration_records","preregistration","preregistration_v6.json")
 
 """A sealed session of `rig` WITHOUT srp rows (as generic preparation writes it): exact far-field delays at `c`, GCC noise
@@ -80,13 +81,27 @@ v2_scratch() do work
     end
 
     @testset "generic protocol and its preregistration" begin
-        pre=C.read_json(GENERIC_PREREG)
+        pre=C.read_json(GENERIC_PREREG_V1)
         @test pre["protocol"]==C._cf_json_normal(C.constrained_v2_protocol_generic_v1())
         @test C._cf21_protocol_kind(pre["protocol"])===:generic && C._cf21_protocol_kind(C.read_json(V6_PREREG)["protocol"])===:d3
         g=pre["protocol"]["generic"]
         @test g["event_gate"]["closure_threshold_samples"]==0.5 && g["event_gate"]["residual_threshold_samples"]==1.0
         @test g["model_ladder"]["focal_scale_bounds"]==[0.8,1.25] && occursin("within 5%",g["lens_family_selection"]["rule"])
         @test_throws ErrorException C._cf21_protocol_kind(Dict("version"=>"x"))
+        # generic-2 (phase 2 amendment): the file holds the constant; only the version, the amends note and the lens-family
+        # rule differ from generic-1; brown_conrady fx != fy becomes a candidate for non-GoPro cameras, fx = fy first
+        pre2=C.read_json(GENERIC_PREREG)
+        P2=C._cf_json_normal(C.constrained_v2_protocol_generic_v2()); P1=pre["protocol"]
+        @test pre2["protocol"]==P2 && pre2["amends"]=="preregistration_generic_v1.json" && C._cf21_protocol_kind(P2)===:generic
+        @test P2["version"]==C.GENERIC_PROTOCOL_VERSION_2 && P1["version"]==C.GENERIC_PROTOCOL_VERSION
+        @test sort(collect(keys(P2)))==sort(collect(keys(P1))) && all(k->k=="version" || P2[k]==P1[k], setdiff(keys(P1),["generic"]))
+        @test setdiff(keys(P2["generic"]),keys(P1["generic"]))==Set(["amends"]) &&
+            all(k->k=="lens_family_selection" || P2["generic"][k]==P1["generic"][k], keys(P1["generic"]))
+        L=P2["generic"]["lens_family_selection"]
+        @test occursin("within 5%",L["rule"]) && occursin("brown_conrady (fx = fy) < brown_conrady (fx != fy",L["rule"]) &&
+            occursin("GPMF",L["gopro_rule"]) && L["no_camera_rule"]==P1["generic"]["lens_family_selection"]["no_camera_rule"]
+        @test_throws ErrorException C.preregister_generic_v2(GENERIC_PREREG_V1;declared_before="x",reason="y")   # a different file is refused
+        @test C.preregister_generic_v2(GENERIC_PREREG;declared_before="x",reason="y")==pre2                       # identical: unchanged
     end
 
     @testset "rig.json: sync tone and per-recording mode" begin
@@ -119,7 +134,7 @@ v2_scratch() do work
             ", gate ",r["event_gate"]["n_pass"],"/",r["event_gate"]["n_eligible"])
         @test endswith(r["selected"],"/gcc") && sel["inputs"]["estimators_available"]==["gcc"]
         @test all(k->endswith(k,"/gcc"),keys(sel["candidates"])) && sel["inputs"]["protocol_kind"]=="generic"
-        @test r["event_gate"]["protocol"]==C.GENERIC_PROTOCOL_VERSION && r["event_gate"]["n_fail_closure"]>0 && r["event_gate"]["residual_applies"]
+        @test r["event_gate"]["protocol"]==C.GENERIC_PROTOCOL_VERSION_2 && r["event_gate"]["n_fail_closure"]>0 && r["event_gate"]["residual_applies"]
         # the tail-guard rule may keep M0 (its p90 is within the tie tolerance); M1 itself must find the focal factor
         @test err<0.5 && sel["candidates"]["M1/gcc"]["equal_block_mean_median_deg"]<sel["candidates"]["M0/gcc"]["equal_block_mean_median_deg"]
         @test r["selected"]=="M0/gcc" || abs(dep.focal_scale-1.03)<0.015
@@ -159,7 +174,7 @@ v2_scratch() do work
         rig=C.validate_rig(rig);am=C.rig_array(rig)
         @test am.kind===:planar && am.normal≈[0.0,-1.0,0.0]
         s=t29_session(joinpath(work,"xz"),rig;lens=lens_true,R=R_true,W=W,H=H,fs=fs,c=1500.0,session_extra=t29_session_extra("gen_xz"))
-        r=C.fit_constrained_v2_1_session(s;rig=rig,out_dir=joinpath(work,"fit_xz"),preregistration=GENERIC_PREREG,lens_prior=bc_prior,
+        r=C.fit_constrained_v2_1_session(s;rig=rig,out_dir=joinpath(work,"fit_xz"),preregistration=GENERIC_PREREG_V1,lens_prior=bc_prior,   # generic-1 stays valid
             setting_id="p1080_30",event_gate=:primary)
         dep=C._cf_fit_from_dict(r["deployment_fit"]);err=rad2deg(C._cf_rotation_distance(dep.R,R_true))
         println("T29 generic XZ triangle: ",r["selected"]," rotation error ",round(err;digits=3)," deg")

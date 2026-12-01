@@ -67,11 +67,68 @@ function constrained_v2_protocol_generic_v1()
     return P
 end
 
-"""`:d3` for a protocol of versions 1-6 (the D3 presets), `:generic` for the generic protocol; an error otherwise."""
+const GENERIC_PROTOCOL_VERSION_2 = "clicker-constrained-v2-protocol/generic-2.0"
+
+"""
+    constrained_v2_protocol_generic_v2() -> Dict{String,Any}
+
+T29 phase 2 amendment of generic-1 (preregistration_generic_v2.json, the default generic protocol from then on): for a
+camera that is not a GoPro, the lens-family choice may also pick brown_conrady with fx != fy, under the same "simplest
+within 5%" rule (fx = fy first, so the fx != fy variant is chosen only when the fx = fy one is not within 5% of the best).
+Everything else is generic-1 unchanged.
+"""
+function constrained_v2_protocol_generic_v2()
+    P = constrained_v2_protocol_generic_v1()
+    P["version"] = GENERIC_PROTOCOL_VERSION_2
+    G = P["generic"]
+    G["amends"] = "generic-1 (preregistration_generic_v1.json): only lens_family_selection changes (non-GoPro cameras may get " *
+        "brown_conrady with fx != fy); generic-1 stays valid for fits declared under it"
+    L = G["lens_family_selection"]
+    L["candidates"] = "every variant of the tool: brown_conrady (pinhole k1 k2 p1 p2 k3) with fx = fy and, for a camera that is not " *
+        "a GoPro, also with fx != fy; fisheye (Kannala-Brandt k1..k4); superview (pinhole or fisheye inner, 2 or 3 remap terms); " *
+        "superview2d. fisheye fx != fy is comparison only, and so is brown_conrady fx != fy for a GoPro; the generic central " *
+        "camera is the floor, not a candidate"
+    L["gopro_rule"] = "a GoPro camera = the board clips carry GoPro GPMF metadata (CASN or ZFOV); metadata, not a camera name"
+    L["rule"] = "the simplest family whose score is within 5% of the best score; simplicity order brown_conrady (fx = fy) < " *
+        "brown_conrady (fx != fy, non-GoPro only) < fisheye < superview-pinhole < superview-fisheye < superview2d, then fewer " *
+        "intrinsics, then the lower score. So fx = fy is kept whenever it is within 5% of the best; fx != fy is chosen only when " *
+        "it is clearly better (the fx = fy variant more than 5% worse than the best) and itself within 5% of the best"
+    L["contract_family"] = "brown_conrady fx != fy is written as the contract family brown_conrady (fx and fy kept apart); the " *
+        "M1 focal factor scales fx and fy together"
+    return P
+end
+
+"""`:d3` for a protocol of versions 1-6 (the D3 presets), `:generic` for the generic protocols (generic-1, generic-2);
+an error otherwise."""
 function _cf21_protocol_kind(P)
     P in _cf_known_protocols() && return :d3
-    P == _cf_json_normal(constrained_v2_protocol_generic_v1()) && return :generic
-    error("The fit protocol in the preregistration file is not a known protocol (versions 1-6 or $(GENERIC_PROTOCOL_VERSION)).")
+    (P == _cf_json_normal(constrained_v2_protocol_generic_v1()) || P == _cf_json_normal(constrained_v2_protocol_generic_v2())) && return :generic
+    error("The fit protocol in the preregistration file is not a known protocol (versions 1-6, $(GENERIC_PROTOCOL_VERSION) or $(GENERIC_PROTOCOL_VERSION_2)).")
+end
+
+"""
+    preregister_generic_v2(path; declared_before, disclosures=String[], reason) -> Dict
+
+Write the generic-2 preregistration (`constrained_v2_protocol_generic_v2()` plus the declaration). An identical existing
+file is returned unchanged; a different one is refused.
+"""
+function preregister_generic_v2(path::AbstractString; declared_before::AbstractString, reason::AbstractString, disclosures::AbstractVector=String[])
+    protocol = _cf_json_normal(constrained_v2_protocol_generic_v2())
+    if isfile(path)
+        existing = read_json(path)
+        get(existing, "protocol", nothing) == protocol || error("$path exists with a different protocol; declare a new file")
+        return existing
+    end
+    record = Dict{String,Any}("schema_version" => "clicker-constrained-v2-preregistration/generic-2.0", "id" => "preregistration_generic_v2",
+        "protocol_version" => "generic-2", "amends" => "preregistration_generic_v1.json",
+        "declared_at_utc" => string(Dates.now(Dates.UTC)) * "Z", "declared_before" => String(declared_before),
+        "reason" => String(reason), "disclosures" => collect(disclosures), "protocol" => protocol,
+        "keeps" => "the D3 presets keep preregistration_v6.json (protocol 6), preregistration_v7.json (outlier study) and acceptance_v1.json; " *
+            "fits declared under preregistration_generic_v1.json stay valid",
+        "constrained_fit_source_sha256_at_declaration" => sha256_file(joinpath(@__DIR__, "constrained_fit.jl")),
+        "fit_generic_source_sha256_at_declaration" => sha256_file(@__FILE__))
+    write_json(path, record)
+    return record
 end
 
 """
@@ -148,14 +205,14 @@ function _cf21_generic_gate_mask(dir, events, rows, ids, am::ArrayModel, c, spec
 end
 
 """`_cf_apply_event_gate` with the generic gate (same outputs and report keys, plus the generic counts)."""
-function _cf21_apply_generic_gate(obs, loaded, events, am, c, spec)
+function _cf21_apply_generic_gate(obs, loaded, events, am, c, spec; protocol_version=GENERIC_PROTOCOL_VERSION)
     ids = obs["gcc"].event_id; rows = obs["gcc"].event_row
     g = _cf21_generic_gate_mask(loaded.dir, events, rows, ids, am, c, spec)
     keep = findall(g.pass); train_set = Set(ids[loaded.train]); held_set = Set(ids[loaded.heldout])
     gated = Dict(m => _cf_take(obs[m], keep) for m in keys(obs)); kept = gated["gcc"].event_id
     train = findall(in(train_set), kept); heldout = findall(in(held_set), kept)
     loaded = merge(loaded, (train=train, heldout=heldout, train_blocks=sort(unique(gated["gcc"].block[train]))))
-    report = Dict{String,Any}("rule" => g.rule, "protocol" => GENERIC_PROTOCOL_VERSION,
+    report = Dict{String,Any}("rule" => g.rule, "protocol" => protocol_version,
         "closure_threshold_samples" => spec["closure_threshold_samples"], "residual_threshold_samples" => spec["residual_threshold_samples"],
         "residual_applies" => g.informative, "sound_speed_m_s" => c, "matches" => g.matches,
         "n_eligible" => length(ids), "n_pass" => length(keep), "n_fail_direction" => count(.!g.direction_ok),

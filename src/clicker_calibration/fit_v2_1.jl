@@ -282,7 +282,7 @@ function fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_p
             S = merge(S, (c=c_fit, c_sensitivity=c_fit .* (1 .+ Float64.(P["generic"]["sound_speed"]["c_sensitivity_relative"]))))
         elseif sound_speed_m_s !== nothing && Float64(sound_speed_m_s) != S.c
             error("The fit protocol $(P["version"]) fixes the sound speed at $(S.c) m/s, so a measured speed ($(sound_speed_m_s) m/s) cannot be used " *
-                "with it. What to do: fit with the generic protocol (preregistration_generic_v1.json), or leave the speed out.")
+                "with it. What to do: fit with the generic protocol (preregistration_generic_v2.json), or leave the speed out.")
         end
         methods = _cf21_available_methods(dir)               # T29/I03: only the estimators preparation produced
         loaded = _cf21_session_load(dir, am; estimators=methods); input = loaded.input; session = loaded.session
@@ -312,7 +312,7 @@ function fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_p
         if event_gate !== :none
             event_gate === :primary || throw(ArgumentError("event_gate must be :none or :primary"))
             haskey(P, "event_gate") || error("event_gate=:primary needs a protocol-5 preregistration")
-            obs, loaded, gate = kind === :generic ? _cf21_apply_generic_gate(obs, loaded, events, am, S.c, P["generic"]["event_gate"]) :
+            obs, loaded, gate = kind === :generic ? _cf21_apply_generic_gate(obs, loaded, events, am, S.c, P["generic"]["event_gate"]; protocol_version=P["version"]) :
                 _cf_apply_event_gate(obs, loaded, events, string(device), P["event_gate"])
         end
         training = Dict(m => _cf_take(obs[m], loaded.train) for m in keys(obs))

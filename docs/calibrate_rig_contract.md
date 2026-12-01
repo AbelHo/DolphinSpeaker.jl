@@ -192,7 +192,11 @@ families are offered only for GoPro (or when the user selects them).
 `superview` and `superview2d`. The checkerboard tool reports its `pinhole_k5` variant (k1 k2 p1 p2 k3) as
 `brown_conrady` (T29). Which family S2 picks: the rule of preregistration_generic_v1 (`lens_family_selection`): the
 simplest family within 5% of the best held-out board RMS; every family's score is in intrinsics.json
-`selection.lens_family_choice`. No camera name decides it.
+`selection.lens_family_choice`. No camera name decides it. T29 phase 2: preregistration_generic_v2 (the default for
+rigs other than the GoPro + D3 presets; the driver passes `--lens-rule generic-2`) amends only that rule: for a camera
+that is not a GoPro (no GPMF CASN/ZFOV in the board clips) brown_conrady with fx ≠ fy (`pinhole_k5_fxfy`, written as
+`brown_conrady` with fx and fy apart) is also a candidate, after fx = fy in the simplicity order, so it is chosen only
+when the fx = fy variant is more than 5% worse than the best.
 
 ### 2.3 Lifting 2.0 → 2.1 (in memory; the file on disk is never rewritten)
 
@@ -402,8 +406,9 @@ fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_prior, set
 ```
 - `rig`: rig.json path or Dict. Protocols 4–6 (same preregistrations), same model ladder, selection, gate,
   single held-out replay, deployment refit, transfer test, coverage, sound-speed sensitivity.
-- T29: also the generic protocol (`calibration_records/preregistration/preregistration_generic_v1.json`,
-  `constrained_v2_protocol_generic_v1()` in `fit_generic_2.jl`): the fit speed is `sound_speed_m_s` (a speed measured
+- T29: also the generic protocols (`calibration_records/preregistration/preregistration_generic_v1.json`,
+  `constrained_v2_protocol_generic_v1()`, and its phase-2 amendment `preregistration_generic_v2.json`,
+  `constrained_v2_protocol_generic_v2()`, which changes only the lens-family rule; both in `fit_generic_2.jl`): the fit speed is `sound_speed_m_s` (a speed measured
   for the calibration take), else rig.json's, else the site default (recorded in `provenance.sound_speed`); the
   c-sensitivity refits are at ±2%; the M1 focal factor is searched in [0.8, 1.25] × the checkerboard lens; the gate is
   the generic one (valid GCC direction at that speed, |GCC pair closure| < 0.5 sample, the delay misfit ≤ 1 sample where
@@ -460,7 +465,7 @@ One CONFIG per (rig, setting, session). Paths are relative to the CONFIG file's 
 | `campaign`, `campaign_date` | string, ISO date | `campaign_date` required; the default `valid_from`. `campaign` is the campaign id recorded in every registry entry; without it a re-install cannot supersede (§7.3) |
 | `sessions` | [path] | exactly ONE sealed session for now (several are refused, with a message) |
 | `lens_prior` / `intrinsics_dir` | path | intrinsics.json, or `<intrinsics_dir>/intrinsics.json`; required when the fit runs |
-| `fit_preregistration` | path | default `calibration_records/preregistration/preregistration_v6.json` (tracked; T28) for the GoPro + D3 presets, `preregistration_generic_v1.json` for every other rig (T29) |
+| `fit_preregistration` | path | default `calibration_records/preregistration/preregistration_v6.json` (tracked; T28) for the GoPro + D3 presets, `preregistration_generic_v2.json` for every other rig (T29 phase 2; amends `_v1`, which stays valid) |
 | `sound_speed_m_s` | number | optional (T29): the speed of the calibration take for the generic protocol; the driver writes the rig's |
 | `event_gate` | string | `"primary"` (default) or `"none"` |
 | `transfer_profiles` | [path] | optional |
