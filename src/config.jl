@@ -195,6 +195,29 @@ function set_device__ophk_acoustic_D3()
     global rgb_bands=[[1000,30000], [30000,60000], [60000,96000]]
 end
 
+#~ calibrated rig setters (like set_device__ophk_acoustic_D3, plus an installed calibration); logic and docs in
+#  clicker_calibration/rig_setter_2_1.jl. Stays on until clear_rig_calibration!() or another set_device__ call.
+include("clicker_calibration/rig_setter_2_1.jl")
+"""
+    set_rig_calibration!(rig; calibration_path=:auto, recording=nothing, c_m_s=nothing, setting_id=nothing,
+                         force=false, detection=:dolphin, registry_location=nothing)
+
+Switch on the D3-style detector settings plus the calibration of `rig` (:A, :B, "gopro_d3_A", a rig.json path or
+a Dict). `calibration_path=:auto` picks the installed calibration for `recording` (folder or video) from its camera,
+setting and date; refusals are `select_profile_v2_1`'s. `force=true` uses it although it was refused (recorded as a
+warning), never with another video size, sample rate, channel count or camera.
+"""
+set_rig_calibration!(rig; kwargs...) = _set_rig_calibration!(rig; kwargs...)
+
+"""`set_rig_calibration!` with the rig recognised from the camera of the recording in `folder` (extra rig files: `rigs=[...]`)."""
+set_rig_calibration_auto!(folder; kwargs...) = _set_rig_calibration_auto!(folder; kwargs...)
+
+"""Switch the rig calibration off and restore the settings it changed."""
+clear_rig_calibration!() = _clear_rig_calibration!()
+
+"""The active rig calibration set by `set_rig_calibration!`, or `nothing`."""
+current_rig_calibration() = _current_rig_calibration()
+
 function set_device__aspod2()
     global band_pass = [5000, 24000]; winlen=0.01s;
     global threshold_impulsive = .005*32767#aspod2 .003#calf_hk #0.01 # 0.1#pinger/clickler #0.2
