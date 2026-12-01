@@ -187,3 +187,17 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
    - `cal2-t15-driver-1129`: compacted; the driver author.
    - Closed 2026-12-01 (work committed): T12, T16, T17, T22, T26, T27, T28.
    - `cal2-t25-syncdrift-1130`: the user's drift-study agent.
+
+## 7. Old device (2026-12-01, paused)
+
+Plan `reviews/plans/calibrate-rig-generic-rigs-2026-12-01.md` phase 1 is done (083563e); phase 2 (the old IP camera +
+NI recorder, rig `rigs/calf_hk_old.json`) is paused by the user. Done: amendments generic_v2 (lens fx != fy for
+non-GoPro, 55bbb15) and generic_v3 (closure gate 2.6 us, 9285aa8); lens brown_conrady fx != fy (2.74 px held-out);
+per-recording sync from start + end tones; the user's review of 431 gated frames; a PROVISIONAL install (held-out
+2.44 deg vs 2.22 deg uncalibrated; board bottom-left missing), as untracked files in
+`src/clicker_calibration/calibrations/` (the user decides whether to commit them).
+**Finding:** the IP camera's picture lags its own audio by about 0.2-0.3 s, which the sync tone cannot see.
+**User decision (to do later):** amendment generic_v4 estimates this lag from the clicker data (training blocks only,
+held-out untouched), the review frames are re-shown at the corrected time for re-marking, then refit, then the S8
+dolphin spot check (on hold) and S9. Details: `calibration_runs/lead_notes/t29_phase2_handoff.md` (local) and
+`$CALF_ROOT/upload/results/calibrate_rig_dev/t29_old/compare/step1_evidence.md`.
