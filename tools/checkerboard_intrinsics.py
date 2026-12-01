@@ -779,9 +779,48 @@ def _sharp_task(path):
     return laplacian_var(g)
 
 
+# T29 phase 2: findChessboardCornersSB misses boards whose squares are very large in pixels (the old device's 4K
+# frames: 1 board in 60 frames at full size, 60 in 60 at 0.3). Frames wider than the GoPro 2.7K are searched at
+# DETECT_WIDTH_2 px wide and the corners are mapped back (then refined at full size by cornerSubPix as before).
+# Frames up to 2704 px wide are searched at full size exactly as before.
+DETECT_WIDTH_2 = 1152
+
+
+def detect_scale_2(width):
+    """The scale at which a frame `width` px wide is searched for the board: 1 up to 2704 px, else DETECT_WIDTH_2/width."""
+    return 1.0 if width <= 2704 else DETECT_WIDTH_2 / width
+
+
+def _detect_image_2(g):
+    """(the image the board is searched in, its scale)."""
+    sc = detect_scale_2(g.shape[1])
+    return (g, 1.0) if sc == 1.0 else (cv2.resize(g, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA), sc)
+
+
+def _frame_width_2(path):
+    """Width of a frame file: from the PNG header, else by reading the image."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(24)
+        if head[:8] == b"\x89PNG\r\n\x1a\n":
+            return int.from_bytes(head[16:20], "big")
+    except OSError:
+        pass
+    g = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
+    return g.shape[1] if g is not None else 0
+
+
+def _cache_kind_2(kind, path):
+    """Cache kind of a probe/detection: unchanged for frames searched at full size; tagged with the search width for
+    big frames, so answers kept from before the scaling are not reused (keyed by the frame's own width, so the data
+    check, which runs without the clips' frame size set, keys them the same way)."""
+    return kind if detect_scale_2(_frame_width_2(path)) == 1.0 else f"{kind}_w{DETECT_WIDTH_2}"
+
+
 def _pattern_probe_task(args):
     path, sizes = args
     g = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
+    g, _ = _detect_image_2(g)
     found = []
     for (c, r) in sizes:
         ok, _ = cv2.findChessboardCornersSB(g, (c, r), cv2.CALIB_CB_NORMALIZE_IMAGE)
@@ -839,12 +878,12 @@ def _pattern_probe_task_cached(args):
     findChessboardCornersSB depends on the earlier calls in its process (the same frame finds 4x4 when the sizes
     are tried in order and not in reverse), so splitting them across workers would change small sub-sizes."""
     path, sizes = args
-    return [tuple(x) for x in _frame_cached("probe_iso" if _isolated() else "probe", path, [list(x) for x in sizes], _pattern_probe_task, args)]
+    return [tuple(x) for x in _frame_cached(_cache_kind_2("probe_iso" if _isolated() else "probe", path), path, [list(x) for x in sizes], _pattern_probe_task, args)]
 
 
 def _detect_task_cached(args):
     path, sizes, subpix_win = args
-    return _frame_cached("detect_iso" if _isolated() else "detect", path, [[list(x) for x in sizes], subpix_win], _detect_task, args)
+    return _frame_cached(_cache_kind_2("detect_iso" if _isolated() else "detect", path), path, [[list(x) for x in sizes], subpix_win], _detect_task, args)
 
 
 def grid_regularity(grid):
@@ -901,9 +940,10 @@ def _detect_task(args):
     CALIB_CB_LARGER grown from a small seed was tried first and often walked off the board."""
     path, sizes, subpix_win = args
     g = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
+    gd, sc = _detect_image_2(g)
     found = None
     for (pc, pr) in sizes:
-        ok, corners = cv2.findChessboardCornersSB(g, (pc, pr), _sb_flags(False))
+        ok, corners = cv2.findChessboardCornersSB(gd, (pc, pr), _sb_flags(False))
         if ok and corners is not None and corners.shape[0] == pc * pr:
             found = (pc, pr, corners)
             break
@@ -911,6 +951,8 @@ def _detect_task(args):
         return {"ok": False, "reason": "not_found"}
     C, R = found[0], found[1]  # corners are row-major with C (pattern width) per row
     c = found[2].reshape(-1, 2).astype(np.float64)
+    if sc != 1.0:
+        c = (c + 0.5) / sc - 0.5          # pixel centres of the scaled image -> full-size pixels
     if c.shape[0] != R * C:
         return {"ok": False, "reason": "count_mismatch"}
     grid = c.reshape(R, C, 2)
@@ -992,13 +1034,16 @@ def stage_detect(ctx, workers, pattern=None):
     probe_cache = ctx.run_dir / "pattern_probe.json"
     probe_files = [str(paths[j][3]) for j in probe]
     cached = json.load(open(probe_cache)) if probe_cache.exists() else None
+    probe_width = (DETECT_WIDTH_2 if probe_files and detect_scale_2(_frame_width_2(probe_files[0])) != 1.0 else None)
     if (cached and cached.get("files") == probe_files and cached.get("sizes") == [list(x) for x in sizes]
-            and bool(cached.get("isolated", False)) == _isolated()):
+            and bool(cached.get("isolated", False)) == _isolated()
+            and cached.get("detect_width") == probe_width):
         found = [[tuple(s) for s in f] for f in cached["found"]]
     else:
         with _board_pool(workers) as ex:
             found = list(ex.map(_pattern_probe_task_cached, [(paths[j][3], sizes) for j in probe]))
-        json.dump({"files": probe_files, "sizes": sizes, "found": found, "isolated": _isolated()}, open(probe_cache, "w"))
+        json.dump({"files": probe_files, "sizes": sizes, "found": found, "isolated": _isolated(),
+                   **({} if probe_width is None else {"detect_width": probe_width})}, open(probe_cache, "w"))
     hist = {}
     largest = []
     for f in found:

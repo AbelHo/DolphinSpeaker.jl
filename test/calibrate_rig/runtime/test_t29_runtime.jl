@@ -87,4 +87,13 @@ end
         e = try _rs21_files_2(d) catch err err end
         @test e isa ErrorException && occursin("broken.wav", e.msg)
     end
+    @testset "phase 2: the recording date from the file name when there is no creation_time tag" begin
+        d, note = _rs21_date_2(Dict{String,Any}("creation_time" => "2025-10-06T14:27:56Z"), "/x/any.mkv")
+        @test d == Dates.Date(2025, 10, 6) && note === nothing
+        d, note = _rs21_date_2(Dict{String,Any}(), "/x/20251006_14.27.56_log.mkv")         # the old device's names
+        @test d == Dates.Date(2025, 10, 6) && occursin("file name", note)
+        f = joinpath(SCRATCH, "no_date_in_name.mkv"); write(f, "x")
+        d, note = _rs21_date_2(Dict{String,Any}(), f)
+        @test d isa Dates.Date && occursin("file time", note)
+    end
 end

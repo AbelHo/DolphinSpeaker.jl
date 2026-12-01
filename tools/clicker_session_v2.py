@@ -420,6 +420,32 @@ def _prelabel_rows(path):
     return good
 
 
+REVIEW_SCOPE_FILE_2 = "review_scope.json"
+SCOPE_ANNOTATOR_2 = "scope:outside-review"
+
+
+def review_scope_2(session_dir):
+    """The frame_ids to pre-mark and review (calibrate_rig option review_scope, T29 phase 2), or None = every frame.
+    <session>/review_scope.json binds frames.csv by its hash; frames outside it are sealed as `excluded` (no marks)."""
+    p = Path(session_dir) / REVIEW_SCOPE_FILE_2
+    if not p.is_file():
+        return None
+    sc = json.loads(p.read_text(encoding="utf-8"))
+    if sc.get("frames_sha256") != sha(Path(session_dir) / "frames.csv"):
+        raise SystemExit("review_scope.json belongs to a different frames.csv")
+    return set(sc["frame_ids"])
+
+
+def _scoped_rows_2(frames, scope, state):
+    """(frames to decide, annotation rows of the frames outside the scope: excluded, no coordinates)."""
+    if scope is None:
+        return frames, []
+    rows = [{"frame_id": f["frame_id"], "x": "", "y": "", "visibility": "excluded", "medium": "unknown", "uncertainty_px": "",
+             "note": "outside the review scope (its clicks fail the gate or have no single frame)", "annotator": SCOPE_ANNOTATOR_2}
+            for f in frames if f["frame_id"] not in scope]
+    return [f for f in frames if f["frame_id"] in scope], rows
+
+
 def terra_chunks(session_dir, size=60, parent="the parent"):
     """Split the frames not yet in prelabels.csv into disjoint chunk lists with their own
     prompts and output files (review_work/terra_chunks/), for parallel Terra agents."""
@@ -429,7 +455,8 @@ def terra_chunks(session_dir, size=60, parent="the parent"):
     cdir.mkdir(parents=True, exist_ok=True)
     for prior in cdir.glob("prelabels_chunk_*.csv"):
         done |= set(_prelabel_rows(prior))
-    todo = [f["frame_id"] for f in read_csv(d / "frames.csv") if f["frame_id"] not in done]
+    scope = review_scope_2(d)
+    todo = [f["frame_id"] for f in read_csv(d / "frames.csv") if f["frame_id"] not in done and (scope is None or f["frame_id"] in scope)]
     sheets = {"sheets": len(list((d / "review_work" / "contact_sheets").glob("*.jpg"))),
               "candidates": sum(1 for r in read_csv(d / "review_work" / "screening.csv") if r["auto_absent_candidate"] == "true")}
     start = 1 + max([int(p.stem.split("_")[-1]) for p in cdir.glob("chunk_*.txt")] or [0])
@@ -475,7 +502,8 @@ def merge_prelabels(session_dir):
 # ------------------------------------------------------------------ review UI
 
 def _items(d: Path):
-    frames = read_csv(d / "frames.csv")
+    scope = review_scope_2(d)
+    frames = [f for f in read_csv(d / "frames.csv") if scope is None or f["frame_id"] in scope]
     events = read_csv(d / "events.csv") if (d / "events.csv").is_file() else []
     by_frame = {}
     for e in events:
@@ -704,7 +732,8 @@ def ingest(session_dir, reviewer, python=sys.executable):
     state = _load_state(d)
     if state.get("frames_sha256") != sha(d / "frames.csv"):
         raise SystemExit("review_state.json belongs to a different frames.csv")
-    frames = read_csv(d / "frames.csv")
+    all_frames = read_csv(d / "frames.csv")
+    frames, outside = _scoped_rows_2(all_frames, review_scope_2(d), state)    # T29 phase 2: review scope
     pre = {r["frame_id"]: r for r in read_csv(d / "prelabels.csv")} if (d / "prelabels.csv").is_file() else {}
     missing = [f["frame_id"] for f in frames if f["frame_id"] not in state["decisions"]]
     if missing:
@@ -730,13 +759,18 @@ def ingest(session_dir, reviewer, python=sys.executable):
                      "uncertainty_px": f"{dec['r']:.2f}" if coords else "", "note": note,
                      "annotator": f"human:{reviewer}" + ("+prelabel:" + p.get("annotator", "") if p else "")})
         counts[dec["vis"]] = counts.get(dec["vis"], 0) + 1
+    if outside:
+        order = {f["frame_id"]: k for k, f in enumerate(all_frames)}
+        rows = sorted(rows + outside, key=lambda r: order[r["frame_id"]])
+        counts["excluded"] = counts.get("excluded", 0) + len(outside)
     write_csv(d / "annotations.csv", rows, FIELDS)
     res = subprocess.run([python, "-I", str(REPO / "src/clicker_calibration/annotation_tools.py"), "seal", str(d)],
                          capture_output=True, text=True)
     if res.returncode != 0:
         raise SystemExit("seal failed: " + res.stderr[-2000:])
     receipt = {"schema": "clicker-human-confirmation-v1", "reviewer": reviewer, "created_utc": now(),
-               "counts": counts, "changed_from_prelabel": changed, "n_frames": len(frames),
+               "counts": counts, "changed_from_prelabel": changed, "n_frames": len(all_frames),
+               **({"n_frames_in_review_scope": len(frames)} if outside else {}),
                "review_state_sha256": sha(_state_path(d)), "annotations_sha256": sha(d / "annotations.csv"),
                "prelabels_sha256": sha(d / "prelabels.csv") if (d / "prelabels.csv").is_file() else None,
                "split_sha256": sha(d / "split.json"), "seal": json.loads(res.stdout),
@@ -844,7 +878,8 @@ def ingest_2(session_dir, reviewer, python=sys.executable):
     state = _load_state(d)
     if state.get("frames_sha256") != sha(d / "frames.csv"):
         raise SystemExit("review_state.json belongs to a different frames.csv")
-    frames = read_csv(d / "frames.csv")
+    all_frames = read_csv(d / "frames.csv")
+    frames, outside = _scoped_rows_2(all_frames, review_scope_2(d), state)    # T29 phase 2: review scope
     pre = {r["frame_id"]: r for r in read_csv(d / "prelabels.csv")} if (d / "prelabels.csv").is_file() else {}
     missing = [f["frame_id"] for f in frames if f["frame_id"] not in state["decisions"]]
     if missing:
@@ -870,12 +905,17 @@ def ingest_2(session_dir, reviewer, python=sys.executable):
                      "uncertainty_px": f"{dec['r']:.2f}" if coords else "", "note": note,
                      "annotator": f"human:{reviewer}" + ("+prelabel:" + p.get("annotator", "") if p else "")})
         counts[dec["vis"]] = counts.get(dec["vis"], 0) + 1
+    if outside:
+        order = {f["frame_id"]: k for k, f in enumerate(all_frames)}
+        rows = sorted(rows + outside, key=lambda r: order[r["frame_id"]])
+        counts["excluded"] = counts.get("excluded", 0) + len(outside)
     write_csv(d / "annotations.csv", rows, FIELDS)
     res = subprocess.run(_seal_command_2(python, d), capture_output=True, text=True, encoding="utf-8", errors="replace")
     if res.returncode != 0:
         raise SystemExit("seal failed: " + res.stderr[-2000:])
     receipt = {"schema": "clicker-human-confirmation-v1", "reviewer": reviewer, "created_utc": now(),
-               "counts": counts, "changed_from_prelabel": changed, "n_frames": len(frames),
+               "counts": counts, "changed_from_prelabel": changed, "n_frames": len(all_frames),
+               **({"n_frames_in_review_scope": len(frames)} if outside else {}),
                "review_state_sha256": sha(_state_path(d)), "annotations_sha256": sha(d / "annotations.csv"),
                "prelabels_sha256": sha(d / "prelabels.csv") if (d / "prelabels.csv").is_file() else None,
                "split_sha256": sha(d / "split.json"), "seal": json.loads(res.stdout),

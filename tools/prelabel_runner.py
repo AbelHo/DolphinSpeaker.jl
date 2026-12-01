@@ -393,8 +393,11 @@ def check_choice(choice, send_test=False, registry=None) -> dict:
 # ------------------------------------------------------------------ one pre-marking run
 
 def _frames(d: Path) -> list[dict]:
+    """The frames to pre-mark: frames.csv, limited to the session's review scope when it has one (T29 phase 2)."""
+    import clicker_session_v2 as cs
+    scope = cs.review_scope_2(d)
     with open(d / "frames.csv", newline="") as f:
-        return list(csv.DictReader(f))
+        return [r for r in csv.DictReader(f) if scope is None or r["frame_id"] in scope]
 
 
 def _labelled_ids(path: Path, visibility) -> set[str]:

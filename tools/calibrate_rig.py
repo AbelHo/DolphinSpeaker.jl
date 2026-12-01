@@ -71,8 +71,10 @@ FIT_CONFIG_SCHEMA = "calibrate_rig/fit_install_config/1"
 DEFAULT_FIT_PREREG = REPO / "calibration_records" / "preregistration" / "preregistration_v6.json"
 # T29: every rig that is not a GoPro + D3 preset is fitted under the generic protocol (rig sound speed, its own estimators,
 # gate and focal bounds); the presets keep protocol 6
-GENERIC_FIT_PREREG = REPO / "calibration_records" / "preregistration" / "preregistration_generic_v2.json"   # T29 phase 2 (amends _v1)
+GENERIC_FIT_PREREG = REPO / "calibration_records" / "preregistration" / "preregistration_generic_v3.json"   # T29 phase 2 (amends _v2)
 GENERIC_V2_PROTOCOL = "clicker-constrained-v2-protocol/generic-2.0"
+GENERIC_V3_PROTOCOL = "clicker-constrained-v2-protocol/generic-3.0"
+LENS_RULE_2_PROTOCOLS = (GENERIC_V2_PROTOCOL, GENERIC_V3_PROTOCOL)     # protocols whose lens-family rule is generic-2
 D3_PRESET_RIGS = ("gopro_d3_A", "gopro_d3_B")
 DRIVER_VERSION = "1"
 PREPARE_LAYOUT = 2          # 2: sessions recorded together share one parent dir (cross-rig matches)
@@ -116,6 +118,10 @@ DEFAULT_OPTIONS = {
                                # same setting (same mode, field of view, resolution); the result is provisional
     "board_max_views": 100,    # rigs other than the GoPro + D3 presets: at most this many checkerboard views per setting
                                # go into the lens fit (S2 time grows with the views; None = 40 per clip only)
+    "review_scope": None,      # T29 phase 2: which frames the AI pre-marks and the person reviews. "gated" = only the
+                               # frames of clicks that pass the fit's label-free gate with one frame (sync mapped);
+                               # "all" = every frame (before T29). None = "gated" for rigs other than the GoPro + D3
+                               # presets, "all" for the presets
     "isolated_board_detection": True,   # True (default): one fresh process per checkerboard frame, so board
                                # detection is bit-identical on every run (~3% slower); False: shared workers
 }
@@ -711,9 +717,29 @@ def classify_file(path, identify=None) -> dict:
         rec["setting_identity"] = si
         rec["has_audio"] = bool(((ident.get("camera_identity") or {}).get("container") or {}).get("has_audio"))
         rec["start"] = _parse_time(rec["creation_time"])
+    if rec.get("start") is None:
+        # T29 phase 2: a file without a time tag (the old device's .mkv/.flac) gets the date-time in its name, if any
+        rec["start"] = _time_from_name_2(Path(path).name)
+        if rec["start"] is not None:
+            rec["start_source"] = "file name"
     if rec.get("start") is not None:
         rec["start"] = rec["start"].isoformat()
     return rec
+
+
+NAME_TIME_RE_2 = re.compile(r"(?<!\d)((?:19|20)\d{2})[-_]?(\d{2})[-_]?(\d{2})[_ T-](\d{2})[.:_-]?(\d{2})[.:_-]?(\d{2})(?!\d)")
+
+
+def _time_from_name_2(name):
+    """The recording start written in a file name (e.g. 20231006_11.37.13_log.flac, 2025-10-06_14-27-56.wav), or None.
+    Used only when the file has no time tag (T29 phase 2)."""
+    m = NAME_TIME_RE_2.search(str(name))
+    if not m:
+        return None
+    try:
+        return _dt.datetime(*(int(x) for x in m.groups()))
+    except ValueError:
+        return None
 
 
 def _chain_key_video(f):
@@ -1875,11 +1901,14 @@ class Campaign:
                     **({"board_options": bopts} if any(bopts) else {}),
                     **({"sources": src["sources"]["boards"]} if src else {})}
         if sid == "S3_prepare":
+            gates = {c["rig_id"]: self.gate_closure_s(c["rig_id"]) for c in (plan["clickers"] if plan else [])}
+            gates = {k: v for k, v in sorted(gates.items()) if v is not None}
             return {**base, "clickers": clickers, "rigs": rig_shas, "S2": fp("S2_intrinsics"),
-                    "thresholds": o.get("thresholds"), "layout": PREPARE_LAYOUT,
+                    "thresholds": o.get("thresholds"), "layout": PREPARE_LAYOUT, **({"gate_closure_s": gates} if gates else {}),
                     **({"sources": src["sources"]["clickers"]} if src else {})}
         if sid == "S4_prelabel":
-            return {**base, "S3": fp("S3_prepare"), "prelabel": o.get("prelabel")}
+            return {**base, "S3": fp("S3_prepare"), "prelabel": o.get("prelabel"),
+                    **({"review_scope": o.get("review_scope")} if o.get("review_scope") is not None else {})}
         if sid == "S5_review":
             return {**base, "S3": fp("S3_prepare"), "S4": fp("S4_prelabel")}
         if sid == "S6_fit":
@@ -1909,8 +1938,10 @@ class Campaign:
                 b["sources"] = source_fingerprint(g["videos"])
             for c in clickers:
                 c["sources"] = source_fingerprint(c["videos"] + c["audio"])
+        gates = {c["rig_id"]: self.gate_closure_s(c["rig_id"]) for c in clickers}
+        gates = {k: v for k, v in sorted(gates.items()) if v is not None}
         return {"boards": boards, "clickers": clickers, "pattern": self.options.get("pattern"), "layout": PREPARE_LAYOUT,
-                "thresholds": self.options.get("thresholds"),
+                "thresholds": self.options.get("thresholds"), **({"gate_closure_s": gates} if gates else {}),
                 "rigs": {k: v["sha256"] for k, v in sorted(self.state["rigs"].items())},
                 "simulate": bool(self.options.get("simulate"))}
 
@@ -2223,6 +2254,9 @@ class Campaign:
                     "_session_id": c["session_id"], "_rig_id": c["rig_id"], "_sources": sources[c["session_id"]]}
             if c.get("sync"):
                 spec["sync"] = c["sync"]
+            gcs = self.gate_closure_s(c["rig_id"])
+            if gcs is not None:      # T29 phase 2: the gate's closure threshold as a time (preregistration_generic_v3)
+                spec["gate_closure_s"] = gcs
             prior = _lens_prior_from_intrinsics(lens) if lens else None
             if prior is not None:
                 spec["lens_prior"] = prior
@@ -2240,12 +2274,15 @@ class Campaign:
         # a finished session is prepared again only for a new lens prior (rough positions); T21's stage cache
         # then reuses every step and only rewrites the pre-check table
         todo = [s for s in specs if status[s["session_dir"]] not in final or
-                (status[s["session_dir"]] in ok_status and record[s["session_dir"]].get("lens_prior_used", "?") != s.get("lens_prior"))]
+                (status[s["session_dir"]] in ok_status and record[s["session_dir"]].get("lens_prior_used", "?") != s.get("lens_prior")) or
+                (status[s["session_dir"]] in ok_status and record[s["session_dir"]].get("gate_closure_s_used") != s.get("gate_closure_s"))]
         for s in specs:
             write_json(Path(s["session_dir"]) / "calibrate_rig_session.json",
                        {"session_id": s["_session_id"], "rig_id": s["_rig_id"], "setting_id": s["setting_id"],
                         "videos": s["videos"], "audio": s["audio"], "mode": mode, "sources": s.get("_sources"),
-                        "lens_prior_used": record[s["session_dir"]].get("lens_prior_used", "?")})
+                        "lens_prior_used": record[s["session_dir"]].get("lens_prior_used", "?"),
+                        **({"gate_closure_s_used": record[s["session_dir"]].get("gate_closure_s_used")}
+                           if record[s["session_dir"]].get("gate_closure_s_used") is not None else {})})
         if todo:
             tasks, frame_tasks = self._prepare_parallelism(len(todo))
             plan_path = self.work_dir / "plans" / f"prepare_{mode}_{hash_obj([s['session_dir'] for s in todo])[:10]}.json"
@@ -2258,7 +2295,8 @@ class Campaign:
                 if m.get("status") in ok_status:
                     rec = read_json(Path(s["session_dir"]) / "calibrate_rig_session.json", {})
                     write_json(Path(s["session_dir"]) / "calibrate_rig_session.json",
-                               {**rec, "lens_prior_used": s.get("lens_prior")})
+                               {**rec, "lens_prior_used": s.get("lens_prior"),
+                                **({"gate_closure_s_used": s["gate_closure_s"]} if s.get("gate_closure_s") is not None else {})})
         return {s["session_dir"]: read_json(Path(s["session_dir"]) / "prepare_generic_manifest.json", {}) for s in specs}
 
     def _S3_prepare(self, plan, on_progress):
@@ -2316,10 +2354,55 @@ class Campaign:
         msg = f"{len(sessions)} of {len(specs)} clicker session(s) prepared."
         return status, outputs, {"level": _worst(items) if items else "PASS", "items": items}, msg
 
+    def _apply_review_scope(self, s) -> dict | None:
+        """T29 phase 2: write (or remove) <session>/review_scope.json for option review_scope. 'gated' = the frames of
+        the clicks that pass the label-free gate of preparation (closure, a valid direction, the delay misfit where the
+        array has redundancy, the partner rig's match; preparation uses the fit protocol's time threshold) and map to
+        one frame (sync mapped): the only clicks the fit can use. Left as it is once the review is finished.
+        Returns {scope, n_frames, n_frames_in_scope, n_clicks_in_scope} or None for 'all'."""
+        d = Path(s["session_dir"])
+        f = d / "review_scope.json"
+        if (d / "human_confirmation.json").is_file():
+            sc = read_json(f)
+            return None if sc is None else {k: sc.get(k) for k in ("scope", "n_frames", "n_frames_in_scope", "n_clicks_in_scope")}
+        if self.review_scope(s["rig_id"]) == "all" or not (d / "precheck_events.csv").is_file() or not (d / "frames.csv").is_file():
+            f.unlink(missing_ok=True)
+            return None
+        truthy = lambda v: str(v).strip().lower() == "true"     # noqa: E731
+        with (d / "precheck_events.csv").open(newline="", encoding="utf-8") as fh:
+            rd = csv.DictReader(fh)
+            if not {"frame_id", "sync_status", "single_rig_ok"} <= set(rd.fieldnames or []):
+                f.unlink(missing_ok=True)       # a gate table without the gate's columns (simulated sessions): no scope
+                return None
+            ev = [r for r in rd
+                  if r.get("frame_id") and r.get("sync_status") == "mapped" and truthy(r.get("single_rig_ok"))
+                  and r.get("rough_status") != "impossible_tdoa" and str(r.get("heard_by_other_rig", "")).strip().lower() != "false"]
+        with (d / "frames.csv").open(newline="", encoding="utf-8") as fh:
+            order = [r["frame_id"] for r in csv.DictReader(fh)]
+        keep = {r["frame_id"] for r in ev}
+        ids = [x for x in order if x in keep]
+        rec = {"schema": "calibrate_rig/review_scope/1", "scope": "gated", "frames_sha256": sha_file(d / "frames.csv"),
+               "rule": "frames of the clicks with single_rig_ok (preparation's gate: GCC closure below the fit protocol's "
+                       "threshold, the delay misfit where the array has redundancy), a valid direction, sync mapped to one "
+                       "frame and, when another rig recorded too, heard by it (precheck_events.csv); every other frame is "
+                       "sealed as excluded",
+               "gate_closure_s": self.gate_closure_s(s["rig_id"]), "n_frames": len(order), "n_frames_in_scope": len(ids),
+               "n_clicks_in_scope": len(ev), "frame_ids": ids}
+        if read_json(f) != rec:
+            write_json(f, rec)
+        return {k: rec[k] for k in ("scope", "n_frames", "n_frames_in_scope", "n_clicks_in_scope")}
+
     def _S4_prelabel(self, plan, on_progress):
         sessions = (self.stage("S3_prepare")["outputs"] or {}).get("sessions") or []
         choice = _prelabel_choice(self.options.get("prelabel"))
         items, results = [], {}
+        scopes = {s["session_id"]: self._apply_review_scope(s) for s in sessions}
+        for k, sc in scopes.items():
+            if sc:
+                items.append(item(f"S4.scope.{k}", "S4_prelabel", "PASS", "Only the useful pictures are marked",
+                                  f"{sc['n_frames_in_scope']} of {sc['n_frames']} pictures hold a click the calculation can use "
+                                  f"({sc['n_clicks_in_scope']} clicks); only those are pre-marked and reviewed. The others are "
+                                  "left out on purpose.", "Nothing to do. To review every picture, set the option review_scope to all."))
         for n, s in enumerate(sessions):
             d = Path(s["session_dir"])
             marker = d / "calibrate_rig_prelabel.json"
@@ -2435,12 +2518,30 @@ class Campaign:
             version = (json.loads(self.fit_preregistration(rig_id).read_text(encoding="utf-8")).get("protocol") or {}).get("version")
         except (OSError, ValueError):
             version = None          # an unreadable protocol is reported by the protocol check before S1
-        if version == GENERIC_V2_PROTOCOL:
+        if version in LENS_RULE_2_PROTOCOLS:
             out += ["--lens-rule", "generic-2"]
         mv = self.options.get("board_max_views", DEFAULT_OPTIONS["board_max_views"])
         if mv:
             out += ["--max-views", str(int(mv))]
         return out
+
+    def gate_closure_s(self, rig_id):
+        """The closure threshold as a time (s) of `rig_id`'s fit protocol (preregistration_generic_v3), or None (the D3
+        presets and protocols with a threshold in samples): preparation's gate and the review scope then use it."""
+        if rig_id in D3_PRESET_RIGS:
+            return None
+        try:
+            prot = json.loads(self.fit_preregistration(rig_id).read_text(encoding="utf-8")).get("protocol") or {}
+        except (OSError, ValueError):
+            return None
+        return ((prot.get("generic") or {}).get("event_gate") or {}).get("closure_threshold_s")
+
+    def review_scope(self, rig_id) -> str:
+        """'gated' or 'all' for `rig_id` (option review_scope; None = gated except for the GoPro + D3 presets)."""
+        o = self.options.get("review_scope")
+        if o in ("gated", "all"):
+            return o
+        return "all" if rig_id in D3_PRESET_RIGS else "gated"
 
     def fit_preregistration(self, rig_id=None) -> Path:
         """The fit protocol the S6 step uses for `rig_id`: the fit_preregistration option, else the tracked default (T28/I04):
@@ -2794,9 +2895,13 @@ class Campaign:
             if (d / "frames.csv").is_file():
                 with (d / "frames.csv").open(encoding="utf-8", errors="replace") as f:
                     n = max(0, sum(1 for _ in f) - 1)
+            sc = read_json(d / "review_scope.json")      # T29 phase 2: only the frames in the review scope are reviewed
+            n_total = n
+            if sc and sc.get("frames_sha256") == sha_file(d / "frames.csv"):
+                n = len(sc.get("frame_ids") or [])
             rig = plan_rigs.get(s["rig_id"], {})
             label = f"{(rig.get('camera') or {}).get('name') or s['rig_id']}, {_setting_label(rig, s['setting_id'])} ({s['session_id']})"
-            out.append({**s, "label": label, "n_frames": n, "ingested": ok,
+            out.append({**s, "label": label, "n_frames": n, "n_frames_total": n_total, "ingested": ok,
                         "receipt_sha256": sha_file(d / "human_confirmation.json") if ok else None,
                         "review_command": py_cmd(TOOLS / "clicker_session_v2.py", "review", d)})
         return out

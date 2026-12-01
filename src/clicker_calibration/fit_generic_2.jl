@@ -98,12 +98,73 @@ function constrained_v2_protocol_generic_v2()
     return P
 end
 
-"""`:d3` for a protocol of versions 1-6 (the D3 presets), `:generic` for the generic protocols (generic-1, generic-2);
+const GENERIC_PROTOCOL_VERSION_3 = "clicker-constrained-v2-protocol/generic-3.0"
+const GENERIC_CLOSURE_THRESHOLD_S_3 = 0.5 / 192000        # 0.5 sample at the D3 presets' 192 kHz = 2.604 us
+
+"""
+    constrained_v2_protocol_generic_v3() -> Dict{String,Any}
+
+T29 phase 2 amendment of generic-2 (preregistration_generic_v3.json, the default generic protocol from then on): the
+GCC pair-closure gate is a TIME, |closure| < 0.5/192000 s (2.6 us, 0.5 sample at the 192 kHz of the GoPro + D3 presets),
+so it is as strict physically at any sample rate (a threshold of 0.5 SAMPLE is 1 us at the old device's 500 kHz).
+Everything else is generic-2 unchanged (the residual threshold stays 1 sample; it applies only to arrays with
+redundancy). The D3 presets keep protocol 6.
+"""
+function constrained_v2_protocol_generic_v3()
+    P = constrained_v2_protocol_generic_v2()
+    P["version"] = GENERIC_PROTOCOL_VERSION_3
+    G = P["generic"]
+    G["amends"] = "generic-2 (preregistration_generic_v2.json, itself amending generic-1): only the closure threshold of " *
+        "event_gate changes, from 0.5 sample to 0.5/192000 s; generic-1 and generic-2 stay valid for fits declared under them"
+    E = G["event_gate"]
+    delete!(E, "closure_threshold_samples")
+    E["closure_threshold_s"] = GENERIC_CLOSURE_THRESHOLD_S_3
+    E["closure_threshold_rule"] = "|gcc_closure_samples| / fs < closure_threshold_s (0.5/192000 s = 2.604 us: 0.5 sample at the " *
+        "GoPro + D3 presets' 192 kHz, the same physical strictness at any sample rate); non-finite fails"
+    E["rule"] = replace(E["rule"], "|gcc_closure_samples| < closure_threshold_samples" => "|gcc_closure_samples| / fs < closure_threshold_s")
+    E["residual_threshold_note"] = "residual_threshold_samples stays in samples (1 sample); it applies only to planar arrays " *
+        "with N >= 4 and to non-planar arrays"
+    return P
+end
+
+"""`:d3` for a protocol of versions 1-6 (the D3 presets), `:generic` for the generic protocols (generic-1, -2, -3);
 an error otherwise."""
 function _cf21_protocol_kind(P)
     P in _cf_known_protocols() && return :d3
-    (P == _cf_json_normal(constrained_v2_protocol_generic_v1()) || P == _cf_json_normal(constrained_v2_protocol_generic_v2())) && return :generic
-    error("The fit protocol in the preregistration file is not a known protocol (versions 1-6, $(GENERIC_PROTOCOL_VERSION) or $(GENERIC_PROTOCOL_VERSION_2)).")
+    any(f -> P == _cf_json_normal(f()), (constrained_v2_protocol_generic_v1, constrained_v2_protocol_generic_v2,
+        constrained_v2_protocol_generic_v3)) && return :generic
+    error("The fit protocol in the preregistration file is not a known protocol (versions 1-6, $(GENERIC_PROTOCOL_VERSION), " *
+        "$(GENERIC_PROTOCOL_VERSION_2) or $(GENERIC_PROTOCOL_VERSION_3)).")
+end
+
+"""The closure threshold of a generic `event_gate` in samples at `fs`: closure_threshold_s x fs (generic-3), else
+closure_threshold_samples (generic-1, -2)."""
+_cf21_closure_threshold_samples(spec, fs) = haskey(spec, "closure_threshold_s") ? Float64(spec["closure_threshold_s"]) * Float64(fs) :
+    Float64(spec["closure_threshold_samples"])
+
+"""
+    preregister_generic_v3(path; declared_before, disclosures=String[], reason) -> Dict
+
+Write the generic-3 preregistration (`constrained_v2_protocol_generic_v3()` plus the declaration). An identical existing
+file is returned unchanged; a different one is refused.
+"""
+function preregister_generic_v3(path::AbstractString; declared_before::AbstractString, reason::AbstractString, disclosures::AbstractVector=String[])
+    protocol = _cf_json_normal(constrained_v2_protocol_generic_v3())
+    if isfile(path)
+        existing = read_json(path)
+        get(existing, "protocol", nothing) == protocol || error("$path exists with a different protocol; declare a new file")
+        return existing
+    end
+    record = Dict{String,Any}("schema_version" => "clicker-constrained-v2-preregistration/generic-3.0", "id" => "preregistration_generic_v3",
+        "protocol_version" => "generic-3", "amends" => "preregistration_generic_v2.json",
+        "declared_at_utc" => string(Dates.now(Dates.UTC)) * "Z", "declared_before" => String(declared_before),
+        "reason" => String(reason), "disclosures" => collect(disclosures), "protocol" => protocol,
+        "keeps" => "the D3 presets keep preregistration_v6.json (protocol 6), preregistration_v7.json (outlier study) and acceptance_v1.json; " *
+            "fits declared under preregistration_generic_v1.json or _v2.json stay valid",
+        "constrained_fit_source_sha256_at_declaration" => sha256_file(joinpath(@__DIR__, "constrained_fit.jl")),
+        "fit_generic_source_sha256_at_declaration" => sha256_file(@__FILE__))
+    write_json(path, record)
+    return record
 end
 
 """
@@ -178,9 +239,10 @@ the delay misfit where the array has redundancy, and the partner rig's match whe
 """
 function _cf21_generic_gate_mask(dir, events, rows, ids, am::ArrayModel, c, spec)
     N = length(am.ids)
-    closure_thr = Float64(spec["closure_threshold_samples"]); residual_thr = Float64(spec["residual_threshold_samples"])
+    residual_thr = Float64(spec["residual_threshold_samples"])
     D = [_pf_number(hasproperty(events, Symbol("gcc_d$j")) ? events[r, Symbol("gcc_d$j")] : NaN) for r in rows, j in 1:N]
     fs = isempty(rows) ? 1.0 : Float64(events.fs[first(rows)])
+    closure_thr = _cf21_closure_threshold_samples(spec, fs)           # generic-3: a time, in samples at this fs
     q = isempty(rows) ? nothing : click_quality(am, D; c=c, fs=fs)
     direction_ok = q === nothing ? Bool[] : [s == "ok" for s in q.status]
     closure = [hasproperty(events, :gcc_closure_samples) ? _pf_number(events.gcc_closure_samples[r]) : NaN for r in rows]
@@ -200,7 +262,7 @@ function _cf21_generic_gate_mask(dir, events, rows, ids, am::ArrayModel, c, spec
             source = Dict("path" => matches, "sha256" => sha256_file(matches), "column" => ["event_id_a", "event_id_b"][col])
         end
     end
-    return (pass=direction_ok .& pass_closure .& pass_residual .& pass_match, direction_ok=direction_ok, pass_closure=pass_closure,
+    return (pass=direction_ok .& pass_closure .& pass_residual .& pass_match, closure_thr=closure_thr, direction_ok=direction_ok, pass_closure=pass_closure,
         pass_residual=pass_residual, pass_match=pass_match, closure=closure, residual=residual, informative=informative, rule=rule, matches=source)
 end
 
@@ -213,7 +275,8 @@ function _cf21_apply_generic_gate(obs, loaded, events, am, c, spec; protocol_ver
     train = findall(in(train_set), kept); heldout = findall(in(held_set), kept)
     loaded = merge(loaded, (train=train, heldout=heldout, train_blocks=sort(unique(gated["gcc"].block[train]))))
     report = Dict{String,Any}("rule" => g.rule, "protocol" => protocol_version,
-        "closure_threshold_samples" => spec["closure_threshold_samples"], "residual_threshold_samples" => spec["residual_threshold_samples"],
+        "closure_threshold_samples" => g.closure_thr, "closure_threshold_s" => get(spec, "closure_threshold_s", nothing),
+        "residual_threshold_samples" => spec["residual_threshold_samples"],
         "residual_applies" => g.informative, "sound_speed_m_s" => c, "matches" => g.matches,
         "n_eligible" => length(ids), "n_pass" => length(keep), "n_fail_direction" => count(.!g.direction_ok),
         "n_fail_closure" => count(.!g.pass_closure), "n_fail_residual" => count(.!g.pass_residual), "n_fail_match" => count(.!g.pass_match),

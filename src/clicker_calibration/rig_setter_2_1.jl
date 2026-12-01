@@ -106,9 +106,22 @@ function _rs21_named!(idents, rig)
     return idents
 end
 
-function _rs21_date(ident, video)
+const RS21_NAME_TIME_RE_2 = r"(?<!\d)((?:19|20)\d{2})[-_]?(\d{2})[-_]?(\d{2})[_ T-](\d{2})[.:_-]?(\d{2})[.:_-]?(\d{2})(?!\d)"
+
+"""
+The recording date and, when it is not the creation_time tag, a warning (T29 phase 2): the tag, else the date-time in
+the file name (e.g. 20251006_14.27.56_log.mkv; the driver's discovery reads it the same way), else the file time.
+"""
+function _rs21_date_2(ident, video)
     creation = get(ident, "creation_time", nothing)
-    return _clicker_call(:_v2_recording_date, video; creation_time=creation), creation === nothing
+    creation === nothing || return _clicker_call(:_v2_recording_date, video; creation_time=creation), nothing
+    m = match(RS21_NAME_TIME_RE_2, basename(string(video)))
+    if m !== nothing
+        d = tryparse(Dates.Date, "$(m.captures[1])-$(m.captures[2])-$(m.captures[3])")
+        d === nothing || return d, "the recording date comes from the file name (no creation_time tag)"
+    end
+    return _clicker_call(:_v2_recording_date, video; creation_time=nothing),
+        "the recording date comes from the file time (no creation_time tag); it may not be the recording date"
 end
 
 """Does the video's camera identity satisfy the rig's camera.match (casn, else container keys)?"""
@@ -226,8 +239,8 @@ function _rs21_choose(rig, ident, video, calibration_path, setting_id, force, re
         push!(warnings, "no recording was given, so the calibration file was not checked against a recording yet; the run checks it")
         return (; path=abspath(string(calibration_path)), selection=nothing, warnings, forced=false, refusal=nothing)
     end
-    date, from_file = _rs21_date(ident, video)
-    from_file && push!(warnings, "the recording date comes from the file time (no creation_time tag); it may not be the recording date")
+    date, date_note = _rs21_date_2(ident, video)
+    date_note === nothing || push!(warnings, date_note)
     sel = nothing; refusal = nothing
     try
         kw = registry_location === nothing ? (;) : (; registry_location=registry_location)
@@ -437,8 +450,8 @@ function _rs21_check_folder(state, videos, audio_paths)
     bad = _rs21_hard_mismatches(state.rig, state.profile, idents, audio)
     isempty(bad) || error("The active calibration cannot be used for this recording:\n  " * join(bad, "\n  "))
     warnings = String[]
-    date, from_file = _rs21_date(first(idents), first(videos))
-    from_file && push!(warnings, "the recording date comes from the file time (no creation_time tag); it may not be the recording date")
+    date, date_note = _rs21_date_2(first(idents), first(videos))
+    date_note === nothing || push!(warnings, date_note)
     sel = nothing; refusal = nothing
     try
         kw = state.registry_location === nothing ? (;) : (; registry_location=state.registry_location)

@@ -9,7 +9,8 @@ if !isdefined(@__MODULE__,:ClickerCalibration)
     include(joinpath(V2_REPO_ROOT,"src","clicker_calibration","ClickerCalibration.jl"))
 end
 const C=ClickerCalibration
-const GENERIC_PREREG=joinpath(V2_REPO_ROOT,"calibration_records","preregistration","preregistration_generic_v2.json")   # the default (phase 2)
+const GENERIC_PREREG=joinpath(V2_REPO_ROOT,"calibration_records","preregistration","preregistration_generic_v3.json")   # the default (phase 2)
+const GENERIC_PREREG_V2=joinpath(V2_REPO_ROOT,"calibration_records","preregistration","preregistration_generic_v2.json")
 const GENERIC_PREREG_V1=joinpath(V2_REPO_ROOT,"calibration_records","preregistration","preregistration_generic_v1.json")
 const V6_PREREG=joinpath(V2_REPO_ROOT,"calibration_records","preregistration","preregistration_v6.json")
 
@@ -90,7 +91,7 @@ v2_scratch() do work
         @test_throws ErrorException C._cf21_protocol_kind(Dict("version"=>"x"))
         # generic-2 (phase 2 amendment): the file holds the constant; only the version, the amends note and the lens-family
         # rule differ from generic-1; brown_conrady fx != fy becomes a candidate for non-GoPro cameras, fx = fy first
-        pre2=C.read_json(GENERIC_PREREG)
+        pre2=C.read_json(GENERIC_PREREG_V2)
         P2=C._cf_json_normal(C.constrained_v2_protocol_generic_v2()); P1=pre["protocol"]
         @test pre2["protocol"]==P2 && pre2["amends"]=="preregistration_generic_v1.json" && C._cf21_protocol_kind(P2)===:generic
         @test P2["version"]==C.GENERIC_PROTOCOL_VERSION_2 && P1["version"]==C.GENERIC_PROTOCOL_VERSION
@@ -101,7 +102,19 @@ v2_scratch() do work
         @test occursin("within 5%",L["rule"]) && occursin("brown_conrady (fx = fy) < brown_conrady (fx != fy",L["rule"]) &&
             occursin("GPMF",L["gopro_rule"]) && L["no_camera_rule"]==P1["generic"]["lens_family_selection"]["no_camera_rule"]
         @test_throws ErrorException C.preregister_generic_v2(GENERIC_PREREG_V1;declared_before="x",reason="y")   # a different file is refused
-        @test C.preregister_generic_v2(GENERIC_PREREG;declared_before="x",reason="y")==pre2                       # identical: unchanged
+        @test C.preregister_generic_v2(GENERIC_PREREG_V2;declared_before="x",reason="y")==pre2                    # identical: unchanged
+        # generic-3: the closure gate is a TIME (0.5 sample at 192 kHz); only event_gate and the version/amends differ from v2
+        pre3=C.read_json(GENERIC_PREREG); P3=C._cf_json_normal(C.constrained_v2_protocol_generic_v3())
+        @test pre3["protocol"]==P3 && pre3["amends"]=="preregistration_generic_v2.json" && C._cf21_protocol_kind(P3)===:generic
+        @test P3["version"]==C.GENERIC_PROTOCOL_VERSION_3 && all(k->k=="version" || P3[k]==P2[k], setdiff(keys(P2),["generic"]))
+        @test all(k->k in ("event_gate","amends") || P3["generic"][k]==P2["generic"][k], keys(P2["generic"]))
+        E3=P3["generic"]["event_gate"]; E2=P2["generic"]["event_gate"]
+        @test !haskey(E3,"closure_threshold_samples") && E3["closure_threshold_s"]==0.5/192000 && E3["residual_threshold_samples"]==1.0
+        @test C._cf21_closure_threshold_samples(E3,192000)≈0.5 && C._cf21_closure_threshold_samples(E3,500000)≈500000*0.5/192000 &&
+            C._cf21_closure_threshold_samples(E2,500000)==0.5                                                  # v2: samples at any rate
+        @test occursin("closure_threshold_s",E3["rule"]) && !occursin("closure_threshold_samples",E3["rule"])
+        @test_throws ErrorException C.preregister_generic_v3(GENERIC_PREREG_V2;declared_before="x",reason="y")
+        @test C.preregister_generic_v3(GENERIC_PREREG;declared_before="x",reason="y")==pre3
     end
 
     @testset "rig.json: sync tone and per-recording mode" begin
@@ -134,7 +147,8 @@ v2_scratch() do work
             ", gate ",r["event_gate"]["n_pass"],"/",r["event_gate"]["n_eligible"])
         @test endswith(r["selected"],"/gcc") && sel["inputs"]["estimators_available"]==["gcc"]
         @test all(k->endswith(k,"/gcc"),keys(sel["candidates"])) && sel["inputs"]["protocol_kind"]=="generic"
-        @test r["event_gate"]["protocol"]==C.GENERIC_PROTOCOL_VERSION_2 && r["event_gate"]["n_fail_closure"]>0 && r["event_gate"]["residual_applies"]
+        @test r["event_gate"]["protocol"]==C.GENERIC_PROTOCOL_VERSION_3 &&
+            r["event_gate"]["closure_threshold_s"]==0.5/192000 && r["event_gate"]["closure_threshold_samples"]≈fs*0.5/192000 && r["event_gate"]["n_fail_closure"]>0 && r["event_gate"]["residual_applies"]
         # the tail-guard rule may keep M0 (its p90 is within the tie tolerance); M1 itself must find the focal factor
         @test err<0.5 && sel["candidates"]["M1/gcc"]["equal_block_mean_median_deg"]<sel["candidates"]["M0/gcc"]["equal_block_mean_median_deg"]
         @test r["selected"]=="M0/gcc" || abs(dep.focal_scale-1.03)<0.015
@@ -211,5 +225,37 @@ v2_scratch() do work
         @test C.pg_sync_uncertainty_2(pr,r2+2.1)>0
         bad=deepcopy(infos);pop!(bad)
         @test_throws C.PGRefusal C.pg_sync_per_recording_2(bad,videos,spec)
+        # phase 2: the old device plays 3 kHz at the start and 2 kHz near the end; the end tone is a second anchor, so a
+        # recorder clock running 300 ppm slow is measured (camera time = (1 + 300e-6) x recorder time + offset)
+        tone2(t0,f)="if(between(t,$t0,$(t0+0.2)),0.5*sin(2*PI*$f*t),0)"
+        d_ppm=300.0; tre=1.5+109.0/(1+d_ppm*1e-6)
+        t29_ffmpeg("-f","lavfi","-i","testsrc=size=160x120:rate=20:duration=115","-f","lavfi",
+            "-i","aevalsrc=exprs='0.01*(random(0)-0.5)+$(tone2(1.0,3000))+$(tone2(110.0,2000))':s=8000:d=115",
+            "-c:v","libx264","-preset","ultrafast","-c:a","pcm_mulaw","-shortest",joinpath(d,"cam_end.mkv"))
+        t29_ffmpeg("-f","lavfi","-i","aevalsrc=exprs='0|0|0|0.01*(random(0)-0.5)+$(tone2(1.5,3000))+$(tone2(tre,2000))':s=48000:d=116",
+            "-c:a","flac","-sample_fmt","s16",joinpath(d,"rec_end.flac"))
+        ie=[C.pg_audio_info(joinpath(d,"rec_end.flac"))]; ie[1]["start_sample"]=0; ve=[C.pg_video_info(joinpath(d,"cam_end.mkv"))]
+        se=merge(spec,Dict{String,Any}("end_band_hz"=>[1900,2100]))
+        st=C.pg_sync_from_tone_2(ie,ve,se;prior=(0.0,1000.0,"test"))
+        println("T29 end tone: drift ",round(st["drift_ppm"];digits=1)," ppm (true $d_ppm), anchors ",st["n_anchors"])
+        @test st["status"]=="valid" && st["n_anchors"]==2 && st["tone"]["end_tone"]["status"]=="found"
+        @test abs(st["drift_ppm"]-d_ppm)<40 && isapprox(C.pg_video_time_2(st,tre),110.0;atol=0.003)
+        s0=C.pg_sync_from_tone_2(ie,ve,spec;prior=(0.0,1000.0,"test"))                       # without end_band_hz: one anchor
+        @test s0["n_anchors"]==1 && !haskey(s0["tone"],"end_tone")
+        sx=C.pg_sync_from_tone_2(infos[1:1],videos[1:1],se;prior=(0.0,1000.0,"test"))   # a pair without an end tone: start tone only
+        @test sx["status"]=="valid" && sx["n_anchors"]==1 && sx["tone"]["end_tone"]["status"]=="not found in the camera sound"
+        # per recording: the pair without an end tone takes the drift measured on the pair with one (+-5 ppm floor)
+        ip=[C.pg_audio_info(joinpath(d,"rec_end.flac")),C.pg_audio_info(joinpath(d,"rec1.wav"))]
+        ip[1]["start_sample"]=0; ip[2]["start_sample"]=round(Int,ip[1]["duration_s"]*ip[2]["fs"])
+        vp=[C.pg_video_info(joinpath(d,"cam_end.mkv")),C.pg_video_info(joinpath(d,"cam1.mkv"))]
+        pp,_=C.pg_sync_session_2(ip,vp,merge(se,Dict{String,Any}("mode"=>"per_recording")))
+        @test pp["status"]=="valid" && [p["n_anchors"] for p in pp["pieces"]]==[2,1]
+        sp=pp["session_drift_prior"]; @test sp["pairs"]==[1] && abs(sp["drift_ppm"]-d_ppm)<40 && 5<=sp["drift_ppm_bound"]<40   # tones 109 s apart: sd ~26 ppm
+        p2=pp["pieces"][2]; @test abs(p2["drift_ppm"]-sp["drift_ppm"])<1 && occursin("measured on pair(s) 1",p2["drift_prior"]["source"])
+        @test p2["clock_scale_uncertainty"]<100e-6                         # instead of 200e-6 (0 +- 100 ppm)
+        @test isapprox(C.pg_video_time_2(pp,ip[2]["start_sample"]/ip[2]["fs"]+1.5),C._pg_bases(vp)[2]+1.2;atol=0.003)
+        r=C.read_json(joinpath(V2_FIXTURES,"rig_tetra_testcam.json")); r["array"]["recorder"]["n_channels"]=5
+        r["sync"]=Dict("method"=>"sync_tone","recorder_channel"=>5,"end_band_hz"=>[2100,1900]); @test_throws ArgumentError C.validate_rig(r)
+        r["sync"]["end_band_hz"]=[1900,2100]; @test C.validate_rig(r)["sync"]["end_band_hz"]==[1900,2100]
     end
 end

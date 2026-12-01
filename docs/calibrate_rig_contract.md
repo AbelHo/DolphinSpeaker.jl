@@ -83,7 +83,7 @@ sha256) into every profile it produces.
 | `array.position_uncertainty_m` | number | optional (default 0.001); used only for the validity tolerance (§4.2) |
 | `array.recorder` | object | `name`; `n_channels` (expected; mismatch = refusal with a message); `sample_rate_hz` null = read from the file, or a number that must match the file |
 | `source` | object | `kind` ∈ `clicker`, `pinger`, `tap`, `other`; `band_hz` [lo, hi]; `threshold` (detector-specific, null = the kind's default); `min_spacing_s`. The `clicker` defaults are today's preset values (T21 owns the defaults table) |
-| `sync` | object | `method` ∈ `camera_audio`, `marked_event`, `offset`, `sync_tone` (T29); `offset` also needs `offset_s` (t_video = t_rec + offset_s); `marked_event` is filled by the UI (`events: [{t_video_s, t_rec_s}]`); `sync_tone` needs `recorder_channel` (the channel carrying the tone, not a sensor's) and takes `band_hz` [lo, hi] (default 2900–3100 Hz). Optional `mode` ∈ `continuous` (default), `per_recording` (T29: each video file has its own recorder file; every pair is synced on its own). Details: docs/calibrate_rig_sync.md |
+| `sync` | object | `method` ∈ `camera_audio`, `marked_event`, `offset`, `sync_tone` (T29); `offset` also needs `offset_s` (t_video = t_rec + offset_s); `marked_event` is filled by the UI (`events: [{t_video_s, t_rec_s}]`); `sync_tone` needs `recorder_channel` (the channel carrying the tone, not a sensor's) and takes `band_hz` [lo, hi] (default 2900–3100 Hz) and, T29 phase 2, `end_band_hz` [lo, hi]: a second tone near the end of each recording (the old device plays 3 kHz at the start and 2 kHz at the end), used as a second anchor so the clock drift is measured. Optional `mode` ∈ `continuous` (default), `per_recording` (T29: each video file has its own recorder file; every pair is synced on its own). Details: docs/calibrate_rig_sync.md |
 | `sound_speed_m_s` | number or null | 1400–1600 in water (or 300–360 in air if `medium: "air"`); null = site default `CLICKER_SITE_SOUND_SPEED_M_S`. T29: the generic fit (preregistration_generic_v1) fits at this speed (or at a speed measured for the calibration take, fit config `sound_speed_m_s`); the D3 presets keep protocol 6's 1530 m/s |
 | `medium` | string | optional `"water"` (default) or `"air"` (only changes the sound-speed range check) |
 | `mount` | object | optional. `mounted_on` ISO date (start of the profile validity window); `remount_declared` (relaxes acceptance's "rotation within 2° of the previous profile"); `rotation_prior_euler_xyz_rad` + `rotation_prior_sigma_deg` (rough prior for pre-check positions and as the fit's starting point; never a fit constraint) |
@@ -408,7 +408,10 @@ fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_prior, set
   single held-out replay, deployment refit, transfer test, coverage, sound-speed sensitivity.
 - T29: also the generic protocols (`calibration_records/preregistration/preregistration_generic_v1.json`,
   `constrained_v2_protocol_generic_v1()`, and its phase-2 amendment `preregistration_generic_v2.json`,
-  `constrained_v2_protocol_generic_v2()`, which changes only the lens-family rule; both in `fit_generic_2.jl`): the fit speed is `sound_speed_m_s` (a speed measured
+  `constrained_v2_protocol_generic_v2()`, which changes only the lens-family rule, and `preregistration_generic_v3.json`,
+  `constrained_v2_protocol_generic_v3()`, the default since T29 phase 2, which also makes the closure gate a TIME,
+  |closure| / fs < 0.5/192000 s = 2.6 µs, the strictness 0.5 sample has at the presets' 192 kHz, at any sample rate;
+  all in `fit_generic_2.jl`): the fit speed is `sound_speed_m_s` (a speed measured
   for the calibration take), else rig.json's, else the site default (recorded in `provenance.sound_speed`); the
   c-sensitivity refits are at ±2%; the M1 focal factor is searched in [0.8, 1.25] × the checkerboard lens; the gate is
   the generic one (valid GCC direction at that speed, |GCC pair closure| < 0.5 sample, the delay misfit ≤ 1 sample where
@@ -465,7 +468,7 @@ One CONFIG per (rig, setting, session). Paths are relative to the CONFIG file's 
 | `campaign`, `campaign_date` | string, ISO date | `campaign_date` required; the default `valid_from`. `campaign` is the campaign id recorded in every registry entry; without it a re-install cannot supersede (§7.3) |
 | `sessions` | [path] | exactly ONE sealed session for now (several are refused, with a message) |
 | `lens_prior` / `intrinsics_dir` | path | intrinsics.json, or `<intrinsics_dir>/intrinsics.json`; required when the fit runs |
-| `fit_preregistration` | path | default `calibration_records/preregistration/preregistration_v6.json` (tracked; T28) for the GoPro + D3 presets, `preregistration_generic_v2.json` for every other rig (T29 phase 2; amends `_v1`, which stays valid) |
+| `fit_preregistration` | path | default `calibration_records/preregistration/preregistration_v6.json` (tracked; T28) for the GoPro + D3 presets, `preregistration_generic_v3.json` for every other rig (T29 phase 2; amends `_v2`, which amends `_v1`; both stay valid) |
 | `sound_speed_m_s` | number | optional (T29): the speed of the calibration take for the generic protocol; the driver writes the rig's |
 | `event_gate` | string | `"primary"` (default) or `"none"` |
 | `transfer_profiles` | [path] | optional |

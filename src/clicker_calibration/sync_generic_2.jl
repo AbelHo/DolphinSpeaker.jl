@@ -91,8 +91,49 @@ function pg_sync_from_tone_2(infos, videos, spec; prior, ffmpeg=pg_ffmpeg())
     tone = Dict{String,Any}("band_hz" => collect(band), "recorder_channel" => ch, "t_camera_audio_s" => tc, "t_recorder_s" => t_rec,
         "camera_audio_rate_hz" => cam_fs, "recorder_search_s" => rec_search, "camera_search_s" => cam_search,
         "logic" => "findVidAudioBlip / findAudioBlip (synchronization.jl): band-pass, first sample above threshold x max (of the envelope; no argmax step)")
-    _pg_manual_sync_2("sync_tone", [(t_rec, t_vid)], infos, videos; sigma_s=Float64(get(spec, "tone_uncertainty_s", 0.002)), prior=prior,
-        extra=Dict{String,Any}("tone" => tone, "method" => "sync tone in the camera sound and on a recorder channel, with a drift prior"))
+    anchors = [(t_rec, t_vid)]
+    eband = get(spec, "end_band_hz", nothing)
+    if eband !== nothing      # T29 phase 2: the second (end) tone gives a second anchor, so the drift is measured
+        e = _pg_end_tone_2(xc, cam_fs, tc, infos[1], ch, fs, tr, Tuple(Float64.(eband)), spec; ffmpeg=ffmpeg)
+        tone["end_tone"] = e.report
+        e.found && push!(anchors, (Float64(get(infos[1], "start_sample", 0)) / fs + e.t_rec, _pg_bases(videos)[1] + e.t_cam))
+    end
+    _pg_manual_sync_2("sync_tone", anchors, infos, videos; sigma_s=Float64(get(spec, "tone_uncertainty_s", 0.002)), prior=prior,
+        extra=Dict{String,Any}("tone" => tone, "method" => length(anchors) == 2 ?
+            "sync tones (start and end) in the camera sound and on a recorder channel: offset and drift measured, with a drift prior" :
+            "sync tone in the camera sound and on a recorder channel, with a drift prior"))
+end
+
+"""
+The end tone (rig sync.end_band_hz, T29 phase 2: the old device plays 3 kHz at the start and 2 kHz near the end of every
+recording): its onset in the camera sound after the start tone, then on the recorder channel within +-`end_search_s`
+(default 2 s) of the time the start tone predicts. Same onset rule as the start tone. `found=false` (with the reason)
+when either is missing; the sync then rests on the start tone and the drift prior, as without an end tone.
+"""
+function _pg_end_tone_2(xc, cam_fs, tc, info, ch, fs, tr, eband, spec; ffmpeg=pg_ffmpeg())
+    thr = Float64(get(spec, "tone_threshold", PG_TONE_THRESHOLD_2))
+    rep = Dict{String,Any}("band_hz" => collect(eband))
+    i0 = min(length(xc), round(Int, (tc + 1.0) * cam_fs) + 1)          # after the start tone (its skirt leaks into nearby bands)
+    tce = pg_find_trigger_2(view(xc, i0:length(xc)), cam_fs; band=eband, threshold=thr)
+    if tce === nothing
+        rep["status"] = "not found in the camera sound"; return (found=false, report=rep, t_cam=NaN, t_rec=NaN)
+    end
+    tce += (i0 - 1) / cam_fs
+    w = Float64(get(spec, "end_search_s", 2.0))
+    pred = tr + (tce - tc)                                              # recorder time of the end tone at zero drift
+    dur = Float64(get(info, "duration_s", Inf))
+    if !(pred - w >= 0 && pred + w <= dur)
+        rep["status"] = "outside the recorder file"; rep["t_camera_audio_s"] = tce; return (found=false, report=rep, t_cam=tce, t_rec=NaN)
+    end
+    xr = _pg_decode_channel_2(info["path"], ch, fs; ffmpeg=ffmpeg, start=pred - w, duration=2w)
+    tre = pg_find_trigger_2(xr, fs; band=eband, threshold=thr)
+    if tre === nothing
+        rep["status"] = "not found on the recorder channel"; rep["t_camera_audio_s"] = tce; return (found=false, report=rep, t_cam=tce, t_rec=NaN)
+    end
+    tre += pred - w
+    merge!(rep, Dict{String,Any}("status" => "found", "t_camera_audio_s" => tce, "t_recorder_s" => tre,
+        "drift_ppm_from_tones" => ((tce - tc) / (tre - tr) - 1) * 1e6, "recorder_search_s" => [pred - w, pred + w]))
+    return (found=true, report=rep, t_cam=tce, t_rec=tre)
 end
 
 """
@@ -113,18 +154,46 @@ function pg_sync_per_recording_2(infos, videos, spec; rig=nothing, ffmpeg=pg_ffm
     inner = merge(spec, Dict{String,Any}("mode" => "continuous"))
     marks = something(get(spec, "events", nothing), get(spec, "claps", nothing), Any[])
     pieces = Any[]; chapters = Any[]; attempts = Any[]; failed = nothing
-    for k in 1:n
+    function sync_pair(k, extra)
         q = Dict{String,Any}(infos[k]); r0 = Float64(get(q, "start_sample", 0)) / q["fs"]; q["start_sample"] = 0
         v = Dict{String,Any}(videos[k])
         sk = merge(inner, Dict{String,Any}("events" => [merge(Dict{String,Any}(m), Dict{String,Any}("t_rec_s" => Float64(m["t_rec_s"]) - r0))
-            for m in marks if abspath(string(get(m, "video_file", ""))) == abspath(v["path"])]))
+            for m in marks if abspath(string(get(m, "video_file", ""))) == abspath(v["path"])]), extra)
         haskey(sk, "claps") && delete!(sk, "claps")
         s, att = pg_sync_session_2([q], [v], sk; rig=rig, ffmpeg=ffmpeg, kwargs...)
+        return q, r0, v, s, att
+    end
+    results = Any[sync_pair(k, Dict{String,Any}()) for k in 1:n]
+    # T29 phase 2: the pairs share the camera and recorder clocks, so a pair synced on one mark (no end tone) takes the
+    # drift measured on the session's other pairs (two marks or more) as its prior, widened by 5 ppm for a clock that
+    # changes between recordings, instead of the unknown-device 0 +- 100 ppm. Not when the drift is given (rig or session).
+    measured = [(Float64(r[4]["drift_ppm"]), Float64(r[4]["clock_scale_uncertainty"]) / 2 * 1e6) for r in results
+        if string(get(r[4], "status", "")) == "valid" && get(r[4], "n_anchors", 0) >= 2]
+    given = get(spec, "drift_ppm", nothing) !== nothing || (rig !== nothing && get(get(rig, "sync", Dict()), "drift_ppm", nothing) !== nothing)
+    session_prior = nothing
+    if !isempty(measured) && !given
+        w = [1 / max(sd, 0.1)^2 for (_, sd) in measured]; m = sum(w .* first.(measured)) / sum(w)
+        spread = length(measured) > 1 ? maximum(abs(d - m) for (d, _) in measured) : 0.0
+        bound = sqrt(1 / sum(w) + spread^2 + 5.0^2)
+        session_prior = Dict{String,Any}("drift_ppm" => m, "drift_ppm_bound" => bound,
+            "pairs" => [k for (k, r) in enumerate(results) if string(get(r[4], "status", "")) == "valid" && get(r[4], "n_anchors", 0) >= 2],
+            "rule" => "weighted mean of the drifts measured on those pairs; bound = sqrt(its variance + their spread^2 + 5^2) ppm")
+        for k in 1:n
+            s = results[k][4]
+            if string(get(s, "status", "")) == "valid" && get(s, "n_anchors", 2) < 2
+                results[k] = sync_pair(k, Dict{String,Any}("drift_ppm" => m, "drift_ppm_bound" => bound,
+                    "drift_ppm_source" => "drift measured on pair(s) $(join(session_prior["pairs"], ", ")) of this session (two marks or tones)"))
+            end
+        end
+    end
+    for k in 1:n
+        q, r0, v, s, att = results[k]
         append!(attempts, [merge(Dict{String,Any}(a), Dict{String,Any}("pair" => k)) for a in att])
         st = string(get(s, "status", "?"))
         piece = Dict{String,Any}("pair" => k, "video_file" => v["path"], "audio_file" => q["path"], "status" => st,
             "method_id" => get(s, "method_id", nothing), "recorder_start_s" => r0, "recorder_end_s" => r0 + q["duration_s"],
-            "video_global_start_s" => bases[k])
+            "video_global_start_s" => bases[k], "n_anchors" => get(s, "n_anchors", nothing), "drift_prior" => get(s, "drift_prior", nothing))
+        haskey(s, "tone") && (piece["tone"] = s["tone"])
         if st == "valid"
             a = Float64(s["offset_s"]); b = Float64(s["scale"])
             merge!(piece, Dict{String,Any}("offset_s" => bases[k] + a - b * r0, "scale" => b, "drift_ppm" => (b - 1) * 1e6,
@@ -143,7 +212,8 @@ function pg_sync_per_recording_2(infos, videos, spec; rig=nothing, ffmpeg=pg_ffm
         "chapter_bases" => [Dict("video_file" => v["path"], "stored_start_s" => bases[i], "exact_start_s" => bases[i],
             "declared_audio_duration_s" => v["audio_duration_s"]) for (i, v) in enumerate(videos)],
         "attempts" => attempts, "convention" => "t_video_global = scale * t_recorder + offset_s, per piece (recorder file)",
-        "method" => "per-recording sync: each video file with its own recorder file (rig sync.mode per_recording)")
+        "method" => "per-recording sync: each video file with its own recorder file (rig sync.mode per_recording)",
+        "session_drift_prior" => session_prior)
     if failed === nothing
         p1 = pieces[1]
         merge!(out, Dict{String,Any}("status" => "valid", "offset_s" => p1["offset_s"], "scale" => p1["scale"], "drift_ppm" => p1["drift_ppm"],
