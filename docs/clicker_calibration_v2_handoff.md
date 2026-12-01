@@ -158,10 +158,14 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
 2. **S8 stays off by default** (user, 2026-12-01): it needs a dolphin recording picked on the Results tab.
 3. **Final code review done** (T27, codex gpt-6.2-sol/xhigh): `reviews/calibrate_rig_review_2026-12-01.md`, 1 critical,
    21 important, 3 minor.
-   - Groups A + C (affect A/B use or a fresh install; hardening) are being fixed by `cal2-t28-fixes-1201`
-     (claude opus/high, brief `calibration_runs/lead_notes/t28_fixes.txt`).
-   - Group B (the generic-rig promise: I03, I05, I06, I08, I12, I21, M02) becomes a separate plan, to finish
-     before a non-D3 or non-GoPro rig is calibrated.
+   - Groups A + C (18 findings: affect A/B use or a fresh install; hardening) were fixed by T28 (claude opus/high,
+     2026-12-01), each with a test: registry lock + one atomic replace per registry file, source fingerprints in
+     stage keys, content-keyed fit/acceptance/install resume, exact-PTS frames and sample-based file starts in the
+     multitdoa runner, per-chapter setting checks, unique campaign/recording ids, per-rig validity dates, a
+     separate origin for campaign pages. Tutti A: every filmed row keeps its frame.
+   - Group B (the generic-rig promise: I03, I05, I06, I08, I12, I21, M02, plus T28's leftovers) is the draft plan
+     `reviews/plans/calibrate-rig-generic-rigs-2026-12-01.md`, to finish before a non-D3 or non-GoPro rig is
+     calibrated.
 4. **New recordings (the user):**
    - B checkerboards (Off, other modes if they will be used);
    - A Off/On checkerboards including the bottom third and middle-right;
@@ -181,5 +185,5 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
 6. **Agents at hand-off:**
    - `cal2-t3-fit-1116`: compacted; the fitter author; for the B refit.
    - `cal2-t15-driver-1129`: compacted; the driver author.
-   - Closed 2026-12-01 (work committed): T12, T16, T17, T22, T26.
+   - Closed 2026-12-01 (work committed): T12, T16, T17, T22, T26, T27, T28.
    - `cal2-t25-syncdrift-1130`: the user's drift-study agent.
