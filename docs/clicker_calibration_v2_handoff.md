@@ -52,11 +52,14 @@ Registry: `src/clicker_calibration/calibrations/registry_v2.json` (1.0) + `regis
   - S0 discover → S1 "Check my data" (pre-check with galleries and verdicts) → S2 lens (+ image circle);
   - S3 prepare → S4 optional AI pre-marks → S5 human review (mark/unmark);
   - S6 fit + pre-registered acceptance (`acceptance_v1`) → S7 auto-install (never overwrites; failing checks →
-    provisional; same-campaign re-installs supersede their own entry) → S8 optional test run → S9 final report.
+    provisional; same-campaign re-installs supersede their own entry) → S8 optional dolphin spot check → S9 final
+    report.
 - **Generality.** Any camera, any array of ≥ 3 channels (`rig.json`), any audio format, three sync methods
   (camera audio, marked clap(s) with a drift prior, an offset).
-- **Generic runtime.** `run_contiguous_folders_calibrated_2_1(folder, rig; res_dir)`, with per-detection
-  status reasons.
+- **Generic runtime.**
+  - `run_contiguous_folders_calibrated_2_1(folder, rig; res_dir)`, with per-detection status reasons;
+  - the user's multitdoa workflow, calibrated: `set_rig_calibration_auto!(folder)`, then
+    `run_contiguous_folders_multitdoa_2(folder; res_dir)` (quickstart §5).
 - **End-to-end verified on the real A/B data** (T18). It reproduces the hand-made lenses, events, fits (rotation
   within 0.018°) and verdicts. Report: `calibration_records/fit_reports/t18_turnkey_e2e_20261130.md`.
 - **Speed** (T25): one configuration 119 → 21.8 min; the full A/B campaign 94 → 56 min.
@@ -130,16 +133,29 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
 
 ## 5. Open items and next steps
 
-1. **In progress:** `cal2-t26-multitdoa-1130` (Sonnet/high) implements
-   `reviews/plans/calibrate-rig-multitdoa-spotcheck-2026-11-30.md`:
-   - the setter in `config.jl` (explicit, auto and `force=`);
-   - `run_contiguous_folders_multitdoa_2` (drift-aware sync, exact frames, Impulse5/6 through the profile,
-     multitdoa conventions, no joined or overlay video);
-   - the dolphin spot check (~30 `Impulse6_srpPhat` detections, gallery, optional yes/no ticks), which replaces
-     S8.
-
-   On its DONE: verify the tests, commit by explicit paths, `sync`, then decide whether S8 turns on by default.
-2. **Then:** a final code review of the turnkey + step 2 (the last plan item), before calling the process
+1. **Done (T26, 2026-11-30):** `reviews/plans/calibrate-rig-multitdoa-spotcheck-2026-11-30.md`.
+   - **Setters** in `config.jl`: `set_rig_calibration!` (explicit, `force=`), `set_rig_calibration_auto!`,
+     `clear_rig_calibration!`, `current_rig_calibration`; the logic is in
+     `src/clicker_calibration/rig_setter_2_1.jl`.
+   - **`run_contiguous_folders_multitdoa_2`** (`src/run_multitdoa_2.jl`): affine sync, exact frames, Impulse5/6
+     through the profile, `<method>_status.csv`, no video work unless `render=true`. Long plain-WAV files run in
+     3-minute blocks, with one click threshold per file.
+   - **The S8 spot check** (`tools/calibrate_rig_spotcheck.py`): the default S8 mode, still off unless a recording
+     is given. Option `smoke_force` and an app checkbox were added beyond the plan.
+   - **Validation, Tutti 2026-11-13:**
+     - Impulse1 equals T23's runner (17355/17355 rows; the blocks are identical to whole files).
+     - Impulse5/6 move by a median of 37–52 px.
+     - About 210 T5 clicks per rig become `impossible_tdoa` instead of being clamped.
+     - Before → after: about 3 min and 12 GB whole-file; the 3-min blocks take 8.3 GB.
+     - Galleries: `$CALF_ROOT/upload/results/calibrate_rig_dev/t26_multitdoa/blocks/{A,B}/spotcheck/index.html`.
+       The user still has to judge them; no hit rate was decided.
+   - **Open from T26:**
+     - N ≠ 3 arrays have no closure gate (the gated methods are refused);
+     - a pre-existing `process_detections` BoundsError (tonal clip past the end of a file; the blocks avoid it);
+     - off-picture pixels can be huge in the CSVs;
+     - picks can fall where the camera is above water;
+     - the new Results card has not been looked at in a browser.
+2. **Next:** a final code review of the turnkey + step 2 (the last plan item), before calling the process
    established.
 3. **New recordings (the user):**
    - B checkerboards (Off, other modes if they will be used);
@@ -158,7 +174,7 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
    - the full test run peaks at 22–24 GB per 15-min recording;
    - the guide's screenshots predate the one-card checklist.
 5. **Agents at hand-off:**
-   - `cal2-t26-multitdoa-1130`: working.
+   - `cal2-t26-multitdoa-1130`: done and committed; the author of the spot check.
    - `cal2-t3-fit-1116`: compacted; the fitter author; for the B refit.
    - `cal2-t15-driver-1129`: compacted; the driver author.
    - `cal2-t12-prep-1128`, `cal2-t16-app-1129`, `cal2-t17-accept-1129`, `cal2-t22-report-1129`: idle; their

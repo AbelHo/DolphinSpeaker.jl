@@ -31,13 +31,15 @@ Double-click **Calibration Assistant** (Linux and Windows: desktop icon; macOS: 
 | 2. Check my data | Press the button, read each card, look at the pictures. Nothing is calibrated yet. | [before](images/calibrate_rig/demo_07_check_before.png), [result](images/calibrate_rig/demo_08_check_green.png) |
 | 3. Calculate | Press Start or Continue. It stops by itself when it needs you. | [your turn](images/calibrate_rig/demo_09_run_waiting_review.png), [done](images/calibrate_rig/demo_12_run_finished.png) |
 | 4. Your review | Type your name, "Open review", mark the clicker, "Finish review". | [review](images/calibrate_rig/demo_10_review_tab.png), [saved](images/calibrate_rig/demo_11_reviews_done.png) |
-| 5. Results | Read the report; print it or save it as PDF. | [results](images/calibrate_rig/demo_13_results.png) |
+| 5. Results | Read the report; print it or save it as PDF. Optional: **test on a dolphin recording** (see below). | [results](images/calibrate_rig/demo_13_results.png) |
 | AI settings | Optional AI suggestions before your review. You always decide; "Off" is fine. | [AI](images/calibrate_rig/demo_15_ai_settings.png), [choose](images/calibrate_rig/demo_16_ai_choose_tool.png) |
 | Setup check | What is missing on this computer, for the person who installs software. | [setup](images/calibrate_rig/demo_17_setup_check.png) |
 
 The **Checklist** on the right starts with any question for you, then has one card per camera setting (for example "GoPro B, Stabilisation off"). Each card says **Ready**, **Provisional**, **Needs more recordings** or **Not installed**, and lists at most three things to do next. **Details in the report** opens the full explanation.
 
 **In the review** (about 5 s a picture, saved as you go): click the middle of the clicker's body (drag to show how sure you are) and press **Enter**. An orange circle is an AI suggestion: check it. Not in the picture: **x**. Hidden: **o**. Not sure: click your best guess, press **u**. Next, back, undo: **n**, **p**, **z**. Empty-looking pictures come last: after checking some, press **B** twice to mark the rest.
+
+**Optional: test on a dolphin recording** (Results screen). Type the folder of one recording with dolphin clicks and press **Run the test** (a few minutes). You get about 30 video pictures, each with a red dot where the calibration places one click, and a yellow circle showing how uncertain it is. For each picture tick **On a dolphin**, **Not on a dolphin** or **Can't tell**, then press **Update the report**: the report shows the pictures and your count. A few wrong dots are normal (echoes). If most dots miss the animal, ask for help. If the test says the calibration was not made for that recording, choose a recording made with this set-up; only tick "Use the calibration even if…" when the camera and hydrophones have not moved.
 
 ## 4. The colours after "Check my data"
 

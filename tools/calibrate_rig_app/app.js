@@ -425,17 +425,27 @@ function tabResults(d) {
       frame)];
 }
 
-/* optional S8: test the installed profile on one dolphin recording (slow; off by default) */
+/* optional S8: dolphin spot check of the installed profile on one recording */
 function smokeCard(d) {
   if (!d.results.profiles.some(p => p.installed)) return null;
   const folder = h("input", {type: "text", size: 60, placeholder: "/path/to/a/dolphin/recording/folder"});
+  const force = h("input", {type: "checkbox"});
+  const checks = d.results.spotchecks || [];
   return card(h("h3", {}, "Optional: test on a dolphin recording"),
-    h("p", {cls: "muted small"}, "Places the dolphin sounds of one recording on its video with the new calibration. " +
-      "Not needed for the calibration itself. It is slow (10 to 60 minutes) and needs a lot of memory (about 22 GB for 15 minutes)."),
+    h("p", {cls: "muted small"}, "Finds the dolphin's clicks in one recording and shows about 30 video pictures with a dot " +
+      "where the new calibration places the sound. You tick whether each dot is on a dolphin. Not needed for the " +
+      "calibration itself. It takes a few minutes and a few GB of memory."),
     h("div", {cls: "row"}, folder, act("Run the test", async () => {
-      await api("/api/test_recording", {id: d.id, folder: folder.value});
-      setNotice("The test is running; the report is updated when it is done."); route();
-    })));
+      await api("/api/test_recording", {id: d.id, folder: folder.value, force: force.checked});
+      setNotice("The test is running; the pictures appear here when it is done."); route();
+    })),
+    h("label", {cls: "small"}, force, " Use the calibration even if the recording was made before it, or with another " +
+      "camera setting (only if the camera and hydrophones have not moved)"),
+    checks.map(c => [h("div", {cls: "row"}, h("b", {cls: "grow"}, c.title), h("span", {cls: "small"}, c.text),
+        h("a", {href: c.url, target: "_blank", rel: "noopener"}, "Open in a new tab")),
+      h("iframe", {cls: "report", src: c.url, title: "Spot check " + c.title})]),
+    checks.length ? h("div", {cls: "row"}, h("span", {cls: "muted small grow"}, "After ticking, update the final report so it shows the result."),
+      act("Update the report", async () => { await api("/api/continue", {id: d.id}); setNotice("The report is being updated."); route(); })) : null);
 }
 
 // ---------------------------------------------------------------- checklist side panel

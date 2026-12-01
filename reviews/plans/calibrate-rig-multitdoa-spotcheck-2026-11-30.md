@@ -165,7 +165,7 @@ times, so definitions only, with no top-level state that a re-include would rese
   `process_detections_multitdoa`, `tdoa2dir_ls`) stay untouched: new `_2` functions/files only.
 - No AI annotation runs. Heavy Julia on this machine: prefix your own launches with `taskset -c 16-27`, one at
   a time (local note, never in code).
-- Ask the lead before runs > 10 min. DONE with the validation table, the gallery paths, the files touched, and
+- Ask the lead before runs > 30 min. DONE with the validation table, the gallery paths, the files touched, and
   open issues.
 
 ## Out of scope

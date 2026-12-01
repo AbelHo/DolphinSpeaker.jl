@@ -69,12 +69,39 @@ Nothing is fitted or installed in this step.
 
 ## 5. Use it on recordings
 
-The right profile is picked automatically from the camera, its setting and the recording date:
-- GoPro + D3 (rigs A, B): `run_contiguous_folders_calibrated(folder, :A; res_dir)`;
-- any rig: `run_contiguous_folders_calibrated_2_1(folder, "path/to/rig.json"; res_dir)`.
+The right profile is picked automatically from the camera, its setting and the recording date.
 
-Outputs include `calibration_used.json` (which profile, and why) and a per-detection status with a reason
-(e.g. `impossible_tdoa` = the delays fit no direction, usually an echo or noise).
+**Your usual way (one overlay CSV per method), calibrated:** set the rig like a `set_device__…` preset, then run.
+```julia
+include("run_example.jl"); include("run_multitdoa_2.jl")
+set_rig_calibration_auto!(folder)                     # rig from the camera; or set_rig_calibration!(:A; recording=folder)
+res = run_contiguous_folders_multitdoa_2(folder; res_dir=res_dir)
+```
+- The setting stays on until `clear_rig_calibration!()` or another `set_device__…` call; `current_rig_calibration()`
+  shows it. A rig of your own: `set_rig_calibration!("path/to/rig.json"; recording=folder)`, or
+  `set_rig_calibration_auto!(folder; rigs=["path/to/rig.json"])`.
+- **Refused** (no installed calibration for this date or setting)? The message says why. `force=true` uses it anyway:
+  `set_rig_calibration!(:B; recording=folder, force=true)`. It is recorded in `calibration_used.json`. Only do this
+  if the camera and hydrophones have not moved. Another video size, sample rate, channel count or camera is never forced.
+- **Outputs** (`res_dir/<folder name>`): the CSVs and names of `run_contiguous_folders_multitdoa`, plus
+  `<method>_status.csv` (why a click has no dot, loudness, closure, uncertainty), `calibration_used.json` and
+  `sync_affine.json`. Frames count over all video files in order. `render=true` also makes the joined and overlay videos.
+- Impulse5/6 go through the calibration too: impossible delays get no dot (`impossible_tdoa`) instead of being
+  moved to the edge.
+- **Memory:** about 1.35 GB per minute of recording plus 2 GB. When that does not fit, files are processed in
+  3-minute blocks (`chunk_s=180` asks for it; `chunk_s=nothing` forbids it).
+- Other arrays than three hydrophones: leave out the "gated" methods (`methods=[...]`).
+
+**Check that the dots land on the dolphin** (about 30 pictures to tick):
+```sh
+.venv/bin/python -I tools/calibrate_rig_spotcheck.py make "<res_dir>/<folder name>"     # [--from S --to S] in video seconds
+.venv/bin/python -I tools/calibrate_rig_spotcheck.py serve "<res_dir>/<folder name>/spotcheck"
+```
+The app does the same on the **Results** screen ("Optional: test on a dolphin recording").
+
+**Standard overlay (Impulse1 + tonal) with the video:** `run_contiguous_folders_calibrated(folder, :A; res_dir)`
+(GoPro + D3) or `run_contiguous_folders_calibrated_2_1(folder, "path/to/rig.json"; res_dir)` (any rig). A
+per-detection status gives the reason (e.g. `impossible_tdoa` = the delays fit no direction, usually an echo or noise).
 
 ## 6. Installed profiles today (2026-11-30)
 
