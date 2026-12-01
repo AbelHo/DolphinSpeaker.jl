@@ -26,3 +26,15 @@ Ranker exports include the predicted CNN subtype and head, original CNN confiden
 - Fit on all training positives eligible at temporal IoU 0.30 and frequency IoU 0.10. Weight each annotated event by the inverse number of associated proposals. Sample up to 1,600 provisional negatives per file from candidates more than 250 ms from a target, restore their file-level representation with sampling weights, and cap total negative weight at 30 times positive weight. Unannotated background supplies weak negative evidence.
 - For ranker thresholds, cross-fit on the three outer-training date pairs, each time calibrating from the pair that the ranker fit excluded. Each proposal in that calibration remains in-sample to the base **generator**, as does the CNN baseline calibration. Refit the ranker on all outer-training dates and score the outer held pair once. All model design and comparisons use April. June enters only the released-table copy operation.
 - Select a training cutoff for highest precision with both recalls above 90%, or highest minimum recall when the joint target is unreachable. Separately evaluate common review budgets from pooled held scores without using labels to set the budget. A retrospective pooled threshold search uses held labels and describes the achievable ranking frontier. It has no role in fitting or selecting the training cutoffs. Track recall for isolated annotations, high-band targets, and faint calls in the operating-point metrics.
+
+
+## Optional independent-neighbor test
+
+The fixed April test reuses the saved acoustic scores. It writes its own scores, metrics, and Raven profiles in `artifacts/context/`. See the [registered rule](CONTEXT_PROTOCOL.md).
+
+```sh
+python ../run_job.py runs/context.log python -u context.py
+python export_raven.py --arm contextual --run-dir artifacts/context --detections-per-hour 10
+```
+
+See the [equal-pool ranker results](RESULTS.md) and [fixed context results](CONTEXT_RESULTS.md).
