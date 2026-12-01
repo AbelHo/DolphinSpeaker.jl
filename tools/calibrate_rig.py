@@ -71,7 +71,8 @@ FIT_CONFIG_SCHEMA = "calibrate_rig/fit_install_config/1"
 DEFAULT_FIT_PREREG = REPO / "calibration_records" / "preregistration" / "preregistration_v6.json"
 # T29: every rig that is not a GoPro + D3 preset is fitted under the generic protocol (rig sound speed, its own estimators,
 # gate and focal bounds); the presets keep protocol 6
-GENERIC_FIT_PREREG = REPO / "calibration_records" / "preregistration" / "preregistration_generic_v1.json"
+GENERIC_FIT_PREREG = REPO / "calibration_records" / "preregistration" / "preregistration_generic_v2.json"   # T29 phase 2 (amends _v1)
+GENERIC_V2_PROTOCOL = "clicker-constrained-v2-protocol/generic-2.0"
 D3_PRESET_RIGS = ("gopro_d3_A", "gopro_d3_B")
 DRIVER_VERSION = "1"
 PREPARE_LAYOUT = 2          # 2: sessions recorded together share one parent dir (cross-rig matches)
@@ -113,6 +114,8 @@ DEFAULT_OPTIONS = {
     "sound_speed_m_s": None,
     "borrow_lens": True,       # no checkerboard for a (rig, setting): use the lens of another rig recorded in the
                                # same setting (same mode, field of view, resolution); the result is provisional
+    "board_max_views": 100,    # rigs other than the GoPro + D3 presets: at most this many checkerboard views per setting
+                               # go into the lens fit (S2 time grows with the views; None = 40 per clip only)
     "isolated_board_detection": True,   # True (default): one fresh process per checkerboard frame, so board
                                # detection is bit-identical on every run (~3% slower); False: shared workers
 }
@@ -1039,6 +1042,7 @@ class Hooks:
                "--workers", str(self.c.workers())]
         if pattern:
             cmd += ["--pattern", pattern]
+        cmd += self.c.board_options(group["rig_id"])     # T29 phase 2: lens-family rule and view cap (non-presets only)
         if group["rig_id"] not in D3_PRESET_RIGS and ident.get("camera_identity"):
             # T29/I06: the board result carries the clips' real identity with the rig's camera name (canonical camera key);
             # the GoPro + D3 presets keep the earlier block, so their lens files stay byte-identical
@@ -1865,8 +1869,10 @@ class Campaign:
         if sid == "S1_board_coverage":
             return {**base, "precheck": self._precheck_inputs(plan, legacy=legacy)}
         if sid == "S2_intrinsics":
+            bopts = [self.board_options(g["rig_id"]) for g in plan["boards"]] if plan else []
             return {**base, "boards": boards, "rigs": rig_shas, "pattern": o.get("pattern"),
                     "isolated_board_detection": bool(o.get("isolated_board_detection", True)),
+                    **({"board_options": bopts} if any(bopts) else {}),
                     **({"sources": src["sources"]["boards"]} if src else {})}
         if sid == "S3_prepare":
             return {**base, "clickers": clickers, "rigs": rig_shas, "S2": fp("S2_intrinsics"),
@@ -2124,7 +2130,7 @@ class Campaign:
         for n, g in enumerate(plan["boards"]):
             key = f"{g['rig_id']}/{g['setting_id']}"
             ident = [g["videos"], self.options.get("pattern"), g["eis_mode"]] + \
-                ([] if self.options.get("isolated_board_detection", True) else ["shared"])
+                ([] if self.options.get("isolated_board_detection", True) else ["shared"]) + self.board_options(g["rig_id"])
             fp_ = source_fingerprint(g["videos"])            # T28/I01: a board clip replaced in place is a new lens
             base_dir = self.work_dir / "intrinsics" / f"{slug(g['rig_id'])}__{slug(g['setting_id'])}__"
             root = _reuse_legacy_dir(Path(f"{base_dir}{hash_obj(ident + [fp_])[:10]}"), Path(f"{base_dir}{hash_obj(ident)[:10]}"),
@@ -2417,6 +2423,24 @@ class Campaign:
             out.append({"rig_id": rid, "setting_id": sid, "session": chosen, "lens": lens, "lens_borrowed_from": borrowed,
                         "fit_key": fit_key, "out_dir": str(d)})
         return out, notes
+
+    def board_options(self, rig_id) -> list:
+        """Extra checkerboard_intrinsics.py arguments for `rig_id` (T29 phase 2): none for the GoPro + D3 presets (their lens
+        files stay byte-identical); otherwise the lens-family rule of the rig's fit protocol (generic-2: brown_conrady
+        fx != fy is also a candidate for a camera that is not a GoPro) and the board_max_views cap."""
+        if rig_id in D3_PRESET_RIGS:
+            return []
+        out = []
+        try:
+            version = (json.loads(self.fit_preregistration(rig_id).read_text(encoding="utf-8")).get("protocol") or {}).get("version")
+        except (OSError, ValueError):
+            version = None          # an unreadable protocol is reported by the protocol check before S1
+        if version == GENERIC_V2_PROTOCOL:
+            out += ["--lens-rule", "generic-2"]
+        mv = self.options.get("board_max_views", DEFAULT_OPTIONS["board_max_views"])
+        if mv:
+            out += ["--max-views", str(int(mv))]
+        return out
 
     def fit_preregistration(self, rig_id=None) -> Path:
         """The fit protocol the S6 step uses for `rig_id`: the fit_preregistration option, else the tracked default (T28/I04):

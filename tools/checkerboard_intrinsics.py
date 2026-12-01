@@ -149,11 +149,18 @@ class RunContext:
         self.linf = ls[0] if len(ls) == 1 else ",".join(ls)
         self.square_mm = square_mm
         self.camera_identity = None
+        self.lens_rule = "v1"      # T29 phase 2: "generic-2" = preregistration_generic_v2's lens-family rule
+        self.max_views = None      # T29 phase 2: cap on the board views of one run (S2 time); None = 40 per clip only
 
     def describe(self):
-        return {"device": self.device, "eis_mode": self.eis_mode, "tag": self.tag, "zfov_deg": self.zfov,
-                "zfov_values_in_clips": self.zfov_values, "CASN": self.casn, "LINF": self.linf,
-                "square_mm": self.square_mm, "run_dir": str(self.run_dir), "n_clips": len(self.clips)}
+        d = {"device": self.device, "eis_mode": self.eis_mode, "tag": self.tag, "zfov_deg": self.zfov,
+             "zfov_values_in_clips": self.zfov_values, "CASN": self.casn, "LINF": self.linf,
+             "square_mm": self.square_mm, "run_dir": str(self.run_dir), "n_clips": len(self.clips)}
+        if self.lens_rule != "v1":     # only when set, so earlier runs describe themselves exactly as before
+            d["lens_rule"] = self.lens_rule
+        if self.max_views:
+            d["max_views"] = self.max_views
+        return d
 INVALID_RES = 1.0e3  # residual (px) used for points whose projection is invalid
 
 # ---------------------------------------------------------------------------
@@ -462,6 +469,41 @@ VARIANTS = {
 }
 COMPARISON_ONLY = {"pinhole_k5_fxfy", "fisheye_k4_fxfy"}
 NON_CONTRACT = {"superview2d_pinhole"}  # scored and reported, but contract-only selection excludes it
+LENS_RULES = {
+    "v1": "calibration_records/preregistration/preregistration_generic_v1.json (protocol generic lens_family_selection)",
+    "generic-2": "calibration_records/preregistration/preregistration_generic_v2.json (protocol generic lens_family_selection)",
+}
+
+
+def is_gopro(ctx):
+    """A GoPro camera for the lens-family rule (preregistration_generic_v2 gopro_rule): the clips carry GoPro GPMF metadata
+    (CASN or ZFOV), from the clip list or the camera identity. Metadata only, never a camera name."""
+    gp = ((getattr(ctx, "camera_identity", None) or {}).get("gpmf")) or {}
+    return bool(ctx.casn or ctx.zfov is not None or ctx.zfov_values or gp.get("CASN") or gp.get("ZFOV"))
+
+
+def comparison_only_variants(ctx):
+    """Variants scored but never chosen: fx != fy ones (rule v1); with rule generic-2 brown_conrady fx != fy is a candidate
+    for a camera that is not a GoPro."""
+    if getattr(ctx, "lens_rule", "v1") == "generic-2" and not is_gopro(ctx):
+        return COMPARISON_ONLY - {"pinhole_k5_fxfy"}
+    return COMPARISON_ONLY
+
+
+def pick_variant(cands):
+    """The selection rule on {variant: {heldout_rms_within_px, n_intrinsics}}: (best, best score, the variants within 5% of
+    it, the chosen one = the simplest within 5%: simplicity rank, then fewer intrinsics, then the lower score)."""
+    best = min(cands, key=lambda n: cands[n]["heldout_rms_within_px"])
+    bv = cands[best]["heldout_rms_within_px"]
+    ok = [n for n in cands if cands[n]["heldout_rms_within_px"] <= 1.05 * bv]
+    return best, bv, ok, min(ok, key=lambda n: (VARIANTS[n][4], cands[n]["n_intrinsics"],
+                                               cands[n]["heldout_rms_within_px"]))
+
+
+def max_per_clip(ctx, default=40):
+    """Board views kept per clip: 40, or fewer when the run has a total cap (--max-views) spread over its clips."""
+    mv = getattr(ctx, "max_views", None)
+    return default if not mv else max(1, min(default, mv // max(1, len(ctx.clips))))
 
 
 def variant_names(name):
@@ -1466,7 +1508,7 @@ def stage_fit(ctx, workers, k_within=5, loss="soft_l1", f_scale=1.0, corner_key=
     t_start = time.time()
     rd = ctx.run_dir
     # --- pass 0: generic central model on both corner sources (and the OpenCV diagnostic)
-    vsets = {key: load_views(ctx, key)[0] for key in ("corners_sb", "corners_subpix")}
+    vsets = {key: load_views(ctx, key, max_per_clip(ctx))[0] for key in ("corners_sb", "corners_subpix")}
     with ProcessPoolExecutor(max_workers=3) as ex:
         fut_cv = ex.submit(_pin_task, (vsets["corners_sb"], False))  # diagnostic only
         gens = dict(zip(vsets, ex.map(_generic_task, [(vsets[k], generic_degree) for k in vsets])))
@@ -1476,7 +1518,7 @@ def stage_fit(ctx, workers, k_within=5, loss="soft_l1", f_scale=1.0, corner_key=
         corner_key = min(choice, key=choice.get)
     print(f"  generic central model (degree {generic_degree}) median error per corner source: {choice} -> using {corner_key}")
     print(f"  cv2.calibrateCamera (pinhole k5, fx!=fy) diagnostic: RMS {cv_rms:.2f} px, fx {cv_p['fx']:.0f}, fy {cv_p['fy']:.0f}")
-    views, det_summary = load_views(ctx, corner_key)
+    views, det_summary = load_views(ctx, corner_key, max_per_clip(ctx))
     gen = gens[corner_key]
     vr = np.array(gen["per_view_rms"])
     med = float(np.median(vr))
@@ -1534,7 +1576,7 @@ def stage_fit(ctx, workers, k_within=5, loss="soft_l1", f_scale=1.0, corner_key=
         cross = [by[f["tag"]] for f in folds if f["kind"] == "cross"]
         selection["variants"][n] = {
             "family": VARIANTS[n][0], "inner": VARIANTS[n][1], "fx_eq_fy": VARIANTS[n][2],
-            "n_intrinsics": len(variant_names(n)), "comparison_only": n in COMPARISON_ONLY,
+            "n_intrinsics": len(variant_names(n)), "comparison_only": n in comparison_only_variants(ctx),
             "non_contract_candidate": n in NON_CONTRACT,
             "heldout_rms_within_px": pooled(within), "heldout_rms_cross_px": pooled(cross),
             "heldout_rms_all_px": pooled(within + cross),
@@ -1557,12 +1599,7 @@ def stage_fit(ctx, workers, k_within=5, loss="soft_l1", f_scale=1.0, corner_key=
                  "held-out views get pose-only fits; ray residuals converted to px by the local Jacobian. "
                  "No central lens family can be expected to beat it.")}
 
-    def pick(cands):
-        best = min(cands, key=lambda n: cands[n]["heldout_rms_within_px"])
-        bv = cands[best]["heldout_rms_within_px"]
-        ok = [n for n in cands if cands[n]["heldout_rms_within_px"] <= 1.05 * bv]
-        return best, bv, ok, min(ok, key=lambda n: (VARIANTS[n][4], cands[n]["n_intrinsics"],
-                                                   cands[n]["heldout_rms_within_px"]))
+    pick = pick_variant
     # selection rule: simplest family within 5% of the best held-out (within-session) RMS
     cands = {n: s for n, s in selection["variants"].items()
              if not s["comparison_only"] and np.isfinite(s["heldout_rms_within_px"])}
@@ -1581,6 +1618,9 @@ def stage_fit(ctx, workers, k_within=5, loss="soft_l1", f_scale=1.0, corner_key=
                          "< superview2d, then fewer intrinsics) whose score is within 5% of the best, so "
                          "superview2d (the 2-D dewarp candidate) is chosen only if it beats every contract family "
                          "by more than 5% held-out; fx!=fy variants are comparison only"
+                         + ("" if comparison_only_variants(ctx) == COMPARISON_ONLY else
+                            " except brown_conrady fx!=fy (rule generic-2, a camera that is not a GoPro: pinhole fx=fy "
+                            "< pinhole fx!=fy < fisheye ...)")
                          + ("; the cross-session score is a stability check" if has_cross else "")
                          + "; the generic central camera is the floor, not a candidate")
     fit_out = {"run": ctx.describe(),
@@ -1612,7 +1652,7 @@ def stage_fit(ctx, workers, k_within=5, loss="soft_l1", f_scale=1.0, corner_key=
 
 def to_contract_model(name, params):
     fam = VARIANTS[name][0]
-    if name == "pinhole_k5":
+    if name in ("pinhole_k5", "pinhole_k5_fxfy"):
         # T29: the 5-coefficient OpenCV model (k1 k2 p1 p2 k3) IS the contract's brown_conrady family; p1, p2 are in the
         # OpenCV y-down convention, exactly the contract's brown_conrady definition (x' = xn, y' = -yn)
         return {"family": "brown_conrady",
@@ -1866,7 +1906,7 @@ def stage_report(ctx):
     W, H = W_DEFAULT, H_DEFAULT
     rd = ctx.run_dir
     fits = json.load(open(rd / "fits.json"))
-    views, _ = load_views(ctx, fits["corner_source"])
+    views, _ = load_views(ctx, fits["corner_source"], max_per_clip(ctx))
     keep = {v["frame_file"] for v in fits["views"]}
     views = [v for v in views if v["frame_file"] in keep]
     cov = coverage(views, W, H)
@@ -1924,7 +1964,7 @@ def stage_report(ctx):
     sel_out["variants_central_focal_px"] = {n: {"horizontal": cfoc[n][0], "vertical": cfoc[n][1],
                                                 "fx_over_fy": cfoc[n][0] / cfoc[n][1]} for n in VARIANTS}
     sel_out["fold_stability_selected"] = sel["variants"][sel_name]["fold_intrinsics"]
-    sel_out["lens_family_choice"] = lens_family_choice(sel, sel_name)
+    sel_out["lens_family_choice"] = lens_family_choice(sel, sel_name, ctx.lens_rule)
     intr = {
         "schema": "checkerboard-intrinsics/1.1",
         "device": ctx.device,
@@ -2178,11 +2218,10 @@ def contract_family(name):
     return "brown_conrady" if name in ("pinhole_k5", "pinhole_k5_fxfy") else VARIANTS[name][0]
 
 
-def lens_family_choice(sel, chosen):
-    """Every lens family's held-out score and the choice (preregistration_generic_v1, lens_family_selection): the rule is
-    the tool's selection rule, by held-out board error only; no camera name decides it."""
-    return {"rule": sel.get("rule"), "preregistration": "calibration_records/preregistration/preregistration_generic_v1.json "
-                                                        "(protocol generic lens_family_selection)",
+def lens_family_choice(sel, chosen, lens_rule="v1"):
+    """Every lens family's held-out score and the choice (preregistration_generic_v1 or _v2, lens_family_selection): the
+    rule is the tool's selection rule, by held-out board error only; no camera name decides it."""
+    return {"rule": sel.get("rule"), "preregistration": LENS_RULES[lens_rule],
             "chosen_variant": chosen, "chosen_family": contract_family(chosen),
             "best_variant": sel.get("best_variant"), "within_5pct": sel.get("within_5pct"),
             "scores": {n: {"family": contract_family(n), "inner": v.get("inner"),
@@ -2234,6 +2273,8 @@ def make_context(args):
     ctx = RunContext(args.out, args.device, args.eis_mode, clips, tag=args.tag, zfov=args.zfov,
                      casn=args.casn, square_mm=args.square_mm)
     ctx.camera_identity = json.load(open(args.camera_identity, encoding="utf-8")) if args.camera_identity else None
+    ctx.lens_rule = args.lens_rule
+    ctx.max_views = args.max_views
     return ctx
 
 
@@ -2263,6 +2304,11 @@ def main(argv=None):
     ap.add_argument("--pattern", default=None, help="known inner-corner count, e.g. 9x6 (skips the 4..16 probe)")
     ap.add_argument("--camera-identity", default=None,
                     help="JSON file with the clips' camera identity (contract 2.1 camera_identity), written into intrinsics.json")
+    ap.add_argument("--lens-rule", default="v1", choices=sorted(LENS_RULES),
+                    help="lens-family rule: v1 (fx!=fy comparison only) or generic-2 (preregistration_generic_v2: "
+                         "brown_conrady fx!=fy is also a candidate for a camera that is not a GoPro)")
+    ap.add_argument("--max-views", type=int, default=None,
+                    help="cap on the board views of the run, spread over its clips (default: 40 per clip only)")
     ap.add_argument("--out", default=str(DEFAULT_OUT))
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 4) - 2))
     ap.add_argument("--k-within", type=int, default=5)
