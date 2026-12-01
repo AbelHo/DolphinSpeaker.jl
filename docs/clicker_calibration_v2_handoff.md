@@ -156,8 +156,12 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
      - picks can fall where the camera is above water;
      - the new Results card has not been looked at in a browser.
 2. **S8 stays off by default** (user, 2026-12-01): it needs a dolphin recording picked on the Results tab.
-3. **Next:** a final code review of the turnkey + step 2 (the last plan item), before calling the process
-   established.
+3. **Final code review done** (T27, codex gpt-6.2-sol/xhigh): `reviews/calibrate_rig_review_2026-12-01.md`, 1 critical,
+   21 important, 3 minor.
+   - Groups A + C (affect A/B use or a fresh install; hardening) are being fixed by `cal2-t28-fixes-1201`
+     (claude opus/high, brief `calibration_runs/lead_notes/t28_fixes.txt`).
+   - Group B (the generic-rig promise: I03, I05, I06, I08, I12, I21, M02) becomes a separate plan, to finish
+     before a non-D3 or non-GoPro rig is calibrated.
 4. **New recordings (the user):**
    - B checkerboards (Off, other modes if they will be used);
    - A Off/On checkerboards including the bottom third and middle-right;
