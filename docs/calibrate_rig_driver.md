@@ -22,7 +22,7 @@ c.review_targets(); c.finish_review(session_dir, "Abel")
 | call | returns | notes |
 |---|---|---|
 | `discover(paths, exclude=(), workers=8, on_progress=None)` | `Inventory` (a dict) | Read-only and writes nothing. Takes every file under the paths, with any extension. |
-| `open_campaign(work_dir=None, paths=None, rig=None, options=None)` | `Campaign` | Creates or reopens a campaign. A new campaign needs `paths`. With no `work_dir`, the work dir is `<root>/<campaign>/`, where `<root>` is `$CALIBRATE_RIG_WORK_ROOT`, else `$CALF_ROOT/upload/results/calibrate_rig`, else `~/CalibrationAssistant/calibrations` (any OS, nothing machine-specific), and `<campaign>` is derived from the folder names, so the same folders reopen the same campaign. `rig` is a rig path, rig dict, preset id or a list of them. A work dir inside a source folder is refused (`ValueError`, plain message). |
+| `open_campaign(work_dir=None, paths=None, rig=None, options=None)` | `Campaign` | Creates or reopens a campaign. A new campaign needs `paths`. With no `work_dir`, the work dir is `<root>/<campaign>/`, where `<root>` is `$CALIBRATE_RIG_WORK_ROOT`, else `$CALF_ROOT/upload/results/calibrate_rig`, else `~/CalibrationAssistant/calibrations` (any OS, nothing machine-specific), and `<campaign>` is derived from the folder names plus a short hash of their full paths (T28), so the same folders reopen the same campaign and two surveys with the same folder names stay apart. An existing work dir (also one named the pre-T28 way) is reopened only when its state lists exactly these folders (`find_campaign_dir`). `rig` is a rig path, rig dict, preset id or a list of them. A work dir inside a source folder is refused (`ValueError`, plain message). |
 | `Campaign.status()` | dict | `{campaign, work_dir, paths, stages:[{id, title, status, message, started, finished, level}], next, needs_person, failed, finished, busy, precheck, counts, rigs, options}`. Cheap; it never walks the folders. |
 | `Campaign.precheck(on_progress=None, force=False)` | verdict dict + `items` | Runs S0, the (full) prepare of every clicker session (T21) in the session dirs S3 uses, then T22's `run_precheck`; the board size it finds is kept for S2. Writes `precheck/report.html` (serve the whole `precheck/` folder: relative links), `precheck/verdict.json` and the checklist. It is cached by an input hash; `force=True` reruns it. On a missing part: `{"status": "failed", "items": [...]}`. |
 | `Campaign.advance(until=None, on_progress=None)` | `status()` | Runs the stages in order. It stops at `needs_person`, at `failed`, or after the stage `until`. Done stages whose inputs did not change are skipped. |
@@ -76,7 +76,7 @@ after a crash) is marked `failed` on open with "Press Continue to run it again".
 | `smoke_n` | `30` | spot check: number of pictures (`--smoke-n`) |
 | `smoke_force` | `False` | spot check: use the new profile although the recording's date or setting is not the one it was installed for (`set_rig_calibration!(...; force=true)`; shown as a warning). CLI `--smoke-force`; app: checkbox. |
 | `registry` | `None` | install target (file or dir); `None` = `CLICKER_REGISTRY_V2`, else the installed registry |
-| `fit_preregistration` | `None` | passed to T17 (its default: preregistration_v6) |
+| `fit_preregistration` | `None` | `None` = the tracked `calibration_records/preregistration/preregistration_v6.json`; the effective file is always written into the fit config, its content keys the fit folder, and it is checked before S3 and in Setup (T28) |
 | `workers` | `None` = every core (`default_workers()`: the CPU affinity on Linux) | parallel ffprobe, board detection, lens-fit and data-check workers |
 | `isolated_board_detection` | `True` | default: one fresh process per checkerboard frame, so board detection is bit-identical on every run (OpenCV's `findChessboardCornersSB` depends on earlier calls in its process; with shared workers ~7% of borderline frames changed between two runs; cost ~+3% detection time). `False` (CLI `--shared-board-detection`): the shared worker pool. Lens tool: `checkerboard_intrinsics.py run --shared-detection` / env `CHECKERBOARD_ISOLATED_DETECTION=0`. |
 | `sound_speed_m_s` | `None` | S8 fallback when the rig has none (else 1530) |
@@ -144,9 +144,15 @@ Runtime (`src/run_multitdoa_2.jl`, `run_contiguous_folders_multitdoa_2`): `run_c
 with the active rig calibration (`set_rig_calibration!`, `config.jl`; logic in
 `clicker_calibration/rig_setter_2_1.jl`), the affine sync and exact chapter frames, no video work unless
 `render=true`. Impulse5/6 directions go through the calibration. It writes the same overlay CSVs per method plus
-`<method>_status.csv` (`row, frame, time_s, t_video_s, in_video, kind, file, status, closure_samples, closure_ok,
-residual_samples, srp_score, level_db, snr_db, train_id, train_size, angle_gain_deg_per_sample, uncertainty_px,
-px, py`), `frame_map.json`, `calibration_used.json`, `sync_affine.json`. Long recorder files (plain WAV) are cut
+`<method>_status.csv` (`row, frame, time_s, t_video_s, in_video, chapter, frame_pts_s, kind, file, status,
+closure_samples, closure_ok, residual_samples, srp_score, level_db, snr_db, train_id, train_size,
+angle_gain_deg_per_sample, uncertainty_px, px, py`), `frame_map.json`, `calibration_used.json`, `sync_affine.json`.
+Since T28: the frame is the last frame whose exact PTS (container packets) is at or before the click (`chapter`,
+`frame_pts_s`); recorder files are placed by the sync's sample counts (`recorder_file_starts_s`); a click the camera
+did not film keeps its status row (`in_video=false`) but has no pixel in the drawable CSVs; a cached
+`sync_affine.json` is reused only with the same sync settings, drift prior and tools (`runner_sync_key`); a results
+folder equal to or inside the recordings folder is refused before anything is written. On D3-format media a failed
+camera-audio fit falls back to the marks or offset the person gave. Long recorder files (plain WAV) are cut
 into blocks (`chunk_s`): one click threshold for the whole file, so impulse detections match a whole-file run;
 the tonal noise level adapts per block.
 
@@ -155,7 +161,12 @@ acoustic quality (filmed, in a click train, direction possible, GCC closure ≤ 
 closure and residual), the best ⌈n/bins⌉ of each equal part of the video time, at least 1 s apart. Where the dot
 lands is never used; picks outside the picture are listed separately with counts. Ticks are saved to
 `answers.json` (app route `POST /api/spotcheck/answer {id, folder, pick, answer}`; command line:
-`calibrate_rig_spotcheck.py serve`). `hit_rate(out)` gives the line of the final report; new ticks make S9 rerun
+`calibrate_rig_spotcheck.py serve`). Since T28 a pick id is `<method>:<row>:<hash>` of what is judged (recorder
+time, frame and its PTS, the dot, the profile file and sha256): a rebuilt gallery whose row shows something else
+gets a new id, and answers of pictures that are gone move to `answers_archive.json`. A runner result with failed
+recorder files gives `complete: false`, `failed_files` and a warning in the gallery, and an `S8.<rig>.incomplete`
+WARN item. In the app, campaign files (reports, galleries) are served by a second loopback server (another port =
+another origin) with their own file token; that origin answers only file reads and the spot-check tick. `hit_rate(out)` gives the line of the final report; new ticks make S9 rerun
 on the next Continue. Nothing is judged automatically.
 
 ## 4. Checklist: one card per camera setting
@@ -232,6 +243,15 @@ Step items (the input of the cards, and the general items):
   - audio only → WARN.
 - Clicker sessions of different rigs with the same setting and overlapping times get the same group
   label, so T21 cross-checks them (A/B recorded together).
+- Recording ids are `<parent>__<folder>__<first file stem>`; a name shared by several recordings (`take.mov` +
+  `take.wav`, or the same folder names under two inputs) gets the media type, then a hash of its files, and keeps
+  the shared name as `legacy_id`: a setting answer saved under it is not applied (the person is asked again) (T28).
+- Files replaced in place (same name, other size or time) are new inputs for the data check, the lens and the
+  preparation (their keys hold `[path, size, mtime_ns]`): a new folder is made, the earlier one and its review are
+  kept. Stages finished before T28 are accepted once and keyed by their sources from then on (T28).
+- Dates (T28): `valid_from` is the earliest clicker take of THAT rig and setting (or the declared re-mount date,
+  checked against that rig's takes only). A take without a recording date is never replaced by today's date: S6
+  asks for the date (MISSING item).
 - Camera key: T21's `camera_key` (GPMF CASN, else serial, else make|model). With none,
   `unnamed:<w>x<h>@<fps>:<codec>`.
 - Rig: an override, else the unique campaign rig whose `camera.match` fits, else a matching preset (added

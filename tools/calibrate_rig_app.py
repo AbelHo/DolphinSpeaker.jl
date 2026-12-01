@@ -30,6 +30,7 @@ import shutil
 import string
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import traceback
@@ -314,6 +315,17 @@ FIXES = {
 }
 
 
+def write_probe(folder: Path) -> None:
+    """Raise OSError when `folder` cannot be written. The probe file has a unique name made by an exclusive create
+    (T28/M01), so an existing file is never truncated or deleted."""
+    fd, name = tempfile.mkstemp(prefix=".write_test_", dir=str(folder))
+    try:
+        os.write(fd, b"ok")
+    finally:
+        os.close(fd)
+        os.unlink(name)
+
+
 def setup_check(results_dir: Path, ai: dict | None, system: str | None = None) -> dict:
     """Everything the program needs, each with a plain state and how to fix it on this operating system."""
     system = system or os_name()
@@ -359,14 +371,14 @@ def setup_check(results_dir: Path, ai: dict | None, system: str | None = None) -
     try:
         import calibrate_rig  # noqa: F401
         add("driver", "Calibration engine", True, "Loaded.")
+        problem = calibrate_rig.fit_preregistration_problem(calibrate_rig.DEFAULT_FIT_PREREG)    # T28/I04
+        add("fit_protocol", "Fit protocol file", problem is None, problem or "Found.")
     except Exception as e:
         add("driver", "Calibration engine", False, f"The calibration engine did not load ({type(e).__name__}: {e}). "
             "Send this text to the maintainer.")
     try:
         results_dir.mkdir(parents=True, exist_ok=True)
-        probe = results_dir / f".write_test_{os.getpid()}"
-        probe.write_text("ok")
-        probe.unlink()
+        write_probe(results_dir)
         free = shutil.disk_usage(results_dir).free / 1e9
         add("results", "Folder for results", free >= 20, f"{results_dir} ({free:.0f} GB free)." + (
             "" if free >= 20 else " This is little space: calibrations need many GB. Choose another folder below."),
@@ -393,6 +405,11 @@ class App:
         self.home = Path(home) if home else pr.app_home()
         self.demo = bool(demo)
         self.token = secrets.token_urlsafe(24)
+        # T28/I17: campaign files (reports, galleries) are served by a second loopback server, on another port =
+        # another browser origin, with their own token; the app token never appears in a file URL
+        self.file_token = secrets.token_urlsafe(24)
+        self.files_base = ""
+        self.main_port = DEFAULT_PORT
         self.lock = threading.RLock()
         self.reviews = {}          # session_dir -> (server, handler class)
         self.found_cache = {}      # work_dir -> last "what was found"
@@ -616,7 +633,7 @@ class App:
 
     def file_url(self, cid, wd: Path, path: Path) -> str:
         rel = Path(path).resolve().relative_to(wd.resolve()).as_posix()
-        return f"/files/{self.token}/{cid}/{urllib.parse.quote(rel)}"
+        return f"{self.files_base}/files/{self.file_token}/{cid}/{urllib.parse.quote(rel)}"
 
     def reviews_data(self, c) -> list[dict]:
         out = []
@@ -762,17 +779,25 @@ class App:
     def new_campaign(self, paths) -> dict:
         paths = self._paths(paths)
         with self.lock:
-            name = self.cr.campaign_name_for(paths)
-            wd = (self.results_dir() / self.cr.slug(name, 100)).resolve()
-            existed = (wd / "state.json").is_file()
-            if existed:
-                self._busy_check(wd)
-                c = self.cr.open_campaign(wd, paths=paths)
-            else:
-                options = {"prelabel": self.config()["prelabel"]}
-                if self.demo:
-                    options["simulate"] = True
-                c = self.cr.open_campaign(wd, paths=paths, options=options)
+            # T28/I13: an existing campaign is reopened only when it has exactly these folders (M01: plain message
+            # when the results folder cannot be used)
+            try:
+                wd, existed = self.cr.find_campaign_dir(self.results_dir(), paths)
+            except ValueError as e:
+                raise AppError(str(e))
+            try:
+                if existed:
+                    self._busy_check(wd)
+                    c = self.cr.open_campaign(wd, paths=paths)
+                else:
+                    options = {"prelabel": self.config()["prelabel"]}
+                    if self.demo:
+                        options["simulate"] = True
+                    c = self.cr.open_campaign(wd, paths=paths, options=options)
+            except OSError as e:
+                raise AppError(f"This program cannot save files in the results folder {self.results_dir()}. Is the "
+                               "drive connected, and may you write to it? Choose another results folder in Setup.",
+                               f"{type(e).__name__}: {e}")
             self.remember(c.work_dir)
             self._launch(c.work_dir, "advance", until="S0_discover")
         return {"id": campaign_id(c.work_dir), "existed": existed}
@@ -1162,10 +1187,8 @@ class App:
                 p = Path(str(results_dir)).expanduser()
                 if not p.is_dir():
                     raise AppError(f"{p} is not a folder on this computer.")
-                probe = p / f".write_test_{os.getpid()}"
                 try:
-                    probe.write_text("ok", encoding="utf-8")
-                    probe.unlink()
+                    write_probe(p)
                 except OSError:
                     raise AppError(f"This program cannot save files in {p}. Choose a folder you can write to.")
                 changes["results_dir"] = str(p.resolve())
@@ -1312,11 +1335,6 @@ class Handler(BaseHTTPRequestHandler):
             return self._file(GUIDE_SCREENS, name)
         if path == "/favicon.ico":
             return self.send_bytes(204, b"", "image/x-icon")
-        if path.startswith("/files/"):
-            parts = path[len("/files/"):].split("/", 2)
-            if len(parts) != 3 or not self._token_ok(parts[0]):
-                return self.send_bytes(403, b"not allowed", "text/plain")
-            return self._file(self.app.work_dir(parts[1]), parts[2])
         if path in GET_ROUTES:
             if not self._token_ok(self.headers.get("X-CA-Token")):
                 return self.send_json(403, {"error": "This page is out of date. Reload it.", "details": ""})
@@ -1356,17 +1374,83 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json(200, result)
 
 
+class FilesHandler(Handler):
+    """T28/I17: the campaign files (reports, data-check pages, spot-check galleries) on their own origin. Read-only
+    files of a campaign's work folder, behind the file token, plus ONE narrow write: a spot-check tick."""
+
+    def _main_origins(self):
+        port = self.app.main_port
+        return f"http://127.0.0.1:{port} http://localhost:{port}"
+
+    def send_bytes(self, code, body: bytes, ctype: str, cache=False):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", f"frame-ancestors 'self' {self._main_origins()}")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _get(self):
+        if not self._host_ok():
+            return self.send_bytes(403, b"not allowed", "text/plain")
+        path = urllib.parse.urlsplit(self.path).path
+        if path.startswith("/files/"):
+            parts = path[len("/files/"):].split("/", 2)
+            if len(parts) != 3 or not hmac.compare_digest(parts[0].encode(), self.app.file_token.encode()):
+                return self.send_bytes(403, b"not allowed", "text/plain")
+            return self._file(self.app.work_dir(parts[1]), parts[2])
+        self.send_bytes(404, b"not found", "text/plain")
+
+    def _post(self):
+        # the spot-check page saves a tick with the file token it was opened with (its own origin)
+        ok = self._host_ok() and hmac.compare_digest(str(self.headers.get("X-CA-Token") or "").encode(), self.app.file_token.encode())
+        path = urllib.parse.urlsplit(self.path).path
+        if not ok or path != "/api/spotcheck/answer" or \
+                not (self.headers.get("Content-Type") or "").startswith("application/json"):
+            return self.send_json(403, {"error": "not allowed", "details": ""})
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > 10_000:
+            return self.send_json(413, {"error": "Too much data.", "details": ""})
+        b = json.loads(self.rfile.read(length) or b"{}")
+        self.app.last_request = time.monotonic()
+        self.send_json(200, self.app.spotcheck_answer(b["id"], b["folder"], b["pick"], b.get("answer")))
+
+
 class Server(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = os.name != "nt"     # on Windows this would let two apps share the port
+    files_server = None
+
+    def shutdown(self):
+        if self.files_server is not None:
+            self.files_server.shutdown()
+        super().shutdown()
+
+    def server_close(self):
+        if self.files_server is not None:
+            self.files_server.server_close()
+        super().server_close()
 
 
 def make_server(app: App, port=DEFAULT_PORT) -> Server:
+    """The app server, plus the files server (another loopback port, started here) whose address goes into
+    app.files_base."""
     handler = type("BoundHandler", (Handler,), {"app": app})
     try:
-        return Server(("127.0.0.1", port), handler)
+        server = Server(("127.0.0.1", port), handler)
     except OSError:
-        return Server(("127.0.0.1", 0), handler)
+        server = Server(("127.0.0.1", 0), handler)
+    app.main_port = server.server_address[1]
+    files = ThreadingHTTPServer(("127.0.0.1", 0), type("BoundFilesHandler", (FilesHandler,), {"app": app}))
+    files.daemon_threads = True
+    app.files_base = f"http://127.0.0.1:{files.server_address[1]}"
+    threading.Thread(target=files.serve_forever, daemon=True).start()
+    server.files_server = files
+    return server
 
 
 # ====================================================================== start

@@ -15,7 +15,8 @@ for (sym, file) in ((:pixel_status_reasons_2, "pixel_status_2.jl"), (:acceptance
 end
 
 const FIT_INSTALL_SCHEMA = "calibrate_rig/fit_install_config/1"
-const DEFAULT_FIT_PREREG = joinpath(REPO, "calibration_runs", "clicker_20260209", "constrained_v2", "preregistration_v6.json")
+# the tracked protocol (T28/I04; byte-identical to the former default under the git-ignored calibration_runs/)
+const DEFAULT_FIT_PREREG = joinpath(REPO, "calibration_records", "preregistration", "preregistration_v6.json")
 const FIT_PRODUCTS = ("selection.json", "evaluation.json", "report.json", "comparison.md", "predictions.csv")   # + the profile
 const FIT_PROFILES = ("calibration_v2_1.json", "calibration_v2.json")   # generic fit / D3 fit
 
@@ -34,7 +35,9 @@ end
 """Keep an earlier stage output (never deleted): <name>.<UTC stamp>.json beside it."""
 function _archive(path)
     isfile(path) || return nothing
-    dest = replace(path, r"\.json$" => "") * "." * Dates.format(now(UTC), "yyyymmddTHHMMSS") * "Z.json"
+    stem = replace(path, r"\.json$" => "") * "." * Dates.format(now(UTC), "yyyymmddTHHMMSS") * "Z"
+    dest = stem * ".json"; k = 1
+    while ispath(dest); k += 1; dest = "$(stem)_$(k).json"; end   # two archives in one second (T28)
     mv(path, dest)
     return dest
 end
@@ -76,10 +79,39 @@ function fit_install_config(cfg::AbstractDict, base::AbstractString)
         redo=_redo_stages(cfg))
 end
 
+_sha_or_nothing(p) = p !== nothing && isfile(p) ? C.sha256_file(p) : nothing
+
+"""
+    fit_inputs_mismatch(c, fit_dir) -> Vector{String}
+
+T28/I02: what differs between the inputs recorded by a finished fit (selection.json `inputs`) and the inputs of
+this run: the preregistration and lens contents, and the session files the fit hashed. Empty when they agree.
+"""
+function fit_inputs_mismatch(c, fit_dir)
+    sel = C.read_json(joinpath(fit_dir, "selection.json"))
+    inp = get(sel, "inputs", nothing)
+    out = String[]
+    inp isa AbstractDict || return out      # no record of the inputs: nothing to compare
+    rec(k) = get(something(get(inp, k, nothing), Dict()), "sha256", nothing)
+    r = rec("preregistration"); r === nothing || r == _sha_or_nothing(c.fit_prereg) || push!(out, "the fit protocol (preregistration)")
+    r = rec("lens_prior"); r === nothing || r == _sha_or_nothing(c.lens_prior) || push!(out, "the lens measurement")
+    for (name, sha) in something(get(inp, "input_hashes", nothing), Dict())
+        p = joinpath(c.session, string(name))
+        sha isa AbstractString && isfile(p) && C.sha256_file(p) != sha && push!(out, "the session file $(name)")
+    end
+    return out
+end
+
 function stage_fit(c, fit_dir)
+    isfile(c.fit_prereg) || plain("The fit protocol $(c.fit_prereg) cannot be read. Point \"fit_preregistration\" at a readable " *
+        "preregistration file (the default is calibration_records/preregistration/preregistration_v6.json in this program's folder).")
     have = [f for f in (FIT_PRODUCTS..., FIT_PROFILES...) if isfile(joinpath(fit_dir, f))]
-    length(intersect(have, FIT_PRODUCTS)) == length(FIT_PRODUCTS) && any(in(have), FIT_PROFILES) &&
-        return "skipped: the fit results already exist in $fit_dir"
+    if length(intersect(have, FIT_PRODUCTS)) == length(FIT_PRODUCTS) && any(in(have), FIT_PROFILES)
+        diff = fit_inputs_mismatch(c, fit_dir)
+        isempty(diff) || plain("The folder $fit_dir holds a fit made from other inputs ($(join(diff, ", ")) changed). " *
+            "A finished fit is never redone in place: use a new out_dir to fit again.")
+        return "skipped: the fit results already exist in $fit_dir (same inputs)"
+    end
     isempty(have) || plain("The folder $fit_dir holds an unfinished fit ($(join(have, ", "))). Move it away, then run this step again.")
     c.lens_prior !== nothing && isfile(c.lens_prior) || plain("No lens measurement (intrinsics.json) was found for this setting: " *
         "$(something(c.lens_prior, "none given")). Run the checkerboard step for this camera setting first.")
@@ -119,21 +151,58 @@ function setting_label(c)
     return nothing
 end
 
+"""T28/I02: what the acceptance result depends on (stored as `resume_inputs` in acceptance.json and compared on resume)."""
+function acceptance_inputs(c, fit_dir, prev)
+    Dict{String,Any}("candidate_sha256" => _sha_or_nothing(C.acceptance_candidate_path_v2(fit_dir)),
+        "fit_files_sha256" => Dict(f => _sha_or_nothing(joinpath(fit_dir, f)) for f in FIT_PRODUCTS),
+        "previous_profile" => prev === nothing ? nothing : Dict("path" => prev, "sha256" => C.sha256_file(prev)),
+        "remount_declared" => c.remount_declared, "valid_from" => string(c.valid_from), "setting_label" => setting_label(c),
+        "lens_coverage_verdict_sha256" => _sha_or_nothing(c.lens_cov), "clicker_coverage_sha256" => _sha_or_nothing(c.clicker_cov),
+        "precheck_verdict_sha256" => _sha_or_nothing(c.precheck))
+end
+
 function stage_acceptance(c, fit_dir, path)
-    isfile(path) && !("acceptance" in c.redo) && return "skipped: $path already exists"
-    old = "acceptance" in c.redo ? _archive(path) : nothing
     profile = C.read_json(C.acceptance_candidate_path_v2(fit_dir))
     key, _ = camera_key_and_match(c, profile)
     prev = c.remount_declared ? nothing :
         C.previous_profile_v2_1(; rig_id=c.rig_id, setting_id=c.setting_id, camera_key=key, before=c.valid_from, registry=c.registry)
+    inputs = acceptance_inputs(c, fit_dir, prev)
+    changed = false
+    if isfile(path) && !("acceptance" in c.redo)
+        stored = get(C.read_json(path), "resume_inputs", nothing)
+        # results written before T28 have no `resume_inputs`: kept as they are
+        stored === nothing || stored == C.JSON.parse(C.JSON.json(C.json_safe(inputs))) && return "skipped: $path already exists (same inputs)"
+        stored === nothing && return "skipped: $path already exists"
+        changed = true
+    end
+    old = ("acceptance" in c.redo || changed) ? _archive(path) : nothing
     a = C.acceptance_v2(fit_dir; previous_profile=prev, remount_declared=c.remount_declared, lens_coverage_verdict=c.lens_cov,
         clicker_coverage=c.clicker_cov, setting_label=setting_label(c), out_path=nothing)
     a["precheck_verdict"] = c.precheck === nothing ? nothing :
         Dict("path" => c.precheck, "sha256" => isfile(c.precheck) ? C.sha256_file(c.precheck) : nothing)
     a["rig_id"] = c.rig_id; a["setting_id"] = c.setting_id; a["campaign"] = c.campaign
     a["previous_acceptance"] = old
+    a["resume_inputs"] = inputs
     C.write_json(path, a)
-    return a["summary"] * (old === nothing ? "" : " (acceptance redone; the earlier result is kept as $(basename(old)))")
+    return a["summary"] * (old === nothing ? "" : " (acceptance redone$(changed ? " because its inputs changed" : ""); " *
+        "the earlier result is kept as $(basename(old)))")
+end
+
+"""
+T28/I02: a local install receipt counts only when the TARGET registry still lists its entry, active, with the
+profile file's sha256 (a changed `registry`, a deleted profile or a superseded entry install again).
+"""
+function install_receipt_valid(c, r)
+    get(r, "action", "") == "dry_run" && return false
+    loc = C.registry_location_v2_1(c.registry)
+    loc.v2_1_path !== nothing && get(r, "registry_path", nothing) == loc.v2_1_path || return false
+    file = get(something(get(r, "entry", nothing), Dict()), "file", nothing)
+    file === nothing && return false
+    for x in C.registry_entries_v2_1(c.registry)
+        x.origin == :v2_1 && x.lifted["file"] == file && C.registry_entry_active_v2_1(x) || continue
+        return isfile(x.path) && C.sha256_file(x.path) == x.lifted["sha256"]
+    end
+    return false
 end
 
 function stage_install(c, fit_dir, acc_path, path)
@@ -144,7 +213,7 @@ function stage_install(c, fit_dir, acc_path, path)
         same = get(r, "action", "") in ("installed", "already_installed") &&
             get(something(get(r, "candidate", nothing), Dict()), "sha256", nothing) == C.sha256_file(candidate) &&
             get(something(get(r, "acceptance", nothing), Dict()), "sha256", nothing) == C.sha256_file(acc_path)
-        same && !("install" in c.redo) && return "skipped: already installed ($(r["profile_path"]))"
+        same && !("install" in c.redo) && install_receipt_valid(c, r) && return "skipped: already installed ($(r["profile_path"]))"
         get(r, "action", "") == "dry_run" || _archive(path)   # a new acceptance result: install again (supersedes this campaign's entry)
     end
     a = C.read_json(acc_path)

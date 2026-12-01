@@ -419,7 +419,11 @@ function tabResults(d) {
     todo.length ? card(h("h3", {}, "What to record or check next"), h("ul", {}, todo.map(x => h("li", {}, x)))) : null,
     smokeCard(d),
     card(h("div", {cls: "row"}, h("h3", {cls: "grow"}, "Final report"),
-        act("Print / save as PDF", () => { frame.contentWindow.focus(); frame.contentWindow.print(); }),
+        act("Print / save as PDF", () => {     // the report is on its own origin (T28/I17): print it in its own tab
+          window.open(r.report_url, "_blank", "noopener");
+          setNotice("The report opened in a new tab. Print it there (Ctrl+P, or Cmd+P on a Mac) and choose 'Save as PDF' to keep a file.");
+          route();
+        }),
         act("Open report folder", () => api("/api/open_folder", {id: d.id, which: "report"})),
         h("a", {href: r.report_url, target: "_blank", rel: "noopener"}, "Open in a new tab")),
       frame)];

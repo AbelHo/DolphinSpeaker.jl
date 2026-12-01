@@ -5,6 +5,14 @@
 # Included inside ClickerCalibration (needs project_tdoas, project_angles, CSV, DataFrames, read_json, write_json).
 # Definitions only; loading does no I/O. Usable per click and on N×k matrices (T23's generic runner).
 
+"""
+    pixel_in_image_2(x, y, width, height) -> Bool
+
+The image test shared by the projector, the CSV writers and the spot-check gallery (T28/M03): zero-origin pixel
+coordinates, half-open bounds, `0 <= x < width` and `0 <= y < height` (x = width is outside).
+"""
+pixel_in_image_2(x, y, width, height) = isfinite(x) && isfinite(y) && 0 <= x < width && 0 <= y < height
+
 """Status names of contract §5.4, in display order (best first)."""
 const CLICKER_PIXEL_STATUSES_2 = ("ok", "outside_image", "outside_image_circle", "invalid_distortion", "behind_camera",
     "impossible_tdoa", "invalid_reference", "nonfinite_tdoa")
@@ -130,7 +138,7 @@ function write_valid_detection_pixels_2(csv_path::AbstractString, reasons::Abstr
         f, x, y = df.frame[i], df.px[i], df.py[i]
         r = reasons[i]; r = ismissing(r) || r === nothing ? missing : string(r)
         if _ps2_finite(f) && _ps2_finite(x) && _ps2_finite(y)
-            status[i] = (x < 0 || x > width || y < 0 || y > height) ? "outside_image" : "ok"
+            status[i] = pixel_in_image_2(x, y, width, height) ? "ok" : "outside_image"
         elseif !ismissing(r) && !(r in ("ok", "outside_image")) && _ps2_finite(f)
             status[i] = r
         else

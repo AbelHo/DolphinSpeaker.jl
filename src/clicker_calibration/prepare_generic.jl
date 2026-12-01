@@ -980,6 +980,9 @@ cache, no SRP, no split, no lens). `mode="full"`: the prepare_v2 layout. Refusal
 `message`) are returned as manifest status `refused` or `needs_sync`, not thrown.
 """
 function prepare_session_generic(spec; output_dir, mode="full", kwargs...)
+    # T28/I18: an output inside a recordings folder is refused before anything (even a refusal manifest) is written
+    srcs = String[string(p) for k in (:audio, :wavs, :videos) for p in something(_pg_get(spec, k), String[])]
+    assert_output_outside_sources_2(output_dir, srcs)
     try
         _prepare_session_generic(spec; output_dir=output_dir, mode=mode, kwargs...)
     catch e
@@ -1011,7 +1014,9 @@ function _prepare_session_generic(spec; output_dir, mode="full", resume=true, ve
     vids = abspath.(collect(String, something(_pg_get(spec,:videos), String[])))
     isempty(audio) && throw(PGRefusal("no_audio","No recorder files were given for session $session. Add the recorder's files for this session."))
     isempty(vids) && throw(PGRefusal("no_video","No videos were given for session $session. Add the camera's videos for this session."))
-    dir = abspath(output_dir); mkpath(dir); islink(dir) && error("Output directory must not be a symlink")
+    dir = abspath(output_dir)
+    assert_output_outside_sources_2(dir, vcat(audio, vids))   # T28/I18: refused before anything is created
+    mkpath(dir); islink(dir) && error("Output directory must not be a symlink")
     for p in vcat(audio, vids)
         isfile(p) || throw(PGRefusal("missing_file","The file $p cannot be found. Check that the drive is connected."))
         startswith(dir*Base.Filesystem.path_separator, dirname(p)*Base.Filesystem.path_separator) && error("Output must be outside the read-only source folder")
@@ -1343,12 +1348,20 @@ function fit_folder_sync_affine_2(vidlist::AbstractVector{<:AbstractString}, aud
     videos = [pg_video_info(p; ffprobe=ffprobe) for p in vidlist]
     settings = Dict{String,Any}("ffmpeg"=>ffmpeg,"ffmpeg_version"=>_pg_tool_version(ffmpeg),"ffprobe"=>ffprobe,
         "ffprobe_version"=>_pg_tool_version(ffprobe),"sync_spec"=>spec)
+    d3_attempt = nothing
     if pg_folder_sync_is_d3(infos, videos; recorder_channel=ch) && get(spec,"only","camera_audio") == "camera_audio"
         r = fit_folder_sync_affine_packets(vidlist, audlist; out_path=out_path, ffprobe=ffprobe, ffmpeg=ffmpeg)
         r["method_id"] = "camera_audio"; r["path_used"] = "fit_folder_sync_affine_packets (D3: integer WAV, 2704x1520, 48 kHz camera audio)"
         r["tools"] = settings
-        out_path === nothing || write_json(string(out_path), r)
-        return r
+        # T28/I09: when the camera audio fails and the person gave marks or an offset (and did not ask for camera audio
+        # only), those are tried next by the generic path instead of returning the failure
+        manual = !isempty(something(get(spec,"events",nothing), get(spec,"claps",nothing), Any[])) || get(spec,"offset_s",nothing) !== nothing
+        if r["status"] == "valid" || haskey(spec, "only") || !manual
+            out_path === nothing || write_json(string(out_path), r)
+            return r
+        end
+        d3_attempt = Dict("method"=>"camera_audio (D3 packets)","status"=>r["status"])
+        spec = merge(spec, Dict{String,Any}("_skip_camera_audio"=>true))
     end
     # exact recorder sample counts (ffmpeg-decoded formats only know an estimate until decoded)
     start = 0
@@ -1372,6 +1385,7 @@ function fit_folder_sync_affine_2(vidlist::AbstractVector{<:AbstractString}, aud
     result["generic_sync"] = Dict(k=>v for (k,v) in sync if !(k in ("anchors","approximate","coarse_anchors","inputs")))
     haskey(sync,"message") && (result["message"] = sync["message"])
     result["attempts"] = [Dict("method"=>a["method"],"status"=>a["status"]) for a in attempts]
+    d3_attempt === nothing || pushfirst!(result["attempts"], d3_attempt)
     out_path === nothing || write_json(string(out_path), result)
     result
 end
@@ -1621,7 +1635,7 @@ function pg_sync_session_2(infos, videos, sync_spec; rig=nothing, ffmpeg=pg_ffmp
     spec = Dict{String,Any}(something(sync_spec, Dict()))
     only = get(spec,"only",nothing); allowed(m) = only === nothing || only == m
     attempts = Any[]
-    if allowed("camera_audio")
+    if allowed("camera_audio") && get(spec,"_skip_camera_audio",false) !== true   # T28/I09: already tried (D3 packets)
         s, att = pg_sync_session(infos, videos, merge(spec, Dict{String,Any}("only"=>"camera_audio")); ffmpeg=ffmpeg,
             sync_min_score=sync_min_score, sync_min_ambiguity=sync_min_ambiguity, sync_residual_limit_s=sync_residual_limit_s,
             assumed_drift_ppm=assumed_drift_ppm)

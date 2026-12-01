@@ -140,3 +140,38 @@ function select_profile_v2_1(; rig_id, camera_identity, recording_date, setting_
     mount === nothing || push!(warnings, "profile $(entry["file"]) mount note: $mount")
     return (path=path, entry=entry, warnings=warnings)
 end
+
+"""
+    chapter_setting_mismatches_2_1(rig, profile, idents) -> Vector{String}
+
+T28/I07: plain reasons why the chapters of one recording cannot all use `profile`. Every chapter (`idents` =
+media_identity records) must be in the profile's camera setting (the rig's `camera.settings` entry of the profile's
+`setting_id`, when it has a `match`), and all chapters must agree on the GoPro setting keys (EISA, ZFOV, VFOV).
+Empty when they do.
+"""
+function chapter_setting_mismatches_2_1(rig, profile, idents)
+    out = String[]
+    sid = get(profile, "setting_id", nothing)
+    match = nothing; label = something(sid, "?")
+    for s in get(get(rig, "camera", Dict()), "settings", Any[])
+        if get(s, "id", nothing) == sid
+            match = get(s, "match", nothing); label = string(get(s, "label", sid))
+        end
+    end
+    gkeys(r) = (g = get(get(r, "camera_identity", Dict()), "gpmf", nothing); g isa AbstractDict ?
+        Tuple(get(g, k, nothing) for k in ("EISA", "ZFOV", "VFOV")) : (nothing, nothing, nothing))
+    name(r) = get(r, "filename", "video")
+    for r in idents
+        ci = get(r, "camera_identity", nothing)
+        if match isa AbstractDict && !isempty(match) && ci isa AbstractDict && !setting_matches_2_1(match, ci)
+            push!(out, "Video $(name(r)) was not recorded in the calibration's camera setting (\"$label\"). What to do: run the " *
+                "videos of each camera setting separately, each with the calibration of its setting.")
+        end
+    end
+    if !isempty(idents) && any(r -> gkeys(r) != gkeys(first(idents)), idents)
+        push!(out, "The videos of this recording were made in different camera settings (" *
+            join(unique(["$(name(r)): stabilisation $(something(gkeys(r)[1], "?"))" for r in idents]), ", ") *
+            "). What to do: run the videos of each setting separately, each with the calibration of its setting.")
+    end
+    return unique(out)
+end

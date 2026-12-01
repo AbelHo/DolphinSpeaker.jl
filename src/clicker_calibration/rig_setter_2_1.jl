@@ -71,10 +71,12 @@ function _rs21_hard_mismatches(rig, profile, idents, audio)
     wanted = String[]
     m = get(get(rig, "camera", Dict()), "match", Dict())
     haskey(m, "casn") && push!(wanted, string(m["casn"]))
+    haskey(m, "serial") && push!(wanted, string(m["serial"]))          # T28/I07: non-GoPro serials too
     pc = get(profile, "camera_identity", nothing)
     if pc isa AbstractDict
         g = get(pc, "gpmf", nothing)
         s = g isa AbstractDict ? get(g, "CASN", nothing) : nothing
+        s === nothing && (c = get(pc, "container", nothing); s = c isa AbstractDict ? get(c, "serial", nothing) : nothing)
         s === nothing || push!(wanted, string(s))
     end
     for r in idents
@@ -90,6 +92,7 @@ function _rs21_hard_mismatches(rig, profile, idents, audio)
                        "What to do: choose the rig of this camera.")
         end
     end
+    append!(out, _clicker_call(:chapter_setting_mismatches_2_1, rig, profile, idents))   # T28/I07: every chapter, not chapter 1
     sr = Float64(get(get(profile, "estimator_spec", Dict()), "sample_rate_hz", 0))
     rec = get(rig["array"], "recorder", Dict())
     nwant = get(rec, "n_channels", nothing)

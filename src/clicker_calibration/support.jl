@@ -109,3 +109,38 @@ function exercise_error_logging!(path::AbstractString)
     end
     return Dict("marker" => marker, "passed" => true, "archive" => archive)
 end
+
+# ---- T28/I18 (review 2026-12-01): output folders never inside a source folder --------------------------------------
+"""Real path of `p` even when it does not exist yet: the real path of its longest existing ancestor plus the rest."""
+function _real_path_2(p)
+    p = abspath(p); rest = String[]
+    while !ispath(p)
+        parent = dirname(p); parent == p && break
+        pushfirst!(rest, basename(p)); p = parent
+    end
+    out = normpath(joinpath(ispath(p) ? realpath(p) : p, rest...))
+    return Sys.iswindows() ? lowercase(out) : out
+end
+
+"""
+    assert_output_outside_sources_2(output_dir, sources)
+
+Refuse (plain error, before anything is created) an output folder that is a source folder or lies inside one.
+`sources` are folders or files (a file stands for its folder). Symlinked parents are resolved first.
+"""
+function assert_output_outside_sources_2(output_dir, sources)
+    sep = Base.Filesystem.path_separator
+    trim(p) = (q = rstrip(p, ['/', '\\']); isempty(q) || endswith(q, ':') ? q * sep : q)   # keep "/" and "C:\\"
+    out = trim(_real_path_2(output_dir))
+    for s in sources
+        src = isfile(s) ? dirname(abspath(s)) : abspath(s)
+        r = trim(_real_path_2(src))
+        (out == r || startswith(out, endswith(r, sep) ? r : r * sep)) &&
+            error("The results folder $output_dir is $(out == r ? "the same folder as" : "inside") the recordings folder $src. " *
+                "Recordings are never written to. Choose a results folder outside $src and run again.")
+    end
+    return nothing
+end
+
+"""`x` as it reads back from JSON (string keys, JSON numbers, `nothing`): for comparing settings with a stored copy (T28)."""
+json_normalize_2(x) = JSON.parse(JSON.json(json_safe(x)))

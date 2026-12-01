@@ -101,7 +101,8 @@ v2_scratch() do root
         @test length(backups) == 1
         @test read(only(backups)) == v1_before
         L = C.JSON.parse.(loglines(reg))
-        @test [l["action"] for l in L] == ["close_valid_until", "install"] && L[1]["valid_until"] == "2026-12-09" && L[2]["file"] == basename(prof)
+        # T28/C01: the 1.0 entry is closed AFTER the new 2.1 entry (an interruption leaves an overlap, never a gap)
+        @test [l["action"] for l in L] == ["install", "close_valid_until"] && L[2]["valid_until"] == "2026-12-09" && L[1]["file"] == basename(prof)
         @test isempty(C.registry_overlaps_v2_1(C.registry_entries_v2_1(reg)))
         # the 1.0 selection still works for the closed window, and the new profile is reachable by 2.1 selection
         @test basename(C.select_profile_v2("A"; eis_mode="HS Boost", zfov_deg=122.113, recording_date="2026-12-01",
@@ -140,7 +141,7 @@ v2_scratch() do root
         @test basename(r["profile_path"]) == "gopro_d3_A__hs_eis__20270201__r2.json" && C.sha256_file(orphan) == osha
         @test r["closed_entry"] === nothing
         @test isempty(C.registry_overlaps_v2_1(C.registry_entries_v2_1(reg)))
-        @test length(readdir(joinpath(reg, "registry_backups"))) == 4   # 1.0 once, 2.1 three times
+        @test length(readdir(joinpath(reg, "registry_backups"))) == 3   # 1.0 once, 2.1 twice (T28/C01: close + new entry = one replace)
     end
 
     @testset "same campaign again: supersede its own entry only" begin

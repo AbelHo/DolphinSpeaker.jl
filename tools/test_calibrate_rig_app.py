@@ -42,7 +42,8 @@ class Client:
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
     def raw(self, path, data=None, headers=None):
-        req = urllib.request.Request(self.base + path, data=data, headers=headers or {})
+        url = path if path.startswith("http") else self.base + path     # file URLs are absolute (files origin)
+        req = urllib.request.Request(url, data=data, headers=headers or {})
         try:
             with self.opener.open(req, timeout=60) as r:
                 return r.status, r.read()
@@ -182,7 +183,8 @@ def test_full_flow(served, recordings):
     assert pc["cards"][0]["title"].startswith("Test camera") and pc["cards"][0]["words"]
     code, report = served.raw(pc["report_url"])
     assert code == 200 and b"<" in report
-    assert served.raw(pc["report_url"].replace(served.app.token, "x" * len(served.app.token)))[0] == 403
+    assert served.raw(pc["report_url"].replace(served.app.file_token, "x" * len(served.app.file_token)))[0] == 403
+    assert served.app.token not in pc["report_url"] and pc["report_url"].startswith(served.app.files_base)   # T28/I17
     base = pc["report_url"].rsplit("/", 2)[0]
     assert served.raw(base + "/..%2F..%2F..%2Fconfig.json")[0] == 404      # nothing outside the work folder
 

@@ -158,6 +158,86 @@ function _inst_validate_profile(path)
     return p
 end
 
+# ---- registry transaction (C01, review 2026-12-01). Portable (Linux/macOS/Windows), no journal: ONE lock file in the
+# registry directory held from planning to commit, the profile name reserved with an exclusive create, and every
+# registry file changed by ONE atomic replace (temp file + rename). Recovery is a plain message (stale lock) or
+# installing again (a close of a 1.0 entry interrupted after the new 2.1 entry: see install_profile_v2_1).
+const INSTALL_LOCK_NAME = "registry.lock"
+const INSTALL_LOCK_WAIT_S = Ref(60.0)
+
+"""Create `path` only when it does not exist (O_CREAT|O_EXCL; atomic on every OS). True when this call created it."""
+function _inst_exclusive_create(path, content="")
+    f = try
+        Base.Filesystem.open(path, Base.Filesystem.JL_O_CREAT | Base.Filesystem.JL_O_EXCL | Base.Filesystem.JL_O_WRONLY, 0o644)
+    catch err
+        err isa Base.IOError && err.code == Base.UV_EEXIST && return false
+        rethrow()
+    end
+    try
+        write(f, content)
+    finally
+        close(f)
+    end
+    return true
+end
+
+"""
+    _inst_with_registry_lock(f, dir; active=true)
+
+Run `f()` while holding `<dir>/registry.lock` (every install into this registry directory, from any checkout or
+process, takes the same lock). Waits up to `INSTALL_LOCK_WAIT_S[]` seconds, then stops with a plain message naming
+the lock file (a lock left by a crash is deleted by hand). `active=false` (a dry run) takes no lock.
+"""
+function _inst_with_registry_lock(f, dir; active::Bool=true)
+    active || return f()
+    mkpath(dir)
+    path = joinpath(dir, INSTALL_LOCK_NAME)
+    me = JSON.json(Dict("pid" => getpid(), "host" => gethostname(), "time_utc" => string(Dates.now(Dates.UTC)) * "Z"))
+    t0 = time()
+    while !_inst_exclusive_create(path, me)
+        if time() - t0 > INSTALL_LOCK_WAIT_S[]
+            who = try JSON.parse(read(path, String)) catch; Dict() end
+            error("Another install is changing the calibration registry in $dir right now (lock file $path, made by process " *
+                "$(get(who, "pid", "?")) on $(get(who, "host", "?")) at $(get(who, "time_utc", "?"))). Wait a minute and try again. " *
+                "If no other install is running (for example after a crash or a power cut), delete $path and try again.")
+        end
+        sleep(0.25)
+    end
+    try
+        return f()
+    finally
+        rm(path; force=true)
+    end
+end
+
+"""Write `obj` as JSON to `path` by ONE atomic replace (a temp file in the same folder, then rename over `path`)."""
+function _inst_replace_json(path, obj)
+    tmp = path * ".new." * string(getpid())
+    try
+        write_json(tmp, obj)
+        Base.Filesystem.rename(tmp, path)
+    catch
+        rm(tmp; force=true)
+        rethrow()
+    end
+    return path
+end
+
+"""Close the 1.0 (or 2.1) entry `x` at `until` by one atomic replace of its registry file (backup + log first)."""
+function _inst_close_entry!(loc, x, until, stamp, reason)
+    reg = x.origin == :v1 ? loc.v1_path : loc.v2_1_path
+    raw = read_json(reg)
+    e = raw["profiles"][x.index]
+    e["file"] == x.lifted["file"] && e["valid_until"] === nothing || error("Registry $reg changed while installing; nothing was closed.")
+    e["valid_until"] = string(until)
+    b = _inst_backup(reg, dirname(reg))
+    _inst_replace_json(reg, raw)
+    _inst_log(dirname(reg), Dict("time_utc" => stamp, "action" => "close_valid_until", "registry" => reg, "file" => e["file"],
+        "valid_until" => e["valid_until"], "reason" => reason, "backup" => b))
+    return (Dict{String,Any}("file" => e["file"], "registry" => reg, "index" => x.index, "valid_until_before" => nothing,
+        "valid_until_after" => string(until)), b)
+end
+
 """
     install_profile_v2_1(candidate_path; rig_id, setting_id, camera_key, setting_match, valid_from, status,
         reasons=String[], note="", campaign=nothing, acceptance_path=nothing, registry=nothing, dry_run=false,
@@ -180,6 +260,11 @@ NEW entry in the 2.1 registry (contract §3), whatever its `status` ("fitted" or
   (`__r2`, ...). Profile files are never overwritten or deleted. Entries of OTHER campaigns and 1.0 entries are
   never superseded: they follow the close/refuse rules above. Without a `campaign`, nothing is superseded.
 - Every registry file is backed up to `registry_backups/` first; each change is appended to `registry_changes.log`.
+- **Transaction** (T28/C01): planning and writing hold `<registry dir>/registry.lock` (any process or checkout; a
+  lock left by a crash is named in the error and deleted by hand). The profile name is reserved by an exclusive create.
+  Each registry file is changed by ONE atomic replace; when the closed entry is in the 1.0 file, it is closed after
+  the new 2.1 entry is written, so an interruption leaves an overlap (selection refuses it) that installing the same
+  candidate again finishes, never a gap.
 `dry_run=true` returns the plan and writes nothing (not even `out_path`). Returns the install record
 (`action` = "installed" | "already_installed" | "dry_run"), also written to `out_path` when given.
 """
@@ -197,6 +282,8 @@ function install_profile_v2_1(candidate_path::AbstractString; rig_id::AbstractSt
         "Point CLICKER_REGISTRY_V2 at the registry directory instead.")
     candidate = _inst_validate_profile(candidate_path)
     source_sha = sha256_file(candidate_path)
+    # planning and commit hold the registry lock (C01): no other install can read or write in between
+    return _inst_with_registry_lock(loc.dir; active=!dry_run) do
     entries = registry_entries_v2_1(registry)
     campaign = campaign === nothing ? nothing : string(campaign)
     accept_sha = acceptance_path === nothing ? nothing : sha256_file(acceptance_path)
@@ -207,11 +294,23 @@ function install_profile_v2_1(candidate_path::AbstractString; rig_id::AbstractSt
         x.origin == :v2_1 && get(x.entry, "source_sha256", nothing) == source_sha && _inst_from(x.lifted) == from &&
             get(x.entry, "acceptance_sha256", nothing) == accept_sha && x.entry["status"] == status &&
             String.(x.entry["reasons"]) == String.(collect(reasons)) || continue
+        # an install interrupted after its new 2.1 entry but before closing a 1.0 entry left two open-ended entries
+        # (selection refuses both as ambiguous): installing again finishes that close
+        pending = [y for y in same_key if y !== x && y.lifted["valid_until"] === nothing && _inst_from(y.lifted) < from]
+        length(pending) > 1 && error("The registry lists $(length(pending)) open-ended profiles for rig $rig_id, setting $setting_id " *
+            "before $(x.entry["file"]); it must be fixed by hand.")
+        closed = nothing
+        if !isempty(pending) && !dry_run
+            closed, _ = _inst_close_entry!(loc, only(pending), from - Day(1), string(Dates.now(Dates.UTC)) * "Z",
+                "finishing the interrupted install of $(x.entry["file"]) for $rig_id/$setting_id from $from")
+        end
         rec = Dict{String,Any}("action" => "already_installed", "status" => x.entry["status"], "entry" => x.entry,
-            "profile_path" => x.path, "registry_path" => loc.v2_1_path, "closed_entry" => nothing, "superseded_entries" => String[],
+            "profile_path" => x.path, "registry_path" => loc.v2_1_path, "closed_entry" => closed, "superseded_entries" => String[],
             "candidate" => Dict("path" => abspath(candidate_path), "sha256" => source_sha),
             "acceptance" => acceptance_path === nothing ? nothing : Dict("path" => abspath(acceptance_path), "sha256" => accept_sha),
-            "message" => "This calibration is already installed as $(x.entry["file"]); nothing was changed.")
+            "message" => closed === nothing ? "This calibration is already installed as $(x.entry["file"]); nothing was changed." :
+                "This calibration was already installed as $(x.entry["file"]); the interrupted end of that install was finished " *
+                "($(closed["file"]) now ends on $(closed["valid_until_after"])).")
         out_path === nothing || dry_run || write_json(out_path, rec)
         return rec
     end
@@ -229,7 +328,8 @@ function install_profile_v2_1(candidate_path::AbstractString; rig_id::AbstractSt
         "Give this calibration a later start date (valid_from), or ask the person who manages the calibrations to retire the old entry.")
     base = "$(rig_id)__$(setting_id)__$(Dates.format(from, "yyyymmdd"))"
     name = base * ".json"; k = 1
-    while isfile(joinpath(loc.dir, name)) || any(x -> x.lifted["file"] == name, entries)
+    taken(n) = ispath(joinpath(loc.dir, n)) || any(x -> x.lifted["file"] == n, entries)
+    while taken(name)
         k += 1; name = "$(base)__r$(k).json"
     end
     profile_path = joinpath(dirname(loc.v2_1_path), name)
@@ -260,45 +360,46 @@ function install_profile_v2_1(candidate_path::AbstractString; rig_id::AbstractSt
         "superseded_entries" => superseded_files,
         "candidate" => Dict("path" => abspath(candidate_path), "sha256" => source_sha), "acceptance" => accept)
     dry_run && return plan
-    # 1. the new profile file (never replaces: mv without force)
-    tmp = profile_path * ".tmp." * string(getpid())
-    write_json(tmp, installed)
-    moved = false
+    # 1. the new profile file: the name is reserved by an exclusive create, so a file that appeared meanwhile (an
+    # unlisted file, another tool) is never replaced; the content then replaces only that empty reservation
+    while !_inst_exclusive_create(profile_path)
+        k += 1; name = "$(base)__r$(k).json"
+        while taken(name); k += 1; name = "$(base)__r$(k).json"; end
+        profile_path = joinpath(dirname(loc.v2_1_path), name)
+    end
+    entry["file"] = name; plan["profile_path"] = profile_path
     try
-        mv(tmp, profile_path); moved = true
+        _inst_replace_json(profile_path, installed)
         _inst_validate_profile(profile_path)
     catch
-        isfile(tmp) && rm(tmp)
-        moved && rm(profile_path)   # only the file this call just created
+        rm(profile_path; force=true)   # only the file this call reserved
         rethrow()
     end
     entry["sha256"] = sha256_file(profile_path)
     backups = String[]
+    reg = loc.v2_1_path
     try
-        # 2. close the previous entry (backup first)
-        if close_rec !== nothing
-            reg = close_rec["registry"]
-            push!(backups, _inst_backup(reg, dirname(reg)))
-            raw = read_json(reg)
+        # 2. ONE atomic replace of the 2.1 registry: the new entry, this campaign's superseded entries and (when it is
+        # in this file) the closed previous entry
+        raw = isfile(reg) ? _inst_read_v2_1(reg) : Dict{String,Any}("schema_version" => _INST_REGISTRY_V2_1_SCHEMA, "profiles" => Any[])
+        close_here = close_rec !== nothing && only(to_close).origin == :v2_1
+        if close_here
             e = raw["profiles"][close_rec["index"]]
             e["file"] == close_rec["file"] && e["valid_until"] === nothing || error("Registry $reg changed while installing; nothing was closed.")
             e["valid_until"] = close_rec["valid_until_after"]
-            write_json(reg, raw)
-            _inst_log(dirname(reg), Dict("time_utc" => stamp, "action" => "close_valid_until", "registry" => reg, "file" => e["file"],
-                "valid_until" => e["valid_until"], "reason" => "new profile $name for $rig_id/$setting_id from $from", "backup" => last(backups)))
         end
-        # 3. add the entry to the 2.1 registry (created when absent)
-        reg = loc.v2_1_path
-        b21 = _inst_backup(reg, dirname(reg))
-        b21 === nothing || push!(backups, b21)
-        raw = isfile(reg) ? _inst_read_v2_1(reg) : Dict{String,Any}("schema_version" => _INST_REGISTRY_V2_1_SCHEMA, "profiles" => Any[])
         for x in to_supersede   # the same campaign's earlier entries: status only, the files stay
             e = raw["profiles"][x.index]
             e["file"] == x.lifted["file"] && e["status"] != "superseded" || error("Registry $reg changed while installing; nothing was superseded.")
             e["status"] = "superseded"; e["superseded_by"] = name; e["superseded_utc"] = stamp
         end
         push!(raw["profiles"], entry)
-        write_json(reg, raw)
+        b21 = _inst_backup(reg, dirname(reg))
+        b21 === nothing || push!(backups, b21)
+        _inst_replace_json(reg, raw)
+        close_here && _inst_log(dirname(reg), Dict("time_utc" => stamp, "action" => "close_valid_until", "registry" => reg,
+            "file" => close_rec["file"], "valid_until" => close_rec["valid_until_after"],
+            "reason" => "new profile $name for $rig_id/$setting_id from $from", "backup" => b21))
         _inst_log(dirname(reg), Dict("time_utc" => stamp, "action" => "install", "registry" => reg, "file" => name, "sha256" => entry["sha256"],
             "status" => status, "reasons" => collect(reasons), "source" => abspath(candidate_path), "source_sha256" => source_sha,
             "campaign" => campaign, "supersedes" => superseded_files, "backup" => b21))
@@ -306,9 +407,15 @@ function install_profile_v2_1(candidate_path::AbstractString; rig_id::AbstractSt
             _inst_log(dirname(reg), Dict("time_utc" => stamp, "action" => "supersede", "registry" => reg, "file" => f,
                 "superseded_by" => name, "campaign" => campaign, "backup" => b21))
         end
+        # 3. a previous entry in the 1.0 registry (another file) is closed AFTER the new entry exists: an interruption in
+        # between leaves an overlap that selection refuses as ambiguous and that installing again finishes, never a gap
+        if close_rec !== nothing && !close_here
+            _, b1 = _inst_close_entry!(loc, only(to_close), from - Day(1), stamp, "new profile $name for $rig_id/$setting_id from $from")
+            b1 === nothing || push!(backups, b1)
+        end
     catch err
         error("Install of $name failed after the profile file was written ($(sprint(showerror, err))). The registry backups are " *
-            "$(join(backups, ", ")); compare them with the registry before retrying.")
+            "$(isempty(backups) ? "none" : join(backups, ", ")). Run the install again: it finishes an interrupted install or refuses with a reason.")
     end
     plan["entry"] = entry; plan["backups"] = backups
     plan["message"] = (status == "fitted" ? "Installed $name as a fitted calibration." :
@@ -316,4 +423,5 @@ function install_profile_v2_1(candidate_path::AbstractString; rig_id::AbstractSt
         (isempty(superseded_files) ? "" : " It replaces $(join(superseded_files, ", ")) from the same campaign, which is kept but no longer used.")
     out_path === nothing || write_json(out_path, plan)
     return plan
+    end   # registry lock
 end

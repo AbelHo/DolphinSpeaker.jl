@@ -348,6 +348,7 @@ function _run_contiguous_folders_calibrated_2_1(folder, rigsrc, res_dir, c_m_s, 
     T0 = time()
     rig = rigsrc isa AbstractString ? _clicker_call(:load_rig, rigsrc) : Dict{String,Any}(_clicker_call(:validate_rig, rigsrc))
     results_dir = joinpath(res_dir, basename(folder))   # the same folder run_analysis_split_vidau writes to
+    _clicker_call(:assert_output_outside_sources_2, results_dir, [folder])   # T28/I18: never write into the recordings
     mkpath(results_dir)
     used_path = joinpath(results_dir, "calibration_used.json")
     rig_path = joinpath(results_dir, "rig.json"); _clicker_call(:write_json, rig_path, rig)
@@ -366,7 +367,9 @@ function _run_contiguous_folders_calibrated_2_1(folder, rigsrc, res_dir, c_m_s, 
     # camera identity of every chapter (GPMF when present, else container metadata)
     idents = _clicker_call(:_pg_tool, _clicker_call(:_pg_media_tool), "identify", "--rig", rig_path, vidlist...; operation="media identity $(basename(folder))")
     ident = idents[1]; record["camera_identity"] = ident["camera_identity"]
-    keys_ = unique([r["camera_key"] for r in idents]); length(keys_) == 1 || push!(record["warnings"], "the chapters report different camera keys: $(keys_)")
+    keys_ = unique([r["camera_key"] for r in idents])
+    length(keys_) == 1 || refuse("The videos of $folder come from different cameras ($(join(string.(keys_), ", "))). " *
+        "What to do: put the videos of each camera in their own folder and run each with its own rig.")   # T28/I07
     creation = get(ident, "creation_time", nothing)
     date = _clicker_call(:_v2_recording_date, vidlist[1]; creation_time=creation)
     record["recording_date"] = date === nothing ? nothing : string(date)
@@ -395,6 +398,8 @@ function _run_contiguous_folders_calibrated_2_1(folder, rigsrc, res_dir, c_m_s, 
         co = r["camera_identity"]["container"]
         (co["width"], co["height"]) == (W, H) || refuse("Video $(r["filename"]) is $(co["width"])x$(co["height"]), but the calibration is for $(W)x$(H). Use a profile made for this video size, or record in that size.")
     end
+    bad = _clicker_call(:chapter_setting_mismatches_2_1, rig, profile, idents)   # T28/I07: the setting of every chapter
+    isempty(bad) || refuse(join(bad, " "))
     record["calibration_path"] = abspath(path); record["profile_sha256"] = _clicker_call(:sha256_file, path)
     record["profile_schema"] = get(profile, "source_schema_version", get(profile, "schema_version", nothing))
     record["setting_id"] = get(profile, "setting_id", nothing)

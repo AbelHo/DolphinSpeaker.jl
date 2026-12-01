@@ -322,7 +322,9 @@ of the 2.0 `project_tdoas` record.
 
 ### 5.4 Pixel status reasons (shared with T17)
 `ok`, `nonfinite_tdoa`, `invalid_reference`, `impossible_tdoa`, `behind_camera`, `invalid_distortion`,
-`outside_image_circle`, `outside_image` (finite but off the frame; `in_frame = false`, pixel kept, as now).
+`outside_image_circle`, `outside_image` (finite but off the frame; `in_frame = false`, pixel kept, as now). "In the
+frame" is zero-origin and half-open everywhere (projector, writers, gallery; `pixel_in_image_2`):
+`0 <= x < width`, `0 <= y < height` (T28).
 Also emitted by the code (as in 2.0): `nonfinite_projection` (the lens returned a non-finite pixel) and, for angle
 input, `nonfinite_angle`, `invalid_elevation`, `back_array_branch` (planar arrays: a direction behind the array).
 T17's `pixel_status_from_angles_2` adds `no_direction` (NaN angle kept by the runner, §7.4).
@@ -438,7 +440,7 @@ One CONFIG per (rig, setting, session). Paths are relative to the CONFIG file's 
 | `campaign`, `campaign_date` | string, ISO date | `campaign_date` required; the default `valid_from`. `campaign` is the campaign id recorded in every registry entry; without it a re-install cannot supersede (§7.3) |
 | `sessions` | [path] | exactly ONE sealed session for now (several are refused, with a message) |
 | `lens_prior` / `intrinsics_dir` | path | intrinsics.json, or `<intrinsics_dir>/intrinsics.json`; required when the fit runs |
-| `fit_preregistration` | path | default `calibration_runs/clicker_20260209/constrained_v2/preregistration_v6.json` |
+| `fit_preregistration` | path | default `calibration_records/preregistration/preregistration_v6.json` (tracked; T28) |
 | `event_gate` | string | `"primary"` (default) or `"none"` |
 | `transfer_profiles` | [path] | optional |
 | `precheck_verdict` | path | optional; recorded in acceptance.json |
@@ -475,7 +477,10 @@ Keys:
 - `rig_id`, `setting_id`, `campaign`, `precheck_verdict`.
 
 The criterion ids are `lens_coverage`, `heldout_accuracy`, `beats_baseline`, `clicker_regions` and
-`rotation_stability`. Any `fail` or `missing_input` makes the status `provisional`.
+`rotation_stability`. Any `fail` or `missing_input` makes the status `provisional`. Since T28 an absent or
+unusable `predictions.csv` (held-out block membership unknown) makes `heldout_accuracy` `missing_input` (no
+leave-block-out fallback), and a lens coverage from `report.json` must list all nine regions (an absent region is
+`missing_input`).
 
 ### 7.3 Install (`install_profile_v2_1`, `install.json`)
 
@@ -501,6 +506,17 @@ The criterion ids are `lens_coverage`, `heldout_accuracy`, `beats_baseline`, `cl
   no-op (`already_installed`). A superseded candidate installed again comes back as a new revision.
 - Each registry write is preceded by a copy in `registry_backups/<name>.<UTC stamp>.json`, and each change is
   appended to `registry_changes.log` (one JSON object per line).
+- **Transaction** (T28): every install into a registry directory, from any process or checkout, holds
+  `<registry dir>/registry.lock` from planning to the last write (waits up to 60 s; a lock left by a crash is named
+  in the error and deleted by hand). The profile name is reserved by an exclusive create (an existing file is never
+  replaced). Each registry file is changed by ONE atomic replace (temp file + rename); a close in the same 2.1 file
+  is part of that replace. A close of a 1.0 entry (another file) is written after the new 2.1 entry: an interruption
+  leaves an overlap that selection refuses as ambiguous, and installing the same candidate again finishes the close
+  (`already_installed` with `closed_entry`), never a gap.
+- Resume (`tools/run_clicker_fit_install_v2.jl`, T28): a finished fit is reused only when its recorded protocol,
+  lens and session hashes (`fit/selection.json` `inputs`) match; the acceptance is redone (the old one archived) when
+  its `resume_inputs` changed; an install receipt counts only when the target registry still lists its entry, active,
+  with the profile's sha256.
 - `install.json` keys:
   - `action` (`installed` | `already_installed` | `dry_run`), `status`, `reasons`, `message`;
   - `profile_path`, `registry_path`, `entry`;
