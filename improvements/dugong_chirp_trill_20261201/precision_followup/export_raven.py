@@ -140,7 +140,7 @@ def export_released(destination):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--arm", choices=ARM_NAMES, default="acoustic")
+    parser.add_argument("--arm", choices=ARM_NAMES + ("contextual", "shifted_context"), default="acoustic")
     parser.add_argument("--run-dir", type=Path, default=ARTIFACTS)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--released", action="store_true", help="Bundle the published April and June Raven tables")
