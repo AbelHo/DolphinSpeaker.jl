@@ -85,7 +85,9 @@ res = run_contiguous_folders_multitdoa_2(folder; res_dir=res_dir)
   if the camera and hydrophones have not moved. Another video size, sample rate, channel count or camera is never forced.
 - **Outputs** (`res_dir/<folder name>`): the CSVs and names of `run_contiguous_folders_multitdoa`, plus
   `<method>_status.csv` (why a click has no dot, loudness, closure, uncertainty), `calibration_used.json` and
-  `sync_affine.json`. Frames count over all video files in order. `render=true` also makes the joined and overlay videos.
+  `sync_affine.json`. Frames count over all video files in order and come from each frame's exact time stamp; a click
+  the camera did not film gets no dot (its status row says `in_video=false`). `res_dir` must be outside the recordings
+  folder. `render=true` also makes the joined and overlay videos.
 - Impulse5/6 go through the calibration too: impossible delays get no dot (`impossible_tdoa`) instead of being
   moved to the edge.
 - **Memory:** about 1.35 GB per minute of recording plus 2 GB. When that does not fit, files are processed in

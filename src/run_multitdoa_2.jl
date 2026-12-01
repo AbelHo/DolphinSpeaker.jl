@@ -74,8 +74,11 @@ function _mt2_uncertainty(cal, angles)
     return gain, radius
 end
 
+# zero-origin, half-open bounds: the same test as ClickerCalibration.pixel_in_image_2, the projector and the gallery (T28/M03)
+_mt2_in_image(x, y, imsize) = isfinite(x) && isfinite(y) && 0 <= x < imsize[2] && 0 <= y < imsize[1]
+
 _mt2_pixel_status(x, y, reason, imsize) = if isfinite(x) && isfinite(y)
-    (x < 0 || x > imsize[2] || y < 0 || y > imsize[1]) ? "outside_image" : "ok"
+    _mt2_in_image(x, y, imsize) ? "ok" : "outside_image"
 else
     (reason === nothing || reason in ("ok", "outside_image")) ? "nonfinite" : String(reason)
 end
@@ -399,6 +402,17 @@ _mt2_gate_refusal(N) = "The \"gated\" methods drop clicks with the three-hydroph
     "hydrophones, so that check does not exist for it. What to do: run again without the gated methods: " *
     "methods=$(filter(!_mt2_isgated, MULTITDOA_VARIANTS))."
 
+"""
+T28/I09: what a cached sync_affine.json must match besides the media files: the effective sync settings (rig + call),
+the drift prior they resolve to, and the tools. Stored as `runner_sync_key`, compared after a JSON round trip.
+"""
+function _mt2_sync_key(spec, rig, ff, fp)
+    prior = try collect(_clicker_call(:pg_drift_prior_2, rig, spec)) catch; nothing end
+    return _clicker_call(:json_normalize_2, Dict{String,Any}("sync_spec" => spec, "drift_prior" => prior,
+        "runner" => "fit_folder_sync_affine_2", "ffmpeg" => ff, "ffprobe" => fp,
+        "ffmpeg_version" => _clicker_call(:_pg_tool_version, ff), "ffprobe_version" => _clicker_call(:_pg_tool_version, fp)))
+end
+
 function _mt2_sync(vidlist, audlist, results_dir, rig; refit, sync_spec, allow_constant_fallback, warnings)
     out_path = joinpath(results_dir, "sync_affine.json")
     ff, fp = try
@@ -407,16 +421,19 @@ function _mt2_sync(vidlist, audlist, results_dir, rig; refit, sync_spec, allow_c
         error(sprint(showerror, err))
     end
     info = nothing
+    spec = merge(Dict{String,Any}(rig === nothing ? Dict() : get(rig, "sync", Dict())), Dict{String,Any}(something(sync_spec, Dict())))
+    key = _mt2_sync_key(spec, rig, ff, fp)
     if !refit && isfile(out_path)
         cached = try _clicker_call(:read_json, out_path) catch; nothing end
-        if _rc2_sync_cache_ok(cached, vidlist, audlist)
-            @info "Reusing cached $out_path (inputs unchanged; sync_refit=true forces a new fit)"
+        if _rc2_sync_cache_ok(cached, vidlist, audlist) && get(cached, "runner_sync_key", nothing) == key
+            @info "Reusing cached $out_path (inputs and sync settings unchanged; sync_refit=true forces a new fit)"
             info = cached
         end
     end
     if info === nothing
-        spec = merge(Dict{String,Any}(rig === nothing ? Dict() : get(rig, "sync", Dict())), Dict{String,Any}(something(sync_spec, Dict())))
         info = _clicker_call(:fit_folder_sync_affine_2, vidlist, audlist; out_path=out_path, ffmpeg=ff, ffprobe=fp, sync_spec=spec, rig=rig)
+        info["runner_sync_key"] = key
+        _clicker_call(:write_json, out_path, info)
     end
     delays = 0.0
     if get(info, "status", "") != "valid"
@@ -430,28 +447,95 @@ function _mt2_sync(vidlist, audlist, results_dir, rig; refit, sync_spec, allow_c
     return info, _rc2_sync_from_info(info, delays, vidlist), delays
 end
 
-"""Chapter table of the frames the CSVs count: path, frames, first frame's time, so one frame can be seeked."""
-function _mt2_frame_map(info, vidlist, fps)
-    timeline = _rc2_timeline(info, vidlist)
-    chapters = if timeline === nothing
-        (cum = 0; map(vidlist) do v
-            n = round(Int, get_duration(v) * fps)
-            row = Dict{String,Any}("path" => abspath(v), "cum_frames_before" => cum, "n_frames" => n, "first_pts_s" => 0.0)
-            cum += n; row
-        end)
-    else
-        [Dict{String,Any}("path" => abspath(v), "cum_frames_before" => r.cum_before, "n_frames" => r.n_frames, "first_pts_s" => r.first_pts_s)
-         for (v, r) in zip(vidlist, timeline)]
-    end
-    return Dict{String,Any}("fps" => fps, "chapters" => chapters,
-        "mode" => timeline === nothing ? "flat" : "chapter-aware")
+# ---- T28/I10, I11 (review 2026-12-01): exact frame times and sample-based file starts, for this runner only (the
+# frame mapping of run_contiguous_folders_2, _rc2_frames, is unchanged)
+
+"""The presentation time (s, chapter-local) of every frame of every chapter, from the container packets (no decode)."""
+function _mt2_pts_tables(vidlist)
+    fp = _clicker_call(:pg_ffprobe)
+    return [Float64.(_clicker_call(:pg_video_info, v; ffprobe=fp)["pts"]) for v in vidlist]   # any camera; packet PTS, sorted
 end
 
-function _mt2_audacity(res_dir2, results, audlist)
+"""Chapter table of frame_map.json from the exact PTS tables: frames per chapter, first PTS, frames before it."""
+function _mt2_frame_map_2(info, vidlist, fps, pts)
+    timeline = _rc2_timeline(info, vidlist)
+    cum = 0
+    chapters = map(zip(vidlist, pts)) do (v, P)
+        row = Dict{String,Any}("path" => abspath(v), "cum_frames_before" => cum, "n_frames" => length(P),
+            "first_pts_s" => isempty(P) ? 0.0 : first(P), "last_pts_s" => isempty(P) ? 0.0 : last(P))
+        cum += length(P); row
+    end
+    return Dict{String,Any}("fps" => fps, "chapters" => chapters, "mode" => timeline === nothing ? "flat" : "chapter-aware",
+        "frame_times" => "exact: each row's frame is the last frame whose PTS is at or before the click (<method>_status.csv " *
+            "columns chapter, frame_pts_s)")
+end
+
+"""
+    _mt2_recorder_starts(info, audlist, durations, warnings) -> Vector{Float64}
+
+Where each recorder file starts on the recorder timeline: the sync's sample-based `recorder_timeline.files[*].start_s`
+(the time base of the affine fit), when it lists exactly `audlist` in the same order; else the container durations
+(with a warning when there are several files).
+"""
+function _mt2_recorder_starts(info, audlist, durations, warnings)
+    files = try info["recorder_timeline"]["files"] catch; nothing end
+    if files isa AbstractVector && length(files) == length(audlist) && all(zip(files, audlist)) do (f, a)
+            f isa AbstractDict && abspath(string(get(f, "path", ""))) == abspath(a) && get(f, "start_s", nothing) isa Real
+        end
+        return Float64[f["start_s"] for f in files]
+    end
+    length(audlist) > 1 && push!(warnings, "the sync result does not list the recorder files with their sample-based start; " *
+        "the files are placed one after the other by their container durations")
+    return cumsum([0.0; Float64.(durations[1:end-1])])
+end
+
+"""
+    _mt2_frames_2(model, t_rec, fps, pts, total_frames) -> (; frame, chapter, frame_pts_s, filmed)
+
+Frames (0-based, counted over all chapters) for recorder times `t_rec`, from the exact PTS table `pts`: the frame on
+screen at chapter-local time t is the last frame with PTS <= t. A time before a chapter's first frame or after its
+last frame's display time was not filmed: `filmed=false`, the nearest frame, `frame_pts_s=NaN`. `chapter` is the
+1-based chapter. Without a chapter timeline (the constant-delay fallback) the flat `floor(t_video*fps)` is kept.
+"""
+function _mt2_frames_2(model, t_rec, fps, pts, total_frames)
+    n = length(t_rec)
+    frame = zeros(Int, n); chapter = zeros(Int, n); fpts = fill(NaN, n); filmed = falses(n)
+    tv = model.scale .* t_rec .+ model.offset
+    if model.timeline === nothing
+        for k in 1:n
+            frame[k] = floor(Int, tv[k] * fps); filmed[k] = 0 <= frame[k] < total_frames
+        end
+        return (; frame, chapter, frame_pts_s=fpts, filmed)
+    end
+    files = model.timeline; starts = [f.global_start_s for f in files]
+    cum = cumsum([0; length.(pts)[1:end-1]])
+    for k in 1:n
+        i = searchsortedlast(starts, tv[k])
+        before_first = i == 0
+        i = max(i, 1); f = files[i]; P = pts[i]
+        isempty(P) && continue
+        loc = tv[k] - f.global_start_s + f.audio_start_s
+        j = searchsortedlast(P, loc)
+        shown = length(P) > 1 ? P[end] - P[end-1] : 1 / fps     # how long the last frame stays on screen
+        ok = !before_first && j >= 1 && (j < length(P) || loc < P[end] + shown)
+        jj = clamp(j, 1, length(P))
+        frame[k] = cum[i] + jj - 1; chapter[k] = i; filmed[k] = ok
+        ok && (fpts[k] = P[jj])
+    end
+    return (; frame, chapter, frame_pts_s=fpts, filmed)
+end
+
+"""Rows to draw: the pixel of a detection the camera did not film is blanked (NaN); its status rows keep it."""
+function _mt2_drawable(rows, filmed)
+    all(filmed) && return rows
+    out = Matrix{Any}(rows)
+    for k in findall(!, filmed); out[k, 1] = NaN; out[k, 2] = NaN; end
+    return out
+end
+
+function _mt2_audacity(res_dir2, results, audlist, before)
     valid_idx = findall(!isnothing, results)
     isempty(valid_idx) && return
-    all_durations = get_duration.(audlist)
-    before = cumsum([0.0; all_durations[1:end-1]])
     for (name, file) in (("combined_impulse__audacity.txt", i -> results[i].res.res_impulsetrain.outfname * ".txt"),
                          ("combined_tonal__audacity.txt", i -> results[i].res.res_tonalsegment.outfname * ".txt"),
                          ("combined_impulsetrain__audacity.txt", i -> results[i].res.res_impulsetrain.outfname * "_train-only.txt"))
@@ -540,6 +624,7 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
     state = current_rig_calibration()
     cal === nothing || lock(() -> (empty!(cal.angle_log); empty!(cal.pixel_log)), cal.lock)   # a persistent activation keeps them
     results_dir = joinpath(res_dir, basename(folder))
+    _clicker_call(:assert_output_outside_sources_2, results_dir, [folder])   # T28/I18: never write into the recordings
     mkpath(results_dir)
     used_path = joinpath(results_dir, "calibration_used.json")
     record = state === nothing ? Dict{String,Any}("schema" => "calibrate_rig/calibration_used/2.1",
@@ -578,7 +663,8 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
             "drift_ppm" => get(info, "drift_ppm", nothing), "mode" => string(sync_model.mode))
         write_used()
         fps = get_fps(vidlist[1])
-        frame_map = _mt2_frame_map(info, vidlist, fps)
+        pts = _mt2_pts_tables(vidlist)                       # T28/I10: exact frame times per chapter
+        frame_map = _mt2_frame_map_2(info, vidlist, fps, pts)
         _clicker_call(:write_json, joinpath(results_dir, "frame_map.json"), frame_map)
 
         # per file, as many in parallel as the memory allows
@@ -608,8 +694,11 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         cal === nothing || active_clicker_calibration() === cal || error("The rig calibration was switched off during the run (a device setter ran inside it).")
 
         total_frames = sum(c -> c["n_frames"], frame_map["chapters"])
-        summary, rows_by_method = _mt2_write(results_dir, results, audlist, durations, methods, detection_types, sync_model, fps, total_frames, cal, flag_shape, record, warnings)
-        _mt2_audacity(results_dir, results, audlist)
+        starts = _mt2_recorder_starts(info, audlist, durations, warnings)   # T28/I11: the sync's sample-based time base
+        record["recorder_file_starts_s"] = starts
+        summary, rows_by_method = _mt2_write(results_dir, results, audlist, starts, methods, detection_types, sync_model, fps, pts,
+            total_frames, cal, flag_shape, record, warnings)
+        _mt2_audacity(results_dir, results, audlist, starts)
         if render
             record["rendered_video"] = _mt2_render(results_dir, vidlist, audlist, sync_model.offset, rows_by_method, render_method; overlay_radius)
         end
@@ -629,13 +718,9 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
 end
 
 """All CSV outputs from the per-file results. Returns the summary table and the frame rows of every method."""
-function _mt2_write(res_dir2, results, audlist, durations, methods, detection_types, sync_model, fps, total_frames, cal, flag_shape, record, warnings)
-    before = cumsum([0.0; durations[1:end-1]])
-    frames_of(times, i) = first(_rc2_frames(sync_model, before[i] .+ times, fps))
-    # was the camera filming at that moment? (otherwise the frame is only the nearest one)
-    function filmed(times, i)
-        Bool[(r = _rc2_frames(sync_model, [before[i] + t], fps); r[2] == 0 && 0 <= first(r[1]) < total_frames) for t in times]
-    end
+function _mt2_write(res_dir2, results, audlist, before, methods, detection_types, sync_model, fps, pts, total_frames, cal, flag_shape, record, warnings)
+    # frames from the exact PTS; filmed = the camera was filming at that moment (otherwise only the nearest frame)
+    map_of(times, i) = _mt2_frames_2(sync_model, before[i] .+ times, fps, pts, total_frames)
     not_filmed = 0
     video_time(times) = sync_model.scale .* times .+ sync_model.offset
 
@@ -648,7 +733,8 @@ function _mt2_write(res_dir2, results, audlist, durations, methods, detection_ty
             times = dt == 1 ? res.click_s : res.tonal_s
             rows = dt == 1 ? res.pixel_related_impulsive[2] : res.pixel_related_tonal[2]
             why = dt == 1 ? res.impulse_status : res.tonal_status     # not `reasons`: that name is the table below
-            push!(parts, (; i, times, frames=frames_of(times, i), filmed=filmed(times, i), rows, reasons=why))
+            fm = map_of(times, i)
+            push!(parts, (; i, times, frames=fm.frame, filmed=fm.filmed, chapter=fm.chapter, frame_pts_s=fm.frame_pts_s, rows, reasons=why))
         end
         return parts
     end
@@ -660,9 +746,11 @@ function _mt2_write(res_dir2, results, audlist, durations, methods, detection_ty
         for dt in detection_types
             for p in standard(dt)
                 size(p.rows, 1) == 0 && continue
-                writedlm(io, [p.frames p.rows], ',')
+                writedlm(io, [p.frames _mt2_drawable(p.rows, p.filmed)], ',')
                 not_filmed += count(!, p.filmed)
-                append!(all_reasons, p.reasons === nothing || cal === nothing ? fill(missing, size(p.rows, 1)) : p.reasons)
+                why = p.reasons === nothing || cal === nothing ? Any[fill(missing, size(p.rows, 1))...] : Any[p.reasons...]
+                why[.!p.filmed] .= "not_filmed"          # T28/I10: no drawable pixel, the reason says why
+                append!(all_reasons, why)
                 append!(kinds, fill(dt == 1 ? "impulsive" : "tonal", size(p.rows, 1)))
             end
         end
@@ -697,11 +785,11 @@ function _mt2_write(res_dir2, results, audlist, durations, methods, detection_ty
                 times = res.click_s[v.keep]
                 n = length(times)
                 n == 0 && continue
-                frames = frames_of(times, i)
-                push!(mats, Any[frames v.rows])
+                fm = map_of(times, i); frames = fm.frame
+                push!(mats, Any[frames _mt2_drawable(v.rows, fm.filmed)])
                 q = v.quality
                 push!(status_parts, DataFrame(frame=frames, time_s=before[i] .+ times, t_video_s=video_time(before[i] .+ times),
-                    in_video=filmed(times, i), kind=fill("impulsive", n), file=fill(basename(audlist[i]), n), status=v.status,
+                    in_video=fm.filmed, chapter=fm.chapter, frame_pts_s=fm.frame_pts_s, kind=fill("impulsive", n), file=fill(basename(audlist[i]), n), status=v.status,
                     closure_samples=q.closure_samples, closure_ok=q.closure_ok, residual_samples=q.residual_samples,
                     srp_score=q.srp_score, level_db=q.level_db, snr_db=q.snr_db, train_id=q.train_id .+ train_offset,
                     train_size=q.train_size, angle_gain_deg_per_sample=q.angle_gain_deg_per_sample, uncertainty_px=q.uncertainty_px,
@@ -712,11 +800,11 @@ function _mt2_write(res_dir2, results, audlist, durations, methods, detection_ty
         n_impulse = sum(m_ -> size(m_, 1), mats; init=0)
         for p in tonal
             n = size(p.rows, 1); n == 0 && continue
-            push!(mats, Any[p.frames p.rows])
+            push!(mats, Any[p.frames _mt2_drawable(p.rows, p.filmed)])
             r = p.reasons
             P = Float64.(p.rows[:, 1:2])
             st = DataFrame(frame=p.frames, time_s=before[p.i] .+ p.times, t_video_s=video_time(before[p.i] .+ p.times),
-                in_video=p.filmed, kind=fill("tonal", n), file=fill(basename(audlist[p.i]), n),
+                in_video=p.filmed, chapter=p.chapter, frame_pts_s=p.frame_pts_s, kind=fill("tonal", n), file=fill(basename(audlist[p.i]), n),
                 status=String[_mt2_pixel_status(P[k, 1], P[k, 2], r === nothing || ismissing(r[k]) ? nothing : r[k], imsize) for k in 1:n])
             for c in _MT2_QUALITY
                 st[!, c] = fill(missing, n)
@@ -733,13 +821,13 @@ function _mt2_write(res_dir2, results, audlist, durations, methods, detection_ty
         end
         CSV.write(joinpath(res_dir2, "$(key)_status.csv"), status)
         imp = csv[1:n_impulse, :]
-        inside = count(r -> 0 <= r.px <= imsize[2] && 0 <= r.py <= imsize[1], eachrow(imp))
+        inside = count(r -> _mt2_in_image(r.px, r.py, imsize), eachrow(imp))
         nopix = count(r -> !(isfinite(r.px) && isfinite(r.py)), eachrow(imp))
         push!(summary, (key, nrow(imp), count(==(flag_shape), imp.shape), inside, 100 * inside / max(nrow(imp), 1), nopix))
     end
     CSV.write(joinpath(res_dir2, "multitdoa_summary.csv"), summary)
     record["rows_outside_filmed_time"] = not_filmed
     not_filmed > 0 && @warn "$not_filmed rows of detection_pixels.csv are from times the camera was not filming (the recorder ran longer); " *
-        "they carry the nearest frame number and in_video=false in the status files"
+        "they carry the nearest frame number, no pixel in the drawable CSVs, and in_video=false in the status files"
     return summary, rows_by_method
 end

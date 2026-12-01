@@ -67,6 +67,8 @@ INVENTORY_SCHEMA = "calibrate_rig/inventory/1"
 CHECKLIST_SCHEMA = "calibrate_rig/checklist/2"   # 2: one card per camera setting
 RIG_SCHEMA = "calibrate_rig/rig/1"
 FIT_CONFIG_SCHEMA = "calibrate_rig/fit_install_config/1"
+# the tracked fit protocol (T28/I04): the same default as tools/run_clicker_fit_install_v2.jl
+DEFAULT_FIT_PREREG = REPO / "calibration_records" / "preregistration" / "preregistration_v6.json"
 DRIVER_VERSION = "1"
 PREPARE_LAYOUT = 2          # 2: sessions recorded together share one parent dir (cross-rig matches)
 
@@ -130,6 +132,50 @@ def slug(s, n=60) -> str:
 
 def canonical(obj) -> str:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), default=str)
+
+
+def fit_preregistration_problem(path) -> str | None:
+    """None when the fit protocol (preregistration JSON) is readable, else a plain message (T28/I04)."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("not a JSON object")
+        return None
+    except (OSError, ValueError) as e:
+        return (f"The fit protocol {path} cannot be read ({type(e).__name__}). The calculation step needs it; "
+                "it comes with the program in calibration_records/preregistration/.")
+
+
+def source_fingerprint(paths) -> list:
+    """T28/I01: ordered [path, size, mtime_ns] of the source files, so a file replaced in place (same name) is a
+    new input for every later step, not only for discovery."""
+    out = []
+    for p in paths or []:
+        try:
+            st = os.stat(p)
+            out.append([str(p), st.st_size, st.st_mtime_ns])
+        except OSError:
+            out.append([str(p), None, None])
+    return out
+
+
+def _reuse_legacy_dir(new_dir, legacy_dir, ok) -> Path:
+    """The folder to use: `new_dir` (keyed by contents) unless only the pre-T28 `legacy_dir` exists and ok(legacy_dir)."""
+    new_dir, legacy_dir = Path(new_dir), Path(legacy_dir)
+    if not new_dir.exists() and legacy_dir.exists() and ok(legacy_dir):
+        return legacy_dir
+    return new_dir
+
+
+def _fit_dir_inputs_match(d, prereg_sha, lens_sha) -> bool:
+    """A fit folder made before T28 may be reused when its recorded protocol and lens contents are the same
+    (fit/selection.json `inputs`); a folder without a finished fit may be reused (the Julia step checks again)."""
+    sel = read_json(Path(d) / "fit" / "selection.json", None)
+    if not isinstance(sel, dict):
+        return True
+    inp = sel.get("inputs") or {}
+    got = lambda k: (inp.get(k) or {}).get("sha256")  # noqa: E731
+    return (got("preregistration") in (None, prereg_sha)) and (got("lens_prior") in (None, lens_sha))
 
 
 def hash_obj(obj) -> str:
@@ -203,13 +249,39 @@ def default_work_root() -> Path:
     return user_home_root() / "calibrations"
 
 
-def campaign_name_for(paths) -> str:
-    """Deterministic campaign name from the input folder names (so a rerun finds the same work dir)."""
+def legacy_campaign_name_for(paths) -> str:
+    """The campaign name before T28 (folder names only; a hash only for long names). Used to find older work dirs."""
     names = sorted({slug(Path(p).resolve().name or "root", 40) for p in paths})
     name = "__".join(names)
     if len(name) > 90:
         name = name[:80] + "_" + hash_obj(sorted(str(Path(p).resolve()) for p in paths))[:8]
     return name or "campaign"
+
+
+def campaign_name_for(paths) -> str:
+    """Deterministic campaign name: the input folder names plus a short hash of their full paths (T28/I13), so
+    /survey_a/Clicker and /survey_b/Clicker are two campaigns and a rerun of the same folders finds the same one."""
+    names = sorted({slug(Path(p).resolve().name or "root", 40) for p in paths})
+    return ("__".join(names)[:80] or "campaign") + "_" + hash_obj(sorted(str(Path(p).resolve()) for p in paths))[:8]
+
+
+def _same_paths(state, paths) -> bool:
+    return sorted(state.get("paths") or []) == sorted(str(Path(p).expanduser().resolve()) for p in paths)
+
+
+def find_campaign_dir(root, paths) -> tuple[Path, bool]:
+    """(work dir, exists) of the campaign for exactly these recording folders under `root` (T28/I13). A work dir is
+    reused only when its state lists the same folders: the current name first, then the pre-T28 name (existing
+    campaigns keep their folder and campaign id). Otherwise a new work dir with the current name."""
+    root = Path(root).expanduser()
+    new = (root / slug(campaign_name_for(paths), 100)).resolve()
+    for wd in (new, (root / slug(legacy_campaign_name_for(paths), 100)).resolve()):
+        st = read_json(wd / "state.json")
+        if isinstance(st, dict) and _same_paths(st, paths):
+            return wd, True
+    if (new / "state.json").is_file():
+        raise ValueError(f"The work folder {new} belongs to other recordings. Choose another results folder.")
+    return new, False
 
 
 def default_workers() -> int:
@@ -779,6 +851,24 @@ def group_sessions(recordings) -> tuple[list[dict], list[dict]]:
     return sessions, notes
 
 
+def _unique_recording_ids(recordings):
+    """T28/I14: recording ids are unique. A name shared by several recordings (take.mov + take.wav in one folder,
+    or the same folder names under two input roots) gets the media type, then a short hash of its ordered files;
+    the shared name is kept as `legacy_id`, so an answer saved under it is never applied to the wrong recording.
+    Ids that were unique stay as they were (existing campaigns keep their answers)."""
+    groups = {}
+    for r in recordings:
+        groups.setdefault(r["id"], []).append(r)
+    for base, rs in groups.items():
+        if len(rs) == 1:
+            continue
+        kinds = [r["kind"] for r in rs]
+        for r in rs:
+            r["legacy_id"] = base
+            r["id"] = f"{base}__{r['kind']}" if kinds.count(r["kind"]) == 1 else \
+                f"{base}__{r['kind']}_{hash_obj(r['files'])[:8]}"
+
+
 def discover(paths, exclude=(), identify=None, workers=8, on_progress=None) -> Inventory:
     """Find every file under `paths` (any extension), classify it with ffprobe, link multi-file
     recordings and group folders into sessions. Read-only: writes nothing."""
@@ -809,6 +899,7 @@ def discover(paths, exclude=(), identify=None, workers=8, on_progress=None) -> I
             stem = Path(chain[0]["name"]).stem
             rid = f"{slug(Path(folder).parent.name, 20)}__{slug(Path(folder).name, 30)}__{slug(stem, 30)}"
             recordings.append(_recording(rid, chain))
+    _unique_recording_ids(recordings)
     sessions, notes = group_sessions(recordings)
     for r in recs:
         r.pop("_chained_by", None)
@@ -1122,7 +1213,9 @@ function spotcheck_one(CFG)
     try
         # blocks of 3 minutes: a few GB instead of the whole recording in memory
         r = run_contiguous_folders_multitdoa_2(CFG["folder"]; res_dir=CFG["res_dir"], methods=[CFG["method"]], chunk_s=180)
-        return r.res_dir2
+        # a run where some recorder files failed is partial (T28/I20): the gallery and S8 say so
+        return Dict("results_dir" => r.res_dir2, "run_status" => r.calibration_used["status"],
+            "failed_files" => collect(keys(get(r.calibration_used, "file_errors", Dict()))))
     finally
         clear_rig_calibration!()
     end
@@ -1131,7 +1224,7 @@ failed = false
 for path in ARGS
     CFG = JSON.parsefile(path)
     status = try
-        Dict("status" => "done", "results_dir" => Base.invokelatest(spotcheck_one, CFG))
+        merge(Dict{String,Any}("status" => "done"), Base.invokelatest(spotcheck_one, CFG))
     catch err
         global failed = true
         Base.showerror(stderr, err, catch_backtrace()); println(stderr)
@@ -1517,7 +1610,7 @@ class Campaign:
                 return {"rig_id": rig_id, "problems": ["Enter the date as year-month-day, for example 2026-11-20."]}
             mount["mounted_on"] = str(mounted_on)
             plan = self._plan_or_none()
-            first = self._campaign_date(plan) if plan and plan["clickers"] else None
+            first = self._campaign_date(plan, rig_id) if plan and plan["clickers"] else None
             if first and (remount_declared or (remount_declared is None and mount.get("remount_declared"))) \
                     and str(mounted_on) > first:
                 return {"rig_id": rig_id, "problems": [
@@ -1601,6 +1694,9 @@ class Campaign:
         cands = m.get("candidates") or []
         if len(cands) == 1:
             return rid, cands[0], None
+        if rec.get("legacy_id") in self.state["overrides"]["settings"]:     # T28/I14: saved under an ambiguous name
+            return rid, None, ("a camera setting was chosen earlier for a name that several recordings share; "
+                               "choose the setting of this recording again")
         return rid, None, m.get("message") or "the recording mode matches no single setting"
 
     def resolve(self):
@@ -1667,7 +1763,9 @@ class Campaign:
         return {"videos": vids, "boards": [boards[k] for k in sorted(boards)], "clickers": clickers, "rigs": rigs}
 
     # ---------------------------------------------------------------- hashing
-    def _stage_inputs(self, sid, plan):
+    def _stage_inputs(self, sid, plan, legacy=False):
+        """The inputs whose hash decides whether stage `sid` is up to date. legacy=True: the pre-T28 form (no source
+        fingerprints), used once to accept stages finished before T28 without redoing them."""
         st = self.state["stages"]
         fp = lambda s: (st[s].get("outputs") or {}).get("fingerprint")  # noqa: E731
         rig_shas = {k: v["sha256"] for k, v in sorted(self.state["rigs"].items())}
@@ -1681,14 +1779,19 @@ class Campaign:
             # rerunning S0 is cheap and its fingerprint only changes when the recordings or assignments do
             return {**base, "listing": listing_fingerprint(self.paths, [self.work_dir]), "rigs": rig_shas,
                     "overrides": self.state["overrides"], "borrow_lens": o.get("borrow_lens", True)}
+        src = {} if legacy or not plan else {"sources": {
+            "boards": [source_fingerprint(g["videos"]) for g in plan["boards"]],
+            "clickers": [source_fingerprint(c["videos"] + c["audio"]) for c in plan["clickers"]]}}
         if sid == "S1_board_coverage":
-            return {**base, "precheck": self._precheck_inputs(plan)}
+            return {**base, "precheck": self._precheck_inputs(plan, legacy=legacy)}
         if sid == "S2_intrinsics":
             return {**base, "boards": boards, "rigs": rig_shas, "pattern": o.get("pattern"),
-                    "isolated_board_detection": bool(o.get("isolated_board_detection", True))}
+                    "isolated_board_detection": bool(o.get("isolated_board_detection", True)),
+                    **({"sources": src["sources"]["boards"]} if src else {})}
         if sid == "S3_prepare":
             return {**base, "clickers": clickers, "rigs": rig_shas, "S2": fp("S2_intrinsics"),
-                    "thresholds": o.get("thresholds"), "layout": PREPARE_LAYOUT}
+                    "thresholds": o.get("thresholds"), "layout": PREPARE_LAYOUT,
+                    **({"sources": src["sources"]["clickers"]} if src else {})}
         if sid == "S4_prelabel":
             return {**base, "S3": fp("S3_prepare"), "prelabel": o.get("prelabel")}
         if sid == "S5_review":
@@ -1711,10 +1814,15 @@ class Campaign:
                     **({"answers": answers} if answers else {})}
         raise KeyError(sid)
 
-    def _precheck_inputs(self, plan):
+    def _precheck_inputs(self, plan, legacy=False):
         boards = [{k: g[k] for k in ("rig_id", "setting_id", "videos")} for g in plan["boards"]]
         clickers = [{k: c[k] for k in ("session_id", "rig_id", "setting_id", "videos", "audio", "sync", "group")}
                     for c in plan["clickers"] if c["rig_id"] and c["setting_id"]]
+        if not legacy:      # T28/I01: files replaced in place
+            for b, g in zip(boards, plan["boards"]):
+                b["sources"] = source_fingerprint(g["videos"])
+            for c in clickers:
+                c["sources"] = source_fingerprint(c["videos"] + c["audio"])
         return {"boards": boards, "clickers": clickers, "pattern": self.options.get("pattern"), "layout": PREPARE_LAYOUT,
                 "thresholds": self.options.get("thresholds"),
                 "rigs": {k: v["sha256"] for k, v in sorted(self.state["rigs"].items())},
@@ -1754,6 +1862,10 @@ class Campaign:
         plan = self.resolve()
         h = hash_obj(self._precheck_inputs(plan))
         pc = self.state.get("precheck") or {}
+        if not force and pc.get("status") == "done" and not pc.get("sources_keyed") and \
+                pc.get("input_hash") == hash_obj(self._precheck_inputs(plan, legacy=True)):
+            pc.update(input_hash=h, sources_keyed=True)       # finished before T28: accepted, keyed by sources from now on
+            self.save()
         if not force and pc.get("status") == "done" and pc.get("input_hash") == h and Path(pc.get("verdict_path", "")).is_file():
             v = read_json(pc["verdict_path"])
             v["items"] = pc.get("items", [])
@@ -1804,7 +1916,7 @@ class Campaign:
         if not vpath.is_file():
             write_json(vpath, verdict)
         items += _precheck_items(verdict, plan)
-        pc.update(status="done", finished=now(), input_hash=h, verdict_path=str(vpath), pattern=verdict.get("pattern"),
+        pc.update(status="done", finished=now(), input_hash=h, sources_keyed=True, verdict_path=str(vpath), pattern=verdict.get("pattern"),
                   report_path=str(out_dir / "report.html"), light_sessions=light_dirs, items=items,
                   fingerprint=sha_file(vpath))
         self.save()
@@ -1838,6 +1950,12 @@ class Campaign:
         h = hash_obj(self._stage_inputs(sid, plan))
         if st["status"] in ("done", "skipped") and st.get("input_hash") == h and sid != "S5_review":
             return
+        if st["status"] in ("done", "skipped") and sid in ("S1_board_coverage", "S2_intrinsics", "S3_prepare") \
+                and not st.get("sources_keyed") and st.get("input_hash") == hash_obj(self._stage_inputs(sid, plan, legacy=True)):
+            # finished before T28 (no source fingerprints yet): accepted as it is, from now on keyed by them
+            st.update(input_hash=h, sources_keyed=True)
+            self.save()
+            return
         st.update(status="running", started=now(), finished=None, message="", input_hash=None,
                   runs=st.get("runs", 0) + 1)
         self.save()
@@ -1860,7 +1978,7 @@ class Campaign:
         if status in ("done", "skipped"):
             outputs.setdefault("fingerprint", hash_obj(outputs))
         st.update(status=status, finished=now(), outputs=outputs, verdict=verdict, message=message,
-                  input_hash=h if status in ("done", "skipped") else None)
+                  input_hash=h if status in ("done", "skipped") else None, sources_keyed=True)
         if status in ("done", "skipped", "needs_person"):
             # stages after this one are re-checked by their own input hashes; nothing to reset here
             pass
@@ -1917,9 +2035,12 @@ class Campaign:
             return "skipped", {"runs": {}}, {"level": "MISSING", "items": items}, "No checkerboard videos."
         for n, g in enumerate(plan["boards"]):
             key = f"{g['rig_id']}/{g['setting_id']}"
-            gh = hash_obj([g["videos"], self.options.get("pattern"), g["eis_mode"]]
-                         + ([] if self.options.get("isolated_board_detection", True) else ["shared"]))[:10]
-            root = self.work_dir / "intrinsics" / f"{slug(g['rig_id'])}__{slug(g['setting_id'])}__{gh}"
+            ident = [g["videos"], self.options.get("pattern"), g["eis_mode"]] + \
+                ([] if self.options.get("isolated_board_detection", True) else ["shared"])
+            fp_ = source_fingerprint(g["videos"])            # T28/I01: a board clip replaced in place is a new lens
+            base_dir = self.work_dir / "intrinsics" / f"{slug(g['rig_id'])}__{slug(g['setting_id'])}__"
+            root = _reuse_legacy_dir(Path(f"{base_dir}{hash_obj(ident + [fp_])[:10]}"), Path(f"{base_dir}{hash_obj(ident)[:10]}"),
+                                     lambda d: (read_json(d / "calibrate_rig_intrinsics.json") or {}).get("sources") in (None, fp_))
             _emit(on_progress, "S2_intrinsics", f"Measuring the lens: {g['setting_label']}", n / len(plan["boards"]))
             done_marker = root / "calibrate_rig_intrinsics.json"
             res = read_json(done_marker)
@@ -1931,7 +2052,9 @@ class Campaign:
                                       f"Lens measurement failed for {g['setting_label']}", e.message, _RETRY_ACTION,
                                       detail_technical=e.detail))
                     continue
-                write_json(done_marker, res)
+                write_json(done_marker, {**res, "sources": fp_})
+            elif res.get("sources") is None:
+                write_json(done_marker, {**res, "sources": fp_})   # a pre-T28 result: from now on keyed by its sources
             runs[key] = res
             circ = res.get("image_circle") or {}
             extra = " A dark border (image circle) was found and will be respected." if circ.get("found") else ""
@@ -1975,22 +2098,35 @@ class Campaign:
                 lens = (intr.get(donor) or {}).get("intrinsics_json") if donor else None
             return lens
 
-        member_key = {}
+        member_key, sources = {}, {}
         for c in clickers:
             member_key[c["session_id"]] = [c["rig_id"], c["videos"], c["audio"], c["sync"],
                                            self.state["rigs"][c["rig_id"]]["sha256"]]
-        group_hash = {}
+            sources[c["session_id"]] = source_fingerprint(c["videos"] + c["audio"])
+        group_dir = {}
         for g in sorted({c["group"] for c in clickers}):
-            members = sorted((member_key[c["session_id"]] for c in clickers if c["group"] == g), key=canonical)
-            group_hash[g] = hash_obj([members, mode, PREPARE_LAYOUT])[:10]
+            mem = [c for c in clickers if c["group"] == g]
+            legacy = sorted((member_key[c["session_id"]] for c in mem), key=canonical)
+            # T28/I01: the session identity also holds the setting and the source contents (a file replaced in place
+            # or a changed setting gets a new folder; the earlier one and its review are kept)
+            current = sorted((member_key[c["session_id"]] + [c["setting_id"], sources[c["session_id"]]] for c in mem), key=canonical)
+
+            def legacy_ok(d, mem=mem):
+                for c in mem:
+                    rec = read_json(d / slug(c["rig_id"]) / "calibrate_rig_session.json") or {}
+                    if rec.get("setting_id") not in (None, c["setting_id"]) or rec.get("sources") not in (None, sources[c["session_id"]]):
+                        return False
+                return True
+            group_dir[g] = _reuse_legacy_dir(Path(root) / f"{g}__{hash_obj([current, mode, PREPARE_LAYOUT])[:10]}",
+                                             Path(root) / f"{g}__{hash_obj([legacy, mode, PREPARE_LAYOUT])[:10]}", legacy_ok)
         specs = []
         for c in clickers:
             rig_path = self.state["rigs"][c["rig_id"]]["path"]
             lens = lens_of(c)
-            sdir = Path(root) / f"{c['group']}__{group_hash[c['group']]}" / slug(c["rig_id"])
+            sdir = group_dir[c["group"]] / slug(c["rig_id"])
             spec = {"session_dir": str(sdir), "session": c["group"], "mode": mode, "rig_path": rig_path,
                     "setting_id": c["setting_id"], "videos": c["videos"], "audio": c["audio"],
-                    "_session_id": c["session_id"], "_rig_id": c["rig_id"]}
+                    "_session_id": c["session_id"], "_rig_id": c["rig_id"], "_sources": sources[c["session_id"]]}
             if c.get("sync"):
                 spec["sync"] = c["sync"]
             prior = _lens_prior_from_intrinsics(lens) if lens else None
@@ -2014,7 +2150,7 @@ class Campaign:
         for s in specs:
             write_json(Path(s["session_dir"]) / "calibrate_rig_session.json",
                        {"session_id": s["_session_id"], "rig_id": s["_rig_id"], "setting_id": s["setting_id"],
-                        "videos": s["videos"], "audio": s["audio"], "mode": mode,
+                        "videos": s["videos"], "audio": s["audio"], "mode": mode, "sources": s.get("_sources"),
                         "lens_prior_used": record[s["session_dir"]].get("lens_prior_used", "?")})
         if todo:
             tasks, frame_tasks = self._prepare_parallelism(len(todo))
@@ -2033,6 +2169,12 @@ class Campaign:
 
     def _S3_prepare(self, plan, on_progress):
         items = []
+        problem = fit_preregistration_problem(self.fit_preregistration())
+        if problem:     # T28/I04: checked before the long preparation and review, not only at the fit
+            items.append(item("S3.fit_protocol", "S3_prepare", "FAIL", "The fit protocol file cannot be read", problem,
+                              "Reinstall the program, or choose a readable protocol file in the advanced settings, then "
+                              "press Continue."))
+            return "failed", {}, {"level": "FAIL", "items": items}, problem
         ready = [c for c in plan["clickers"] if c["rig_id"] and c["setting_id"]]
         if not ready:
             items.append(item("S3.no_sessions", "S3_prepare", "MISSING", "No clicker recordings to calibrate with",
@@ -2174,14 +2316,28 @@ class Campaign:
             if lens is None and self.options.get("borrow_lens", True):
                 borrowed = self._borrowable_lens(plan, runs, rid, sid)
                 lens = runs.get(borrowed) if borrowed else None
-            fit_key = hash_obj([chosen["session_dir"], chosen["receipt_sha256"], self.state["rigs"][rid]["sha256"],
-                                (lens or {}).get("intrinsics_json")])
-            uh = fit_key[:10] if self._file_sha(rid) == self.state["rigs"][rid]["sha256"] else \
-                hash_obj([fit_key, self._file_sha(rid)])[:10]
+            lens_path = (lens or {}).get("intrinsics_json")
+            legacy_key = hash_obj([chosen["session_dir"], chosen["receipt_sha256"], self.state["rigs"][rid]["sha256"], lens_path])
+            # T28/I02: the fit is keyed by the CONTENT of the lens and of the fit protocol, not only their paths
+            lens_sha, prereg_sha = sha_file(lens_path) if lens_path else None, sha_file(self.fit_preregistration())
+            fit_key = hash_obj([chosen["session_dir"], chosen["receipt_sha256"], self.state["rigs"][rid]["sha256"], lens_path,
+                                lens_sha, prereg_sha])
+
+            def fit_dir(k):
+                uh = k[:10] if self._file_sha(rid) == self.state["rigs"][rid]["sha256"] else hash_obj([k, self._file_sha(rid)])[:10]
+                return self.work_dir / "fits" / f"{slug(rid)}__{slug(sid)}__{uh}"
+            d = fit_dir(fit_key)
+            if not d.exists() and fit_dir(legacy_key).exists() and \
+                    _fit_dir_inputs_match(fit_dir(legacy_key), prereg_sha, lens_sha):
+                d, fit_key = fit_dir(legacy_key), legacy_key     # a fit made before T28 with the same contents
             out.append({"rig_id": rid, "setting_id": sid, "session": chosen, "lens": lens, "lens_borrowed_from": borrowed,
-                        "fit_key": fit_key,
-                        "out_dir": str(self.work_dir / "fits" / f"{slug(rid)}__{slug(sid)}__{uh}")})
+                        "fit_key": fit_key, "out_dir": str(d)})
         return out, notes
+
+    def fit_preregistration(self) -> Path:
+        """The fit protocol the S6 step uses: the fit_preregistration option, else the tracked default (T28/I04)."""
+        o = self.options.get("fit_preregistration")
+        return Path(o).expanduser().resolve() if o else DEFAULT_FIT_PREREG
 
     def _reuse_fit_products(self, u):
         """A rig change that does not touch the fit inputs (mount date, remount flag) gets a new fit dir, so the
@@ -2221,8 +2377,9 @@ class Campaign:
         pc = self.state.get("precheck") or {}
         rig = plan["rigs"][rid]
         cfg = {"schema_version": FIT_CONFIG_SCHEMA, "rig_path": self.state["rigs"][rid]["path"], "rig_id": rid,
-               "setting_id": sid, "campaign": self.state["campaign"], "campaign_date": self._campaign_date(plan),
-               "valid_from": self._valid_from(plan, rid)[0],
+               "setting_id": sid, "campaign": self.state["campaign"],
+               "campaign_date": self._campaign_date(plan, rid, sid) or self._valid_from(plan, rid, sid)[0],
+               "valid_from": self._valid_from(plan, rid, sid)[0],
                "sessions": [u["session"]["session_dir"]], "out_dir": u["out_dir"], "stages": stages,
                "registry": self.options.get("registry"), "precheck_verdict": pc.get("verdict_path"),
                "remount_declared": (rig.get("mount") or {}).get("remount_declared", False)}
@@ -2232,8 +2389,7 @@ class Campaign:
             cfg["lens_prior"] = u["lens"]["intrinsics_json"]
         if u.get("lens_borrowed_from"):
             cfg["note"] = f"lens borrowed from {u['lens_borrowed_from']} (no checkerboard for this rig and setting)"
-        if self.options.get("fit_preregistration"):
-            cfg["fit_preregistration"] = self.options["fit_preregistration"]
+        cfg["fit_preregistration"] = str(self.fit_preregistration())
         path = Path(u["out_dir"]) / f"config_{'_'.join(stages)}.json"
         write_json(path, cfg)
         return path
@@ -2269,11 +2425,15 @@ class Campaign:
                                   "The result is marked provisional.",
                                   "Record the checkerboard with this camera in this setting and add the folder, "
                                   "then press Continue to recalculate."))
-            vf, problem = self._valid_from(plan, u["rig_id"])
+            vf, problem = self._valid_from(plan, u["rig_id"], u["setting_id"])
             if problem:
-                items.append(item(f"S6.{key}.mount_date", "S6_fit", "FAIL", f"Re-mount date does not fit: {label}",
-                                  problem, "Correct the date in 'The camera or hydrophones were moved', or untick it, "
-                                  "then press Continue."))
+                unknown = problem.startswith("The date of these clicker recordings is not known")
+                items.append(item(f"S6.{key}.{'recording_date' if unknown else 'mount_date'}", "S6_fit",
+                                  "MISSING" if unknown else "FAIL",
+                                  f"{'Recording date unknown' if unknown else 'Re-mount date does not fit'}: {label}",
+                                  problem, "Enter the date in 'The camera or hydrophones were moved', then press Continue."
+                                  if unknown else "Correct the date in 'The camera or hydrophones were moved', or untick "
+                                  "it, then press Continue."))
                 continue
             self._reuse_fit_products(u)
             todo.append((u, key, label, str(self._fit_config(u, plan, ["fit", "acceptance"]))))
@@ -2390,6 +2550,16 @@ class Campaign:
                                       "Check that the dolphin was clicking and visible in this recording, or choose "
                                       "another recording.", path=str(page)))
                     continue
+                if made.get("complete") is False:       # T28/I20: some recorder files failed
+                    failed = made.get("failed_files") or []
+                    runs[rid].update(complete=False, failed_files=failed)
+                    items.append(item(f"S8.{rid}.incomplete", "S8_smoke", "WARN", f"Spot check incomplete: {label}",
+                                      f"Only part of {Path(folder).name} was analysed: "
+                                      + (f"{len(failed)} recorder file(s) failed ({', '.join(failed)})" if failed else
+                                         "some recorder files failed")
+                                      + ". The pictures and the hit rate cover the other files only.",
+                                      "Read the error in calibration_used.json of the spot check folder, fix it (for "
+                                      "example a damaged file), then run the spot check again.", path=str(page)))
                 forced = [w for w in made.get("warnings") or [] if w.startswith("FORCED")]
                 items.append(item(f"S8.{rid}", "S8_smoke", "WARN" if forced else "PASS", f"Spot check ready: {label}",
                                   f"{counts['picks_in_picture']} pictures from {Path(folder).name}; "
@@ -2454,21 +2624,29 @@ class Campaign:
                             "message": st[s]["message"]} for s in STAGES]}
 
     def _campaign_date(self, plan, rid=None, sid=None):
-        """The earliest clicker recording date of the campaign (YYYY-MM-DD)."""
-        starts = [c["start"] for c in plan["clickers"] if c["start"]]
-        d = _parse_time(min(starts)) if starts else None
-        return (d.date() if d else _dt.date.today()).isoformat()
+        """The earliest clicker recording date (YYYY-MM-DD) of rig `rid` in setting `sid` (T28/I15: never another
+        rig's or setting's takes; both None = the whole campaign). None when no take has a date."""
+        starts = [d for c in plan["clickers"] if (rid is None or c["rig_id"] == rid) and (sid is None or c["setting_id"] == sid)
+                  for d in [_parse_time(c["start"]) if c["start"] else None] if d is not None]
+        return min(starts).date().isoformat() if starts else None
 
-    def _valid_from(self, plan, rid):
-        """(valid_from, problem). The re-mount date when a re-mount is declared (it must not be after the
-        earliest clicker recording of the campaign), else the earliest clicker recording date."""
-        first = self._campaign_date(plan)
+    def _valid_from(self, plan, rid, sid=None):
+        """(valid_from, problem). The re-mount date when a re-mount is declared (it must not be after this rig's
+        earliest clicker recording), else the earliest clicker recording date of this rig and setting. A missing date
+        is a problem to answer, never today's date (T28/I15)."""
         mount = (plan["rigs"].get(rid) or {}).get("mount") or {}
         if mount.get("remount_declared") and mount.get("mounted_on"):
-            if str(mount["mounted_on"]) > first:
-                return None, (f"The re-mount date ({mount['mounted_on']}) is after the clicker recordings "
-                              f"({first}), so they cannot belong to the new mounting.")
+            first_rig = self._campaign_date(plan, rid)
+            if first_rig and str(mount["mounted_on"]) > first_rig:
+                return None, (f"The re-mount date ({mount['mounted_on']}) is after the clicker recordings of this camera "
+                              f"({first_rig}), so they cannot belong to the new mounting.")
             return str(mount["mounted_on"]), None
+        first = self._campaign_date(plan, rid, sid)
+        if first is None:
+            return None, ("The date of these clicker recordings is not known (the videos carry no recording date), so "
+                          "the calibration cannot say from when it is valid. What to do: open the rig settings, tick "
+                          "'The camera or hydrophones were moved' and enter the date the camera was mounted for these "
+                          "recordings, then press Continue.")
         return first, None
 
     # ---------------------------------------------------------------- public: review
@@ -3028,8 +3206,10 @@ def open_campaign(work_dir=None, paths=None, rig=None, options=None) -> Campaign
     if work_dir is None:
         if not paths:
             raise ValueError("Choose the folders with your recordings first.")
-        name = options.get("campaign") or campaign_name_for(paths)
-        work_dir = default_work_root() / slug(name, 100)
+        if options.get("campaign"):
+            work_dir = default_work_root() / slug(options["campaign"], 100)
+        else:
+            work_dir, _ = find_campaign_dir(default_work_root(), paths)
     work_dir = Path(work_dir).expanduser().resolve()
     for p in paths or []:
         if _is_within(work_dir, Path(p)):

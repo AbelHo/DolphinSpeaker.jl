@@ -257,8 +257,10 @@ def test_app_spotcheck_ticks(served, recordings):  # noqa: F811
     d.mkdir(parents=True)
     (d / "spotcheck.json").write_text(json.dumps({"picks": [{"id": "m:1", "in_picture": True}]}))
     (d / "index.html").write_text("<p>gallery</p>")
-    code, body = served.raw(f"/files/{served.app.token}/{cid}/smoke/run1/spotcheck/index.html")
+    # T28/I17: the gallery is served on the files origin, with the file token (never the app token)
+    code, body = served.raw(f"{served.app.files_base}/files/{served.app.file_token}/{cid}/smoke/run1/spotcheck/index.html")
     assert code == 200 and b"gallery" in body
+    assert served.raw(f"/files/{served.app.token}/{cid}/smoke/run1/spotcheck/index.html")[0] == 404   # not on the app origin
     r = served.post("/api/spotcheck/answer", {"id": cid, "folder": "smoke/run1/spotcheck", "pick": "m:1", "answer": "yes"})
     assert r["ok"] and "1 of 1" in r["text"] and sc.load_answers(d) == {"m:1": "yes"}
     served.post("/api/spotcheck/answer", {"id": cid, "folder": "../../..", "pick": "m:1", "answer": "yes"}, expect=404)

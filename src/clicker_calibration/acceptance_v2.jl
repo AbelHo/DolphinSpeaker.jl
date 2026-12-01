@@ -67,6 +67,9 @@ function _acc_lens_coverage(report, profile, setting_label; lens_coverage_verdic
         regions = _acc_get(report, "metrics", "lens_coverage", "regions")
         regions isa AbstractDict || return _acc_missing(id, title, "the fit report has no checkerboard coverage (metrics.lens_coverage.regions)")
         source = "report.json metrics.lens_coverage.regions"
+        # T28/I16: every one of the nine regions must be reported; an absent region is missing evidence, not a pass
+        absent = [r for r in CLICKER_ACCEPTANCE_REGIONS if !haskey(regions, r)]
+        isempty(absent) || return _acc_missing(id, title, "the checkerboard coverage lists no result for $(join(absent, ", "))")
         low = [r for r in CLICKER_ACCEPTANCE_REGIONS if haskey(regions, r) && get(regions[r], "ok", false) !== true]
         append!(low, [string(r) for r in keys(regions) if !(r in CLICKER_ACCEPTANCE_REGIONS) && get(regions[r], "ok", false) !== true])
     end
@@ -161,6 +164,9 @@ function _acc_heldout(report, evaluation, predictions, prereg)
     v2 = _acc_num(_acc_get(evaluation, "v2_training_only", "penalized_median_deg"))
     n = _acc_get(evaluation, "v2_training_only", "n_eligible")
     v2 === nothing && return (_acc_missing(id, title, "evaluation.json has no v2_training_only.penalized_median_deg"), :none)
+    # T28/I16: the minimum number of held-out blocks needs the block of every held-out click (predictions.csv)
+    predictions === nothing && return (_acc_missing(id, title, "predictions.csv (which part of the session each held-out click " *
+        "comes from) is absent or lacks the split/block columns, so the number of held-out blocks is unknown"), :none)
     blocks = predictions === nothing ? nothing : length(unique(predictions.block[string.(predictions.split) .== "heldout"]))
     anomalies = _acc_anomaly_blocks(predictions, prereg["anomaly_block_rule"])
     small = n === nothing || n < min_n || (blocks !== nothing && blocks < min_b)

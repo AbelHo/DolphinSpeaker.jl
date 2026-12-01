@@ -18,6 +18,7 @@ Picks use ACOUSTIC quality only, never where the dot lands: see RULE.
 import argparse
 import base64
 import csv
+import hashlib
 import html
 import json
 import math
@@ -209,16 +210,35 @@ def locate_frame(frame_map, frame):
     return chapters[0], frame
 
 
+def frame_of_row(frame_map, row):
+    """(chapter dict, 0-based index, exact PTS or None) of a status row. Rows of the runner since T28 (I10) carry
+    `chapter` (1-based) and `frame_pts_s` (the frame's exact chapter-local time); older rows only the frame number."""
+    frame = int(float(row["frame"]))
+    k, pts = _float(row.get("chapter")), _float(row.get("frame_pts_s"))
+    chapters = frame_map["chapters"]
+    if k is not None and pts is not None and 1 <= int(k) <= len(chapters):
+        c = chapters[int(k) - 1]
+        return c, frame - c["cum_frames_before"], pts
+    c, index = locate_frame(frame_map, frame)
+    return c, index, None
+
+
+def seek_time_pts(pts_s, start_time_s, fps):
+    """ffmpeg -ss for the frame shown at exactly `pts_s`: a quarter frame early (the first frame at or after it)."""
+    return max(0.0, pts_s - start_time_s - 0.25 / fps)
+
+
 def seek_time(first_pts_s, start_time_s, index, fps):
     """ffmpeg -ss for exactly frame `index`: half a frame early, so the first frame at or after it is that one."""
     return max(0.0, first_pts_s - start_time_s + (index - 0.5) / fps)
 
 
-def extract_frame(video, index, fps, first_pts_s, start_time_s, target):
+def extract_frame(video, index, fps, first_pts_s, start_time_s, target, pts_s=None):
     target = Path(target)
     target.unlink(missing_ok=True)
+    ss = seek_time_pts(pts_s, start_time_s, fps) if pts_s is not None else seek_time(first_pts_s, start_time_s, index, fps)
     subprocess.run([_tool("ffmpeg"), "-nostdin", "-loglevel", "error", "-y", "-ss",
-                    f"{seek_time(first_pts_s, start_time_s, index, fps):.6f}", "-i", str(video), "-frames:v", "1",
+                    f"{ss:.6f}", "-i", str(video), "-frames:v", "1",
                     "-q:v", "2", str(target)], check=False)
     return target.is_file()
 
@@ -245,6 +265,33 @@ def _draw(image_path, x, y, radius_px, width=960):
 # ---------------------------------------------------------------------------
 # Answers
 # ---------------------------------------------------------------------------
+
+def pick_id(method, row, calibration):
+    """T28/I19: the id an answer is stored under: the method, the row, and a short hash of what the person judges
+    (recorder time, frame and its exact time, the dot, the calibration file). A rebuilt gallery whose row now shows
+    another detection, frame, dot or calibration gets new ids, so an old answer is never applied to it."""
+    ident = [method, row.get("time_s"), row.get("frame"), row.get("chapter"), row.get("frame_pts_s"),
+             _float(row.get("px")) and round(_float(row.get("px")), 1), _float(row.get("py")) and round(_float(row.get("py")), 1),
+             calibration.get("calibration_path"), calibration.get("profile_sha256")]
+    return f"{method}:{row['row']}:" + hashlib.sha256(json.dumps(ident, default=str).encode()).hexdigest()[:10]
+
+
+def archive_stale_answers(out_dir, keep_ids):
+    """Move answers whose picture is no longer in the gallery to answers_archive.json (kept, never counted)."""
+    out_dir = Path(out_dir)
+    data = _read_json(out_dir / "answers.json", {}) or {}
+    answers = data.get("answers") or {}
+    stale = {k: v for k, v in answers.items() if k not in keep_ids}
+    if not stale:
+        return 0
+    archive = _read_json(out_dir / "answers_archive.json", {}) or {"schema": ANSWERS_SCHEMA, "archived": []}
+    archive.setdefault("archived", []).append({"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "answers": stale,
+                                               "why": "the gallery was rebuilt and these pictures changed or are gone"})
+    _write_json(out_dir / "answers_archive.json", archive)
+    _write_json(out_dir / "answers.json", {"schema": ANSWERS_SCHEMA, "updated": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                                           "answers": {k: v for k, v in answers.items() if k in keep_ids}})
+    return len(stale)
+
 
 def load_answers(out_dir):
     data = _read_json(Path(out_dir) / "answers.json", {}) or {}
@@ -412,7 +459,7 @@ def spotcheck(res_dir, method=DEFAULT_METHOD, n=30, bins=15, out=None, t_from=No
                 except Exception:  # noqa: BLE001 - a progress callback never stops the work
                     pass
             t = video_time(r)
-            entry = {"id": f"{method}:{r['row']}", "row": int(r["row"]), "time_s": _float(r.get("time_s")), "video_s": t,
+            entry = {"id": pick_id(method, r, used), "row": int(r["row"]), "time_s": _float(r.get("time_s")), "video_s": t,
                      "time_text": _time_text(t),
                      "frame": int(float(r["frame"])), "in_picture": in_picture(r, width, height), "image": None,
                      "px": _float(r.get("px")), "py": _float(r.get("py")), "snr_db": _float(r.get("snr_db")),
@@ -420,11 +467,11 @@ def spotcheck(res_dir, method=DEFAULT_METHOD, n=30, bins=15, out=None, t_from=No
             if not entry["in_picture"]:
                 entry["reason"] = off_picture_reason(r, width, height)
             else:
-                chapter, index = locate_frame(frame_map, entry["frame"])
+                chapter, index, pts = frame_of_row(frame_map, r)
                 _, _, start = videos[chapter["path"]]
                 target = Path(tmp) / "frame.jpg"
                 picture = None
-                if extract_frame(chapter["path"], index, fps, chapter.get("first_pts_s") or 0.0, start, target):
+                if extract_frame(chapter["path"], index, fps, chapter.get("first_pts_s") or 0.0, start, target, pts_s=pts):
                     picture = _draw(target, entry["px"], entry["py"], entry["uncertainty_px"])
                 if picture is None:
                     entry["in_picture"], entry["reason"] = False, "the video frame could not be read"
@@ -439,8 +486,12 @@ def spotcheck(res_dir, method=DEFAULT_METHOD, n=30, bins=15, out=None, t_from=No
             entry["caption"] = f"Video time {entry['time_text']} · {method} · " + ", ".join(quality)
             entries.append(entry)
 
+    # T28/I20: a run that analysed only some recorder files covers only part of the recording
+    failed = sorted((used.get("file_errors") or {}).keys())
+    partial = used.get("status") == "completed_with_errors" or bool(failed)
     manifest = {
         "schema": SCHEMA, "method": method, "results_dir": str(res), "out_dir": str(out),
+        "complete": not partial, "failed_files": failed,
         "title": f"Recording {res.name}, method {method}, between {_time_text(info['from_s'])} and {_time_text(info['to_s'])}. "
                  f"Calibration: {Path(used.get('calibration_path') or 'none').name}",
         "rule": RULE.format(bins=info["bins"], per_bin=info["per_bin"], spacing=MIN_SPACING_S),
@@ -452,11 +503,16 @@ def spotcheck(res_dir, method=DEFAULT_METHOD, n=30, bins=15, out=None, t_from=No
                    "picks": len(entries), "picks_in_picture": sum(e["in_picture"] for e in entries)},
         "picks": entries, "elapsed_s": None,
     }
+    if partial:
+        manifest["warnings"].insert(0, "Only part of the recording was analysed: " + (
+            f"{len(failed)} recorder file(s) failed ({', '.join(failed)})" if failed else "some recorder files failed") +
+            ". The pictures and the hit rate cover the other files only. What to do: read the error in "
+            "calibration_used.json, fix it, and run the spot check again.")
     if not entries:
         manifest["warnings"].append("No good detection was found, so there are no pictures. What to do: check that the "
                                     "dolphin was clicking during this recording, or try a longer recording.")
+    archive_stale_answers(out, {e["id"] for e in entries})
     answers = load_answers(out)
-    answers = {k: v for k, v in answers.items() if k in {e["id"] for e in entries}}
     manifest["elapsed_s"] = round(time.time() - t0, 1)
     _write_json(out / "spotcheck.json", manifest)
     (out / "index.html").write_text(_page(manifest, answers), encoding="utf-8")
