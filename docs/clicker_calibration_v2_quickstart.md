@@ -93,6 +93,12 @@ res = run_contiguous_folders_multitdoa_2(folder; res_dir=res_dir)
 - **Memory:** about 1.35 GB per minute of recording plus 2 GB. When that does not fit, files are processed in
   3-minute blocks (`chunk_s=180` asks for it; `chunk_s=nothing` forbids it).
 - Other arrays than three hydrophones: leave out the "gated" methods (`methods=[...]`).
+- Recorder files in any sound format (T29): the folder's sound files are found by what they are (ffprobe), not by
+  their extension; FLAC, AIFF, ... are decoded once into WAV under `<res_dir>/<folder>/decoded_audio/` (removed after
+  the run) and can be cut into blocks too. A sound file that cannot be read stops the run with its name.
+- Rigs whose recordings stop and start again (rig.json `sync.mode = "per_recording"`): each video file is lined up
+  with its own recorder file. A sync tone (`sync.method = "sync_tone"`) is found in the camera's sound and on its
+  recorder channel. See [calibrate_rig_sync.md](calibrate_rig_sync.md).
 
 **Check that the dots land on the dolphin** (about 30 pictures to tick):
 ```sh

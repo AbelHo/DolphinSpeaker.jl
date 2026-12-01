@@ -157,7 +157,8 @@ v2_scratch() do work
         line=deepcopy(raw);for (i,s) in enumerate(line["array"]["sensors"]); s["position_m"]=[0.05i,0.0,0.0]; end
         e=try C.fit_constrained_v2_1_session(joinpath(work,"tetra");rig=line,out_dir=joinpath(work,"x2"),preregistration=prereg4,lens_prior=PIN_PRIOR) catch x x end
         @test e isa ArgumentError && occursin("one line",e.msg)
-        bc=joinpath(work,"bc_prior.json");j=C.read_json(PIN_PRIOR);j["model"]["family"]="brown_conrady";C.write_json(bc,j)
+        # (brown_conrady is fittable since T29; an unknown family is still refused)
+        bc=joinpath(work,"bc_prior.json");j=C.read_json(PIN_PRIOR);j["model"]["family"]="orthographic";C.write_json(bc,j)
         e=try C.fit_constrained_v2_1_session(joinpath(work,"tetra");rig=TETRA_RIG,out_dir=joinpath(work,"x3"),preregistration=prereg4,lens_prior=bc) catch x x end
         @test e isa ErrorException && occursin("does not support the lens family",e.msg)
         @test_throws ErrorException C.fit_constrained_v2_1_session(joinpath(work,"tetra");rig=TETRA_RIG,out_dir=joinpath(work,"x4"),preregistration=prereg4,lens_prior=PIN_PRIOR,setting_id="p720_99")

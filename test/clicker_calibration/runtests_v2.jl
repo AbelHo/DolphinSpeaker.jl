@@ -32,6 +32,7 @@ const V2_TEST_FILES=[
     ("test_v2_1_profile.jl",true),   # T20 schema 2.1 + registry 2.1
     ("test_v2_1_fit.jl",true),       # T20 generic fit entry (synthetic tetra/penta/D3)
     ("test_t28_fixes.jl",true),      # T28 review fixes: registry transaction, resume checks, acceptance evidence
+    ("test_t29_generic.jl",true),    # T29 generic rigs: generic protocol/fit/gate, identity, sound speed, sync tone, per-recording sync
 ]
 
 """Include `path` in a fresh module, so that globals and constants of the test files cannot collide."""

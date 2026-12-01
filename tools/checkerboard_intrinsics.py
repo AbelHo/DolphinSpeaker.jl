@@ -73,7 +73,22 @@ except Exception:  # pragma: no cover
 
 REPO = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = REPO / "calibration_runs" / "intrinsics"
-W_DEFAULT, H_DEFAULT = 2704, 1520
+FRAME_SIZE_ENV = "CHECKERBOARD_FRAME_SIZE"   # "<width>x<height>" of the clips (T29); main() sets it for any camera
+
+
+def _frame_size_from_env(default=(2704, 1520)):
+    """The frame size every lens function uses: $CHECKERBOARD_FRAME_SIZE, else the GoPro 2.7K default. It is read once
+    at import (the functions take it as their default W, H), so main() re-runs the tool with the variable set when the
+    clips have another size; worker processes inherit it."""
+    v = os.environ.get(FRAME_SIZE_ENV, "").lower().strip()
+    try:
+        w, h = (int(x) for x in v.split("x"))
+        return (w, h) if w > 0 and h > 0 else default
+    except ValueError:
+        return default
+
+
+W_DEFAULT, H_DEFAULT = _frame_size_from_env()
 # Known camera identities (GPMF CASN); the clip list or CLI may override them.
 CASN_BY_DEVICE = {"A": "C3441325988007", "B": "C3441327549773"}
 N_WATER = 1.333  # refractive index for the flat-port argument (pool water)
@@ -133,6 +148,7 @@ class RunContext:
         ls = sorted({c["LINF"] for c in clips if c.get("LINF")})
         self.linf = ls[0] if len(ls) == 1 else ",".join(ls)
         self.square_mm = square_mm
+        self.camera_identity = None
 
     def describe(self):
         return {"device": self.device, "eis_mode": self.eis_mode, "tag": self.tag, "zfov_deg": self.zfov,
@@ -1497,6 +1513,12 @@ def stage_fit(ctx, workers, k_within=5, loss="soft_l1", f_scale=1.0, corner_key=
         results = list(ex.map(_fold_task, tasks))
         gresults = [g.result() for g in gfuts]
     print(f"  fits done ({time.time() - t_start:.0f} s)")
+    # T29: where the time goes (CPU seconds per variant: final fit + held-out folds; the folds run in parallel)
+    secs = {n: {"final_s": sum(r["seconds"] for r in results if r["variant"] == n and r["tag"] == "final"),
+                "folds_s": sum(r["seconds"] for r in results if r["variant"] == n and r["tag"] != "final")} for n in VARIANTS}
+    secs["generic_central_folds_s"] = sum(g["seconds"] for g in gresults)
+    for n in VARIANTS:
+        print(f"    {n:22s} final {secs[n]['final_s']:7.1f} s, held-out folds {secs[n]['folds_s']:7.1f} s (CPU)")
 
     final = {r["variant"]: r["fit"] for r in results if r["tag"] == "final"}
     selection = {"loss": loss, "f_scale_px": f_scale, "k_within_session_folds": k_within,
@@ -1571,7 +1593,7 @@ def stage_fit(ctx, workers, k_within=5, loss="soft_l1", f_scale=1.0, corner_key=
                                  "coeffs": gen_light},
                "opencv_pinhole_diagnostic": {"params": cv_p, "rms": cv_rms,
                                              "note": "cv2.calibrateCamera k5 fx!=fy from fx=fy=1500 on all views"},
-               "final": final, "selection": selection, "detect_summary": det_summary,
+               "final": final, "selection": selection, "detect_summary": det_summary, "cpu_seconds": secs,
                "elapsed_s": round(time.time() - t_start, 1)}
     json.dump(fit_out, open(rd / "fits.json", "w"), default=float)
     fl = selection["floor_generic_central"]
@@ -1590,6 +1612,13 @@ def stage_fit(ctx, workers, k_within=5, loss="soft_l1", f_scale=1.0, corner_key=
 
 def to_contract_model(name, params):
     fam = VARIANTS[name][0]
+    if name == "pinhole_k5":
+        # T29: the 5-coefficient OpenCV model (k1 k2 p1 p2 k3) IS the contract's brown_conrady family; p1, p2 are in the
+        # OpenCV y-down convention, exactly the contract's brown_conrady definition (x' = xn, y' = -yn)
+        return {"family": "brown_conrady",
+                "params": {k: params[k] for k in ("fx", "fy", "cx", "cy", "k1", "k2", "k3", "p1", "p2")},
+                "camera": {k: params[k] for k in ("fx", "fy", "cx", "cy", "k1", "k2", "p1", "p2", "k3")},
+                "tangential_convention": "p1,p2 in OpenCV y-down convention (contract brown_conrady)"}
     if fam == "pinhole":
         return {"family": "pinhole", "params": {},
                 "camera": {k: params[k] for k in ("fx", "fy", "cx", "cy", "k1", "k2", "p1", "p2", "k3")},
@@ -1895,6 +1924,7 @@ def stage_report(ctx):
     sel_out["variants_central_focal_px"] = {n: {"horizontal": cfoc[n][0], "vertical": cfoc[n][1],
                                                 "fx_over_fy": cfoc[n][0] / cfoc[n][1]} for n in VARIANTS}
     sel_out["fold_stability_selected"] = sel["variants"][sel_name]["fold_intrinsics"]
+    sel_out["lens_family_choice"] = lens_family_choice(sel, sel_name)
     intr = {
         "schema": "checkerboard-intrinsics/1.1",
         "device": ctx.device,
@@ -1920,7 +1950,7 @@ def stage_report(ctx):
         "outlier_rule": fits.get("outlier_rule"),
         "generic_model_check": fits.get("generic_model", {}).get("kept_views"),
         "corner_source": fits["corner_source"],
-        "camera_identity": {"CASN": ctx.casn, "LINF": ctx.linf, "model": "GoPro HERO9 Black"},
+        "camera_identity": camera_identity_block(ctx),
         "lens_mode": "S",
         "zfov_deg": ctx.zfov,
         "camera_params_json_comparison": ref,
@@ -2143,13 +2173,68 @@ def compare_crop_relation(ref_dir, run_dirs, out_path=None, W=W_DEFAULT, H=H_DEF
     return out
 
 
+def contract_family(name):
+    """The contract family a variant is reported as (pinhole_k5 = brown_conrady, T29)."""
+    return "brown_conrady" if name in ("pinhole_k5", "pinhole_k5_fxfy") else VARIANTS[name][0]
+
+
+def lens_family_choice(sel, chosen):
+    """Every lens family's held-out score and the choice (preregistration_generic_v1, lens_family_selection): the rule is
+    the tool's selection rule, by held-out board error only; no camera name decides it."""
+    return {"rule": sel.get("rule"), "preregistration": "calibration_records/preregistration/preregistration_generic_v1.json "
+                                                        "(protocol generic lens_family_selection)",
+            "chosen_variant": chosen, "chosen_family": contract_family(chosen),
+            "best_variant": sel.get("best_variant"), "within_5pct": sel.get("within_5pct"),
+            "scores": {n: {"family": contract_family(n), "inner": v.get("inner"),
+                           "heldout_rms_within_px": v.get("heldout_rms_within_px"),
+                           "heldout_rms_cross_px": v.get("heldout_rms_cross_px"),
+                           "n_intrinsics": v.get("n_intrinsics"), "comparison_only": v.get("comparison_only")}
+                       for n, v in sel["variants"].items()},
+            "floor_generic_central_px": (sel.get("floor_generic_central") or {}).get("heldout_rms_within_px")}
+
+
+def camera_identity_block(ctx):
+    """The board run's camera identity (T29/I06). With --camera-identity (the driver passes the clips' identity, contract
+    2.1 camera_identity) it is that identity plus its canonical camera key; the GoPro keys CASN/LINF stay at the top so
+    2.0 readers keep working. Without it: the GoPro block of earlier runs."""
+    if not ctx.camera_identity:
+        return {"CASN": ctx.casn, "LINF": ctx.linf, "model": "GoPro HERO9 Black"}
+    ident = dict(ctx.camera_identity)
+    out = {"CASN": ctx.casn or None, "LINF": ctx.linf or None, **ident}
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import media_identity
+        out["camera_key"] = media_identity.canonical_camera_key(ident, ident.get("name"))
+    except Exception:  # noqa: BLE001  (the key is informative here; acceptance recomputes it)
+        pass
+    return out
+
+
+def clip_frame_size(clips):
+    """(width, height) of the clips (ffprobe of each); an error when they differ."""
+    sizes = set()
+    for c in clips:
+        r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                            "-of", "csv=p=0", c["path"]], capture_output=True, text=True)
+        try:
+            w, h = (int(x) for x in r.stdout.strip().splitlines()[0].split(",")[:2])
+        except (ValueError, IndexError):
+            raise SystemExit(f"ffprobe could not read the frame size of {c['path']}")
+        sizes.add((w, h))
+    if len(sizes) != 1:
+        raise SystemExit(f"The checkerboard clips of one run must have one frame size; found {sorted(sizes)}")
+    return sizes.pop()
+
+
 def make_context(args):
     if args.clips:
         clips = read_clip_list(args.clips, device=args.device, eis_mode=args.eis_mode)
     else:
         raise SystemExit("--clips <csv> is required (a clip list: path[,session,duration_s,ZFOV,CASN,LINF,EISA])")
-    return RunContext(args.out, args.device, args.eis_mode, clips, tag=args.tag, zfov=args.zfov,
-                      casn=args.casn, square_mm=args.square_mm)
+    ctx = RunContext(args.out, args.device, args.eis_mode, clips, tag=args.tag, zfov=args.zfov,
+                     casn=args.casn, square_mm=args.square_mm)
+    ctx.camera_identity = json.load(open(args.camera_identity, encoding="utf-8")) if args.camera_identity else None
+    return ctx
 
 
 def main(argv=None):
@@ -2176,6 +2261,8 @@ def main(argv=None):
     ap.add_argument("--square-mm", type=float, default=None,
                     help="checkerboard square size (mm); recorded only, intrinsics do not depend on it")
     ap.add_argument("--pattern", default=None, help="known inner-corner count, e.g. 9x6 (skips the 4..16 probe)")
+    ap.add_argument("--camera-identity", default=None,
+                    help="JSON file with the clips' camera identity (contract 2.1 camera_identity), written into intrinsics.json")
     ap.add_argument("--out", default=str(DEFAULT_OUT))
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 4) - 2))
     ap.add_argument("--k-within", type=int, default=5)
@@ -2193,6 +2280,15 @@ def main(argv=None):
     elif args.isolated_detection:
         os.environ[ISOLATED_ENV] = "1"
     ctx = make_context(args)
+    size = clip_frame_size(ctx.clips)
+    if size != (W_DEFAULT, H_DEFAULT):
+        # T29: any camera. The lens functions take the frame size at import, so run again with it set (workers inherit it)
+        if os.environ.get(FRAME_SIZE_ENV):
+            raise SystemExit(f"{FRAME_SIZE_ENV}={os.environ[FRAME_SIZE_ENV]} differs from the clips' size {size[0]}x{size[1]}")
+        env = dict(os.environ, **{FRAME_SIZE_ENV: f"{size[0]}x{size[1]}"})
+        print(f"clips are {size[0]}x{size[1]}: running with {FRAME_SIZE_ENV} set", flush=True)
+        raise SystemExit(subprocess.run([sys.executable, "-X", "utf8", "-I", str(Path(__file__).resolve())] + list(argv),
+                                        env=env).returncode)
     ctx.run_dir.mkdir(parents=True, exist_ok=True)
     pattern = tuple(int(x) for x in args.pattern.lower().split("x")) if args.pattern else None
     print(f"run: {json.dumps(ctx.describe())}", flush=True)

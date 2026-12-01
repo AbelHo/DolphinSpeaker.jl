@@ -29,6 +29,8 @@ The `sync` block, by case (use only the keys you need):
 | single clap | `{"claps": [{"t_video_s": 3.20, "t_rec_s": 12.481, "video_file": "GH010001.MP4"}]}` |
 | double clap (recommended without camera sound) | two entries in `claps`, one near the start and one near the end |
 | typed offset | `{"offset_s": -9.61, "offset_at_recorder_s": 0, "offset_uncertainty_s": 0.02}` |
+| sync tone (T29) | `{"method": "sync_tone", "recorder_channel": 4, "band_hz": [2900, 3100]}` (band optional) |
+| each video with its own recorder file (T29) | add `"mode": "per_recording"` (any method; marks are per `video_file`) |
 | known drift for a rig without a preset | add `"drift_ppm": 63.0, "drift_ppm_bound": 3.0` |
 | force one method | add `"only": "camera_audio"` (or `"marked_event"`, `"offset"`) |
 
@@ -52,6 +54,25 @@ All produce `t_video_global = scale × t_recorder + offset_s` (`scale = 1 + drif
    recording. Used whenever every chapter has an audio track; the others are tried only if it fails.
 2. **Marked claps or flashes** (`pg_sync_from_marks_2`): one, two or more marks.
 3. **Typed offset** (`pg_sync_from_offset_2`).
+
+**Sync tone** (T29, rig.json `sync.method = "sync_tone"`, `sync_generic_2.jl`): a tone fed to the camera's sound
+input and to one recorder channel (`recorder_channel`, not a hydrophone channel). Tried first (instead of the camera
+sound, which then carries the tone, not the scene), then the marks and the offset. The onset is found with the logic of
+`findVidAudioBlip` / `findAudioBlip` (`src/synchronization.jl`, as `process_one_set` uses them; those functions are
+untouched): zero-phase Butterworth-4 band-pass (`band_hz`, default 2900–3100 Hz), then the first sample whose
+envelope exceeds 0.5 × its maximum (`tone_threshold`, the same for the first video's sound and the first 4 s of the
+recorder channel, so the onset bias cancels). findTrigger's last step (the largest sample within 0.5 s) is dropped: for
+a steady tone it lands anywhere inside the tone. A tone must stand out (envelope peak ≥ 8 × its median). One mark (timing sd `tone_uncertainty_s`, default 2 ms) plus the drift prior, as a single clap. No tone found:
+status `tone_not_found` with a message.
+
+**Per-recording sync** (T29, `sync.mode = "per_recording"`; `pg_sync_per_recording_2`): for recordings that stop and
+start again, video file k was recorded with recorder file k (same count, in order). Each pair is synced on its own by
+the order above; the result has one affine per recorder file (`pieces`: `recorder_start_s`, `recorder_end_s`,
+`offset_s`, `scale` on the session's concatenated recorder timeline and global video timeline). Preparation
+(`pg_map_stage` via `pg_video_time_2` / `pg_sync_uncertainty_2`), the multitdoa runner (`_mt2_video_time`), the
+classic calibrated runner and the spot check use the piece that holds each click. Discovery (driver) makes one
+clicker session of such a folder: declared by the rig's `sync.mode`, or found for a generic rig (not a GoPro + D3
+preset) whose folder holds two or more separate video recordings, each with one recorder file.
 
 Nothing works → status `needs_sync` with a plain message that says what to mark now and what to record next time
 ("clap twice: at the start and at the end").

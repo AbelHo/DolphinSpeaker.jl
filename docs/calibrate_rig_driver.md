@@ -76,7 +76,7 @@ after a crash) is marked `failed` on open with "Press Continue to run it again".
 | `smoke_n` | `30` | spot check: number of pictures (`--smoke-n`) |
 | `smoke_force` | `False` | spot check: use the new profile although the recording's date or setting is not the one it was installed for (`set_rig_calibration!(...; force=true)`; shown as a warning). CLI `--smoke-force`; app: checkbox. |
 | `registry` | `None` | install target (file or dir); `None` = `CLICKER_REGISTRY_V2`, else the installed registry |
-| `fit_preregistration` | `None` | `None` = the tracked `calibration_records/preregistration/preregistration_v6.json`; the effective file is always written into the fit config, its content keys the fit folder, and it is checked before S3 and in Setup (T28) |
+| `fit_preregistration` | `None` | `None` = the tracked `calibration_records/preregistration/preregistration_v6.json` for the GoPro + D3 presets and `preregistration_generic_v1.json` for every other rig (T29); the effective file is always written into the fit config, its content keys the fit folder, and it is checked before the data check (T29), before S3 and in Setup (T28) |
 | `workers` | `None` = every core (`default_workers()`: the CPU affinity on Linux) | parallel ffprobe, board detection, lens-fit and data-check workers |
 | `isolated_board_detection` | `True` | default: one fresh process per checkerboard frame, so board detection is bit-identical on every run (OpenCV's `findChessboardCornersSB` depends on earlier calls in its process; with shared workers ~7% of borderline frames changed between two runs; cost ~+3% detection time). `False` (CLI `--shared-board-detection`): the shared worker pool. Lens tool: `checkerboard_intrinsics.py run --shared-detection` / env `CHECKERBOARD_ISOLATED_DETECTION=0`. |
 | `sound_speed_m_s` | `None` | S8 fallback when the rig has none (else 1530) |
@@ -98,7 +98,7 @@ Status values: `pending | running | needs_person | done | failed | skipped`.
 |---|---|---|---|---|
 | `S0_discover` | Find and identify the recordings | ffprobe each file (T21 `media_identity.identify`), link chapters, group folders, match rigs | `inventory.json` | unknown camera; setting not unique; a camera-audio rig whose video has no sound |
 | `S1_board_coverage` | Check the checkerboard and clicker coverage | = `precheck()` (reused when the pre-check is current); prepares the sessions fully, in `sessions/` | `precheck/`, `sessions/` | — |
-| `S2_intrinsics` | Measure the camera lens | `checkerboard_intrinsics.py run --pattern <the data check's size>` per (rig, setting), then image-circle **detection** (written only when black corners are found, whatever the mode) | `intrinsics/<rig>__<setting>__<hash>/` | — (no boards → `skipped` + MISSING) |
+| `S2_intrinsics` | Measure the camera lens | `checkerboard_intrinsics.py run --pattern <the data check's size>` per (rig, setting), then image-circle **detection** (written only when black corners are found, whatever the mode). T29: any frame size (the tool reads it from the clips); for rigs other than the D3 presets the clips' camera identity (with the rig's camera name) goes in with `--camera-identity`, so the lens file carries the canonical camera key; every lens family is fitted and the preregistered rule picks one (`selection.lens_family_choice`) | `intrinsics/<rig>__<setting>__<hash>/` | — (no boards → `skipped` + MISSING) |
 | `S3_prepare` | Prepare the clicker recordings | reuses the data check's sessions (T21 reruns only the rough positions, with the measured lens), then T22's `clicker_coverage_verdict` gate per (rig, setting) | `sessions/<group>__<hash>/<rig>/` | sync failed (`needs_sync`), recording refused, or no session |
 | `S4_prelabel` | AI pre-marking of the clicker | T16 `prelabel_runner.run_prelabel` per session; an existing `prelabels.csv` is reused and the AI is NOT run; any failure → manual | `<session>/calibrate_rig_prelabel.json` | — |
 | `S5_review` | Your review of the clicker positions | done when every session has a valid `human_confirmation.json` | — | until every target is ingested |
@@ -243,6 +243,10 @@ Step items (the input of the cards, and the general items):
   - audio only → WARN.
 - Clicker sessions of different rigs with the same setting and overlapping times get the same group
   label, so T21 cross-checks them (A/B recorded together).
+- T29 (per-recording sync): a folder whose camera's rig declares `sync.mode = "per_recording"` is not chained (each
+  file its own recording), and its video k + recorder file k (same count, in time order, overlapping) become ONE clicker
+  session (`sync_mode: per_recording`) whose pairs preparation syncs one by one. A generic rig (not a GoPro + D3 preset)
+  without a mode gets the same when its folder holds two or more separate video recordings, each with one recorder file.
 - Recording ids are `<parent>__<folder>__<first file stem>`; a name shared by several recordings (`take.mov` +
   `take.wav`, or the same folder names under two inputs) gets the media type, then a hash of its files, and keeps
   the shared name as `legacy_id`: a setting answer saved under it is not applied (the person is asked again) (T28).

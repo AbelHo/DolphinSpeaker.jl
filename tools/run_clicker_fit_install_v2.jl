@@ -17,6 +17,9 @@ end
 const FIT_INSTALL_SCHEMA = "calibrate_rig/fit_install_config/1"
 # the tracked protocol (T28/I04; byte-identical to the former default under the git-ignored calibration_runs/)
 const DEFAULT_FIT_PREREG = joinpath(REPO, "calibration_records", "preregistration", "preregistration_v6.json")
+# T29: rigs other than the GoPro + D3 presets default to the generic protocol (the driver passes the same)
+const GENERIC_FIT_PREREG = joinpath(REPO, "calibration_records", "preregistration", "preregistration_generic_v1.json")
+default_fit_prereg(rig_id) = rig_id in ("gopro_d3_A", "gopro_d3_B") ? DEFAULT_FIT_PREREG : GENERIC_FIT_PREREG
 const FIT_PRODUCTS = ("selection.json", "evaluation.json", "report.json", "comparison.md", "predictions.csv")   # + the profile
 const FIT_PROFILES = ("calibration_v2_1.json", "calibration_v2.json")   # generic fit / D3 fit
 
@@ -70,7 +73,8 @@ function fit_install_config(cfg::AbstractDict, base::AbstractString)
         lens_prior=lens, out_dir=_abs(cfg["out_dir"], base), stages, remount_declared=remount === true,
         campaign=get(cfg, "campaign", nothing), campaign_date=C._v2_registry_date(cfg["campaign_date"]),
         valid_from=C._v2_registry_date(something(get(cfg, "valid_from", nothing), cfg["campaign_date"])),
-        fit_prereg=something(_abs(get(cfg, "fit_preregistration", nothing), base), DEFAULT_FIT_PREREG),
+        fit_prereg=something(_abs(get(cfg, "fit_preregistration", nothing), base), default_fit_prereg(String(rig_id))),
+        sound_speed=get(cfg, "sound_speed_m_s", nothing),
         event_gate=Symbol(something(get(cfg, "event_gate", nothing), "primary")),
         transfer=[_abs(p, base) for p in something(get(cfg, "transfer_profiles", nothing), String[])],
         precheck=_abs(get(cfg, "precheck_verdict", nothing), base), lens_cov=_abs(get(cfg, "lens_coverage_verdict", nothing), base),
@@ -117,7 +121,8 @@ function stage_fit(c, fit_dir)
         "$(something(c.lens_prior, "none given")). Run the checkerboard step for this camera setting first.")
     if c.rig_path !== nothing && isdefined(C, :fit_constrained_v2_1_session)
         getfield(C, :fit_constrained_v2_1_session)(c.session; rig=c.rig_path, setting_id=c.setting_id, out_dir=fit_dir,
-            preregistration=c.fit_prereg, lens_prior=c.lens_prior, transfer_profiles=c.transfer, event_gate=c.event_gate)
+            preregistration=c.fit_prereg, lens_prior=c.lens_prior, transfer_profiles=c.transfer, event_gate=c.event_gate,
+            sound_speed_m_s=c.sound_speed)
         return "fitted with the generic array fit (fit_constrained_v2_1_session)"
     end
     c.device in ("A", "B") || plain("Rig $(c.rig_id) needs the generic array fit, which is not available in this version yet.")

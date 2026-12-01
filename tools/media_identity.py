@@ -180,6 +180,37 @@ def identify(path, exe=None, read_gpmf=True):
     return rec
 
 
+# ------------------------------------------------------------------ canonical camera key (T29/I06)
+
+def _key_str(x):
+    if x is None:
+        return None
+    s = str(x).strip()
+    return s or None
+
+
+def canonical_camera_key(identity, camera_name=None):
+    """THE camera key (contract 2.1 section 2.1), the same as Julia's camera_key_2_1 with the identity's name set to the
+    rig's camera name: GPMF CASN, else the container serial, else make|model|name ("||name" when only the name is known).
+    `identity` is a camera_identity block (or a 2.0 block with CASN at the top); `camera_name` (rig.json camera.name)
+    replaces the identity's name. None when nothing identifies the camera."""
+    if not isinstance(identity, dict):
+        return None
+    if "CASN" in identity and "gpmf" not in identity:
+        return _key_str(identity["CASN"])
+    g = identity.get("gpmf")
+    if isinstance(g, dict) and _key_str(g.get("CASN")):
+        return _key_str(g["CASN"])
+    c = identity.get("container")
+    c = c if isinstance(c, dict) else {}
+    if _key_str(c.get("serial")):
+        return _key_str(c["serial"])
+    parts = [_key_str(c.get("make")), _key_str(c.get("model")), _key_str(camera_name if camera_name is not None else identity.get("name"))]
+    if all(p is None for p in parts):
+        return None
+    return "|".join(p or "" for p in parts)
+
+
 # ------------------------------------------------------------------ rig matching (contract 1.1)
 
 def _eis_equal(a, b):

@@ -83,6 +83,98 @@ else
     (reason === nothing || reason in ("ok", "outside_image")) ? "nonfinite" : String(reason)
 end
 
+# ---- T29/I12: array-aware SRP and gate ----------------------------------------------------------------------------
+# get_tdoa_srp (localization.jl) searches u = [u, v, +sqrt(1-u²-v²)] over the x-y unit disk: right for every array in
+# a plane z = const (the D3, the old device), wrong for a non-planar array (half the sphere is missing) and for a
+# planar array in another plane. The `_2` search below uses the array's own basis; arrays in an x-y plane keep the
+# original estimator, so their results are unchanged.
+
+"""True when every receiver lies in one plane z = const (the D3 case): the original SRP and gate apply exactly."""
+_mt2_xy_planar(rx) = all(abs.(rx[3, :] .- rx[3, 1]) .< 1e-9)
+
+"""Unit search directions (3×n) for SRP: planar arrays the in-plane unit disk lifted to the front side (`basis` =
+(e1, e2, n)); non-planar arrays a Fibonacci sphere about `grid_deg` apart."""
+function _mt2_srp_grid(planar, basis, grid_deg)
+    if planar
+        e1, e2, n = basis; h = sind(grid_deg)
+        pts = [(a, b) for a in -1:h:1 for b in -1:h:1 if a^2 + b^2 <= 1]
+        return reduce(hcat, [a .* e1 .+ b .* e2 .+ sqrt(max(1 - a^2 - b^2, 0.0)) .* n for (a, b) in pts])
+    end
+    m = max(100, ceil(Int, 4pi / deg2rad(grid_deg)^2)); golden = pi * (3 - sqrt(5))
+    U = zeros(3, m)
+    for k in 0:m-1
+        z = 1 - 2(k + 0.5) / m; r = sqrt(1 - z^2); φ = golden * k
+        U[:, k+1] = [r * cos(φ), r * sin(φ), z]
+    end
+    return U
+end
+
+"""
+    get_tdoa_srp_2(data, peaks; window, ref_channel, fs, rx_vect, array, c, weighting=:phat, band=nothing, interp=8,
+                   grid_deg=1.0, refine=10, taper=0.0, return_quality=false)
+
+SRP-PHAT like `get_tdoa_srp` with the direction searched in the array's own geometry (`array`: the profile's
+ArrayModel, same frame as `rx_vect`): the full sphere for a non-planar array, the in-plane unit disk (front side) for a
+planar one, then a local grid `refine` times finer. Returns the TDOAs predicted at the best direction (relative to
+`ref_channel`); quality `(; srp, u)` with `u` the 3×n directions.
+"""
+function get_tdoa_srp_2(data, peaks; window=default_window, ref_channel=ref_channel, fs, rx_vect=rx_vect, array, c=default_c,
+        weighting=:phat, band=nothing, interp=8, grid_deg=1.0, refine=10, taper=0.0, return_quality=false)
+    m = size(data, 2)
+    rx = _rx_for(data, rx_vect)
+    τmax = tau_max_samples(rx, fs; c=c)
+    band = default_gcc_band(band, fs)
+    pairs = [(j, k) for j in 1:m for k in j+1:m]
+    planar = array.kind === :planar
+    basis = planar ? (array.e1, array.e2, array.normal) : nothing
+    arrival(u) = -(rx' * u) ./ c .* fs
+    pairdelays(u) = (t = arrival(u); [t[j] - t[k] for (j, k) in pairs])
+    G = _mt2_srp_grid(planar, basis, grid_deg)
+    D = reduce(hcat, [pairdelays(view(G, :, g)) for g in axes(G, 2)])
+    h = sind(grid_deg); fine = range(-h, h; length=2refine + 1)
+    tdoa = zeros(length(peaks), m); srp = zeros(length(peaks)); U = zeros(3, length(peaks))
+    Threads.@threads for i in eachindex(peaks)
+        win = _clip_window(window .+ peaks[i], size(data, 1))
+        snip = Float64.(data[win, :])
+        taper > 0 && (snip .*= tukey(length(win), taper))
+        curves = [gcc_curve(snip[:, j], snip[:, k]; fs=fs, maxlag=τmax[j, k], weighting=weighting, band=band, interp=interp) for (j, k) in pairs]
+        score(d) = sum(p -> curve_at(curves[p], d[p]), eachindex(pairs))
+        g = argmax(gi -> score(view(D, :, gi)), axes(G, 2))
+        u0 = G[:, g]; best = score(view(D, :, g)); bu = u0
+        if planar
+            e1, e2, n = basis; a0 = dot(u0, e1); b0 = dot(u0, e2)
+            for da in fine, db in fine
+                a, b = a0 + da, b0 + db
+                a^2 + b^2 <= 1 || continue
+                u = a .* e1 .+ b .* e2 .+ sqrt(1 - a^2 - b^2) .* n
+                sc = score(pairdelays(u)); sc > best && ((best, bu) = (sc, u))
+            end
+        else
+            t1 = normalize(cross(u0, abs(u0[1]) < 0.9 ? [1.0, 0, 0] : [0.0, 1, 0])); t2 = cross(u0, t1)
+            for da in fine, db in fine
+                u = normalize(u0 .+ da .* t1 .+ db .* t2)
+                sc = score(pairdelays(u)); sc > best && ((best, bu) = (sc, u))
+            end
+        end
+        t = arrival(bu)
+        tdoa[i, :] = t .- t[ref_channel]; srp[i] = best / length(pairs); U[:, i] = bu
+    end
+    return return_quality ? (tdoa, (; srp, u=U)) : tdoa
+end
+
+"""
+Gate flags for the gated methods (T29/I12): a click is flagged when its delays give no direction for the active
+calibration's array (`impossible_tdoa`, array-aware: any plane, non-planar arrays) or its GCC closure exceeds
+`closure_max`. Arrays in an x-y plane use `flag_clicks` exactly (the earlier result).
+"""
+function _mt2_flag_clicks_2(T, closure, rx, fs, cal; closure_max=1.0)
+    (cal === nothing || _mt2_xy_planar(rx)) && return flag_clicks(T, closure, rx, fs; closure_max=closure_max)[1]
+    rel = (T .- T[:, cal.ref_column:cal.ref_column])[:, cal.columns]
+    r = _clicker_call(:delays_to_direction, cal.projector.array, rel; c=cal.c_m_s, fs=fs, units="samples")
+    infeasible = .!r.valid
+    return isnothing(closure) ? infeasible : infeasible .| .!(closure .<= closure_max)
+end
+
 """Train id (1..) and size of every click of the impulse-train detector, from its train_impulse_list."""
 function _mt2_trains(res_train, pk)
     id = zeros(Int, length(pk)); len = zeros(Int, length(pk))
@@ -134,10 +226,15 @@ function process_detections_multitdoa_2(aufname, vidfname; res_dir=nothing, meth
     if n > 0
         T5, q = get_tdoa_gcc(d, pk; window=window_impulsive, ref_channel=ref_channel, fs=fs, rx_vect=rx, weighting=:phat, guide=:envelope, return_quality=true)
         N == 3 && (closure = 3 .* q.pair_rms)
-        T6, q6 = get_tdoa_srp(d, pk; window=window_impulsive, ref_channel=ref_channel, fs=fs, rx_vect=rx, return_quality=true)
+        T6, q6 = calibrated && !_mt2_xy_planar(rx) ?
+            get_tdoa_srp_2(d, pk; window=window_impulsive, ref_channel=ref_channel, fs=fs, rx_vect=rx, array=cal.projector.array,
+                c=cal.c_m_s, return_quality=true) :
+            get_tdoa_srp(d, pk; window=window_impulsive, ref_channel=ref_channel, fs=fs, rx_vect=rx, return_quality=true)
         srp = q6.srp
     end
-    flags(T) = N == 3 && n > 0 ? flag_clicks(T, closure, rx, fs; closure_max=closure_max)[1] : falses(n)
+    # T29/I12: the gate flags only when a gated method is asked for, and array-aware (any plane, non-planar arrays)
+    want_flags = any(_mt2_isgated, methods)
+    flags(T) = want_flags && N == 3 && n > 0 ? _mt2_flag_clicks_2(T, closure, rx, fs, calibrated ? cal : nothing; closure_max=closure_max) : falses(n)
     level, snr = n > 0 ? _mt2_levels(d, pk, window_impulsive) : (Float64[], Float64[])
     train_id, train_size = _mt2_trains(res.res_impulsetrain, pk)
 
@@ -444,7 +541,25 @@ function _mt2_sync(vidlist, audlist, results_dir, rig; refit, sync_spec, allow_c
         delays = first(find_vid_vs_audio_syncdiff_timesegment(vidlist[1], audlist[1]; flag_verbose=false, flag_return_conf=true,
             auto_segment_len=250, flag_norm_rms=true))
     end
-    return info, _rc2_sync_from_info(info, delays, vidlist), delays
+    return info, _mt2_with_pieces(_rc2_sync_from_info(info, delays, vidlist), info), delays
+end
+
+"""T29 item 10: the sync model with the per-recording pieces of `info` (one affine per recorder file), when it has them."""
+function _mt2_with_pieces(model, info)
+    p = info isa AbstractDict && get(info, "status", "") == "valid" ? get(info, "pieces", nothing) : nothing
+    p isa AbstractVector && !isempty(p) || return model
+    pieces = [(start=Float64(q["recorder_start_s"]), offset=Float64(q["offset_s"]), scale=Float64(q["scale"])) for q in p]
+    return merge(model, (; pieces))
+end
+
+"""Global video time of recorder times `t` (s): one affine, or per piece of a per-recording sync (T29 item 10)."""
+function _mt2_video_time(model, t)
+    hasproperty(model, :pieces) || return model.scale .* t .+ model.offset
+    starts = [p.start for p in model.pieces]
+    return map(t) do x
+        p = model.pieces[clamp(searchsortedlast(starts, x), 1, length(model.pieces))]
+        p.scale * x + p.offset
+    end
 end
 
 # ---- T28/I10, I11 (review 2026-12-01): exact frame times and sample-based file starts, for this runner only (the
@@ -500,7 +615,7 @@ last frame's display time was not filmed: `filmed=false`, the nearest frame, `fr
 function _mt2_frames_2(model, t_rec, fps, pts, total_frames)
     n = length(t_rec)
     frame = zeros(Int, n); chapter = zeros(Int, n); fpts = fill(NaN, n); filmed = falses(n)
-    tv = model.scale .* t_rec .+ model.offset
+    tv = _mt2_video_time(model, t_rec)
     if model.timeline === nothing
         for k in 1:n
             frame[k] = floor(Int, tv[k] * fps); filmed[k] = 0 <= frame[k] < total_frames
@@ -637,8 +752,12 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         "started_utc" => string(_clicker_call(:_v2_now_utc))))
     write_used() = _clicker_call(:write_json, used_path, record)
     try
-        vidlist, audlist = Base.invokelatest(split_vid_au, folder; readdir_func=readdir_all)
+        vidlist, _ = Base.invokelatest(split_vid_au, folder; readdir_func=readdir_all)
         isempty(vidlist) && error("No video files were found in $folder. Check that the folder holds the camera's videos.")
+        # T29/I21: the recorder files by content (ffprobe), any accepted format; non-WAV files are decoded below
+        audlist, unreadable = _rs21_recorder_files_2(folder, vidlist)
+        isempty(unreadable) || error("These sound files cannot be read: $(join(basename.(unreadable), ", ")). What to do: check that " *
+            "they are complete recorder files (copy them again from the recorder), or move them out of the folder.")
         isempty(audlist) && error("No recorder files were found in $folder. Check that the folder holds the recorder's sound files.")
         record["n_videos"] = length(vidlist); record["n_audio"] = length(audlist)
         rig = cal === nothing ? nothing : cal.rig
@@ -667,19 +786,23 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         frame_map = _mt2_frame_map_2(info, vidlist, fps, pts)
         _clicker_call(:write_json, joinpath(results_dir, "frame_map.json"), frame_map)
 
+        # T29/I21: FLAC, AIFF, ... decoded once into WAV (blocks work on them too); removed after the run
+        decoded_dir = joinpath(results_dir, "decoded_audio")
+        audwork = [_rs21_runtime_audio_2(a, decoded_dir) for a in audlist]
+        any(audwork .!= audlist) && (record["decoded_audio"] = [basename(a) for (a, w) in zip(audlist, audwork) if a != w])
         # per file, as many in parallel as the memory allows
         results = Vector{Any}(undef, length(audlist))
         errors = Dict{String,String}()
-        durations = Float64.(get_duration.(audlist))
+        durations = Float64.(get_duration.(audwork))
         margin = isnothing(memory_margin_gb) ? default_memory_margin_bytes() : round(Int, memory_margin_gb * 2^30)
-        blocks = [_mt2_chunk_for(audlist[i], durations[i], chunk_s, margin) for i in eachindex(audlist)]
+        blocks = [_mt2_chunk_for(audwork[i], durations[i], chunk_s, margin) for i in eachindex(audlist)]
         record["block_s"] = blocks; record["block_overlap_s"] = any(!isnothing, blocks) ? chunk_overlap_s : nothing
         any(!isnothing, blocks) && push!(warnings, "long recorder files were processed in blocks: the click threshold is the whole file's, " *
             "the tonal noise level adapts per block, so the detections can differ slightly from a whole-file run (chunk_s=nothing)")
         process_one(i) = try
             results[i] = blocks[i] === nothing ?
-                process_detections_multitdoa_2(audlist[i], vidlist[1]; res_dir=results_dir, methods, closure_max, flag_shape) :
-                _mt2_process_chunked(audlist[i], vidlist[1]; res_dir=results_dir, chunk_s=blocks[i], overlap_s=chunk_overlap_s,
+                process_detections_multitdoa_2(audwork[i], vidlist[1]; res_dir=results_dir, methods, closure_max, flag_shape) :
+                _mt2_process_chunked(audwork[i], vidlist[1]; res_dir=results_dir, chunk_s=blocks[i], overlap_s=chunk_overlap_s,
                     methods, closure_max, flag_shape)
         catch err
             @error "process_detections_multitdoa_2 failed for $(audlist[i])" exception=(err, catch_backtrace())
@@ -690,6 +813,7 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
             max_parallel=any(!isnothing, blocks) ? 1 : max_parallel_files,   # a block run sets a global click threshold
             adaptive=adaptive_memory, margin_bytes=margin, safety=memory_safety)
         isempty(errors) || (record["file_errors"] = errors)
+        isdir(decoded_dir) && rm(decoded_dir; recursive=true, force=true)
         all(isnothing, results) && error("No recorder file could be analysed. What to do: read the first error: " * first(values(errors)))
         cal === nothing || active_clicker_calibration() === cal || error("The rig calibration was switched off during the run (a device setter ran inside it).")
 
@@ -722,7 +846,7 @@ function _mt2_write(res_dir2, results, audlist, before, methods, detection_types
     # frames from the exact PTS; filmed = the camera was filming at that moment (otherwise only the nearest frame)
     map_of(times, i) = _mt2_frames_2(sync_model, before[i] .+ times, fps, pts, total_frames)
     not_filmed = 0
-    video_time(times) = sync_model.scale .* times .+ sync_model.offset
+    video_time(times) = _mt2_video_time(sync_model, times)
 
     # frames, rows, times and reasons of one detection type (1 impulsive, 2 tonal), as run_contiguous_folders_2
     function standard(dt)

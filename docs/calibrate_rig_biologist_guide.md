@@ -15,6 +15,7 @@ Use the **same camera setting** as in your observations (each setting needs its 
 - Click a lot: **300 or more** per setting (often only 1 in 5 passes the sound check).
 - With two rigs, record them **at the same time** if you can.
 - **If the camera records no sound:** clap once (under water: knock two hard things together) in view of the camera and near the hydrophones, at the start and again at the end.
+- **If a sync tone goes into the camera and one recorder channel:** in "Describe this rig" choose "A sync tone goes into the camera and one recorder channel" and give that channel. If each video has its own sound file (the recording stops and starts again), tick "Each video file has its own sound file".
 
 ## 2. Start the program
 

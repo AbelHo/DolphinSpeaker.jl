@@ -529,9 +529,12 @@ function rigForm(cid, camera, template) {
     settings: (cam.settings || []).map(set => ({set, input: h("input", {type: "text", value: set.label || "", placeholder: "e.g. Wide, stabilisation off"})})),
     recName: h("input", {type: "text", value: rec.name || "", placeholder: "e.g. Zoom F6"}),
     nch: h("input", {type: "number", min: 1, step: 1, value: rec.n_channels ?? ""}),
-    sync: h("select", {}, [["camera_audio", "The camera records sound (automatic)"], ["marked_event", "I clap or flash once, then mark it"], ["offset", "I type the time offset"]]
+    sync: h("select", {}, [["camera_audio", "The camera records sound (automatic)"], ["marked_event", "I clap or flash once, then mark it"], ["offset", "I type the time offset"],
+      ["sync_tone", "A sync tone goes into the camera and one recorder channel"]]
       .map(([v, t]) => h("option", {value: v, selected: sync.method === v}, t))),
     offset: h("input", {type: "number", step: "any", value: sync.offset_s ?? ""}),
+    toneCh: h("input", {type: "number", min: 1, step: 1, value: sync.recorder_channel ?? ""}),
+    perRec: h("input", {type: "checkbox", checked: sync.mode === "per_recording"}),
     source: h("select", {}, [["clicker", "Clicker"], ["pinger", "Pinger"], ["tap", "Tapping"], ["other", "Other short sound"]]
       .map(([v, t]) => h("option", {value: v, selected: (original.source || {}).kind === v}, t))),
     moved: h("input", {type: "checkbox", checked: !!(original.mount || {}).remount_declared}),
@@ -543,6 +546,7 @@ function rigForm(cid, camera, template) {
   const problems = h("div", {});
   const sketch = h("div", {cls: "sketches"});
   const offsetField = h("div", {cls: "field"}, h("label", {}, "Offset (video time − sound time, s)"), F.offset);
+  const toneField = h("div", {cls: "field"}, h("label", {}, "Recorder channel of the sync tone"), F.toneCh);
 
   function number(v) { const x = parseFloat(String(v).replace(",", ".")); return Number.isFinite(x) ? x : null; }
   function build() {
@@ -566,6 +570,11 @@ function rigForm(cid, camera, template) {
       recorder: {...(rig.array || {}).recorder, name: F.recName.value.trim(), n_channels: number(F.nch.value)}};
     rig.sync = {method: F.sync.value};
     if (F.sync.value === "offset" && number(F.offset.value) !== null) rig.sync.offset_s = number(F.offset.value);
+    if (F.sync.value === "sync_tone") {   // keep a tone band set in the rig file; the channel comes from the form
+      if (sync.band_hz) rig.sync.band_hz = sync.band_hz;
+      rig.sync.recorder_channel = number(F.toneCh.value);
+    }
+    if (F.perRec.checked) rig.sync.mode = "per_recording";
     rig.source = {...(rig.source || {}), kind: F.source.value};
     rig.mount = {...(rig.mount || {}), remount_declared: F.moved.checked};
     if (F.moved.checked) rig.mount.mounted_on = F.movedOn.value || null;
@@ -575,6 +584,7 @@ function rigForm(cid, camera, template) {
   let timer = null;
   function changed() {
     offsetField.hidden = F.sync.value !== "offset";
+    toneField.hidden = F.sync.value !== "sync_tone";
     drawSketch(sketch, state);
     clearTimeout(timer);
     timer = setTimeout(async () => {
@@ -601,8 +611,8 @@ function rigForm(cid, camera, template) {
     }));
   }
   refSel.addEventListener("change", () => { state.reference = refSel.value; changed(); });
-  for (const el of [F.name, F.label, F.rigId, F.recName, F.nch, F.offset, F.movedOn, ...F.settings.map(x => x.input)]) el.addEventListener("input", changed);
-  for (const el of [F.sync, F.source, F.moved]) el.addEventListener("change", changed);
+  for (const el of [F.name, F.label, F.rigId, F.recName, F.nch, F.offset, F.toneCh, F.movedOn, ...F.settings.map(x => x.input)]) el.addEventListener("input", changed);
+  for (const el of [F.sync, F.source, F.moved, F.perRec]) el.addEventListener("change", changed);
   rows(); refOptions(); changed();
 
   const field = (label, ...el) => h("div", {cls: "field"}, h("label", {}, label), ...el);
@@ -621,7 +631,8 @@ function rigForm(cid, camera, template) {
       field("Reference sensor", refSel), field("Sound recorder", F.recName), field("Channels in the sound files", F.nch),
       sketch),
     card(h("h3", {}, "Recording"),
-      field("How video and sound are lined up", F.sync), offsetField,
+      field("How video and sound are lined up", F.sync), offsetField, toneField,
+      h("div", {cls: "row"}, h("label", {}, F.perRec, " Each video file has its own sound file (the recordings stop and start again)")),
       field("Calibration sound", F.source)),
     card(h("h3", {}, "Moved or re-mounted?"),
       h("div", {cls: "row"}, h("label", {}, F.moved, " Yes, the camera or hydrophones were moved or re-mounted on"), F.movedOn),

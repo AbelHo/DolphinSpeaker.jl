@@ -32,15 +32,12 @@ function _acc_camera_key(d)
     id = get(d, "camera_identity", nothing)
     id isa AbstractDict || return nothing
     for k in ("CASN", "casn")
-        v = get(id, k, nothing); v === nothing || return string(v)
+        v = _v21_str(get(id, k, nothing)); v === nothing || return v
     end
-    g = get(id, "gpmf", nothing)
-    g isa AbstractDict && get(g, "CASN", nothing) !== nothing && return string(g["CASN"])
-    c = get(id, "container", nothing)
-    c isa AbstractDict && get(c, "serial", nothing) !== nothing && return string(c["serial"])
-    parts = [string(x) for x in (get(something(c, Dict()), "make", nothing), get(something(c, Dict()), "model", nothing),
-        get(id, "name", nothing)) if x !== nothing]
-    return isempty(parts) ? nothing : join(parts, "|")
+    # T29/I06: the canonical key camera_key_2_1 (GPMF CASN, else serial, else make|model|camera name, empty slots kept),
+    # the same function the fit, install and runtime selection use; a board file of a camera without a serial carries the
+    # rig's camera name (the driver passes the clips' identity to the lens tool)
+    return camera_key_2_1(Dict{String,Any}(string(k) => v for (k, v) in id if !(string(k) in ("CASN", "casn"))))
 end
 
 """Path of the intrinsics.json named in `lens.source` ("<path> sha256:<hex>"), or nothing."""

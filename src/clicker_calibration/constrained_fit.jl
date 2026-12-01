@@ -592,6 +592,9 @@ function _cf_scaled_lens(base,focal_scale,shape)
     elseif family=="fisheye"
         _cf_scale_inner!(lens["params"],focal_scale)
         shape===nothing || _cf_scale_distortion!(lens["params"],("k1","k2","k3","k4"),shape)
+    elseif family=="brown_conrady"   # T29: focal scale on fx, fy; the shape scale on the radial terms (p1, p2 kept)
+        _cf_scale_inner!(lens["params"],focal_scale)
+        shape===nothing || _cf_scale_distortion!(lens["params"],("k1","k2","k3"),shape)
     elseif family in ("superview","superview2d")
         # superview2d: the shape scale acts on the horizontal odd remap [a1,a3] exactly as for superview
         p=lens["params"];_cf_scale_inner!(p["inner"],focal_scale)
@@ -610,7 +613,7 @@ function _cf_scaled_lens(base,focal_scale,shape)
 end
 
 _cf_lens_focal(lens)=lens["family"]=="pinhole" ? Float64(lens["camera"]["fx"]) :
-    lens["family"]=="fisheye" ? Float64(lens["params"]["fx"]) : Float64(lens["params"]["inner"]["fx"])
+    lens["family"] in ("fisheye","brown_conrady") ? Float64(lens["params"]["fx"]) : Float64(lens["params"]["inner"]["fx"])
 
 function _cf_fov_deg(lens,width,height)
     yc=(height-1)/2;xc=(width-1)/2
