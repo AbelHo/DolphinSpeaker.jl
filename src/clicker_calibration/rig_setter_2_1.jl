@@ -38,10 +38,72 @@ function _rs21_files(recording::AbstractString)
     return String.(vids), String.(auds)
 end
 
+"""
+T29/I21: the recorder files of a recording folder by what the files ARE (ffprobe, as discovery S0 and preparation do),
+not by a fixed extension list: every non-video file with a readable sound track, plus `.mat` recorder files (which the
+pipeline reads itself). Same order as split_vid_au (sorted names). Returns `(files, unreadable)`; `unreadable` lists
+files with a sound-file extension that ffprobe cannot read.
+"""
+function _rs21_recorder_files_2(folder, videos)
+    vids = Set(abspath.(videos)); files = String[]; unreadable = String[]
+    sound_ext = Set(lowercase.(String.(autypes)))
+    for p in Base.invokelatest(readdir_all, folder; join=true) |> skiphiddenfiles
+        isfile(p) && !(abspath(p) in vids) || continue
+        ext = lowercase(splitext(p)[2])
+        ext == ".mat" && (push!(files, p); continue)
+        ok = try
+            _clicker_call(:pg_audio_info, p); true
+        catch
+            false
+        end
+        ok ? push!(files, p) : (ext in sound_ext && push!(unreadable, p))
+    end
+    return files, unreadable
+end
+
+"""(videos, recorder files) of a recording folder (or one video file), the recorder files by `_rs21_recorder_files_2`."""
+function _rs21_files_2(recording::AbstractString)
+    vids, _ = _rs21_files(recording)
+    isfile(recording) && return vids, String[]
+    auds, bad = _rs21_recorder_files_2(recording, vids)
+    isempty(bad) || error("These sound files cannot be read: $(join(basename.(bad), ", ")). What to do: check that they are " *
+        "complete recorder files (copy them again from the recorder), or move them out of the folder.")
+    return vids, auds
+end
+
+"""
+T29/I21: a file the detection pipeline reads for `path`: WAV and `.mat` as they are; any other sound file (FLAC, AIFF,
+...) decoded once by ffmpeg into a PCM WAV under `dir` (the same samples; integer PCM keeps the recorder's bit depth,
+16 or 32 bit), so it can also be processed in blocks. Returns the path to use.
+"""
+function _rs21_runtime_audio_2(path, dir)
+    ext = lowercase(splitext(path)[2])
+    (ext == ".wav" || ext == ".mat") && return path
+    info = _clicker_call(:pg_audio_info, path)
+    mkpath(dir)
+    out = joinpath(dir, splitext(basename(path))[1] * ".wav")
+    codec = something(get(info, "bits", nothing), 32) <= 16 || occursin(r"16", string(get(info, "codec", ""))) ? "pcm_s16le" : "pcm_s32le"
+    tmp = out * ".tmp.wav"
+    run(Cmd([_clicker_call(:pg_ffmpeg), "-v", "error", "-nostdin", "-y", "-i", path, "-map", "0:a:0", "-c:a", codec, tmp]))
+    mv(tmp, out; force=true)
+    return out
+end
+
 function _rs21_identify(videos; rig_path=nothing)
     tool = _clicker_call(:_pg_media_tool)
     args = rig_path === nothing ? ["identify", videos...] : ["identify", "--rig", rig_path, videos...]
     return _clicker_call(:_pg_tool, tool, args...; operation="media identity $(basename(first(videos)))")
+end
+
+"""T29/I06: media identity records with the rig's camera name in their camera_identity, so the canonical camera key
+(camera_key_2_1: serial, else make|model|camera name) equals the key the profile was installed under."""
+function _rs21_named!(idents, rig)
+    name = get(get(rig, "camera", Dict()), "name", nothing)
+    for r in idents
+        ci = get(r, "camera_identity", nothing)
+        ci isa AbstractDict && get(ci, "name", nothing) === nothing && (ci["name"] = name)
+    end
+    return idents
 end
 
 function _rs21_date(ident, video)
@@ -90,6 +152,14 @@ function _rs21_hard_mismatches(rig, profile, idents, audio)
         if serial !== nothing && any(!=(string(serial)), wanted)
             push!(out, "Video $name comes from camera $serial, but the calibration is for camera $(join(unique(wanted), ", ")). " *
                        "What to do: choose the rig of this camera.")
+        end
+        # T29/I06: cameras without a serial: the canonical key (make|model|the rig's camera name) must be the profile's
+        if serial === nothing && isempty(wanted) && pc isa AbstractDict
+            cname = get(get(rig, "camera", Dict()), "name", nothing)
+            kp = _clicker_call(:camera_key_2_1, merge(Dict{String,Any}(string(k) => v for (k, v) in pc), Dict{String,Any}("name" => something(get(pc, "name", nothing), cname))))
+            kv = _clicker_call(:camera_key_2_1, merge(Dict{String,Any}(string(k) => v for (k, v) in get(r, "camera_identity", Dict())), Dict{String,Any}("name" => cname)))
+            kp !== nothing && kv !== nothing && kp != kv &&
+                push!(out, "Video $name comes from camera $kv, but the calibration is for camera $kp. What to do: choose the rig of this camera.")
         end
     end
     append!(out, _clicker_call(:chapter_setting_mismatches_2_1, rig, profile, idents))   # T28/I07: every chapter, not chapter 1
@@ -226,11 +296,11 @@ function _rs21_set(rigsrc, calibration_path, recording, c_m_s, setting_id, force
     rig = _rs21_load_rig(rigsrc)
     vids = String[]; auds = String[]; idents = Any[]
     if recording !== nothing
-        vids, auds = _rs21_files(String(recording))
+        vids, auds = _rs21_files_2(String(recording))      # T29/I21: recorder files by content, any format
         rig_json = tempname() * ".json"
         try
             _clicker_call(:write_json, rig_json, rig)
-            idents = _rs21_identify(vids; rig_path=rig_json)
+            idents = _rs21_named!(_rs21_identify(vids; rig_path=rig_json), rig)
         finally
             rm(rig_json; force=true)
         end
@@ -359,7 +429,7 @@ function _rs21_check_folder(state, videos, audio_paths)
     rig_json = tempname() * ".json"
     idents = try
         _clicker_call(:write_json, rig_json, state.rig)
-        _rs21_identify(videos; rig_path=rig_json)
+        _rs21_named!(_rs21_identify(videos; rig_path=rig_json), state.rig)
     finally
         rm(rig_json; force=true)
     end

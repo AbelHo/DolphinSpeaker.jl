@@ -329,7 +329,8 @@ function pg_gcc(snip, am; fs, c_min, band)
 end
 
 """Per-event estimates. D3 triangle: prep_minmax (both), prep_gcc (+ triplet closure) and
-SRP-PHAT exactly as prepare_v2. Other arrays: minmax and `pg_gcc`; SRP is not available."""
+SRP-PHAT exactly as prepare_v2. Other arrays: minmax, `pg_gcc` and the generic pair closure
+(`pg_gcc_closure_2`, T29); SRP is not available."""
 function pg_estimates(snip, am; fs, c_min, band, plan=nothing, srp=true)
     t2m = prep_minmax(snip; reference=am.ref); t1m = prep_minmax(snip; corrected=false, reference=am.ref)
     if pg_is_d3(am)
@@ -337,7 +338,32 @@ function pg_estimates(snip, am; fs, c_min, band, plan=nothing, srp=true)
         s = srp ? review_srp_phat(snip; fs=fs, plan=plan) : nothing
         return (; t2m, t1m, tg, closure, srp=s)
     end
-    (; t2m, t1m, tg=pg_gcc(snip, am; fs=fs, c_min=c_min, band=band), closure=NaN, srp=nothing)
+    tg = pg_gcc(snip, am; fs=fs, c_min=c_min, band=band)
+    (; t2m, t1m, tg, closure=pg_gcc_closure_2(snip, am, tg; fs=fs, c_min=c_min, band=band), srp=nothing)
+end
+
+"""
+T29/I03: GCC pair closure for any array (generic preregistration, event gate (b)): for every pair (i, j) of
+non-reference sensors the direct GCC delay τ_ij (guided like `pg_gcc`) against `d[i] - d[j]` from the reference
+delays; returns the signed value of the largest |τ_ij - (d_i - d_j)| (samples). For three sensors this is the
+triplet closure τ_12 + τ_23 + τ_31 of the D3 preparation. NaN when there is no pair (cannot happen for N >= 3).
+"""
+function pg_gcc_closure_2(snip, am, d; fs, c_min, band)
+    others = [i for i in 1:am.N if i != am.ref]
+    worst = NaN
+    env = Dict{Int,Vector{Float64}}()
+    envelope(i) = get!(env, i) do
+        e = abs.(hilbert(snip[:,i])); e .-= mean(e); e
+    end
+    for a in eachindex(others), b in a+1:length(others)
+        i = others[a]; j = others[b]
+        bound = norm(am.P[i,:] - am.P[j,:])*fs/c_min
+        guide = prep_gcc_delay(envelope(i), envelope(j); fs=fs, maxlag=bound, phat=false)[1]
+        τ = prep_gcc_delay(snip[:,i], snip[:,j]; fs=fs, maxlag=bound, guide=guide, band=band)[1]
+        r = τ - (d[i] - d[j])
+        (isnan(worst) || abs(r) > abs(worst)) && (worst = r)
+    end
+    worst
 end
 
 function _pg_event_columns(N)
@@ -724,7 +750,7 @@ function pg_map_stage(dir, events, videos, sync, inputs, device)
     coverage = Dict(c["video_file"]=>c["coverage"] for c in sync["chapters"])
     framekeys = Dict{Tuple{String,Int},String}()
     for i in 1:nrow(events)
-        t = sync["offset_s"] + sync["scale"]*events.recording_time_s[i]
+        t = pg_video_time_2(sync, events.recording_time_s[i])     # T29: the piece of a per-recording sync, else the one affine
         hit = prep_match_frame(vs, t)
         isnothing(hit) && (events.sync_status[i] = "outside_video"; continue)
         v = hit.video
@@ -738,7 +764,7 @@ function pg_map_stage(dir, events, videos, sync, inputs, device)
         events.video_file[i] = v["path"]; events.video_time_s[i] = hit.localtime; events.video_global_time_s[i] = t
         events.frame_index[i] = hit.index; events.frame_pts_s[i] = hit.pts; events.frame_id[i] = id
         events.image_path[i] = joinpath(dir,"frames",id*".png"); events.width[i] = v["width"]; events.height[i] = v["height"]
-        err = pg_sync_uncertainty(sync, events.recording_time_s[i])
+        err = pg_sync_uncertainty_2(sync, events.recording_time_s[i])
         events.sync_error_s[i] = err; events.sync_status[i] = prep_frame_ambiguous(vs, t, err) ? "ambiguous" : "mapped"
     end
     frames
@@ -843,7 +869,7 @@ function pg_project(cam, R, u)
     (x=x, y=y, status=inside ? "ok" : "outside_image")
 end
 
-const PG_GATE_RULE = "gate_pass = rough_status ok AND single-rig quality (3 sensors: |GCC triplet closure| < {closure} samples, non-finite fails (preregistration protocol 5); more sensors: delay-fit residual <= {residual} samples) AND, when another rig recorded the same session, heard by both rigs (cross-device match)"
+const PG_GATE_RULE = "gate_pass = rough_status ok AND single-rig quality (|GCC pair closure| < {closure} samples, non-finite fails (preregistration protocol 5; generic arrays: preregistration_generic_v1); arrays with redundancy (planar N >= 4, non-planar): also the delay-fit residual <= {residual} samples) AND, when another rig recorded the same session, heard by both rigs (cross-device match)"
 
 """The closure threshold of the pre-registered event gate (protocol 5: |closure| < 0.5 samples)."""
 pg_gate_closure_samples() = try
@@ -864,6 +890,7 @@ function pg_previous_profile(dir, rig; previous_profile=:auto, setting_id=nothin
         idents = read_json(joinpath(dir,"camera_identity.json"))
         ident = idents[1]; ci = get(ident,"camera_identity",nothing)
         ci === nothing && return (nothing, nothing, "no camera identity")
+        ci = merge(Dict{String,Any}(string(k)=>v for (k,v) in ci), Dict{String,Any}("name"=>something(get(ci,"name",nothing), get(rig["camera"],"name",nothing))))   # T29/I06
         date = _v2_recording_date(ident["path"]; creation_time=get(ident,"creation_time",nothing))
         sel = select_profile_v2_1(; rig_id=rig["rig_id"], camera_identity=ci, recording_date=date, setting_id=setting_id)
         return (load_calibration_2_1(sel.path), sel.path, "installed profile selected for rig $(rig["rig_id"]) on $(date)")
@@ -927,11 +954,14 @@ function pg_write_precheck(dir; rig, am, camera_info, session, setting_id=nothin
         else
             dir_.status == "ok" ? pg_project(cam, rot.R, dir_.u) : (x=NaN, y=NaN, status=dir_.status)
         end
-        if am.N == 3
-            q = Float64(coalesce(r.gcc_closure_samples, NaN)); single = isfinite(q) && abs(q) < gate_closure_samples
+        # T29: the generic gate of preregistration_generic_v1 (GCC pair closure for every array; the delay misfit where
+        # the array has redundancy). The D3 (N = 3) rule is unchanged: |triplet closure| < threshold.
+        q = Float64(coalesce(r.gcc_closure_samples, NaN)); closure_ok = isfinite(q) && abs(q) < gate_closure_samples
+        if am.N == 3 && am.planar
+            single = closure_ok
         else
             res = dir_.status == "ok" ? dir_.residual_s*fs : Inf
-            single = res <= gate_residual_samples
+            single = closure_ok && dir_.status == "ok" && res <= gate_residual_samples
         end
         gate = px.status == "ok" && single && (matched === nothing || String(r.event_id) in matched)
         s = mapped ? get(scr, String(r.frame_id), nothing) : nothing
@@ -1182,6 +1212,7 @@ function _prepare_session_generic(spec; output_dir, mode="full", resume=true, ve
     sessionjson = Dict{String,Any}("schema"=>"clicker-session-v2","generic_schema"=>PG_SCHEMA,"mode"=>mode,"device"=>device,"session"=>session,
         "rig_id"=>rig["rig_id"],"rig_sha256"=>sha256_file(joinpath(dir,"rig.json")),"setting_id"=>setting_id,"setting_note"=>setting_note,
         "camera_identity"=>[get(r,"camera_identity",nothing) for r in idents],"camera_key"=>camera_info["camera_key"],
+        "stabilisation_source"=>unique([string(get(get(r,"stabilisation",Dict()),"source","unknown")) for r in idents]),   # T29/I05
         "eis_mode"=>uselens ? single("EISA") : (length(camera_info["eis_mode"])==1 ? camera_info["eis_mode"][1] : camera_info["eis_mode"]),
         "zfov_deg"=>uselens ? single("ZFOV") : camera_info["zfov_deg"],"lens_mode"=>uselens ? single("VFOV") : nothing,
         "CASN"=>uselens ? single("CASN") : nothing,"chapters"=>chapters,
@@ -1383,6 +1414,7 @@ function fit_folder_sync_affine_2(vidlist::AbstractVector{<:AbstractString}, aud
     result["method_id"] = sync["method_id"]; result["path_used"] = "generic (pg_sync_session)"
     result["recorder_timeline"]["sync_physical_channel"] = ch; result["recorder_sync_physical_channel"] = ch
     result["generic_sync"] = Dict(k=>v for (k,v) in sync if !(k in ("anchors","approximate","coarse_anchors","inputs")))
+    haskey(sync,"pieces") && (result["pieces"] = sync["pieces"]; result["mode"] = "per_recording")   # T29 item 10
     haskey(sync,"message") && (result["message"] = sync["message"])
     result["attempts"] = [Dict("method"=>a["method"],"status"=>a["status"]) for a in attempts]
     d3_attempt === nothing || pushfirst!(result["attempts"], d3_attempt)
@@ -1633,8 +1665,21 @@ drift prior of `pg_drift_prior_2(rig, sync_spec)`; refusal messages ask for two 
 function pg_sync_session_2(infos, videos, sync_spec; rig=nothing, ffmpeg=pg_ffmpeg(), sync_min_score=0.08, sync_min_ambiguity=1.15,
         sync_residual_limit_s=0.015, assumed_drift_ppm=100.0)
     spec = Dict{String,Any}(something(sync_spec, Dict()))
+    # T29 item 10: several video files, each with its own recorder file: every pair synced on its own (piecewise result)
+    get(spec,"mode",nothing) == "per_recording" && return pg_sync_per_recording_2(infos, videos, spec; rig=rig, ffmpeg=ffmpeg,
+        sync_min_score=sync_min_score, sync_min_ambiguity=sync_min_ambiguity, sync_residual_limit_s=sync_residual_limit_s,
+        assumed_drift_ppm=assumed_drift_ppm), Any[]
     only = get(spec,"only",nothing); allowed(m) = only === nothing || only == m
     attempts = Any[]
+    # T29 item 11: the rig's sync tone first (the camera's sound is a tone, not the recorder's sound: no waveform match)
+    if get(spec,"method",nothing) == "sync_tone"
+        if allowed("sync_tone")
+            s = pg_sync_from_tone_2(infos, videos, spec; prior=pg_drift_prior_2(rig, spec), ffmpeg=ffmpeg)
+            s["status"] == "valid" && return s, attempts
+            push!(attempts, Dict("method"=>"sync_tone","status"=>s["status"],"result"=>s))
+        end
+        spec = merge(spec, Dict{String,Any}("_skip_camera_audio"=>true))
+    end
     if allowed("camera_audio") && get(spec,"_skip_camera_audio",false) !== true   # T28/I09: already tried (D3 packets)
         s, att = pg_sync_session(infos, videos, merge(spec, Dict{String,Any}("only"=>"camera_audio")); ffmpeg=ffmpeg,
             sync_min_score=sync_min_score, sync_min_ambiguity=sync_min_ambiguity, sync_residual_limit_s=sync_residual_limit_s,
@@ -1656,7 +1701,7 @@ function pg_sync_session_2(infos, videos, sync_spec; rig=nothing, ffmpeg=pg_ffmp
         s["status"] == "valid" && return s, attempts
         push!(attempts, Dict("method"=>"offset","status"=>s["status"],"result"=>s))
     end
-    manual = [a for a in attempts if a["method"] in ("marked_event","offset")]
+    manual = [a for a in attempts if a["method"] in ("sync_tone","marked_event","offset")]
     msg = if !isempty(manual)
         m = get(manual[1]["result"], "message", nothing)
         something(m, "The sync you gave does not line the recorder up with the videos ($(join([a["status"] for a in manual], ", "))). Check the marked times or the offset, then run this step again.") * " "

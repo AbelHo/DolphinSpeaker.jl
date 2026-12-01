@@ -230,10 +230,12 @@ end
     msg = message(() -> run_contiguous_folders_multitdoa_2(folder; res_dir=res))
     @test occursin("gated", msg) && occursin("What to do", msg)
     ungated = filter(k -> !occursin("gated", k), MULTITDOA_VARIANTS)
-    out = run_contiguous_folders_multitdoa_2(folder; res_dir=res, methods=ungated, chunk_s=14)   # FLAC: processed whole
+    out = run_contiguous_folders_multitdoa_2(folder; res_dir=res, methods=ungated, chunk_s=14)   # T29: FLAC decoded to WAV, so cut into blocks too
     st = read_csv(joinpath(out.res_dir2, "Impulse6_srpPhat_status.csv"))
     imp = st[st.kind .== "impulsive", :]
     @test CC.nrow(imp) > 50 && all(ismissing, imp.closure_ok) && all(isfinite, imp.residual_samples)
-    @test CC.nrow(out.summary) == 6 && out.calibration_used["block_s"] == [nothing]
+    @test CC.nrow(out.summary) == 6 && out.calibration_used["block_s"] == [14.0]
+    @test length(out.calibration_used["decoded_audio"]) == 1 && endswith(lowercase(only(out.calibration_used["decoded_audio"])), ".flac")
+    @test !isdir(joinpath(out.res_dir2, "decoded_audio"))                 # the decoded copy is removed after the run
     clear_rig_calibration!()
 end

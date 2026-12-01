@@ -158,8 +158,17 @@ function chapter_setting_mismatches_2_1(rig, profile, idents)
             match = get(s, "match", nothing); label = string(get(s, "label", sid))
         end
     end
-    gkeys(r) = (g = get(get(r, "camera_identity", Dict()), "gpmf", nothing); g isa AbstractDict ?
-        Tuple(get(g, k, nothing) for k in ("EISA", "ZFOV", "VFOV")) : (nothing, nothing, nothing))
+    # GoPro: the GPMF mode keys; any other camera (T29, item 8): the container's recording mode (size, fps, codec) and the
+    # stabilisation label, so mixed settings of a generic camera are caught too
+    function gkeys(r)
+        g = get(get(r, "camera_identity", Dict()), "gpmf", nothing)
+        g isa AbstractDict && return Tuple(get(g, k, nothing) for k in ("EISA", "ZFOV", "VFOV"))
+        si = get(r, "setting_identity", nothing)
+        si isa AbstractDict || return (nothing, nothing, nothing)
+        fps = get(si, "fps", nothing)
+        return (get(si, "eis_mode", nothing), (get(si, "width", nothing), get(si, "height", nothing),
+            fps isa Real ? round(Float64(fps); digits=2) : nothing), get(si, "codec", nothing))
+    end
     name(r) = get(r, "filename", "video")
     for r in idents
         ci = get(r, "camera_identity", nothing)
@@ -173,5 +182,12 @@ function chapter_setting_mismatches_2_1(rig, profile, idents)
             join(unique(["$(name(r)): stabilisation $(something(gkeys(r)[1], "?"))" for r in idents]), ", ") *
             "). What to do: run the videos of each setting separately, each with the calibration of its setting.")
     end
+    # T29/I06: one camera for every chapter, by the canonical key (serial, else make|model|the rig's camera name)
+    cname = get(get(rig, "camera", Dict()), "name", nothing)
+    ckey(r) = (ci = get(r, "camera_identity", nothing); ci isa AbstractDict ?
+        camera_key_2_1(merge(Dict{String,Any}(string(k) => v for (k, v) in ci), Dict{String,Any}("name" => cname))) : nothing)
+    keys_ = unique(filter(!isnothing, ckey.(idents)))
+    length(keys_) > 1 && push!(out, "The videos of this recording come from different cameras ($(join(keys_, ", "))). What to do: " *
+        "put the videos of each camera in their own folder and run each with its own rig.")
     return unique(out)
 end

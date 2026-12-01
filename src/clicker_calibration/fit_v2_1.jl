@@ -139,8 +139,9 @@ function _cf21_pf_load(output_dir, method, am::ArrayModel)
         original_uncertainty=original_uncertainty, observation_admission=observation_admission)
 end
 
-"""Generic `_cf_session_load`: estimator_review.csv `d1..d<N>`; event_iori.csv is optional (no GoPro orientation)."""
-function _cf21_session_load(dir, am::ArrayModel)
+"""Generic `_cf_session_load`: estimator_review.csv `d1..d<N>`; event_iori.csv is optional (no GoPro orientation).
+`estimators`: the estimators to load (T29/I03: only those the rig has, `_cf21_available_methods`)."""
+function _cf21_session_load(dir, am::ArrayModel; estimators=("gcc", "srp"))
     dir = abspath(dir); N = length(am.ids); ref = am.reference
     for name in ("split.json", "session.json", "estimator_review.csv")
         isfile(joinpath(dir, name)) || error("session input missing: $(joinpath(dir, name))")
@@ -162,7 +163,7 @@ function _cf21_session_load(dir, am::ArrayModel)
     all(in(names(review)), vcat(["event_id", "frame_id", "method", "fs", "split", "estimator_valid", "snippet_sha256"], dcols)) ||
         error("estimator_review.csv lacks method/identity fields or the delay columns d1..d$N")
     methods = Dict{String,Any}()
-    for method in ("gcc", "srp")
+    for method in estimators
         selected = review[review.method .== method, :]
         length(unique(selected.event_id)) == nrow(selected) || error("duplicate $method review rows")
         lookup = Dict(_pf_text(row.event_id) => row for row in eachrow(selected))
@@ -198,13 +199,13 @@ end
 
 """Uncalibrated baseline pixels: the D3 baseline of the 2.0 code for the D3 array; otherwise identity mounting through
 the prior lens (rays at c = 1540 m/s as the D3 baseline)."""
-function _cf21_baseline_pixels(obs, base, width, height)
+function _cf21_baseline_pixels(obs, base, width, height; c=1540.0)
     am = obs.tau.array
     is_d3_array(am) && return _cf_baseline_pixels(obs, width, height)
-    r = delays_to_direction(am, obs.tau.data; c=1540.0, units="seconds")
+    r = delays_to_direction(am, obs.tau.data; c=Float64(c), units="seconds")
     return [r.valid[i] ? _cf_ray_pixel(base, r.U[:, i]) : (NaN, NaN) for i in eachindex(obs.x)]
 end
-_cf21_baseline_kind(am) = is_d3_array(am) ? "d3_baseline (2.0 definition)" : "identity mounting through the prior lens, c = 1540 m/s"
+_cf21_baseline_kind(am; c=1540.0) = is_d3_array(am) ? "d3_baseline (2.0 definition)" : "identity mounting through the prior lens, c = $(c) m/s"
 
 """Camera identity block (§2.1) from session.json (GoPro fields when present, `container` when T21 provides it)."""
 function _cf21_camera_identity(session, rig)
@@ -215,6 +216,17 @@ function _cf21_camera_identity(session, rig)
             "EISA" => get(session, "eis_mode", nothing), "ZFOV" => get(session, "zfov_deg", nothing), "VFOV" => get(session, "lens_mode", nothing))
     container = get(session, "container", nothing)
     ident = get(session, "camera_identity", nothing)
+    # T29/I06: generic preparation writes one identity per chapter; they must name the same camera (canonical key with
+    # the rig's camera name), and the first one is the session's identity
+    if ident isa AbstractVector && !isempty(ident) && all(x -> x isa AbstractDict, ident)
+        named = [merge(Dict{String,Any}(string(k) => v for (k, v) in x), Dict{String,Any}("name" => rig["camera"]["name"])) for x in ident]
+        keys_ = unique(camera_key_2_1.(named))
+        length(keys_) == 1 || error("The videos of this session come from different cameras ($(join(string.(keys_), ", "))). " *
+            "What to do: keep the videos of each camera in their own session.")
+        out = first(named)
+        haskey(out, "source") || (out["source"] = get(out, "gpmf", nothing) isa AbstractDict ? "gpmf" : get(out, "container", nothing) isa AbstractDict ? "container" : "user")
+        return out
+    end
     if ident isa AbstractDict && haskey(ident, "source")
         out = Dict{String,Any}(string(k) => v for (k, v) in ident)
         haskey(out, "name") || (out["name"] = rig["camera"]["name"])
@@ -238,7 +250,7 @@ function _cf21_setting(rig, identity, setting_id)
     return only(hits)
 end
 
-const CF21_FIT_FAMILIES = ("pinhole", "fisheye", "superview", "superview2d")
+const CF21_FIT_FAMILIES = ("pinhole", "brown_conrady", "fisheye", "superview", "superview2d")   # brown_conrady: T29
 
 """
     fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_prior, setting_id=nothing,
@@ -255,14 +267,25 @@ sensitivity. Writes `selection.json`, `evaluation.json`, `calibration_v2_1.json`
 otherwise identity mounting through the prior lens. Lens priors: pinhole (radial), fisheye, superview, superview2d.
 """
 function fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_prior, setting_id=nothing, transfer_profiles=String[],
-        fit_status_label=nothing, threads=true, event_gate=:none)
+        fit_status_label=nothing, threads=true, event_gate=:none, sound_speed_m_s=nothing)
     try
         rig = rig isa AbstractString ? load_rig(rig) : validate_rig(rig)
         am = rig_array(rig)
         prereg = read_json(preregistration); P = prereg["protocol"]
-        (P in _cf_known_protocols() && haskey(P, "new_session_protocol")) || error("session fits need a protocol-4 preregistration")
+        kind = _cf21_protocol_kind(P)
+        haskey(P, "new_session_protocol") || error("session fits need a protocol-4 preregistration")
         S = _cf_settings(P)
-        loaded = _cf21_session_load(dir, am); input = loaded.input; session = loaded.session
+        # T29/I08: the generic protocol fits at the calibration take's sound speed; the D3 protocols keep their fixed 1530 m/s
+        c_source = "protocol $(P["version"]) sound_speed_m_s (fixed)"
+        if kind === :generic
+            c_fit, c_source = _cf21_fit_sound_speed(rig, sound_speed_m_s)
+            S = merge(S, (c=c_fit, c_sensitivity=c_fit .* (1 .+ Float64.(P["generic"]["sound_speed"]["c_sensitivity_relative"]))))
+        elseif sound_speed_m_s !== nothing && Float64(sound_speed_m_s) != S.c
+            error("The fit protocol $(P["version"]) fixes the sound speed at $(S.c) m/s, so a measured speed ($(sound_speed_m_s) m/s) cannot be used " *
+                "with it. What to do: fit with the generic protocol (preregistration_generic_v1.json), or leave the speed out.")
+        end
+        methods = _cf21_available_methods(dir)               # T29/I03: only the estimators preparation produced
+        loaded = _cf21_session_load(dir, am; estimators=methods); input = loaded.input; session = loaded.session
         m = match(r"^gopro_d3_([AB])$", rig["rig_id"]); preset_device = m === nothing ? nothing : String(m.captures[1])
         device = something(preset_device, rig["rig_id"])
         haskey(session, "device") && string(input.device) != string(session["device"]) && error("device mismatch: events $(input.device), session $(session["device"])")
@@ -277,17 +300,20 @@ function fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_p
         zfov = get(session, "zfov_deg", nothing)
         zfov === nothing || !haskey(prior_json, "zfov_deg") || abs(Float64(prior_json["zfov_deg"]) - Float64(zfov)) <= 0.01 ||
             error("lens prior ZFOV $(prior_json["zfov_deg"]) differs from session ZFOV $zfov")
-        (string(get(session, "eis_mode", "")) == "Off" || string(get(prior_json, "eis_mode", "")) == "Off") && !haskey(prior_json, "image_circle") &&
+        # T29/I05: a circle is required only for a camera + mode known to have one (GoPro Off); a detected circle is in the prior
+        _cf21_needs_image_circle(session, prior_json) && !haskey(prior_json, "image_circle") &&
             error("Off-mode session or prior without an image circle: protocol 4 refuses")
         identity = _cf21_camera_identity(session, rig)
         setting = _cf21_setting(rig, identity, setting_id)
-        log_bounds = _cf_focal_bounds(base, W, H, S.hfov_bounds)
-        obs = Dict(m => _cf21_observations(loaded.methods[m], events, S.c) for m in ("gcc", "srp"))
+        log_bounds = kind === :generic ? Tuple(log.(Float64.(P["generic"]["model_ladder"]["focal_scale_bounds"]))) :
+            _cf_focal_bounds(base, W, H, S.hfov_bounds)
+        obs = Dict(m => _cf21_observations(loaded.methods[m], events, S.c) for m in methods)
         gate = nothing
         if event_gate !== :none
             event_gate === :primary || throw(ArgumentError("event_gate must be :none or :primary"))
             haskey(P, "event_gate") || error("event_gate=:primary needs a protocol-5 preregistration")
-            obs, loaded, gate = _cf_apply_event_gate(obs, loaded, events, string(device), P["event_gate"])
+            obs, loaded, gate = kind === :generic ? _cf21_apply_generic_gate(obs, loaded, events, am, S.c, P["generic"]["event_gate"]) :
+                _cf_apply_event_gate(obs, loaded, events, string(device), P["event_gate"])
         end
         training = Dict(m => _cf_take(obs[m], loaded.train) for m in keys(obs))
         blocks = loaded.train_blocks; length(blocks) >= 2 || error("fewer than two training blocks with eligible events")
@@ -300,14 +326,19 @@ function fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_p
             "preregistration" => Dict("path" => abspath(preregistration), "sha256" => sha256_file(preregistration)),
             "lens_prior" => Dict("path" => abspath(lens_prior), "sha256" => sha256_file(lens_prior)), "source_sha256" => _cf_source_hashes(),
             "fit_v2_1_source_sha256" => Dict(f => sha256_file(joinpath(@__DIR__, f)) for f in ("fit_v2_1.jl", "array_model.jl", "calibration_v2_1.jl")),
-            "rig" => Dict("rig_id" => rig["rig_id"], "sha256" => get(rig, "rig_sha256", nothing), "array" => string(am)))
+            "rig" => Dict("rig_id" => rig["rig_id"], "sha256" => get(rig, "rig_sha256", nothing), "array" => string(am)),
+            "protocol_kind" => string(kind), "estimators_available" => collect(methods),
+            "sound_speed" => Dict("m_s" => S.c, "source" => c_source))
 
         # ---- (1) training-only selection: stage A then stage B ------------------------------
-        lobo = _cf_lobo(training, blocks, base, W, H, S, log_bounds; threads=threads)
+        lobo = _cf_lobo(training, blocks, base, W, H, S, log_bounds; methods=methods, threads=threads)
+        # an estimator the rig does not have is never finite, so the protocol-6 rule never selects it (D3: both present)
+        "srp" in methods || (lobo["srp"] = Dict{String,Any}(l => _cf21_absent_lobo_entry() for l in ("M0", "M1", "M2", "M3")))
         (model, method), rule = _cf_select(lobo, S)
+        "srp" in methods || (rule["estimators_available"] = collect(methods))
         candidates = Dict{String,Any}(ladder * "/" * m => Dict{String,Any}("equal_block_mean_median_deg" => lobo[m][ladder].aggregate,
             "lobo_pooled_p90_deg" => lobo[m][ladder].pooled_p90, "fold_scores_deg" => lobo[m][ladder].scores,
-            "fold_spread" => _cf_fold_spread([f.fits[ladder].fit for f in lobo[m][ladder].folds], W, H)) for m in ("gcc", "srp") for ladder in ("M0", "M1", "M2", "M3"))
+            "fold_spread" => _cf_fold_spread([f.fits[ladder].fit for f in lobo[m][ladder].folds], W, H)) for m in methods for ladder in ("M0", "M1", "M2", "M3"))
         if has_iori
             stage_b = _cf_eis_stage(obs[method], loaded.train, blocks, model, base, W, H, S, log_bounds, ev; threads=threads)
             eis_name = stage_b.selected.name; eis_evidence = stage_b.evidence
@@ -337,11 +368,12 @@ function fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_p
         # ---- (2) single held-out replay -----------------------------------------------------
         held = _cf_take(o, loaded.heldout)
         held_v2 = _cf_common(_cf_fit_pixels(trainfit, held), held.x, held.y, trainfit.lens, W, H)
-        held_base = _cf_common(_cf21_baseline_pixels(held, base, W, H), held.x, held.y, trainfit.lens, W, H)
+        c_base = kind === :generic ? S.c : 1540.0
+        held_base = _cf_common(_cf21_baseline_pixels(held, base, W, H; c=c_base), held.x, held.y, trainfit.lens, W, H)
         evaluation = Dict{String,Any}("schema_version" => "clicker-constrained-v2-session-evaluation/1.0", "created_utc" => string(Dates.now(Dates.UTC)) * "Z",
             "selection_sha256" => selection_sha, "selected" => model * "/" * method, "eis_convention" => eis_name,
             "heldout_event_ids" => held.event_id, "v2_training_only" => held_v2.summary, "uncalibrated_baseline" => held_base.summary,
-            "baseline_kind" => _cf21_baseline_kind(am),
+            "baseline_kind" => _cf21_baseline_kind(am; c=c_base),
             "eis" => has_iori ? _cf_eis_heldout(selection, plain, ev, S, loaded, W, H) : nothing, "reference_lens" => "v2 training-only lens")
         is_d3_array(am) && (evaluation["d3_baseline"] = held_base.summary)
         write_json(paths["evaluation.json"], evaluation); evaluation_sha = sha256_file(paths["evaluation.json"])
@@ -349,7 +381,7 @@ function fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_p
         # ---- (3) deployment, baseline, transfer, coverage -----------------------------------
         deploy = _cf_fit_model(o, model, base, W, H, S; log_bounds=log_bounds)
         all_v2 = _cf_common(_cf_fit_pixels(deploy, o), o.x, o.y, deploy.lens, W, H)
-        all_base = _cf_common(_cf21_baseline_pixels(o, base, W, H), o.x, o.y, deploy.lens, W, H)
+        all_base = _cf_common(_cf21_baseline_pixels(o, base, W, H; c=c_base), o.x, o.y, deploy.lens, W, H)
         transfers = Any[]
         for path in transfer_profiles
             profile = validate_calibration_2_1(read_json(path)).data
@@ -397,7 +429,7 @@ function fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_p
         session_date === nothing && (session_date = get(session, "recording_date", nothing))
         valid_from = session_date !== nothing ? session_date : get(get(rig, "mount", Dict()), "mounted_on", nothing)
         metrics = Dict{String,Any}("angular_error_definition" => P["common_metric"], "heldout_reused_training_only" => held_v2.summary,
-            "heldout_uncalibrated_baseline" => held_base.summary, "uncalibrated_in_sample" => all_base.summary, "baseline_kind" => _cf21_baseline_kind(am),
+            "heldout_uncalibrated_baseline" => held_base.summary, "uncalibrated_in_sample" => all_base.summary, "baseline_kind" => _cf21_baseline_kind(am; c=c_base),
             "deployment_in_sample" => all_v2.summary,
             "lobo_equal_block_mean_median_deg" => candidates[model * "/" * method]["equal_block_mean_median_deg"],
             "fold_stability" => fold_spread, "transfer" => transfers, "c_sensitivity" => c_rows,
@@ -408,7 +440,12 @@ function fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_p
         end
         provenance = merge(inputs, Dict{String,Any}("selection_sha256" => selection_sha, "evaluation_sha256" => evaluation_sha,
             "software" => Dict("Julia" => string(VERSION), "Optim" => string(pkgversion(Optim))), "git_commit" => _cf_git_commit(),
-            "created_utc" => string(Dates.now(Dates.UTC)) * "Z", "session" => Dict("eis_mode" => get(session, "eis_mode", nothing), "date" => session_date)))
+            "created_utc" => string(Dates.now(Dates.UTC)) * "Z", "session" => Dict("eis_mode" => get(session, "eis_mode", nothing), "date" => session_date),
+            "lens_family" => family,
+            # T29/I05: where the stabilisation label came from, and the circle S2 detected (separately)
+            "stabilisation_source" => _cf21_stabilisation_source(session),
+            "image_circle_source" => haskey(prior_json, "image_circle") ? "detected by S2 (in the lens prior)" : "none",
+            "image_circle_required" => _cf21_needs_image_circle(session, prior_json)))
         fs_hz = Float64(first(events.fs))
         write_calibration_v2_1(paths["calibration_v2_1.json"]; rig=rig, setting_id=setting, rotation=rotation, lens=deploy.lens, width=W, height=H,
             sound_speed_m_s=S.c, model_ladder_choice=model, metrics=metrics, provenance=provenance, camera_identity=identity, sample_rate_hz=fs_hz,

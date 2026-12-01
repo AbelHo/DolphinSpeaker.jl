@@ -11,6 +11,7 @@ const ARRAY_SVD_TOL = 1e-3                 # σ2/σ1 (collinear) and σ3/σ1 (pl
 const ARRAY_HINT_TOL = 1e-3                # |n·front_hint| below this: the front side is undefined
 const ARRAY_MIN_SPACING_M = 0.01
 const ARRAY_DEFAULT_TIMING_SIGMA_S = 1 / 192000
+const ARRAY_MIN_DIRECTION_NORM = 1e-6       # non-planar |v| below this: no direction (T29/M02)
 
 _am_refuse(msg) = throw(ArgumentError(msg))
 
@@ -165,8 +166,20 @@ function validate_rig(rig::AbstractDict)
     c === nothing || (_rig_num(c) && lo <= c <= hi) || _am_refuse("The sound speed must be between $lo and $hi m/s in $medium.")
     sync = _rig_get(r, "sync", "")
     method = _rig_get(sync, "method", "sync.")
-    method in ("camera_audio", "marked_event", "offset") || _am_refuse("sync.method must be camera_audio, marked_event or offset.")
+    method in ("camera_audio", "marked_event", "offset", "sync_tone") || _am_refuse("sync.method must be camera_audio, marked_event, offset or sync_tone.")
     method == "offset" && !_rig_num(get(sync, "offset_s", nothing)) && _am_refuse("sync method 'offset' needs offset_s (seconds).")
+    # T29: sync tone (a tone into the camera's sound and one recorder channel) and per-recording sync (each video file with
+    # its own recorder file)
+    if method == "sync_tone"
+        tch = get(sync, "recorder_channel", nothing)
+        tch isa Integer && tch >= 1 || _am_refuse("The sync tone needs the recorder channel that carries it (sync.recorder_channel, 1, 2, ...).")
+        nch === nothing || tch <= nch || _am_refuse("The sync tone channel $tch is larger than the recorder's $(nch) channels.")
+        any(s -> s["recorder_channel"] == tch, sensors) && _am_refuse("The sync tone channel $tch is also a hydrophone's channel. Give the tone its own channel.")
+        band = get(sync, "band_hz", nothing)
+        band === nothing || (band isa AbstractVector && length(band) == 2 && all(_rig_num, band) && 0 < band[1] < band[2]) ||
+            _am_refuse("sync.band_hz must be two frequencies [low, high] in Hz.")
+    end
+    get(sync, "mode", "continuous") in ("continuous", "per_recording") || _am_refuse("sync.mode must be continuous or per_recording.")
     source = get(r, "source", Dict())
     source isa AbstractDict && get(source, "kind", "clicker") in ("clicker", "pinger", "tap", "other") ||
         _am_refuse("source.kind must be clicker, pinger, tap or other.")
@@ -273,7 +286,10 @@ function _am_solve(solver, a::ArrayModel, dt, c, tol, sbuf)
     s = solver \ dt
     v1 = -s[1] * c; v2 = -s[2] * c; v3 = -s[3] * c
     nv = sqrt(v1 * v1 + v2 * v2 + v3 * v3)
-    (isfinite(nv) && abs(nv - 1) <= tol) || return (NaN, NaN, NaN, "impossible_tdoa", nv)
+    # T29/M02: a zero (or numerically zero) vector has no direction; refuse it BEFORE the norm tolerance, which can
+    # reach 1 for a compact array (then |0 - 1| <= tol would pass and v/|v| be NaN)
+    (isfinite(nv) && nv > ARRAY_MIN_DIRECTION_NORM) || return (NaN, NaN, NaN, "impossible_tdoa", nv)
+    abs(nv - 1) <= tol || return (NaN, NaN, NaN, "impossible_tdoa", nv)
     return (v1 / nv, v2 / nv, v3 / nv, "ok", nv)
 end
 

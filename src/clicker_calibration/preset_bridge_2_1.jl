@@ -315,6 +315,52 @@ function _c21_tool_versions()
 end
 
 """
+    _c21_exact_frames_2(o, detection_types, fps, warnings) -> (; filmed, n_changed, recorder_file_starts_s)
+
+T29 (T28 leftover I10/I11 for this runner): the frames of `detection_pixels.csv` written by `run_contiguous_folders_2`
+(nominal fps inside each chapter, recorder files placed by container durations) replaced by the exact ones of
+`run_contiguous_folders_multitdoa_2`: recorder files placed by the sync's sample counts (`_mt2_recorder_starts`), the
+frame = the last frame whose container PTS is at or before the click (`_mt2_frames_2`). A row the camera did not film
+keeps its nearest frame and loses its pixel (NaN); its reason becomes `not_filmed`. The legacy mapper is unchanged.
+Rewrites detection_pixels.csv and detection_pixels__color255_webui.csv; returns which rows were filmed.
+"""
+function _c21_exact_frames_2(o, detection_types, fps, warnings)
+    isdefined(@__MODULE__, :_mt2_frames_2) || Base.include(@__MODULE__, joinpath(@__DIR__, "..", "run_multitdoa_2.jl"))
+    info = _clicker_call(:read_json, joinpath(o.res_dir2, "sync_affine.json"))
+    durations = Float64.(get_duration.(o.audlist))
+    starts = Base.invokelatest(_mt2_recorder_starts, info, o.audlist, durations, warnings)
+    pts = Base.invokelatest(_mt2_pts_tables, o.vidlist)
+    total = sum(length, pts)
+    model = Base.invokelatest(_mt2_with_pieces, o.sync_model, info)      # per-recording sync: one affine per recorder file
+    frames = Int[]; filmed = Bool[]
+    for dt in detection_types
+        for (ind, res) in enumerate(o.results)
+            res === nothing && continue
+            rounded = res[dt][1]
+            times = _rc2_detection_times(res, dt, length(rounded), fps)
+            times === nothing && (times = (rounded .- 1) ./ fps)
+            fm = Base.invokelatest(_mt2_frames_2, model, starts[ind] .+ times, fps, pts, total)
+            append!(frames, fm.frame); append!(filmed, fm.filmed)
+        end
+    end
+    dp = joinpath(o.res_dir2, "detection_pixels.csv")
+    df = CSV.read(dp, DataFrame)
+    nrow(df) == length(frames) || error("detection_pixels.csv has $(nrow(df)) rows, but $(length(frames)) detection times were found; " *
+        "the exact frames cannot be assigned")
+    n_changed = count(df.frame .!= frames)
+    df.frame = frames
+    df.px = Float64.(df.px); df.py = Float64.(df.py)
+    df.px[.!filmed] .= NaN; df.py[.!filmed] .= NaN
+    CSV.write(dp, df)
+    web = copy(df); web.type = web.shape
+    nrow(web) > 0 && (web[:, ["r", "g", "b"]] = web[:, ["r", "g", "b"]] .* 255.0)
+    CSV.write(splitext(dp)[1] * "__color255_webui.csv", web)
+    any(.!filmed) && push!(warnings, "$(count(.!filmed)) detection rows are from times the camera was not filming; they keep the nearest " *
+        "frame number, have no pixel, and their status is not_filmed")
+    return (; filmed=BitVector(filmed), n_changed, recorder_file_starts_s=starts)
+end
+
+"""
     run_contiguous_folders_calibrated_2_1(folder, rig; res_dir, c_m_s=nothing, calibration_path=:auto,
         setting_id=nothing, detection=:dolphin, sync=:affine, registry_location=nothing, kwargs...)
 
@@ -362,10 +408,18 @@ function _run_contiguous_folders_calibrated_2_1(folder, rigsrc, res_dir, c_m_s, 
     vidlist, audlist = Base.invokelatest(split_vid_au, folder; readdir_func=readdir_all)
     isempty(vidlist) && refuse("No video files were found in $folder. Check that the folder holds the camera's videos.")
     isempty(audlist) && refuse("No recorder files were found in $folder. Check that the folder holds the recorder's sound files.")
+    # T29/I21: this runner's pipeline finds recorder files by extension; a sound file it would skip is refused plainly
+    # instead of silently shortening the take (run_contiguous_folders_multitdoa_2 decodes any format)
+    probed, unreadable = _rs21_recorder_files_2(folder, vidlist)
+    skipped = setdiff(abspath.(probed), abspath.(audlist))
+    isempty(skipped) && isempty(unreadable) || refuse("These recorder files cannot be read by this runner: " *
+        "$(join(basename.(vcat(skipped, unreadable)), ", ")). What to do: convert them to WAV or FLAC, or use " *
+        "run_contiguous_folders_multitdoa_2, which reads any sound format.")
     record["n_videos"] = length(vidlist); record["n_audio"] = length(audlist)
 
     # camera identity of every chapter (GPMF when present, else container metadata)
     idents = _clicker_call(:_pg_tool, _clicker_call(:_pg_media_tool), "identify", "--rig", rig_path, vidlist...; operation="media identity $(basename(folder))")
+    _rs21_named!(idents, rig)                       # T29/I06: canonical camera key with the rig's camera name
     ident = idents[1]; record["camera_identity"] = ident["camera_identity"]
     keys_ = unique([r["camera_key"] for r in idents])
     length(keys_) == 1 || refuse("The videos of $folder come from different cameras ($(join(string.(keys_), ", "))). " *
@@ -437,6 +491,11 @@ function _run_contiguous_folders_calibrated_2_1(folder, rigsrc, res_dir, c_m_s, 
 
     run_kwargs = [kv for kv in kwargs if first(kv) !== :flag_return]
     detection_types = get(Dict(kwargs), :detection_types, 1:2)
+    # T29: the overlay video is drawn here after the exact frames are in place (unless a spectrogram video is asked for,
+    # which run_contiguous_folders_2 makes together with its overlay)
+    want_overlay = get(Dict(kwargs), :flag_overlayvideo, true) === true
+    own_overlay = want_overlay && get(Dict(kwargs), :flag_spectro, false) !== true
+    own_overlay && (run_kwargs = vcat([kv for kv in run_kwargs if first(kv) !== :flag_overlayvideo], [:flag_overlayvideo => false]))
     out = nothing
     try
         (out, preset) = with_clicker_calibration_2_1(rig, profile; c_m_s=cms, fs=fs, n_channels=nch, detection=detection) do cal
@@ -448,6 +507,12 @@ function _run_contiguous_folders_calibrated_2_1(folder, rigsrc, res_dir, c_m_s, 
             # reasons for every row of detection_pixels.csv
             fps = get_fps(o.vidlist[1])
             rr = _c21_detection_reasons(cal, o, detection_types, fps)
+            exact = _c21_exact_frames_2(o, detection_types, fps, record["warnings"])     # T29: exact frames, sample-based starts
+            record["frames"] = "exact (container PTS; recorder files placed by the sync's sample counts)"
+            record["frames_changed_vs_nominal"] = exact.n_changed
+            record["recorder_file_starts_s"] = exact.recorder_file_starts_s
+            reasons = Any[rr.reasons...]; reasons[.!exact.filmed] .= "not_filmed"
+            rr = merge(rr, (; reasons))
             dp = joinpath(o.res_dir2, "detection_pixels.csv")
             st = joinpath(o.res_dir2, "detection_pixels_status.csv")
             isfile(st) && mv(st, joinpath(o.res_dir2, "detection_pixels_status_t6.csv"); force=true)
@@ -460,6 +525,18 @@ function _run_contiguous_folders_calibrated_2_1(folder, rigsrc, res_dir, c_m_s, 
                 _clicker_call(:validity_summary_2, st; fps=fps, title="$(rig["rig_id"]) $(basename(folder))")
             catch err
                 push!(record["warnings"], "validity summary not written: " * first(sprint(showerror, err), 300))
+            end
+            if own_overlay
+                tmp = joinpath(o.res_dir2, "tmp_overlay")
+                try
+                    over = overlay_annotations_on_video(valid.out_path, o.output_vidname, splitext(o.output_vidname)[1] * "_overlaid.mkv";
+                        mode=:VideoIO, radius=get(Dict(kwargs), :overlay_radius, 32), tmpdir=tmp)
+                    combine_vidau(over, o.audlist; vidau_syncdiff=o.delays, MERGE_VID_AU_DYNAMIC_NORM=true, rx_vect=rx_vect)
+                catch err
+                    push!(record["warnings"], "the overlay video could not be made: " * first(sprint(showerror, err), 300))
+                finally
+                    rm(tmp; recursive=true, force=true)
+                end
             end
             (; o..., calibration_used=record, status_counts=valid.counts)
         end

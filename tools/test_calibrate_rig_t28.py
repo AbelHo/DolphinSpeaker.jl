@@ -54,9 +54,10 @@ def test_i04_default_fit_protocol_is_tracked_and_checked(tmp_path):
 def test_i04_unreadable_protocol_stops_before_preparation(tmp_path, data_root):  # noqa: F811
     c = sim_campaign(tmp_path, data_root, fit_preregistration=str(tmp_path / "missing.json"))
     c.advance()
-    st = c.stage("S3_prepare")
+    # T29: checked before the data check (S1) too, so the long preparation never starts
+    st = c.stage("S1_board_coverage")
     assert st["status"] == "failed" and "fit protocol" in st["message"]
-    assert c.stage("S5_review")["status"] == "pending"                              # no review asked before the fix
+    assert c.stage("S3_prepare")["status"] == "pending" and c.stage("S5_review")["status"] == "pending"
 
 
 @needs_ffmpeg
@@ -67,7 +68,9 @@ def test_i02_fit_folder_keyed_by_protocol_content(tmp_path, data_root):  # noqa:
     key = next(iter(fits))
     first_dir = fits[key]["out_dir"]
     cfg = json.loads(next(Path(first_dir).glob("config_fit_acceptance.json")).read_text())
-    assert cfg["fit_preregistration"] == str(cr.DEFAULT_FIT_PREREG)                 # always the effective file
+    rid = cfg["rig_id"]                                                             # always the effective file
+    # T29: protocol 6 for the GoPro + D3 presets, the generic protocol for every other rig
+    assert cfg["fit_preregistration"] == str(cr.DEFAULT_FIT_PREREG if rid in cr.D3_PRESET_RIGS else cr.GENERIC_FIT_PREREG)
     other = tmp_path / "prereg_other.json"
     other.write_text(json.dumps({**json.loads(cr.DEFAULT_FIT_PREREG.read_text()), "note": "another protocol"}))
     c.set_options(fit_preregistration=str(other))

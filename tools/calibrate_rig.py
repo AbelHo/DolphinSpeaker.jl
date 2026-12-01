@@ -69,6 +69,10 @@ RIG_SCHEMA = "calibrate_rig/rig/1"
 FIT_CONFIG_SCHEMA = "calibrate_rig/fit_install_config/1"
 # the tracked fit protocol (T28/I04): the same default as tools/run_clicker_fit_install_v2.jl
 DEFAULT_FIT_PREREG = REPO / "calibration_records" / "preregistration" / "preregistration_v6.json"
+# T29: every rig that is not a GoPro + D3 preset is fitted under the generic protocol (rig sound speed, its own estimators,
+# gate and focal bounds); the presets keep protocol 6
+GENERIC_FIT_PREREG = REPO / "calibration_records" / "preregistration" / "preregistration_generic_v1.json"
+D3_PRESET_RIGS = ("gopro_d3_A", "gopro_d3_B")
 DRIVER_VERSION = "1"
 PREPARE_LAYOUT = 2          # 2: sessions recorded together share one parent dir (cross-rig matches)
 
@@ -534,8 +538,17 @@ def check_rig(rig: dict) -> list[str]:
     fr = rig.get("frames") or {}
     if fr and (fr.get("array") != "x_right_y_up_z_forward" or fr.get("camera") != "x_right_y_up_z_forward"):
         probs.append("This rig file uses an unsupported axis convention.")
-    if (rig.get("sync") or {}).get("method") not in (None, "camera_audio", "marked_event", "offset"):
-        probs.append("The sync method must be camera sound, a marked clap/flash, or a typed offset.")
+    sync = rig.get("sync") or {}
+    if sync.get("method") not in (None, "camera_audio", "marked_event", "offset", "sync_tone"):
+        probs.append("The sync method must be camera sound, a marked clap/flash, a typed offset, or a sync tone.")
+    if sync.get("method") == "sync_tone":    # T29 item 11
+        ch = sync.get("recorder_channel")
+        if not isinstance(ch, int) or isinstance(ch, bool) or ch < 1:
+            probs.append("Give the recorder channel that carries the sync tone (1, 2, ...).")
+        elif any(s.get("recorder_channel") == ch for s in (rig.get("array") or {}).get("sensors") or []):
+            probs.append(f"The sync tone channel {ch} is also a sensor's channel. Give the tone its own channel.")
+    if sync.get("mode") not in (None, "continuous", "per_recording"):
+        probs.append("The sync mode must be continuous or per recording.")
     return probs
 
 
@@ -798,10 +811,26 @@ def _overlap_s(a, b):
     return (min(ea, eb) - max(sa, sb)).total_seconds()
 
 
-def group_sessions(recordings) -> tuple[list[dict], list[dict]]:
+def _per_recording_pairs(vids, auds):
+    """T29 item 10: [(video, audio)] when every video recording has exactly one sound recording (same count, in time
+    order, each pair overlapping when times are known), else None."""
+    if len(vids) < 2 or len(vids) != len(auds):
+        return None
+    key = lambda r: (r.get("start") or "", r["names"][0])   # noqa: E731
+    pairs = list(zip(sorted(vids, key=key), sorted(auds, key=key)))
+    for v, a in pairs:
+        o = _overlap_s(v, a)
+        if o is not None and o <= 0:
+            return None
+    return pairs
+
+
+def group_sessions(recordings, per_recording=(), auto_per_recording=()) -> tuple[list[dict], list[dict]]:
     """Per folder: video + audio = clicker session(s); video only = checkerboard; audio only = audio_only.
     In a clicker folder each video recording is paired with the sound recording(s) that overlap it in time.
-    Returns (sessions, notes) where notes are plain-language remarks for the checklist."""
+    T29 item 10: in a folder of `per_recording` (the rig's sync.mode, files not chained) or of `auto_per_recording`
+    (a generic rig whose files have gaps), video k + sound k form ONE clicker session synced pair by pair
+    (`sync_mode: per_recording`). Returns (sessions, notes) where notes are plain-language remarks for the checklist."""
     by_folder, sessions, notes = {}, [], []
     for r in recordings:
         by_folder.setdefault(r["folder"], []).append(r)
@@ -809,6 +838,15 @@ def group_sessions(recordings) -> tuple[list[dict], list[dict]]:
         vids = [r for r in recs if r["kind"] == "video"]
         auds = [r for r in recs if r["kind"] == "audio"]
         base = {"folder": folder, "excluded": False}
+        pairs = _per_recording_pairs(vids, auds) if folder in per_recording or folder in auto_per_recording else None
+        if pairs:
+            sessions.append({**base, "kind": "clicker", "videos": [v["id"] for v, _ in pairs], "audio": [a["id"] for _, a in pairs],
+                             "pairing": "per recording: each video file with the recorder file made at the same time",
+                             "sync_mode": "per_recording"})
+            continue
+        if folder in per_recording and vids and auds:
+            notes.append({"kind": "pairing_guess", "folder": folder, "video": vids[0]["id"], "audio": [a["id"] for a in auds],
+                          "how": "per-recording sync needs one recorder file per video file; the files were paired by time"})
         if vids and not auds:
             sessions.append({**base, "kind": "checkerboard", "videos": [v["id"] for v in vids], "audio": []})
         elif auds and not vids:
@@ -869,9 +907,12 @@ def _unique_recording_ids(recordings):
                 f"{base}__{r['kind']}_{hash_obj(r['files'])[:8]}"
 
 
-def discover(paths, exclude=(), identify=None, workers=8, on_progress=None) -> Inventory:
+def discover(paths, exclude=(), identify=None, workers=8, on_progress=None, per_recording=None) -> Inventory:
     """Find every file under `paths` (any extension), classify it with ffprobe, link multi-file
-    recordings and group folders into sessions. Read-only: writes nothing."""
+    recordings and group folders into sessions. Read-only: writes nothing.
+    `per_recording(file_record)` (T29 item 10) -> True (the camera's rig declares sync.mode per_recording: the folder's
+    files are not chained, each video with its own recorder file), "auto" (a generic rig without a mode: a folder whose
+    files stay separate recordings is synced pair by pair), or False."""
     paths = [str(Path(p).expanduser().resolve()) for p in paths]
     listing, missing = walk_inputs(paths, exclude)
     _emit(on_progress, "S0_discover", f"Reading {len(listing)} files", 0.0)
@@ -893,14 +934,18 @@ def discover(paths, exclude=(), identify=None, workers=8, on_progress=None) -> I
     folders = {}
     for r in media:
         folders.setdefault((r["folder"], r["kind"]), []).append(r)
+    flags = {r["folder"]: per_recording(r) for r in media if r["kind"] == "video"} if per_recording else {}
+    declared = {f for f, v in flags.items() if v is True}
+    auto = {f for f, v in flags.items() if v == "auto"}
     recordings = []
     for (folder, kind), fs in sorted(folders.items()):
-        for chain in chain_recordings(fs):
+        chains = [[f] for f in sorted(fs, key=lambda f: (f.get("start") or "", f["name"]))] if folder in declared else chain_recordings(fs)
+        for chain in chains:
             stem = Path(chain[0]["name"]).stem
             rid = f"{slug(Path(folder).parent.name, 20)}__{slug(Path(folder).name, 30)}__{slug(stem, 30)}"
             recordings.append(_recording(rid, chain))
     _unique_recording_ids(recordings)
-    sessions, notes = group_sessions(recordings)
+    sessions, notes = group_sessions(recordings, per_recording=declared, auto_per_recording=auto)
     for r in recs:
         r.pop("_chained_by", None)
     inv = Inventory(schema=INVENTORY_SCHEMA, created=now(), inputs=paths, missing_inputs=missing,
@@ -994,6 +1039,13 @@ class Hooks:
                "--workers", str(self.c.workers())]
         if pattern:
             cmd += ["--pattern", pattern]
+        if group["rig_id"] not in D3_PRESET_RIGS and ident.get("camera_identity"):
+            # T29/I06: the board result carries the clips' real identity with the rig's camera name (canonical camera key);
+            # the GoPro + D3 presets keep the earlier block, so their lens files stay byte-identical
+            cid = dict(ident["camera_identity"])
+            cid["name"] = group.get("camera_name") or cid.get("name")
+            atomic_write(out_root / "camera_identity.json", json.dumps(cid, indent=1, default=str))
+            cmd += ["--camera-identity", str(out_root / "camera_identity.json")]
         self.c.run_job(f"intrinsics_{group['rig_id']}_{group['setting_id']}", cmd, timeout_s=4 * 3600,
                        on_progress=on_progress, stage="S2_intrinsics")
         run_dir = out_root / group["rig_id"] / _intrinsics_slug(eis)
@@ -1668,6 +1720,27 @@ class Campaign:
         self.save()
 
     # ---------------------------------------------------------------- resolution (inventory + rigs -> plan)
+    def _per_recording_flag(self):
+        """T29 item 10: discovery's per-recording test for one video file: True when the rig of its camera declares
+        sync.mode per_recording, "auto" for a generic rig (not a GoPro + D3 preset) without a mode, else False."""
+        rigs = self.rigs()
+        over = self.state["overrides"]["cameras"]
+
+        def flag(rec):
+            rig = rigs.get(over.get(rec.get("camera_key")) or "")
+            if rig is None:
+                hits = [r for r in rigs.values() if (r.get("camera") or {}).get("match")
+                        and _camera_matches(r["camera"]["match"], rec.get("identity") or {})]
+                hits = hits or [r for r in rigs.values() if (r.get("camera") or {}).get("match") == {}]
+                rig = hits[0] if len(hits) == 1 else None
+            if rig is None:
+                return False
+            mode = (rig.get("sync") or {}).get("mode")
+            if mode == "per_recording":
+                return True
+            return "auto" if mode is None and rig.get("rig_id") not in D3_PRESET_RIGS else False
+        return flag
+
     def _video_assignment(self, rec, rigs):
         """(rig_id | None, setting_id | None, problem message | None) for one video recording."""
         mi = _media_identity()
@@ -1740,7 +1813,8 @@ class Campaign:
                             "rig_id": a["rig_id"], "setting_id": a["setting_id"],
                             "setting_label": _setting_label(rigs[a["rig_id"]], a["setting_id"]),
                             "eis_mode": (rec.get("setting_identity") or {}).get("eis_mode") or a["setting_id"],
-                            "identity": rec.get("identity") or {}, "videos": [], "files": [], "recordings": []})
+                            "identity": rec.get("identity") or {}, "videos": [], "files": [], "recordings": [],
+                            "camera_name": (rigs[a["rig_id"]].get("camera") or {}).get("name")})
                         g["recordings"].append(vid)
                         g["videos"].extend(rec["files"])
                         for p in rec["files"]:
@@ -1751,14 +1825,20 @@ class Campaign:
                 a = vids[vid]
                 rec = inv.recording(vid)
                 aud = [inv.recording(x) for x in s["audio"]]
+                per_rec = s.get("sync_mode") == "per_recording"
+                # T29 item 10: a per-recording session holds every video file of the folder, each with its recorder file
+                files = [p for x in s["videos"] for p in inv.recording(x)["files"]] if per_rec else rec["files"]
+                sync = self.state["overrides"]["sync"].get(s["id"])
+                if per_rec:
+                    sync = {**(sync or {}), "mode": "per_recording"}
                 clickers.append({"session_id": s["id"], "folder": s["folder"], "rig_id": a["rig_id"],
-                                 "setting_id": a["setting_id"], "video_recording": vid, "videos": rec["files"],
+                                 "setting_id": a["setting_id"], "video_recording": vid, "videos": files,
                                  "audio_recordings": s["audio"], "audio": [p for x in aud for p in x["files"]],
                                  "audio_channels": aud[0].get("channels") if aud else None,
                                  "video_has_audio": rec.get("has_audio"), "start": rec.get("start"),
                                  "end": rec.get("end"), "width": (rec.get("setting_identity") or {}).get("width"),
                                  "height": (rec.get("setting_identity") or {}).get("height"),
-                                 "sync": self.state["overrides"]["sync"].get(s["id"])})
+                                 "sync": sync, "sync_mode": "per_recording" if per_rec else "continuous"})
         _label_clicker_groups(clickers)
         return {"videos": vids, "boards": [boards[k] for k in sorted(boards)], "clickers": clickers, "rigs": rigs}
 
@@ -1860,6 +1940,12 @@ class Campaign:
         if self.stage("S0_discover")["status"] != "done":
             return {"settings": {}, "items": self.stage("S0_discover")["verdict"]["items"], "status": "failed"}
         plan = self.resolve()
+        bad = self._fit_protocol_items(plan, "precheck")     # T29 (T28 leftover): also before "Check my data"
+        if bad:
+            self.state["precheck"] = {"status": "failed", "finished": now(), "items": bad, "message": bad[0]["title"]}
+            self.save()
+            self._write_checklist()
+            return {"settings": {}, "items": bad, "status": "failed"}
         h = hash_obj(self._precheck_inputs(plan))
         pc = self.state.get("precheck") or {}
         if not force and pc.get("status") == "done" and not pc.get("sources_keyed") and \
@@ -1997,7 +2083,7 @@ class Campaign:
                 raise StageFailed("The work folder is inside one of your recording folders. Choose a work folder "
                                   "somewhere else: the program never writes into the recording folders.")
         inv = discover(self.paths, exclude=[self.work_dir], workers=self.workers(),
-                       on_progress=on_progress, identify=self.hooks.identify)
+                       on_progress=on_progress, identify=self.hooks.identify, per_recording=self._per_recording_flag())
         write_json(self.work_dir / "inventory.json", inv)
         self._inventory = inv
         plan = self.resolve()
@@ -2019,7 +2105,9 @@ class Campaign:
         v = self._precheck(on_progress, force=False)
         pc = self.state.get("precheck") or {}
         if pc.get("status") != "done":
-            return "failed", {}, {"level": "FAIL", "items": v.get("items", [])}, "The data check could not run."
+            proto = [i for i in v.get("items", []) if i["id"].endswith(".fit_protocol")]
+            return "failed", {}, {"level": "FAIL", "items": v.get("items", [])}, \
+                proto[0]["detail"] if proto else "The data check could not run."
         items = v.get("items", [])
         return "done", {"verdict": pc["verdict_path"], "report": pc["report_path"], "fingerprint": pc["fingerprint"]}, \
             {"level": _worst(items), "items": items}, "Data check finished: see the coverage report."
@@ -2168,13 +2256,9 @@ class Campaign:
         return {s["session_dir"]: read_json(Path(s["session_dir"]) / "prepare_generic_manifest.json", {}) for s in specs}
 
     def _S3_prepare(self, plan, on_progress):
-        items = []
-        problem = fit_preregistration_problem(self.fit_preregistration())
-        if problem:     # T28/I04: checked before the long preparation and review, not only at the fit
-            items.append(item("S3.fit_protocol", "S3_prepare", "FAIL", "The fit protocol file cannot be read", problem,
-                              "Reinstall the program, or choose a readable protocol file in the advanced settings, then "
-                              "press Continue."))
-            return "failed", {}, {"level": "FAIL", "items": items}, problem
+        items = self._fit_protocol_items(plan, "S3_prepare")
+        if items:       # T28/I04: checked before the long preparation and review, not only at the fit
+            return "failed", {}, {"level": "FAIL", "items": items}, items[0]["detail"]
         ready = [c for c in plan["clickers"] if c["rig_id"] and c["setting_id"]]
         if not ready:
             items.append(item("S3.no_sessions", "S3_prepare", "MISSING", "No clicker recordings to calibrate with",
@@ -2319,7 +2403,7 @@ class Campaign:
             lens_path = (lens or {}).get("intrinsics_json")
             legacy_key = hash_obj([chosen["session_dir"], chosen["receipt_sha256"], self.state["rigs"][rid]["sha256"], lens_path])
             # T28/I02: the fit is keyed by the CONTENT of the lens and of the fit protocol, not only their paths
-            lens_sha, prereg_sha = sha_file(lens_path) if lens_path else None, sha_file(self.fit_preregistration())
+            lens_sha, prereg_sha = sha_file(lens_path) if lens_path else None, sha_file(self.fit_preregistration(rid))
             fit_key = hash_obj([chosen["session_dir"], chosen["receipt_sha256"], self.state["rigs"][rid]["sha256"], lens_path,
                                 lens_sha, prereg_sha])
 
@@ -2334,10 +2418,25 @@ class Campaign:
                         "fit_key": fit_key, "out_dir": str(d)})
         return out, notes
 
-    def fit_preregistration(self) -> Path:
-        """The fit protocol the S6 step uses: the fit_preregistration option, else the tracked default (T28/I04)."""
+    def fit_preregistration(self, rig_id=None) -> Path:
+        """The fit protocol the S6 step uses for `rig_id`: the fit_preregistration option, else the tracked default (T28/I04):
+        protocol 6 for the GoPro + D3 presets, the generic protocol for every other rig (T29)."""
         o = self.options.get("fit_preregistration")
-        return Path(o).expanduser().resolve() if o else DEFAULT_FIT_PREREG
+        if o:
+            return Path(o).expanduser().resolve()
+        return DEFAULT_FIT_PREREG if rig_id is None or rig_id in D3_PRESET_RIGS else GENERIC_FIT_PREREG
+
+    def _fit_protocol_items(self, plan, stage):
+        """FAIL items for unreadable fit protocols of the rigs that will be fitted (T28/I04; T29: also before the data check)."""
+        rigs = sorted({c["rig_id"] for c in plan["clickers"] if c.get("rig_id")}) or [None]
+        out = []
+        for path in sorted({str(self.fit_preregistration(r)) for r in rigs}):
+            problem = fit_preregistration_problem(path)
+            if problem:
+                out.append(item(f"{stage.split('_')[0]}.fit_protocol", stage, "FAIL", "The fit protocol file cannot be read", problem,
+                                "Reinstall the program, or choose a readable protocol file in the advanced settings, then "
+                                "press Continue."))
+        return out[:1]
 
     def _reuse_fit_products(self, u):
         """A rig change that does not touch the fit inputs (mount date, remount flag) gets a new fit dir, so the
@@ -2389,7 +2488,9 @@ class Campaign:
             cfg["lens_prior"] = u["lens"]["intrinsics_json"]
         if u.get("lens_borrowed_from"):
             cfg["note"] = f"lens borrowed from {u['lens_borrowed_from']} (no checkerboard for this rig and setting)"
-        cfg["fit_preregistration"] = str(self.fit_preregistration())
+        cfg["fit_preregistration"] = str(self.fit_preregistration(rid))
+        if rid not in D3_PRESET_RIGS and rig.get("sound_speed_m_s") is not None:
+            cfg["sound_speed_m_s"] = float(rig["sound_speed_m_s"])   # T29/I08: the take's speed, recorded in the fit config
         path = Path(u["out_dir"]) / f"config_{'_'.join(stages)}.json"
         write_json(path, cfg)
         return path

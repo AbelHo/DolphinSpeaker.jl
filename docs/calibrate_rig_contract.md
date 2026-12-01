@@ -83,8 +83,8 @@ sha256) into every profile it produces.
 | `array.position_uncertainty_m` | number | optional (default 0.001); used only for the validity tolerance (§4.2) |
 | `array.recorder` | object | `name`; `n_channels` (expected; mismatch = refusal with a message); `sample_rate_hz` null = read from the file, or a number that must match the file |
 | `source` | object | `kind` ∈ `clicker`, `pinger`, `tap`, `other`; `band_hz` [lo, hi]; `threshold` (detector-specific, null = the kind's default); `min_spacing_s`. The `clicker` defaults are today's preset values (T21 owns the defaults table) |
-| `sync` | object | `method` ∈ `camera_audio`, `marked_event`, `offset`; `offset` also needs `offset_s` (t_video = t_rec + offset_s); `marked_event` is filled by the UI (`events: [{t_video_s, t_rec_s}]`). T21 owns the details |
-| `sound_speed_m_s` | number or null | 1400–1600 in water (or 300–360 in air if `medium: "air"`); null = site default `CLICKER_SITE_SOUND_SPEED_M_S` |
+| `sync` | object | `method` ∈ `camera_audio`, `marked_event`, `offset`, `sync_tone` (T29); `offset` also needs `offset_s` (t_video = t_rec + offset_s); `marked_event` is filled by the UI (`events: [{t_video_s, t_rec_s}]`); `sync_tone` needs `recorder_channel` (the channel carrying the tone, not a sensor's) and takes `band_hz` [lo, hi] (default 2900–3100 Hz). Optional `mode` ∈ `continuous` (default), `per_recording` (T29: each video file has its own recorder file; every pair is synced on its own). Details: docs/calibrate_rig_sync.md |
+| `sound_speed_m_s` | number or null | 1400–1600 in water (or 300–360 in air if `medium: "air"`); null = site default `CLICKER_SITE_SOUND_SPEED_M_S`. T29: the generic fit (preregistration_generic_v1) fits at this speed (or at a speed measured for the calibration take, fit config `sound_speed_m_s`); the D3 presets keep protocol 6's 1530 m/s |
 | `medium` | string | optional `"water"` (default) or `"air"` (only changes the sound-speed range check) |
 | `mount` | object | optional. `mounted_on` ISO date (start of the profile validity window); `remount_declared` (relaxes acceptance's "rotation within 2° of the previous profile"); `rotation_prior_euler_xyz_rad` + `rotation_prior_sigma_deg` (rough prior for pre-check positions and as the fit's starting point; never a fit constraint) |
 | `frames` | object | fixed strings, present so a reader can check the convention; any other value is refused |
@@ -163,6 +163,12 @@ and the existing projection code, keep working for D3-shaped 2.1 profiles). The 
 - `source = "user"` when neither gives a serial; then `name` is the only identity.
 - **Camera key** (used by selection): GPMF `CASN`, else container `serial`, else `make|model|name`.
   2.0 profiles: `CASN` at the top of `camera_identity` (2.0 layout) is read as the camera key.
+- T29/I06: ONE key function everywhere: `camera_key_2_1` (Julia) = `media_identity.canonical_camera_key` (Python),
+  with `name` = the rig's `camera.name`; missing parts stay as empty slots (`TestMaker|TC-1|TestCam`, `||TestCam` when
+  the files carry no identifying metadata at all). The board output (intrinsics.json `camera_identity` + `camera_key`,
+  generic rigs), the session (one identity per chapter, which must agree), the fit, acceptance (`_acc_camera_key`), install
+  and runtime selection (`set_rig_calibration!`, `run_contiguous_folders_calibrated_2_1`: the recording's identity gets the
+  rig's camera name) all use it.
 
 ### 2.2 Lens families
 
@@ -182,9 +188,11 @@ the 2.0 key stays filled. The lens family is chosen by S2 (checkerboard, held-ou
 families are offered only for GoPro (or when the user selects them).
 
 **Fit support.** `fit_constrained_v2_1_session` accepts lens priors of the families `pinhole` (radial k1, k2),
-`fisheye`, `superview` and `superview2d` (the families the existing fitter scales). A `brown_conrady` prior is
-refused with a plain message ("does not support the lens family ... yet"): loading, validation and projection of
-`brown_conrady` profiles work, but the fitter would need a new focal/shape scaling for it. Open item.
+`brown_conrady` (T29: M1 scales fx and fy; the M2 diagnostic scales k1, k2, k3; p1, p2 are kept), `fisheye`,
+`superview` and `superview2d`. The checkerboard tool reports its `pinhole_k5` variant (k1 k2 p1 p2 k3) as
+`brown_conrady` (T29). Which family S2 picks: the rule of preregistration_generic_v1 (`lens_family_selection`): the
+simplest family within 5% of the best held-out board RMS; every family's score is in intrinsics.json
+`selection.lens_family_choice`. No camera name decides it.
 
 ### 2.3 Lifting 2.0 → 2.1 (in memory; the file on disk is never rewritten)
 
@@ -389,10 +397,22 @@ Install naming (T17): `<rig_id>__<setting_id>__<YYYYMMDD>.json` in the registry 
 ### `src/clicker_calibration/fit_v2_1.jl`
 ```julia
 fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_prior, setting_id=nothing,
-    transfer_profiles=String[], fit_status_label=nothing, threads=true, event_gate=:none) -> Dict   # report
+    transfer_profiles=String[], fit_status_label=nothing, threads=true, event_gate=:none,
+    sound_speed_m_s=nothing) -> Dict   # report
 ```
 - `rig`: rig.json path or Dict. Protocols 4–6 (same preregistrations), same model ladder, selection, gate,
   single held-out replay, deployment refit, transfer test, coverage, sound-speed sensitivity.
+- T29: also the generic protocol (`calibration_records/preregistration/preregistration_generic_v1.json`,
+  `constrained_v2_protocol_generic_v1()` in `fit_generic_2.jl`): the fit speed is `sound_speed_m_s` (a speed measured
+  for the calibration take), else rig.json's, else the site default (recorded in `provenance.sound_speed`); the
+  c-sensitivity refits are at ±2%; the M1 focal factor is searched in [0.8, 1.25] × the checkerboard lens; the gate is
+  the generic one (valid GCC direction at that speed, |GCC pair closure| < 0.5 sample, the delay misfit ≤ 1 sample where
+  the array has redundancy, the partner rig's match when one recorded too); the uncalibrated baseline uses that speed.
+  Under the D3 protocols a `sound_speed_m_s` other than 1530 is refused.
+- T29/I03: only the estimators the session has: gcc always, srp only when estimator_review.csv has valid srp rows
+  (`selection.json` `inputs.estimators_available`). T29/I05: an image circle is required only for a GoPro (GPMF / ZFOV)
+  in stabilisation Off; the profile records `provenance.stabilisation_source`, `image_circle_source` and
+  `image_circle_required`.
 - **Session inputs** (T21's generic prepare writes them): the `prepare_v2` files with N delay columns:
   `events.csv` `minmax2_d1..d<N>` (sensor order, reference = 0, samples) and optional `gcc_closure_samples`;
   `estimator_review.csv` `d1..d<N>`; `split.json`, `session.json`, sealed annotations. `event_iori.csv` is
@@ -440,7 +460,8 @@ One CONFIG per (rig, setting, session). Paths are relative to the CONFIG file's 
 | `campaign`, `campaign_date` | string, ISO date | `campaign_date` required; the default `valid_from`. `campaign` is the campaign id recorded in every registry entry; without it a re-install cannot supersede (§7.3) |
 | `sessions` | [path] | exactly ONE sealed session for now (several are refused, with a message) |
 | `lens_prior` / `intrinsics_dir` | path | intrinsics.json, or `<intrinsics_dir>/intrinsics.json`; required when the fit runs |
-| `fit_preregistration` | path | default `calibration_records/preregistration/preregistration_v6.json` (tracked; T28) |
+| `fit_preregistration` | path | default `calibration_records/preregistration/preregistration_v6.json` (tracked; T28) for the GoPro + D3 presets, `preregistration_generic_v1.json` for every other rig (T29) |
+| `sound_speed_m_s` | number | optional (T29): the speed of the calibration take for the generic protocol; the driver writes the rig's |
 | `event_gate` | string | `"primary"` (default) or `"none"` |
 | `transfer_profiles` | [path] | optional |
 | `precheck_verdict` | path | optional; recorded in acceptance.json |
