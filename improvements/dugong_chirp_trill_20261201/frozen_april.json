@@ -1,0 +1,118 @@
+{
+  "accepted_folders": [
+    "D1_080426",
+    "D1_120426"
+  ],
+  "ages": {
+    "base_epochs": 30,
+    "mined_epochs": 10
+  },
+  "april_inventory_sha256": "55710e7e7cd897a44a2e896ae61b273e0b794fea17a58bc76302dde71fba9e65",
+  "april_metrics_sha256": {
+    "baseline/base": "ed8df04aeaf6b7360c7f0304c6cdb54e93760042314dbd80083b878899406c4f",
+    "baseline/mined": "465e0f70a5c6cf3357083f0ac027b83d40d200fca2b20ed6a88281fde8bca746",
+    "mining/base": "ed8df04aeaf6b7360c7f0304c6cdb54e93760042314dbd80083b878899406c4f",
+    "mining/mined": "6efcca6200add8369bf7995f99d7bc615ebfb29a68dbd5a19a2eedd872ff91e0"
+  },
+  "april_table_sha256": {
+    "D1_080426": "8504c7c7ea8557fcf17d9b6137c5e856c411b387bd7982b3b0c5c3e2de925b89",
+    "D1_120426": "0511b88b8d55521c6f6dafe1e1964264462f31917a85dd5f1b4ec4e78a3b7396"
+  },
+  "audio_policy": {
+    "channels": 1,
+    "sample_rate": 48000,
+    "zero_frame_policy": "FFmpeg-verified empty FLAC retained"
+  },
+  "cutoff": 0.10669060051441193,
+  "decoder": {
+    "channels": [
+      "start",
+      "end",
+      "low",
+      "high",
+      "score",
+      "type",
+      "center",
+      "head"
+    ],
+    "context_samples": 384000,
+    "core_samples": 1536000,
+    "frequency_nms_iou": 0.3,
+    "peak_floor": 0.05,
+    "temporal_nms_iou": 0.5
+  },
+  "fold_seeds": [
+    20261301,
+    20261302,
+    20261303,
+    20261304
+  ],
+  "held_dates": [
+    [
+      8,
+      15
+    ],
+    [
+      9,
+      14
+    ],
+    [
+      10,
+      13
+    ],
+    [
+      11,
+      12
+    ]
+  ],
+  "preprocessing": {
+    "bands": 192,
+    "bounds_hz": [
+      250,
+      16000
+    ],
+    "hanns_samples": [
+      512,
+      2048
+    ],
+    "hops_samples": 192,
+    "power_floor": 1e-12,
+    "prior_mean_frames": 500
+  },
+  "protocol_commit": "c4b223d",
+  "refit_seed": 20261401,
+  "runtime": {
+    "cuda": "13.0",
+    "network_autocast": "bfloat16",
+    "torch": "2.11.0+cu130"
+  },
+  "selected_phase": "mined",
+  "selected_revision": "mining",
+  "selection_rule": "strict joint recall then precision; otherwise minimum recall then precision",
+  "sources": {
+    "improvements/dugong_chirp_trill_20261201/corpus.py": "5ef4a1c0cdbb9cc715f2e66883c3f4813a90cdee6337bfca4c80b3eb4a0312c3",
+    "improvements/dugong_chirp_trill_20261201/detector.py": "031c82485bf5443b58db95eb8d02057ff0338f8979ce3de62ee3f48cd296375a",
+    "improvements/dugong_chirp_trill_20261201/experiment.py": "b2e2fa6fd2556b0689c7d219072937f5709f7294cbf4de4d1587782f97f452a8",
+    "improvements/dugong_chirp_trill_20261201/pilot_run.py": "3afdb6a7cbb5fc727c88a96e61e384ad270773e7cac49b24ec41e23e2258ad90",
+    "improvements/dugong_chirp_trill_20261201/run_job.py": "f4f72a9b9e2122ed33b56c995c6d2db0c50a9b12980dc2bdfb90a12649aa804d",
+    "improvements/dugong_chirp_trill_20261201/scoring.py": "c61eaf8ba8c28f2672136c8c1b254edd1277c045b20785522bd2b906619706a9",
+    "improvements/dugong_chirp_trill_20261201/training.py": "b63806c7e42aea17785091cabb87025a9639716538c74f152a39c14cc1e3ee1f",
+    "improvements/tonal_ridge_20261128/audio_compat.py": "e18db0c28d617254ff20c770655508858b26ea42d764252b9a10d503f9cbc1a0",
+    "improvements/tonal_ridge_20261128/batch.py": "f91990bc7f67cf149ae048627504891e0de4cd78e28938972617a06799e2477a",
+    "improvements/tonal_ridge_20261128/event.py": "0610a4ded0c31036e06b6c62acd430f3672aa5cba47f2a5f9d0b016b0ff24f63",
+    "improvements/tonal_ridge_20261128/labels.py": "54bf71e5472035bf10663a55a52f05ac3f10da310b97cb989c0de1c1d8258adc"
+  },
+  "targets": {
+    "chirp": 834,
+    "trill": 240
+  },
+  "training_recipe": {
+    "clean_donor": true,
+    "iou_weight": 1.0,
+    "mine_bin": 3,
+    "mine_floor": 0.075,
+    "mine_weight": 0.9
+  },
+  "weights_path": "artifacts/april/refit/mining/mined.pt",
+  "weights_sha256": "d18ca1c1a774b3e97ca6b8cc41ebab0e3ed70aed2514c3eeb6e936d94ef25e52"
+}
