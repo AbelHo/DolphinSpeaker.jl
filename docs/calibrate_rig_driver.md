@@ -70,7 +70,11 @@ after a crash) is marked `failed` on open with "Press Continue to run it again".
 | `pattern` | `None` (detected) | checkerboard inner corners, e.g. `"9x6"` |
 | `thresholds` | `None` (T22 defaults) | pre-check / coverage-gate thresholds, passed to T22 |
 | `prelabel` | `"default"` | `"default"` (codex terra → claude haiku → manual, T16's chain), `"off"`, or `{harness, model, effort}` |
-| `smoke` | `False` | S8, **optional** (off by default since 2026-11-30: slow, ~22 GB per 15-min recording): a folder (a dolphin recording) or `{rig_id: folder}`; `True` = the first clicker folder of each rig; `False` = skip. CLI `--smoke [FOLDER]`; app: "Optional: test on a dolphin recording" on the Results tab. To be replaced by the multitdoa spot check (plan `reviews/plans/calibrate-rig-multitdoa-spotcheck-2026-11-30.md`). |
+| `smoke` | `False` | S8, **optional**: a folder (a dolphin recording) or `{rig_id: folder}`; `True` = the first clicker folder of each rig; `False` = skip. CLI `--smoke [FOLDER]`; app: "Optional: test on a dolphin recording" on the Results tab. |
+| `smoke_mode` | `"spotcheck"` | `"spotcheck"`: calibrated multitdoa runner in 3-minute blocks, then a gallery of picked detections to tick (§3a). `"full"`: the whole `run_contiguous_folders_calibrated_2_1` run (slow, ~1.35 GB per minute of recording). CLI `--smoke-mode`. |
+| `smoke_method` | `"Impulse6_srpPhat"` | spot check: the localization method whose dots are judged (`--smoke-method`) |
+| `smoke_n` | `30` | spot check: number of pictures (`--smoke-n`) |
+| `smoke_force` | `False` | spot check: use the new profile although the recording's date or setting is not the one it was installed for (`set_rig_calibration!(...; force=true)`; shown as a warning). CLI `--smoke-force`; app: checkbox. |
 | `registry` | `None` | install target (file or dir); `None` = `CLICKER_REGISTRY_V2`, else the installed registry |
 | `fit_preregistration` | `None` | passed to T17 (its default: preregistration_v6) |
 | `workers` | `None` = every core (`default_workers()`: the CPU affinity on Linux) | parallel ffprobe, board detection, lens-fit and data-check workers |
@@ -100,7 +104,7 @@ Status values: `pending | running | needs_person | done | failed | skipped`.
 | `S5_review` | Your review of the clicker positions | done when every session has a valid `human_confirmation.json` | — | until every target is ingested |
 | `S6_fit` | Calculate the calibration | T17 runner, stages fit+acceptance, one sealed session per (rig, setting); every setting in ONE Julia process | `fits/<rig>__<setting>__<hash>/` | no lens for a setting |
 | `S7_install` | Check and install the calibration | T17 runner, stage install (always installs; provisional on failed criteria; never overwrites); one Julia process | `…/install.json` | — |
-| `S8_smoke` | Test run on one recording | the generic runtime runner (T23) if defined, else the D3 runner with the installed profile; every rig in one Julia process, no overlay video (the report draws the sounds itself) | `smoke/<rig>__<hash>/` | — (failures are WARN) |
+| `S8_smoke` | Test run on one recording | spot check (§3a): `set_rig_calibration!` + `run_contiguous_folders_multitdoa_2` for every rig in one Julia process, then the pictures. `smoke_mode="full"`: the generic runtime runner (T23) as before. | `smoke/<rig>__<hash>/` (spot check: `…/spotcheck/index.html`, `spotcheck.json`, `answers.json`) | — (failures are WARN) |
 | `S9_report` | Final report | T22 `build_final_report(out_dir, report_spec())` | `report/index.html` | — |
 
 **Idempotence and invalidation.** Each stage stores `input_hash`, a hash of its own inputs: S0 hashes the
@@ -133,6 +137,26 @@ skip juliaup's update notice and bare JSON punctuation. The receipt goes to
 `<work>/jobs/<name>__<time>/result.json`, the job log to `process.log`, and failures are appended to
 `docs/error.log`. Unexpected Python errors in the driver are also appended to `docs/error.log`
 (worker `calibrate_rig`).
+
+## 3a. Dolphin spot check (S8)
+
+Runtime (`src/run_multitdoa_2.jl`, `run_contiguous_folders_multitdoa_2`): `run_contiguous_folders_multitdoa`
+with the active rig calibration (`set_rig_calibration!`, `config.jl`; logic in
+`clicker_calibration/rig_setter_2_1.jl`), the affine sync and exact chapter frames, no video work unless
+`render=true`. Impulse5/6 directions go through the calibration. It writes the same overlay CSVs per method plus
+`<method>_status.csv` (`row, frame, time_s, t_video_s, in_video, kind, file, status, closure_samples, closure_ok,
+residual_samples, srp_score, level_db, snr_db, train_id, train_size, angle_gain_deg_per_sample, uncertainty_px,
+px, py`), `frame_map.json`, `calibration_used.json`, `sync_affine.json`. Long recorder files (plain WAV) are cut
+into blocks (`chunk_s`): one click threshold for the whole file, so impulse detections match a whole-file run;
+the tonal noise level adapts per block.
+
+Pictures (`tools/calibrate_rig_spotcheck.py`): `spotcheck(res_dir, method, n=30, bins=15, out)`. Picks use only
+acoustic quality (filmed, in a click train, direction possible, GCC closure ≤ `closure_max`; then loudness, low
+closure and residual), the best ⌈n/bins⌉ of each equal part of the video time, at least 1 s apart. Where the dot
+lands is never used; picks outside the picture are listed separately with counts. Ticks are saved to
+`answers.json` (app route `POST /api/spotcheck/answer {id, folder, pick, answer}`; command line:
+`calibrate_rig_spotcheck.py serve`). `hit_rate(out)` gives the line of the final report; new ticks make S9 rerun
+on the next Continue. Nothing is judged automatically.
 
 ## 4. Checklist: one card per camera setting
 
@@ -230,12 +254,15 @@ Step items (the input of the cards, and the general items):
 | pre-labels | `prelabel_runner.run_prelabel(session_dir, choice, on_progress=None) -> {status: done \| manual \| skipped, harness, model, message}`; `choice` = `"default"` or `{harness, model, effort}` (`"off"` never reaches it). **Expected file `tools/prelabel_runner.py`: tell T15/the lead if you name it differently.** | T16 |
 | ingest | `clicker_session_v2.ingest(session_dir, reviewer)` (SystemExit messages translated) | T21 |
 | fit / install | `julia tools/run_clicker_fit_install_v2.jl CONFIG.json [CONFIG.json ...]` (all settings of a stage in one process; exit 1 when any failed, each CONFIG's `fit_install_log.json` says which); CONFIG `calibrate_rig/fit_install_config/1` with `stages` `["fit","acceptance"]` (S6), then `["install"]` (S7); reads `acceptance.json`, `install.json`, `fit_install_log.json` | T17 |
-| smoke | a generated `smoke_run.jl` with no paths in its code (they come from the `smoke_config.json` files in `ARGS`, one per rig, run one after the other; each writes `smoke_status.json`; on Windows every path handed to Julia uses forward slashes): `run_contiguous_folders_calibrated_2_1(folder, rig_path; res_dir, c_m_s)` if defined (T23), else `run_contiguous_folders_calibrated(folder, :A/:B; calibration_path=<installed file>)` for the D3 presets | T23 / existing |
+| spot check | a generated `spotcheck_run.jl` (paths from `spotcheck_config.json` in `ARGS`, one per rig; writes `spotcheck_status.json` `{status, results_dir \| message}`), then `calibrate_rig_spotcheck.spotcheck(res_dir, method, n, out)` via `call_in_process` | T26 |
+| smoke (`smoke_mode="full"`) | a generated `smoke_run.jl` with no paths in its code (they come from the `smoke_config.json` files in `ARGS`, one per rig, run one after the other; each writes `smoke_status.json`; on Windows every path handed to Julia uses forward slashes): `run_contiguous_folders_calibrated_2_1(folder, rig_path; res_dir, c_m_s)` if defined (T23), else `run_contiguous_folders_calibrated(folder, :A/:B; calibration_path=<installed file>)` for the D3 presets | T23 / existing |
 
 ## 7. Tests
 
 ```sh
 .venv/bin/python -I -m pytest -p no:cacheprovider -q tools/test_calibrate_rig.py test/calibrate_rig/driver
+.venv/bin/python -I -m pytest -p no:cacheprovider -q tools/test_calibrate_rig_spotcheck.py
+julia --project=. --startup-file=no --threads=auto test/calibrate_rig/runtime/test_multitdoa_2.jl
 ```
 - `tools/test_calibrate_rig.py`, about 5 s, on synthetic folders made with ffmpeg at test time: a non-GoPro
   video with audio plus a 4-channel FLAC, GoPro-named video-only chapters, a BWF recording in two parts,

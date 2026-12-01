@@ -65,7 +65,7 @@ STAGE_HINTS = {   # rough, shown before a step has run
     "S5_review": "about 5 seconds per picture, done by you",
     "S6_fit": "a few minutes to half an hour per camera setting",
     "S7_install": "a few minutes",
-    "S8_smoke": "optional; 10 to 60 minutes when a recording is chosen",
+    "S8_smoke": "optional; about 5 to 15 minutes when a dolphin recording is chosen",
     "S9_report": "a minute",
 }
 VERDICT_TEXT = {"sufficient": ("good", "Enough data, continue"),
@@ -646,7 +646,15 @@ class App:
                          "installed": bool(inst) and not inst.get("dry_run"),
                          "file": inst.get("file") or inst.get("profile_path")})
         ready = report.is_file() and stages["S9_report"].get("status") == "done"
-        return {"report_url": self.file_url(cid, wd, report) if report.is_file() else None, "final": ready,
+        checks = []
+        for rid, run in ((stages["S8_smoke"].get("outputs") or {}).get("runs") or {}).items():
+            page = Path(run.get("spotcheck") or "") / "index.html"
+            if run.get("spotcheck") and page.is_file():
+                import calibrate_rig_spotcheck as sc
+                camera = (rigs.get(rid) or {}).get("label") or rid
+                checks.append({"title": camera, "folder": run.get("folder"), "url": self.file_url(cid, wd, page),
+                               "text": sc.hit_rate(page.parent)["text"]})
+        return {"spotchecks": checks, "report_url": self.file_url(cid, wd, report) if report.is_file() else None, "final": ready,
                 "report_dir": str(report.parent) if report.is_file() else None, "profiles": rows}
 
     @staticmethod
@@ -719,14 +727,24 @@ class App:
         self._busy_check(wd)
         return self.cr.open_campaign(wd)
 
-    def test_recording(self, cid, folder) -> dict:
-        """Optional S8: test the installed profile(s) on a dolphin recording folder, then rerun the report."""
+    def test_recording(self, cid, folder, force=False) -> dict:
+        """Optional S8: spot check of the installed profile(s) on a dolphin recording folder, then rerun the report."""
         p = Path(str(folder or "")).expanduser()
         if not p.is_dir():
             raise AppError("Choose a folder that holds one dolphin recording (its video and sound files).")
         wd = self.work_dir(cid)
-        self._open(wd).set_options(smoke=str(p.resolve()))
+        self._open(wd).set_options(smoke=str(p.resolve()), smoke_mode="spotcheck", smoke_force=bool(force))
         return self._launch(wd, "advance")
+
+    def spotcheck_answer(self, cid, folder, pick, answer) -> dict:
+        """One tick of the spot check gallery ("on a dolphin?"), saved to its answers.json."""
+        import calibrate_rig_spotcheck as sc
+        wd = self.work_dir(cid).resolve()
+        target = (wd / str(folder or "")).resolve()
+        if not _is_inside(target, wd) or not (target / "spotcheck.json").is_file():
+            raise AppError("This spot check was not found. Reload the page.", status=404)
+        sc.save_answer(target, str(pick), answer)
+        return {"ok": True, "text": sc.hit_rate(target)["text"]}
 
     def _launch(self, wd, action, until=None, force=False):
         run = self.cr.launch(wd, action=action, until=until, force=force)
@@ -1197,7 +1215,8 @@ POST_ROUTES = {
     "/api/look": lambda app, b: app.look(b["id"]),
     "/api/precheck": lambda app, b: app.check_data(b["id"], b.get("force", False)),
     "/api/continue": lambda app, b: app.advance(b["id"]),
-    "/api/test_recording": lambda app, b: app.test_recording(b["id"], b.get("folder")),
+    "/api/test_recording": lambda app, b: app.test_recording(b["id"], b.get("folder"), b.get("force", False)),
+    "/api/spotcheck/answer": lambda app, b: app.spotcheck_answer(b["id"], b["folder"], b["pick"], b.get("answer")),
     "/api/stop": lambda app, b: app.stop(b["id"]),
     "/api/park": lambda app, b: app.park(b["id"]),
     "/api/rig/check": lambda app, b: app.check_rig(b.get("rig") or {}, b.get("id"), b.get("camera_key")),

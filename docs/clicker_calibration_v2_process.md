@@ -208,7 +208,7 @@ Any camera and any array of 3 or more channels (rig file `rig.json`, contract `d
 - **Driver:** `tools/calibrate_rig.py` (API: `docs/calibrate_rig_driver.md`). Stages S0 discover → S1 board
   coverage → S2 intrinsics (+ the image circle when detected) → S3 prepare (generic) + coverage gate →
   S4 AI pre-labels (optional; default codex terra → claude haiku → manual) → S5 human review → S6 fit +
-  acceptance → S7 auto-install → S8 optional test run on a dolphin recording (off by default) → S9 final report.
+  acceptance → S7 auto-install → S8 optional dolphin spot check (off unless a recording is given: about 30 video frames with the `Impulse6_srpPhat` dot, ticked by a person) → S9 final report.
 - **"Check my data" (pre-check):** coverage maps, galleries of every detected frame, and a per-setting
   sufficient / marginal / insufficient verdict with recording instructions (`tools/calibrate_rig_reports.py`).
   Before review it uses rough sound-only positions, which overstate the top third (echoes). After review it
@@ -250,3 +250,4 @@ Any camera and any array of 3 or more channels (rig file `rig.json`, contract `d
 - 2026-11-28: first real rollout (Tutti 2026-11-13). Selection and refusal work; NaN pixels are impossible TDOAs (acoustic, mostly out-of-water parts), refused by design rather than clamped.
 - 2026-11-29: turnkey driver, generic rigs, pre-check, acceptance_v1 and never-overwrite install built (T15–T23). The three machine freezes were local CPU hardware errors, not code (calibration_runs/crash_probe/REPORT.md, local note only).
 - 2026-11-30: the Nov-2026 A profiles are marked provisional per acceptance_v1 (files unchanged, still selectable). Deployment mode decided: **Stabilisation Off on both rigs**, to be confirmed with a new Off clicker session (A+B together) and new checkerboards (B all; A Off/On bottom third). Quickstart: docs/clicker_calibration_v2_quickstart.md.
+- 2026-11-30: calibrated multitdoa runner `run_contiguous_folders_multitdoa_2` with `set_rig_calibration!`/`set_rig_calibration_auto!` (Impulse5/6 now go through the profile; impossible delays are refused, no longer clamped) and the dolphin spot check as S8 (T26; plan reviews/plans/calibrate-rig-multitdoa-spotcheck-2026-11-30.md).

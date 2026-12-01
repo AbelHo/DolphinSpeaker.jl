@@ -1822,6 +1822,8 @@ def _smoke_section(item, figures, max_frames=3):
     out = [f"<h3>{_esc(camera_name_of(name))}</h3>"]
     if not res.is_dir():
         return out[0] + "<p class='muted'>The test run folder was not found.</p>"
+    if item.get("spotcheck"):
+        return out[0] + _spotcheck_section(item["spotcheck"])
     status = next(iter(sorted(res.rglob("detection_pixels_status.csv"))), None)
     if status:
         counts = Counter(r["status"] for r in _read_csv(status))
@@ -1846,6 +1848,34 @@ def _smoke_section(item, figures, max_frames=3):
         out.append("<div class='pair'>" + "".join(_figure(p, caption) for p, caption in pictures) + "</div>")
     else:
         out.append("<p class='muted'>No picture could be made from this test run.</p>")
+    return "".join(out)
+
+
+def _spotcheck_section(folder, columns_width=480):
+    """The dolphin spot check of one rig: the hit rate a person's ticks give, and the pictures."""
+    import calibrate_rig_spotcheck as sc
+    folder = Path(folder)
+    manifest = _load_optional(folder / "spotcheck.json")
+    if not manifest:
+        return "<p class='muted'>The spot check pictures were not found.</p>"
+    answers = sc.load_answers(folder)
+    rate = sc.hit_rate(folder)
+    counts = manifest.get("counts") or {}
+    out = [f"<p><b>Spot check on a dolphin recording</b> (method {_esc(manifest.get('method'))}): {_esc(rate['text'])}</p>",
+           f"<p>{counts.get('good_in_picture')} of {counts.get('good')} good detections land in the picture. "
+           f"{_esc(manifest.get('rule', ''))}</p>"]
+    out += [f"<p><b>Note:</b> {_esc(w)}</p>" for w in manifest.get("warnings") or []]
+    figures = []
+    for p in manifest.get("picks") or []:
+        if not p.get("image"):
+            continue
+        uri = _data_uri(folder / p["image"], max_width=columns_width) if (folder / p["image"]).exists() else None
+        tick = sc.ANSWERS.get(answers.get(p["id"]), "not judged")
+        if uri:
+            figures.append(f"<figure><img src='{uri}' alt='{_esc(p['caption'])}'><figcaption>{_esc(p['caption'])}"
+                           f"<br><b>{_esc(tick)}</b></figcaption></figure>")
+    if figures:
+        out.append("<div class='pair'>" + "".join(figures) + "</div>")
     return "".join(out)
 
 
