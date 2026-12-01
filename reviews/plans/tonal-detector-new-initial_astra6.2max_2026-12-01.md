@@ -1,0 +1,29 @@
+# Fit a dugong chirp and trill detector to the Raven annotations
+
+I recommend a small spectrogram detector trained directly on the Raven boxes, with a detector built from real call templates as its comparison. On the 50-minute pilot, the previous Julia ridge detector found 310 of 321 targets at its recall-first setting but returned 3,490 unmatched events. That model had already seen the pilot during training. The opportunity is to recognize what a whole chirp or trill looks like and predict its boundaries more accurately. Previous detector results (improvements/tonal_ridge_20261128/REPORT.md)
+
+## Pilot and success criteria
+
+Start exclusively with 20260411_020000.flac and its rows in 20260408_090547.Table.1.selections.txt. The pilot contains 313 chirps and eight trills. Include faint calls. Score detections one-to-one against either target type at temporal IoU ≥0.30. Each detection can match one call. Count every unmatched detection across all 50 minutes, including the first 29 minutes before the first marked call.
+
+Passing requires at least 282/313 chirps, 8/8 trills, and pooled precision above 80% at the same operating point. At the minimum passing recall of 290 hits, that permits 72 unmatched detections. The predicted subtype is useful for review; the recall calculation uses the subtype in Raven.
+
+## Three methods to choose from
+
+| Method | Implementation and rationale |
+|---|---|
+| A. Signal processing only | Build templates from actual training-bout calls. Scan a locally normalized spectrogram using normalized cross-correlation. Allow modest shifts in frequency and duration. For trills, align shorter recurring pieces with dynamic time warping so a long trill can survive a gap or a change in repetition rate. Compare candidate scores against templates of recurring background sounds from the training audio. This tests how far the repeated dugong call shapes alone can take us. |
+| B. Locally trained spectrogram detector — recommended | Train a compact convolutional network to scan the whole spectrogram and predict call centers, start/end offsets, and frequency bounds. Give it short and long Fourier windows, a 4 ms time step, and both log power and locally normalized energy. The pilot chirps span 44–257 ms, the trills 0.19–2.23 s, and two chirps peak above the previous 10.5 kHz ceiling. Cover 0.25–16 kHz and give the network separate short- and long-duration detection heads. It can recover a call even when the ridge tracker produces no usable contour. Spectrogram CNNs have also been applied specifically to dugong chirps. Duan et al. (https://www.sciencedirect.com/science/article/abs/pii/S0003682X22001293) |
+| C. Pretrained audio model plus the local detector | Add a frozen BEATs audio encoder to score permissive candidates from B using the call and its surrounding sound. Train the small scoring head on the permitted dugong training blocks. Retain B’s full-band features because the pretrained encoder’s 16 kHz input loses frequencies above 8 kHz. Compare C with B on identical candidates to measure whether pretraining actually removes false alarms while retaining all eight trills. This option uses external pretrained weights. Voxaboxen bioacoustic detection study (https://arxiv.org/abs/2503.02389) |
+
+## How the pilot will be tested
+
+- Hold out whole calling bouts. A gap longer than 30 seconds gives eight bouts. Numbered chronologically, the three held folds are (1,4), (6,8), and (2,3,5,7). They contain 104, 105, and 104 chirps and two, five, and one trill respectively. Assign the intervening background to folds as contiguous blocks so every second of the recording is scored once. Exclude an eight-second guard from training around held audio.
+- Learn from realistic mistakes. Build templates, augmentations, and hard-negative examples exclusively from each training fold. For the neural methods, mix training calls into other training backgrounds at different strengths and mine high-scoring distractors from continuous audio. Since annotation completeness is unknown, give unmarked audio lower training weight. Give isolated calls a chance to pass regardless of whether another call occurs nearby.
+- Choose the threshold inside the training folds. Use inner held bouts to select the cutoff that gives the best precision while meeting both recall targets. Pool the resulting outer-fold predictions for the pilot verdict. Report the full-file refit separately, alongside precision–recall curves, unmatched detections per hour, IoU ≥0.50 results, and a spectrogram of each of the eight trills with its predicted bounds. For a missed call, distinguish failure to find it from a low score or incorrect boundaries.
+
+## Expansion and deliverables
+
+If the pilot passes, freeze the detector and scan the remaining D1_080426 recordings to measure transfer. If the pilot or that transfer check falls short, expand development only to the first Raven table and its recordings. That adds 78 chirps and 127 trills beyond the pilot, especially valuable given that the eight pilot trills come from only three bouts. Hold out recording days during expanded development. Use D1_120426 and D1_180626 only for frozen evaluation of the selected method.
+
+Keep code, splits, fitted models, per-event predictions, Raven-compatible exports, and reproduction commands in the new improvements/dugong_chirp_trill_20261201/ folder. After method selection, the Sol Herdr agent will own implementation and pause with the held-bout pilot results and again before production integration. A qualifying detector will be verified through detect_impulseNtonal against the research implementation.
