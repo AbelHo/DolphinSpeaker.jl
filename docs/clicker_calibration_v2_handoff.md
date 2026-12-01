@@ -155,16 +155,17 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
      - off-picture pixels can be huge in the CSVs;
      - picks can fall where the camera is above water;
      - the new Results card has not been looked at in a browser.
-2. **Next:** a final code review of the turnkey + step 2 (the last plan item), before calling the process
+2. **S8 stays off by default** (user, 2026-12-01): it needs a dolphin recording picked on the Results tab.
+3. **Next:** a final code review of the turnkey + step 2 (the last plan item), before calling the process
    established.
-3. **New recordings (the user):**
+4. **New recordings (the user):**
    - B checkerboards (Off, other modes if they will be used);
    - A Off/On checkerboards including the bottom third and middle-right;
    - one new **Off** clicker session with A+B together, covering the top third and corners at 1–4 m.
 
    Run them through the app. This gives B its own profiles, improves A Off, confirms Off, and gives the
    untouched test for the gate and the level flag (preregistration v8).
-4. **Later or optional:**
+5. **Later or optional:**
    - the B remount date;
    - one small real AI pre-label test;
    - Windows/macOS runs (known risks: OpenCV with non-ASCII paths, `QUICK_COVERAGE.md` encoding, old
@@ -173,10 +174,8 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
    - M3 offsets for arrays with N > 3 (diagnostic only);
    - the full test run peaks at 22–24 GB per 15-min recording;
    - the guide's screenshots predate the one-card checklist.
-5. **Agents at hand-off:**
-   - `cal2-t26-multitdoa-1130`: done and committed; the author of the spot check.
+6. **Agents at hand-off:**
    - `cal2-t3-fit-1116`: compacted; the fitter author; for the B refit.
    - `cal2-t15-driver-1129`: compacted; the driver author.
-   - `cal2-t12-prep-1128`, `cal2-t16-app-1129`, `cal2-t17-accept-1129`, `cal2-t22-report-1129`: idle; their
-     work is committed; close with `hagent close --check-safe NAME` when the user agrees.
+   - Closed 2026-12-01 (work committed): T12, T16, T17, T22, T26.
    - `cal2-t25-syncdrift-1130`: the user's drift-study agent.
