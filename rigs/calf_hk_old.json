@@ -1,0 +1,31 @@
+{
+  "schema_version": "calibrate_rig/rig/1",
+  "rig_id": "calf_hk_old",
+  "label": "Old device: IP camera (3840x2160, 20 fps) on the NI recorder's 0.4 m triangle (set_device__calf_hk)",
+  "camera": {
+    "name": "Old device IP camera",
+    "match": {},
+    "settings": [
+      {"id": "uhd_20", "label": "3840x2160, 20 fps", "match": {"width": 3840, "height": 2160, "fps": 20.0}}
+    ]
+  },
+  "array": {
+    "array_id": "calf_hk_triangle_0p4",
+    "sensors": [
+      {"id": "h1", "position_m": [-0.2, 0.115470053838, 0.0], "recorder_channel": 1},
+      {"id": "h2", "position_m": [0.0, -0.230940107676, 0.0], "recorder_channel": 2},
+      {"id": "h3", "position_m": [0.2, 0.115470053838, 0.0], "recorder_channel": 3}
+    ],
+    "reference": "h3",
+    "front_hint": [0.0, 0.0, 1.0],
+    "position_uncertainty_m": 0.002,
+    "recorder": {"name": "NI recorder (FLAC, 4 channels)", "n_channels": 4, "sample_rate_hz": 500000}
+  },
+  "source": {"kind": "clicker", "band_hz": null, "threshold": null, "min_spacing_s": null},
+  "sync": {"method": "sync_tone", "recorder_channel": 4, "band_hz": [2900, 3100], "end_band_hz": [1900, 2100],
+           "mode": "per_recording"},
+  "sound_speed_m_s": null,
+  "medium": "water",
+  "mount": {"mounted_on": "2023-03-01", "remount_declared": false},
+  "frames": {"array": "x_right_y_up_z_forward", "camera": "x_right_y_up_z_forward"}
+}

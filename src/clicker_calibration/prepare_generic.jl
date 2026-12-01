@@ -907,7 +907,7 @@ which. Gate as PG_GATE_RULE (closure threshold of preregistration protocol 5 unl
 screening from review_work/screening.csv."""
 function pg_write_precheck(dir; rig, am, camera_info, session, setting_id=nothing, lens_prior=nothing, rotation_prior=nothing,
         nominal_hfov_deg=90.0, gate_closure_samples=nothing, gate_residual_samples=1.0, cross=nothing, cross_side=nothing,
-        previous_profile=:auto)
+        previous_profile=:auto, gate_closure_s=nothing)
     gate_closure_samples = Float64(something(gate_closure_samples, pg_gate_closure_samples()))
     prof, prof_path, prof_note = (lens_prior === nothing && rotation_prior === nothing) ?
         pg_previous_profile(dir, rig; previous_profile=previous_profile, setting_id=setting_id) :
@@ -916,6 +916,9 @@ function pg_write_precheck(dir; rig, am, camera_info, session, setting_id=nothin
     events = CSV.read(joinpath(dir,"events.csv"), DataFrame; stringtype=String)
     videos = read_json(joinpath(dir,"videos.json"))
     fs = Float64(events.fs[1]); c = pg_sound_speed(rig)
+    # T29 phase 2 (preregistration_generic_v3): the closure threshold given as a TIME (the driver passes it for generic
+    # rigs as the session's gate_closure_s); in samples at this recording's rate
+    gate_closure_s === nothing || (gate_closure_samples = Float64(gate_closure_s) * fs)
     rot = pg_rotation_prior(rig; rotation_prior=rotation_prior)
     zfov = get(camera_info,"zfov_deg",nothing)
     scr = Dict{String,Any}()
@@ -979,6 +982,7 @@ function pg_write_precheck(dir; rig, am, camera_info, session, setting_id=nothin
     path = joinpath(dir,"precheck_events.csv"); _prep_atomic_csv(path, DataFrame(rows))
     cam1 = first(values(cams))
     rule = replace(PG_GATE_RULE, "{closure}"=>string(gate_closure_samples), "{residual}"=>string(gate_residual_samples))
+    gate_closure_s === nothing || (rule *= "; closure threshold given as $(gate_closure_s) s (preregistration_generic_v3) = $(gate_closure_samples) samples at $(fs) Hz")
     sess = Dict{String,Any}("schema"=>"calibrate_rig/precheck_session/1","rig_id"=>rig["rig_id"],"setting_id"=>setting_id,
         "setting_label"=>(sid = setting_id; s = [x for x in get(rig["camera"],"settings",Any[]) if get(x,"id",nothing)==sid];
             isempty(s) ? setting_id : get(s[1],"label",setting_id)),
@@ -1203,7 +1207,7 @@ function _prepare_session_generic(spec; output_dir, mode="full", resume=true, ve
     pre = pg_write_precheck(dir; rig=rig, am=am, camera_info=camera_info, session=session, setting_id=setting_id,
         lens_prior=_pg_get(spec,:lens_prior), rotation_prior=_pg_get(spec,:rotation_prior), nominal_hfov_deg=nominal_hfov_deg,
         gate_closure_samples=gate_closure_samples, gate_residual_samples=gate_residual_samples,
-        previous_profile=something(_pg_get(spec,:previous_profile), previous_profile))
+        previous_profile=something(_pg_get(spec,:previous_profile), previous_profile), gate_closure_s=_pg_get(spec,:gate_closure_s))
 
     # 10. session.json, prepare_metadata.json, manifest
     lensinfo = uselens ? read_json(joinpath(dir,"lens_chapters.json")) : Dict{String,Any}()
@@ -1307,6 +1311,7 @@ function prepare_sessions_generic(specs; output_root=nothing, cross_check=true, 
                 pg_write_precheck(d; rig=rig, am=am, camera_info=ci, session=ses, setting_id=s["setting_id"],
                     lens_prior=_pg_get(spec,:lens_prior), rotation_prior=_pg_get(spec,:rotation_prior),
                     cross=cross, cross_side=side, previous_profile=something(_pg_get(spec,:previous_profile), :auto),
+                    gate_closure_s=_pg_get(spec,:gate_closure_s),
                     (k=>v for (k,v) in kwargs if k in (:nominal_hfov_deg,:gate_closure_samples,:gate_residual_samples))...)
             end
         end
@@ -1508,6 +1513,7 @@ function prepare_sessions_generic_2(specs; output_root=nothing, cross_check=true
                 pg_write_precheck(d; rig=rig, am=am, camera_info=ci, session=ses, setting_id=s["setting_id"],
                     lens_prior=_pg_get(spec,:lens_prior), rotation_prior=_pg_get(spec,:rotation_prior),
                     cross=cross, cross_side=side, previous_profile=something(_pg_get(spec,:previous_profile), :auto),
+                    gate_closure_s=_pg_get(spec,:gate_closure_s),
                     (k=>v for (k,v) in kwargs if k in (:nominal_hfov_deg,:gate_closure_samples,:gate_residual_samples))...)
             end
         end
@@ -1536,7 +1542,7 @@ function pg_drift_prior_2(rig, spec)
     for src in (spec, rig === nothing ? nothing : get(rig, "sync", nothing))
         src isa AbstractDict && get(src, "drift_ppm", nothing) !== nothing &&
             return (Float64(src["drift_ppm"]), Float64(something(get(src, "drift_ppm_bound", nothing), 5.0)),
-                    src === spec ? "given drift_ppm" : "rig.json sync.drift_ppm")
+                    src === spec ? string(get(spec, "drift_ppm_source", "given drift_ppm")) : "rig.json sync.drift_ppm")
     end
     rig !== nothing && haskey(PG_DRIFT_PRIORS_2, get(rig, "rig_id", "")) && return PG_DRIFT_PRIORS_2[rig["rig_id"]]
     (0.0, 100.0, "unknown camera/recorder drift: 0 ± 100 ppm (measure it once with a camera-audio sync or two claps)")

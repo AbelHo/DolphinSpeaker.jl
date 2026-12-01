@@ -178,6 +178,9 @@ function validate_rig(rig::AbstractDict)
         band = get(sync, "band_hz", nothing)
         band === nothing || (band isa AbstractVector && length(band) == 2 && all(_rig_num, band) && 0 < band[1] < band[2]) ||
             _am_refuse("sync.band_hz must be two frequencies [low, high] in Hz.")
+        eband = get(sync, "end_band_hz", nothing)       # T29 phase 2: a second (end) tone, e.g. the old device's 2 kHz
+        eband === nothing || (eband isa AbstractVector && length(eband) == 2 && all(_rig_num, eband) && 0 < eband[1] < eband[2]) ||
+            _am_refuse("sync.end_band_hz must be two frequencies [low, high] in Hz.")
     end
     get(sync, "mode", "continuous") in ("continuous", "per_recording") || _am_refuse("sync.mode must be continuous or per_recording.")
     source = get(r, "source", Dict())

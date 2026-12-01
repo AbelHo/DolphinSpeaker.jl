@@ -18,7 +18,7 @@ const FIT_INSTALL_SCHEMA = "calibrate_rig/fit_install_config/1"
 # the tracked protocol (T28/I04; byte-identical to the former default under the git-ignored calibration_runs/)
 const DEFAULT_FIT_PREREG = joinpath(REPO, "calibration_records", "preregistration", "preregistration_v6.json")
 # T29: rigs other than the GoPro + D3 presets default to the generic protocol (the driver passes the same)
-const GENERIC_FIT_PREREG = joinpath(REPO, "calibration_records", "preregistration", "preregistration_generic_v2.json")  # T29 phase 2 (amends _v1)
+const GENERIC_FIT_PREREG = joinpath(REPO, "calibration_records", "preregistration", "preregistration_generic_v3.json")  # T29 phase 2 (amends _v2)
 default_fit_prereg(rig_id) = rig_id in ("gopro_d3_A", "gopro_d3_B") ? DEFAULT_FIT_PREREG : GENERIC_FIT_PREREG
 const FIT_PRODUCTS = ("selection.json", "evaluation.json", "report.json", "comparison.md", "predictions.csv")   # + the profile
 const FIT_PROFILES = ("calibration_v2_1.json", "calibration_v2.json")   # generic fit / D3 fit

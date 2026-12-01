@@ -29,7 +29,7 @@ The `sync` block, by case (use only the keys you need):
 | single clap | `{"claps": [{"t_video_s": 3.20, "t_rec_s": 12.481, "video_file": "GH010001.MP4"}]}` |
 | double clap (recommended without camera sound) | two entries in `claps`, one near the start and one near the end |
 | typed offset | `{"offset_s": -9.61, "offset_at_recorder_s": 0, "offset_uncertainty_s": 0.02}` |
-| sync tone (T29) | `{"method": "sync_tone", "recorder_channel": 4, "band_hz": [2900, 3100]}` (band optional) |
+| sync tone (T29) | `{"method": "sync_tone", "recorder_channel": 4, "band_hz": [2900, 3100]}` (band optional; `"end_band_hz": [1900, 2100]` adds the end tone) |
 | each video with its own recorder file (T29) | add `"mode": "per_recording"` (any method; marks are per `video_file`) |
 | known drift for a rig without a preset | add `"drift_ppm": 63.0, "drift_ppm_bound": 3.0` |
 | force one method | add `"only": "camera_audio"` (or `"marked_event"`, `"offset"`) |
@@ -64,6 +64,12 @@ envelope exceeds 0.5 × its maximum (`tone_threshold`, the same for the first vi
 recorder channel, so the onset bias cancels). findTrigger's last step (the largest sample within 0.5 s) is dropped: for
 a steady tone it lands anywhere inside the tone. A tone must stand out (envelope peak ≥ 8 × its median). One mark (timing sd `tone_uncertainty_s`, default 2 ms) plus the drift prior, as a single clap. No tone found:
 status `tone_not_found` with a message.
+**End tone** (T29 phase 2, optional `end_band_hz`): the old device (rig `calf_hk_old`) plays 3 kHz at the start and
+2 kHz about 5 min later (near the end of each 6-min file), on recorder channel 4 and in the camera sound. With
+`end_band_hz` set, the end tone's onset is found the same way in the camera sound after the start tone, then on the
+recorder channel within ±2 s (`end_search_s`) of where the start tone puts it; the two marks plus the drift prior
+give offset AND drift (as a double clap; `tone.end_tone` reports both times and `drift_ppm_from_tones`). End tone
+missing in either: one mark, as without `end_band_hz` (`tone.end_tone.status` says where it was missing).
 
 **Per-recording sync** (T29, `sync.mode = "per_recording"`; `pg_sync_per_recording_2`): for recordings that stop and
 start again, video file k was recorded with recorder file k (same count, in order). Each pair is synced on its own by
