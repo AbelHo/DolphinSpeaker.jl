@@ -101,7 +101,8 @@ def single(record, model, spec, networks, trees, device, floor):
 def run(input_path, output, manifest, profile, device, review_rate, traces):
     output = output.resolve()
     options = dict(model_manifest_sha256=digest(manifest), profile=profile, review_rate=review_rate,
-                   experimental_traces=traces, device=str(device), input=str(input_path.resolve()))
+                   experimental_traces=traces, device=str(device), input=str(input_path.resolve()),
+                   scanner_sha256=digest(Path(__file__)), raven_writer_sha256=digest(HERE / "raven_io.py"))
     verify_or_write(output / "run.json", options)
     payload, model, networks, trees = load_frozen(manifest, device)
     cut = payload["cutoffs"].get(profile)

@@ -75,13 +75,15 @@ def fit_command(args, data, device):
     records, regions, inventory = data
     predeclare(args.output, args.floor, args.tag, args.overlay)
     for name in args.rotations:
+        train(args.output, records, regions, inventory, name, args.floor,
+              args.tag, args.overlay, device, args.workers, args.wait, fit_only=True)
+    if args.fit_only:
+        return
+    for name in args.rotations:
         split = rotation(name)
-        if split.evaluation is None:
-            raise ValueError("Use freeze after fitting the four rotating splits")
         root, calibration = train(args.output, records, regions, inventory, name, args.floor,
-                                  args.tag, args.overlay, device, args.workers, args.wait, args.fit_only)
-        if calibration is not None:
-            calibrate_rotation(root, calibration[0], split, calibration[1])
+                                  args.tag, args.overlay, device, args.workers, args.wait)
+        calibrate_rotation(root, calibration[0], split, calibration[1])
 
 
 def freeze_command(args, data, device):
@@ -146,8 +148,11 @@ def main():
             points, weights = archive_replay(path)
             dump(path / "metrics.json", {"floors": points, "weights_sha256": weights})
         return
-    device = configure() if args.device == "auto" else torch.device(args.device)
-    configure()
+    default = configure()
+    device = default if args.device == "auto" else torch.device(args.device)
+    if device.type == "cpu":
+        # Grouped-convolution backward corrupted the oneDNN allocator during the CPU smoke.
+        torch.backends.mkldnn.enabled = False
     if args.action == "smoke":
         return smoke(args.output, device)
     if args.action == "generators":
