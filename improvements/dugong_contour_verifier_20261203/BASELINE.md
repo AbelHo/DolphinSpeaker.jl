@@ -52,6 +52,36 @@ The first four rows and the constrained fifth row are recalculated from the
 saved per-recording arrays. The acoustic F1/F2 cutoffs and F scores match the
 archived `arms.acoustic.oracle_curve` exactly (zero cutoff and score delta).
 
+## Paired acoustic replay at 0.05 and 0.075
+
+The same four archived acoustic rankers scored both pools over all 150 files
+and 123.31889 h. The 949,673 shared scores and proposal rows at 0.075 matched
+exactly. The replay computed the same independent acoustic features for the
+1,415,322 additional candidates at 0.05. It verified all four ranker weights
+and every source proposal shard against its receipt. A separate file-local
+event matching pass reproduced the six counts below. The zero-frame file
+contributed zero boxes and zero hours.
+
+| Admission | Hindsight objective | Rank cut | Chirps | Trills | TP | Unmatched | Reviews | Precision | F1 | F2 |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.075 | F1 | 0.7868154058 | 276/834 | 91/240 | 367 | 1,063 | 1,430 | 25.66% | 0.2931 | 0.3205 |
+| 0.05 | F1 | 0.8395437036 | 235/834 | 68/240 | 303 | 719 | 1,022 | 29.65% | 0.2891 | 0.2849 |
+| 0.075 | F2 | 0.6651377883 | 373/834 | 119/240 | 492 | 2,079 | 2,571 | 19.14% | 0.2700 | 0.3582 |
+| 0.05 | F2 | 0.6741979645 | 369/834 | 117/240 | 486 | 2,124 | 2,610 | 18.62% | 0.2638 | 0.3519 |
+| 0.075 | Both recalls >90% | 0.00493320134 | 751/834 | 226/240 | 977 | 320,902 | 321,879 | 0.304% | 0.0061 | 0.0150 |
+| 0.05 | Both recalls >90% | 0.00866966299 | 751/834 | 229/240 | 980 | 343,432 | 344,412 | 0.285% | 0.0057 | 0.0141 |
+
+The lower admission floor adds 45 timing-compatible targets to the proposal
+ceiling. At the best retrospective F2 cut it yields six fewer matched targets
+and 45 more unmatched predictions. At the best strict recall-first cut it adds
+three trills and 22,530 unmatched predictions. Each threshold uses held labels.
+This replay measures transfer of the existing 0.075-trained rankers to the
+larger pool. The new 0.05 rotation fits and calibrates at its own admission floor.
+
+Run `experiment.py baseline --include-floor-replay` to reproduce it.
+[Metrics and exact cuts](artifacts/archive_floor/metrics.json), SHA-256
+`284a90d170230f77afb0da9443a433e9e63da1b0e6cf2b9142347a565f7cc4e3`.
+
 ## April proposal coverage and stage losses
 
 All 150 inventory entries are retained, including the zero-frame
@@ -127,3 +157,19 @@ full-file PCM decoding, and Raven checks. It does not measure fresh neural
 inference or training. No GPU, June audio, or June artifacts were accessed.
 The subsequent contour branch should still run its own crop smoke; this
 baseline's role is archived whole-file coverage and coordinate evidence.
+
+The new contour view extractor processed the full real pilot using 3,481
+archived held-date proposals. It exercised independent local and wide
+spectrograms, the overlapping 633/634 pair, and exact crop parity when a box
+crossed two choices of chunk boundary. A 6.342 s test geometry retained both
+ends in the local and wide tiles. The verifier was randomly initialized for
+this engineering test.
+
+The run took 34.18 s, including 5.48 s for acoustic summary features. It
+processed about 102 proposals per wall second with 2,064 MiB peak RSS and
+305 MiB allocated CUDA memory. The compact proposal, feature and score array
+is 362,288 bytes, SHA-256
+`7abd0aa4cc8de920af3a61de017d86ab9d0a7167e334630d17fa147310ce92dd`.
+The local Raven table contains 25 rows, SHA-256
+`f8abec66bfbd2bf943c86fb3fc42e250762d87bee8183a77f5dd1f659b0492aa`.
+The run receipt is at `artifacts/smoke/smoke.json`.
