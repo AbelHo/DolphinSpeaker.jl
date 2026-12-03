@@ -28,7 +28,7 @@ for _path in (str(RIDGE), str(OLD)):
 
 from corpus import KINDS, SR, Recording  # noqa: E402
 from event import intervals, iou_matrix, match  # noqa: E402
-from scoring import threshold_curve  # noqa: E402
+from scoring import threshold_curve, viable_predictions  # noqa: E402
 
 IOUS = (0.30, 0.50)
 BAND_IOU = 0.10
@@ -152,17 +152,34 @@ def budget(files, rate):
         raise ValueError("rate must be nonnegative")
     files = list(files)
     slots = int(np.floor(sum(_hours(x) for x in files) * rate + 0.5))
-    candidates = []
-    for item in files:
-        for i, row in enumerate(item.boxes):
-            candidates.append((float(item.scores[i]), item.recording.key,
-                               tuple(float(v) for v in row[:4]), int(row[5]), int(row[7]), i,
-                               len(candidates)))
-    candidates.sort(key=lambda x: (-x[0], x[1], x[2], x[3], x[4], x[5]))
-    chosen = candidates[:slots]
+    return top_mask(files, slots)
+
+
+def top_mask(files, slots):
+    if slots < 0:
+        raise ValueError("Review slots must be nonnegative")
+    files = sorted(files, key=lambda x: x.recording.key)
     result = {x.recording.key: np.zeros(len(x.boxes), dtype=bool) for x in files}
-    for _, key, _, _, _, index, _ in chosen:
-        result[key][index] = True
+    n = sum(len(x.boxes) for x in files)
+    if not slots or not n:
+        return result
+    if slots >= n:
+        return {key: np.ones_like(mask) for key, mask in result.items()}
+    scores = np.concatenate([item.scores for item in files])
+    cutoff = np.partition(scores, n - slots)[n - slots]
+    remaining = slots - int((scores > cutoff).sum())
+    for item in files:
+        mask = item.scores > cutoff
+        if remaining:
+            equal = np.flatnonzero(item.scores == cutoff)
+            rows = item.boxes[equal]
+            order = np.lexsort((equal, rows[:, 7], rows[:, 5], rows[:, 3],
+                                rows[:, 2], rows[:, 1], rows[:, 0]))
+            take = equal[order[:remaining]]
+            mask[take] = True
+            remaining -= len(take)
+        result[item.recording.key] = mask
+    assert not remaining
     return result
 
 
@@ -170,6 +187,12 @@ def _matching(truth, rows, iou, band_iou=None):
     """Maximum-cardinality matching; optional band IoU constrains eligible edges."""
     if not len(truth) or not len(rows):
         return []
+    # Restrict the assignment matrix to rows with a possible temporal edge.
+    index = viable_predictions(intervals(truth), np.column_stack((rows, np.arange(len(rows)))), iou)
+    if not len(index):
+        return []
+    indices = index[:, -1].astype(int)
+    rows = rows[indices]
     temporal = iou_matrix(intervals(truth), rows[:, :2])
     valid = temporal >= iou
     if band_iou is not None:
@@ -180,7 +203,7 @@ def _matching(truth, rows, iou, band_iou=None):
         valid &= overlap / np.maximum(union, 1e-12) >= band_iou
     weights = np.where(valid, len(truth) + 1 + temporal, 0.0)
     ti, pi = linear_sum_assignment(weights, maximize=True)
-    return [(int(i), int(j), float(temporal[i, j])) for i, j in zip(ti, pi) if valid[i, j]]
+    return [(int(i), int(indices[j]), float(temporal[i, j])) for i, j in zip(ti, pi) if valid[i, j]]
 
 
 def _selection(item, selected):
@@ -198,53 +221,58 @@ def _selection(item, selected):
     return mask
 
 
-def _strata(truth, annotations=None):
-    isolated, faint, high = [], [], []
-    annotations = truth if annotations is None else annotations
-    for i, label in enumerate(truth):
-        if label.faint:
-            faint.append(i)
-        if (label.low + label.high) / 2 >= 8000:
-            high.append(i)
-        # The definition uses any other annotated center, including non-target
-        # dispositions, while denominators remain chirp/trill truth only.
-        center = (label.start + label.end) / 2
-        if not any(other is not label and abs((other.start + other.end) / 2 - center) <= 10
-                   for other in annotations):
-            isolated.append(i)
-    return {"faint": faint, "isolated": isolated, "high_band": high}
+def _strata(truth):
+    centers = np.asarray([(x.start + x.end) / 2 for x in truth])
+    count = (abs(centers[:, None] - centers[None, :]) <= 10).sum(axis=1)
+    return {
+        "faint": np.flatnonzero([label.faint for label in truth]),
+        "isolated": np.flatnonzero(count == 1),
+        "high_band": np.flatnonzero([(x.low + x.high)/2 >= 8000 for x in truth]),
+    }
 
 
-def _summary(truth, rows, hours, iou, annotations=None):
-    pairs = match(intervals(truth), rows[:, :2], iou)
-    tp, fp, fn = len(pairs), len(rows) - len(pairs), len(truth) - len(pairs)
-    hit_ids = {i for i, _, _ in pairs}
-    type_counts = {}
-    for kind in KINDS:
-        total = [i for i, x in enumerate(truth) if x.kind == kind]
-        hits = sum(i in hit_ids for i in total)
-        type_counts[kind] = {"tp": hits, "total": len(total),
-                             "recall": hits / len(total) if total else None}
-    subgroup = {}
-    for name, ids in _strata(truth, annotations).items():
-        hits = sum(i in hit_ids for i in ids)
-        subgroup[name] = {"tp": hits, "total": len(ids),
-                          "recall": hits / len(ids) if ids else None}
-    timing, confusion, band_compatible = [], Counter(), 0
+def _summary(truth, rows, hours, iou, _annotations=None):
+    return _summaries([(truth, rows, hours)], iou)
+
+
+def _summaries(recordings, iou):
+    # Recording-relative times only identify a candidate inside its own recording.
+    tp, positives, predictions, hours, band_compatible = 0, 0, 0, 0., 0
+    timing, confusion = [], Counter()
+    by_kind, kind_hits, by_sub, sub_hits = Counter(), Counter(), Counter(), Counter()
     type_timing = {kind: [] for kind in KINDS}
-    for i, j, overlap in pairs:
-        target, row = truth[i], rows[j]
-        timing.append((row[0] - target.start, row[1] - target.end, overlap))
-        type_timing[target.kind].append((row[0] - target.start, row[1] - target.end))
-        predicted = KINDS[int(row[5])] if int(row[5]) in (0, 1) else "unknown"
-        confusion[f"{target.kind}->{predicted}"] += 1
-        band_compatible += row[2] <= (target.low + target.high) / 2 <= row[3]
+    for truth, rows, exposure in recordings:
+        pairs = match(intervals(truth), rows[:, :2], iou)
+        matched = {i for i, _, _ in pairs}
+        tp += len(pairs)
+        positives += len(truth)
+        predictions += len(rows)
+        hours += exposure
+        by_kind.update(label.kind for label in truth)
+        kind_hits.update(truth[i].kind for i in matched)
+        for name, ids in _strata(truth).items():
+            by_sub[name] += len(ids)
+            sub_hits[name] += sum(i in matched for i in ids)
+        for i, j, overlap in pairs:
+            target, row = truth[i], rows[j]
+            timing.append((row[0] - target.start, row[1] - target.end, overlap))
+            type_timing[target.kind].append((row[0] - target.start, row[1] - target.end))
+            predicted = KINDS[int(row[5])] if int(row[5]) in (0, 1) else "unknown"
+            confusion[f"{target.kind}->{predicted}"] += 1
+            band_compatible += int(row[2] <= (target.low + target.high) / 2 <= row[3])
+    fp, fn = predictions - tp, positives - tp
+    type_counts = {name: dict(tp=kind_hits[name], total=by_kind[name],
+                              recall=kind_hits[name]/by_kind[name] if by_kind[name] else None)
+                   for name in KINDS}
+    subgroup = {name: dict(tp=int(sub_hits[name]), total=by_sub[name],
+                           recall=float(sub_hits[name]/by_sub[name]) if by_sub[name] else None)
+                for name in ("faint", "isolated", "high_band")}
     t = np.asarray(timing, dtype=float).reshape(-1, 3)
     return {"tp": tp, "unmatched": fp, "fp": fp, "fn": fn,
-            "precision": tp / len(rows) if len(rows) else None,
-            "recall": tp / len(truth) if len(truth) else None,
+            "precision": tp / predictions if predictions else None,
+            "recall": tp / positives if positives else None,
             "f1": _f1(tp, fp, fn), "f2": _f2(tp, fp, fn),
-            "detections_per_hour": len(rows) / hours if hours else None,
+            "detections_per_hour": predictions / hours if hours else None,
             "unmatched_per_hour": fp / hours if hours else None,
             "hours": hours, "by_type": type_counts, "subgroups": subgroup,
             "predicted_type_confusion": dict(confusion),
@@ -266,65 +294,45 @@ def _date(item):
 
 
 def _aggregate(items, rows_by_key, iou):
-    truth = [x for item in items for x in _truth(item)]
-    annotations = [label for item in items for label in item.recording.labels]
-    rows = [rows_by_key[item.recording.key] for item in items]
-    pred = np.concatenate(rows) if rows else np.empty((0, 8))
-    hours = sum(_hours(item) for item in items)
-    return _summary(truth, pred, hours, iou, annotations)
+    return _summaries(((_truth(item), rows_by_key[item.recording.key], _hours(item)) for item in items), iou)
 
 
 def _circular_shift(rows, duration, fraction=TIME_SHIFT_FRACTION):
-    """Rotate intervals within a file, splitting only intervals across EOF."""
-    if not len(rows) or duration <= 0:
-        return rows.copy()
-    shifted = []
-    offset = duration * fraction
-    for row in rows:
-        length = min(max(0.0, row[1] - row[0]), duration)
-        start = (row[0] + offset) % duration
-        stop = start + length
-        if stop <= duration:
-            copy = row.copy(); copy[0], copy[1] = start, stop; shifted.append(copy)
-        else:
-            first = row.copy(); first[0], first[1] = start, duration; shifted.append(first)
-            second = row.copy(); second[0], second[1] = 0.0, stop - duration; shifted.append(second)
-    return np.asarray(shifted, dtype=np.float64).reshape(-1, 8)
+    """Rotate centers within each file, clipping at the file edge without adding rows."""
+    shifted = rows.copy()
+    if len(rows) and duration > 0:
+        shifted[:, 6] = (rows[:, 6] + duration*fraction) % duration
+        delta = shifted[:, 6] - rows[:, 6]
+        shifted[:, :2] = np.clip(rows[:, :2] + delta[:, None], 0., duration)
+    return shifted
 
 
 def _curves(files):
     curve = [_curve_row(x) for x in threshold_curve(_blocks(files), iou=0.30)]
-    roc, pr = [], []
-    # Candidate ROC labels are assigned by a one-to-one maximum match at the
-    # permissive admission pool; this is a candidate-level diagnostic only.
+    from sklearn.metrics import auc, roc_curve
+
     all_scores, all_labels = [], []
     for item in files:
-        truth = _truth(item)
-        matched = {j for _, j, _ in match(intervals(truth), item.boxes[:, :2], 0.30)}
+        matches = match(intervals(_truth(item)), item.boxes[:, :2], .30)
         y = np.zeros(len(item.boxes), dtype=bool)
-        if matched:
-            y[list(matched)] = True
+        for _, j, _ in matches:
+            y[j] = True
         all_scores.append(item.scores)
         all_labels.append(y)
     scores = np.concatenate(all_scores) if all_scores else np.empty(0)
     labels = np.concatenate(all_labels) if all_labels else np.empty(0, dtype=bool)
-    if len(scores):
-        positives, negatives = int(labels.sum()), int((~labels).sum())
-        cuts = np.unique(scores)
-        if len(cuts) > 2048:
-            cuts = cuts[np.linspace(0, len(cuts) - 1, 2048, dtype=np.int64)]
-        for cut in cuts:
-            sel = scores >= cut
-            tp = int(np.sum(labels & sel)); fp = int(np.sum(~labels & sel))
-            fn, tn = positives - tp, negatives - fp
-            pr.append((tp / (tp + fp) if tp + fp else 0.0,
-                       tp / (tp + fn) if tp + fn else 0.0))
-            roc.append((fp / (fp + tn) if fp + tn else 0.0,
-                        tp / (tp + fn) if tp + fn else 0.0))
-    return curve, {"precision_recall": pr, "candidate_roc": roc}
+    roc, area = [], None
+    if labels.any() and (~labels).any():
+        false, true, _ = roc_curve(labels, scores)
+        area = float(auc(false, true))
+        take = np.linspace(0, len(false)-1, min(2048, len(false)), dtype=int)
+        roc = np.c_[false[take], true[take]].tolist()
+    return curve, {"precision_recall": [(x["precision"], x["tp"]/sum(x["totals"]))
+                                         for x in curve if sum(x["totals"])],
+                   "candidate_roc": roc, "candidate_auc": area}
 
 
-def evaluate(files, selected=None, destination=None):
+def evaluate(files, selected=None, destination=None, *, diagnostics=True, curves=True):
     """Evaluate one set of per-recording scored arrays at IoU .30 and .50.
 
     ``destination`` optionally writes compact JSON and PR/FROC/ROC plots.
@@ -360,6 +368,11 @@ def evaluate(files, selected=None, destination=None):
         "with_targets": _aggregate([x for x in files if target(x)], selected_rows, 0.30),
         "without_targets": _aggregate([x for x in files if not target(x)], selected_rows, 0.30),
     }
+    if not diagnostics:
+        if destination is not None:
+            from scoring import dump
+            dump(Path(destination) / "metrics.json", output)
+        return output
     output["paired_day_sensitivity"] = {}
     dates = sorted({_date(item) for item in files})
     for date in dates:
@@ -382,6 +395,14 @@ def evaluate(files, selected=None, destination=None):
     joint = {"tp": 0, "truth": 0, "detections": 0}
     timing_ceiling = {"tp": 0, "truth": 0, "detections": 0}
     shifted = {"tp": 0, "truth": 0, "detections": 0}
+    joint_stages = {}
+    for name, field in (("raw", "raw"), ("suppressed", "reduced"), ("admission", "boxes")):
+        counts = Counter()
+        for item in files:
+            truth = _truth(item)
+            pairs = _matching(truth, getattr(item, field), .30, BAND_IOU)
+            counts.update(truth[i].kind for i, _, _ in pairs)
+        joint_stages[name] = {kind: counts[kind] for kind in KINDS}
     for item in files:
         truth, rows = _truth(item), item.boxes
         timing_ceiling["tp"] += len(match(intervals(truth), rows[:, :2], 0.30))
@@ -390,16 +411,17 @@ def evaluate(files, selected=None, destination=None):
         joint["truth"] += len(truth); joint["detections"] += len(rows)
         duration = item.recording.frames / SR
         if duration:
-            moved = _circular_shift(rows, duration)
+            moved = _circular_shift(selected_rows[item.recording.key], duration)
             shifted["tp"] += len(match(intervals(truth), moved[:, :2], 0.30))
             shifted["truth"] += len(truth); shifted["detections"] += len(moved)
     output["ceilings"] = {"timing_only": _ceiling(timing_ceiling), "joint_time_band": _ceiling(joint),
-                          "joint_band_iou": BAND_IOU,
+                          "joint_band_iou": BAND_IOU, "joint_stages_by_type": joint_stages,
                           "time_shift_37_percent": _ceiling(shifted)}
-    curve, diagnostics = _curves(files)
-    output["curves"] = {"event_pr_froc": curve, **diagnostics,
-                        "froc": [(x["fp"] / sum(_hours(y) for y in files)
-                                  if sum(_hours(y) for y in files) else 0.0, x["recalls"]) for x in curve]}
+    if curves:
+        curve, plotted = _curves(files)
+        hours = sum(_hours(item) for item in files)
+        output["curves"] = {"event_pr_froc": curve, **plotted,
+                            "froc": [(x["fp"] / hours if hours else 0.0, x["recalls"]) for x in curve]}
     if destination is not None:
         _write_results(Path(destination), output)
     return output
@@ -413,9 +435,11 @@ def _ceiling(tally):
 
 
 def _write_results(destination, result):
-    import json
     destination.mkdir(parents=True, exist_ok=True)
-    (destination / "metrics.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+    from scoring import dump
+    dump(destination / "metrics.json", result)
+    if "curves" not in result:
+        return
     try:
         import matplotlib.pyplot as plt
     except ImportError:

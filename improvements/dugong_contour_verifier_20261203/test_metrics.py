@@ -77,6 +77,13 @@ class MetricsTests(unittest.TestCase):
         self.assertEqual(result["ceilings"]["time_shift_37_percent"]["detections"], 2)
         self.assertEqual(strict["tp"], 1)
 
+    def test_same_offset_in_other_recording_cannot_match(self):
+        annotated = scored("D1_080426", [label(2)], [])
+        unrelated = scored("D1_120426", [], [row(2, .9)])
+        observed = evaluate([annotated, unrelated], diagnostics=False)["thresholds"]["0.3"]
+        self.assertEqual((observed["tp"], observed["fp"], observed["fn"]), (0, 1, 1))
+        self.assertEqual(observed["subgroups"]["isolated"]["total"], 1)
+
     def test_selected_mask_must_match_admission_boxes(self):
         item = scored("D1_080426", [], [row(1, .8)])
         with self.assertRaisesRegex(ValueError, "align"):
