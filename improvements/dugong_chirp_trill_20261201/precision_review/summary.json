@@ -1,0 +1,421 @@
+{
+  "blinded_visual_review": {
+    "high score unmatched": {
+      "files": 12,
+      "n": 12,
+      "isolated_tonal_shape": {
+        "possible": 4,
+        "none": 7,
+        "clear": 1
+      },
+      "dominant_pattern": {
+        "stationary_or_repeating": 4,
+        "diffuse": 4,
+        "transients": 3,
+        "contour": 1
+      }
+    },
+    "matched chirp": {
+      "files": 2,
+      "n": 6,
+      "isolated_tonal_shape": {
+        "clear": 5,
+        "possible": 1
+      },
+      "dominant_pattern": {
+        "contour": 5,
+        "transients": 1
+      }
+    },
+    "matched trill": {
+      "files": 5,
+      "n": 6,
+      "isolated_tonal_shape": {
+        "clear": 5,
+        "possible": 1
+      },
+      "dominant_pattern": {
+        "contour": 5,
+        "stationary_or_repeating": 1
+      }
+    },
+    "random unmatched": {
+      "files": 20,
+      "n": 24,
+      "isolated_tonal_shape": {
+        "none": 22,
+        "possible": 2
+      },
+      "dominant_pattern": {
+        "transients": 16,
+        "diffuse": 6,
+        "stationary_or_repeating": 2
+      }
+    }
+  },
+  "frozen_april_cutoff": 0.10669060051441193,
+  "pulse_intervention": {
+    "unmatched": {
+      "n": 128,
+      "files": 86,
+      "survive": {
+        "archived_score": 128,
+        "original": 128,
+        "attenuated": 74,
+        "sham": 61
+      },
+      "median_score": {
+        "archived_score": 0.14033624529838562,
+        "original": 0.14033624529838562,
+        "attenuated": 0.11676643043756485,
+        "sham": 0.10231363028287888
+      },
+      "original_exact_archive_score": 127,
+      "both": 44,
+      "attenuated_only": 30,
+      "sham_only": 17,
+      "neither": 37
+    },
+    "chirp": {
+      "n": 64,
+      "files": 10,
+      "survive": {
+        "archived_score": 64,
+        "original": 64,
+        "attenuated": 59,
+        "sham": 57
+      },
+      "median_score": {
+        "archived_score": 0.2814487814903259,
+        "original": 0.2925979197025299,
+        "attenuated": 0.27669326961040497,
+        "sham": 0.2568320035934448
+      },
+      "original_exact_archive_score": 59,
+      "both": 53,
+      "attenuated_only": 6,
+      "sham_only": 4,
+      "neither": 1
+    },
+    "trill": {
+      "n": 64,
+      "files": 25,
+      "survive": {
+        "archived_score": 64,
+        "original": 64,
+        "attenuated": 58,
+        "sham": 56
+      },
+      "median_score": {
+        "archived_score": 0.272024542093277,
+        "original": 0.2751406729221344,
+        "attenuated": 0.28776782751083374,
+        "sham": 0.3363332897424698
+      },
+      "original_exact_archive_score": 57,
+      "both": 54,
+      "attenuated_only": 4,
+      "sham_only": 2,
+      "neither": 4
+    }
+  },
+  "released_april_cnn": {
+    "best_nonempty_precision": {
+      "cutoff": 0.8221890926361084,
+      "detections": 61,
+      "hits": [
+        3,
+        11
+      ],
+      "precision": 0.22950819672131148,
+      "recalls": [
+        0.0035971223021582736,
+        0.04583333333333333
+      ],
+      "totals": [
+        834,
+        240
+      ]
+    },
+    "best_both_recalls_at_least_half": {
+      "cutoff": 0.3415825068950653,
+      "detections": 9785,
+      "hits": [
+        427,
+        129
+      ],
+      "precision": 0.056821665815022994,
+      "recalls": [
+        0.511990407673861,
+        0.5375
+      ],
+      "totals": [
+        834,
+        240
+      ]
+    },
+    "review_budgets": {
+      "2": {
+        "cutoff": 0.7057850360870361,
+        "detections": 235,
+        "chirp": 10,
+        "trill": 27
+      },
+      "10": {
+        "cutoff": 0.5467381477355957,
+        "detections": 1182,
+        "trill": 70,
+        "chirp": 82
+      },
+      "50": {
+        "cutoff": 0.39233678579330444,
+        "detections": 5718,
+        "trill": 116,
+        "chirp": 330
+      }
+    },
+    "cost_of_last_recall_point": {
+      "pooled_points": {
+        "0.89": {
+          "cutoff": 0.11436853557825089,
+          "detections": 264313,
+          "hits": [
+            743,
+            223
+          ],
+          "precision": 0.0036547578060859664,
+          "recalls": [
+            0.8908872901678657,
+            0.9291666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ]
+        },
+        "0.9": {
+          "cutoff": 0.10669060051441193,
+          "detections": 314775,
+          "hits": [
+            751,
+            223
+          ],
+          "precision": 0.0030942736875546025,
+          "recalls": [
+            0.9004796163069544,
+            0.9291666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ]
+        }
+      },
+      "new_matches": [
+        {
+          "file": "D1_080426/20260409_010000.flac",
+          "selection": "45",
+          "kind": "chirp",
+          "faint": false,
+          "truth": [
+            943.9891,
+            944.0665699999965,
+            6726.138,
+            8588.76
+          ],
+          "predicted": [
+            943.9812759761512,
+            944.0911257643997,
+            6133.76318359375,
+            8391.853515625,
+            0.10818895697593689
+          ],
+          "temporal_iou": 0.7052357699703435
+        },
+        {
+          "file": "D1_080426/20260409_190000.flac",
+          "selection": "130",
+          "kind": "chirp",
+          "faint": false,
+          "truth": [
+            2195.9607,
+            2196.0332999999996,
+            8069.918,
+            9731.372
+          ],
+          "predicted": [
+            2195.916701043606,
+            2196.0375287669003,
+            7575.74560546875,
+            9710.7431640625,
+            0.10669060051441193
+          ],
+          "temporal_iou": 0.6008554826656898
+        },
+        {
+          "file": "D1_080426/20260410_040000.flac",
+          "selection": "157",
+          "kind": "chirp",
+          "faint": true,
+          "truth": [
+            1808.3924,
+            1808.500199999998,
+            2535.831,
+            4486.471
+          ],
+          "predicted": [
+            1808.3785266604348,
+            1808.4774293739422,
+            2600.400634765625,
+            4214.2998046875,
+            0.10970578342676163
+          ],
+          "temporal_iou": 0.6988332386333163
+        },
+        {
+          "file": "D1_080426/20260411_020000.flac",
+          "selection": "333",
+          "kind": "chirp",
+          "faint": false,
+          "truth": [
+            2106.5539,
+            2106.626500000014,
+            4380.952,
+            5523.81
+          ],
+          "predicted": [
+            2106.521913928926,
+            2106.6226193662883,
+            3258.007080078125,
+            5595.5732421875,
+            0.11124119907617569
+          ],
+          "temporal_iou": 0.6570604055934268
+        },
+        {
+          "file": "D1_080426/20260411_020000.flac",
+          "selection": "450",
+          "kind": "chirp",
+          "faint": false,
+          "truth": [
+            2348.1033,
+            2348.2174000000064,
+            3228.426,
+            4568.528
+          ],
+          "predicted": [
+            2348.089674953446,
+            2348.229833889827,
+            2567.0439453125,
+            4801.75830078125,
+            0.10818895697593689
+          ],
+          "temporal_iou": 0.8140758124455942
+        },
+        {
+          "file": "D1_080426/20260411_020000.flac",
+          "selection": "466",
+          "kind": "chirp",
+          "faint": false,
+          "truth": [
+            2374.1077,
+            2374.2052000000035,
+            3336.898,
+            4556.15
+          ],
+          "predicted": [
+            2374.119660470426,
+            2374.240511774808,
+            3605.09375,
+            5000.7392578125,
+            0.10818895697593689
+          ],
+          "temporal_iou": 0.6440658571213476
+        },
+        {
+          "file": "D1_080426/20260411_020000.flac",
+          "selection": "492",
+          "kind": "chirp",
+          "faint": false,
+          "truth": [
+            2396.9654,
+            2397.1044000000247,
+            2920.635,
+            4507.937
+          ],
+          "predicted": [
+            2396.9514728576837,
+            2397.0805923433004,
+            10852.2548828125,
+            13638.966796875,
+            0.10970578342676163
+          ],
+          "temporal_iou": 0.7532498256161944
+        },
+        {
+          "file": "D1_120426/20260414_030000.flac",
+          "selection": "493",
+          "kind": "chirp",
+          "faint": false,
+          "truth": [
+            2336.1201,
+            2336.1839136810013,
+            1716.124,
+            3718.269
+          ],
+          "predicted": [
+            2336.113896721989,
+            2336.2197538558544,
+            1811.18359375,
+            3724.2880859375,
+            0.11124119907617569
+          ],
+          "temporal_iou": 0.6028283467636584
+        }
+      ],
+      "displaced_matches": []
+    }
+  },
+  "frozen_june": {
+    "total": 164022,
+    "no_rows": 76365,
+    "in_files_with_chirp_or_trill": 14837,
+    "unmatched_in_files_with_rows": 87489,
+    "files_with_chirp_or_trill": 8,
+    "unmatched_in_files_with_chirp_or_trill": 14669,
+    "matched": 168,
+    "hours": 82.16994969907408,
+    "shifted": {
+      "0": {
+        "time": 168,
+        "time_plus_center_in_raven_band": 164,
+        "chosen_time_only_pairs_with_center_in_band": 161
+      },
+      "1.77": {
+        "time": 49,
+        "time_plus_center_in_raven_band": 40,
+        "chosen_time_only_pairs_with_center_in_band": 35
+      },
+      "19.13": {
+        "time": 26,
+        "time_plus_center_in_raven_band": 20,
+        "chosen_time_only_pairs_with_center_in_band": 19
+      },
+      "-37.89": {
+        "time": 24,
+        "time_plus_center_in_raven_band": 18,
+        "chosen_time_only_pairs_with_center_in_band": 18
+      },
+      "211.71": {
+        "time": 24,
+        "time_plus_center_in_raven_band": 17,
+        "chosen_time_only_pairs_with_center_in_band": 17
+      },
+      "701.33": {
+        "time": 24,
+        "time_plus_center_in_raven_band": 18,
+        "chosen_time_only_pairs_with_center_in_band": 18
+      }
+    }
+  }
+}
