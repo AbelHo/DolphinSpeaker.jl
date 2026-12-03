@@ -1,6 +1,7 @@
 """Run the April-only dugong contour experiment and freeze research scanner weights."""
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -138,6 +139,7 @@ def cli():
 
 def main():
     args = cli()
+    os.environ.setdefault("MPLBACKEND", "Agg")
     if args.action == "review-packet":
         return subprocess.run([sys.executable, str(HERE / "packet.py"), *args.review_args], check=True)
     if args.action == "baseline":

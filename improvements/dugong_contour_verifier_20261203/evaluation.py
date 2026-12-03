@@ -11,7 +11,7 @@ from engine import (BASE_ARMS, COMPLEXITY, analysis_root, calibrate_rotation, mo
                     rotation, score_cohort)
 from event import intervals, match
 from generators import weight_root
-from metrics import Scored, budget, evaluate
+from metrics import Scored, budget, calibrate, evaluate
 from raven_io import read_table, reference_ledger, write_table
 
 
@@ -175,6 +175,8 @@ def report(output, floor, tag, summary, packaged=None):
         f"at admission floor {floor:g}. The detector scanned from 0.05 before frequency-aware suppression. "
         f"The official denominator is 834 Raven chirps and 240 Raven trills. Unmatched detections can include "
         f"previously unannotated calls. All results are April development evidence.", "",
+        "The second-seed, synthetic-contour and audio-only ablations use evaluation group B. "
+        "Their rows use that group's denominators and should be compared with the same dates in the main arms.", "",
         "| Method | Frozen profile | Chirps | Trills | TP | Unmatched | FN | Precision | F1 | F2 |",
         "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for name, arm in summary["results"].items():
