@@ -162,6 +162,12 @@ Each matched candidate comes from the one-to-one temporal match within its own p
 | 4 | held | 0.092, 0.207, 0.422, 0.749 | 0.078, 0.099, 0.176, 0.349 |
 | 4 | train | 0.144, 0.404, 0.860, 0.964 | 0.078, 0.098, 0.173, 0.328 |
 
+## Acoustic reranker ROC and FROC
+
+![Acoustic reranker candidate ROC and event FROC on held April dates](figures/acoustic_roc.png)
+
+The candidate ROC uses all 949,673 archived proposals from the four held April date folds at the CNN floor of 0.075. One-to-one temporal matching at IoU 0.30 assigns a fixed candidate label before the score sweep. The event FROC rematches at each threshold and uses all 834 chirps, 240 trills, and 123.32 analyzed hours, including recordings without target annotations. The markers show the ten-reviews-per-hour inspection budget. Unmatched candidates are defined relative to Raven. [Curve counts and operating-point receipts](figures/roc_metrics.json)
+
 ## Evidence and Raven inspection
 
 - [Audit counts by file and stratum](artifacts/audit.json).

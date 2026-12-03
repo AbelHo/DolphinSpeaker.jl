@@ -15,6 +15,16 @@ The April acoustic results pool the held predictions from four matched CNN–ran
 
 At the retrospectively selected April point with both recalls above 90%, contextual ranking had 0.396% precision. The threshold used held labels to locate that point and is unsuitable as a preselected production threshold. See the [same-pool April experiment](RESULTS.md), [context experiment](CONTEXT_RESULTS.md), [frozen June benchmark](../JUNE_BENCHMARK.md), and [public Julia ridge commands](../../../docs/hydromoth_dugong_tonal.md#experimental-ridge-backend).
 
+### ROC and review burden
+
+The reports include candidate ROC and event FROC for [acoustic](RESULTS.md#acoustic-reranker-roc-and-froc), [contextual](CONTEXT_RESULTS.md#contextual-reranker-roc-and-froc), and [frozen-cnn](../JUNE_BENCHMARK.md#frozen-cnn-roc-and-froc). Both [Julia ridge presets](../../tonal_ridge_20261128/JUNE_FINAL_TEST.md#ridge-roc-and-froc-for-chirps-and-trills) appear on the same curve. Candidate AUC summarizes the ranking within each archived pool. Compare review burden using event recall and unmatched detections per hour because the April and June pools differ.
+
+Rebuild the figures and their compact metrics from the repository root with the saved score archives:
+
+```sh
+python improvements/dugong_chirp_trill_20261201/precision_followup/plot_roc.py
+```
+
 ## Scan audio
 
 Run from the DolphinSpeaker.jl repository root using the existing research Python environment. It uses PyTorch, NumPy, SciPy, Numba, SoundFile, joblib, and scikit-learn 1.9.1 for the archived ranker weights. For this workstation's CUDA setup, see the [environment commands](../REPRODUCE.md#dugong-chirp-and-trill-experiment). The script auto-selects CUDA when available. Pass `--device cpu` or `--device cuda` to select explicitly.
