@@ -149,3 +149,12 @@ admitted proposals and exact scores on the complete 3,000-second
 - [Exact freeze and repeated count verification](artifacts/verified_floor_0.075.json)
 - [Final-pair scanner verification](artifacts/scanner_qa/final-calibration/scanner_final_parity.json)
 - [Scanner commands and weight locations](REPRODUCE.md#scan-new-recordings)
+
+## Prespecified lower-floor trial
+
+The 0.05 trial broadened the joint proposal ceiling by 51 targets. Using
+separately fitted and calibrated verifiers, its selected held F2 was
+0.2771 versus 0.3729 at 0.075. The 0.05 recall-first cuts reached 88.61%
+chirp recall and 90.83% trill recall with 0.201% precision on held
+recordings. The recommended human-review build remains the frozen 0.075
+mined-trace scanner. [Lower-floor comparison and exact research freeze](LOWER_FLOOR_RESULTS.md)

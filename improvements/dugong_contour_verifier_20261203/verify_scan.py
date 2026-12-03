@@ -58,7 +58,7 @@ def contracts(output):
     return result
 
 
-def held_replay(output, artifacts, name, group, floor, tag, device, model_manifest=None):
+def held_replay(output, artifacts, name, group, floor, tag, device, model_manifest=None, profile="f2"):
     split = rotation(group)
     side = split.calibration if group == "final" else split.evaluation
     records, groups, _ = april(artifacts)
@@ -78,7 +78,7 @@ def held_replay(output, artifacts, name, group, floor, tag, device, model_manife
             source_sha256=model_sources(), model_manifest=dict(path=os.path.relpath(model_path, output),
                                                               sha256=digest(model_path)),
             cutoffs=calibration["arms"][calibration["selected"]]["cutoffs"]))
-    payload = run(record.path, output / "public_scan", model_manifest, "f2", device, 10., False)
+    payload = run(record.path, output / "public_scan", model_manifest, profile, device, 10., False)
     path = output / "public_scan" / "proposals" / f"{record.path.name}.npz"
     with np.load(path, allow_pickle=False) as scan_result:
         fresh = {k: scan_result[k] for k in ("raw", "reduced", "proposals", "scores", "estimated_subtype")}
@@ -88,14 +88,19 @@ def held_replay(output, artifacts, name, group, floor, tag, device, model_manife
         base = data["reduced"]
         assert np.array_equal(fresh["proposals"], base[base[:, 4] >= floor]), "admission pool differs"
     arm = calibration["selected"]
+    cutoff = calibration["arms"][arm]["cutoffs"][profile]
+    assert payload["cutoff"] == cutoff
     with np.load(root / "scores" / side / f"{record.key}.npz", allow_pickle=False) as data:
         np.testing.assert_array_equal(fresh["scores"], data[arm])
+        selected = np.flatnonzero(data[arm].astype(np.float64) >= cutoff)
         if f"type_{arm}" in data:
             np.testing.assert_array_equal(fresh["estimated_subtype"], data[f"type_{arm}"])
     read, indices, scores = read_table(output / "public_scan/raven" / f"{record.path.name}.Table.1.selections.txt")
+    np.testing.assert_array_equal(np.sort(indices), selected)
     tp, fp, fn = reference_ledger(output / "annotation_comparison.json", record, read, indices, scores)
     result = dict(recording=record.key, hours=record.frames/SR/3600, proposals=len(fresh["proposals"]),
-                  tp=tp, unmatched=fp, fn=fn, scorer_match=True, output_sha256=digest(path),
+                  tp=tp, unmatched=fp, fn=fn, scorer_match=True, profile=profile,
+                  output_sha256=digest(path),
                   raven_sha256=payload["recordings"][record.path.name]["raven_sha256"])
     if group == "final":
         result["cohort"] = "final calibration B"
@@ -110,13 +115,14 @@ def main():
     parser.add_argument("--recording")
     parser.add_argument("--group", choices=("A", "B", "C", "D", "final"), default="D")
     parser.add_argument("--model", type=Path, help="Check an actual frozen manifest against the batch")
+    parser.add_argument("--profile", choices=("f1", "f2", "recall-first"), default="f2")
     parser.add_argument("--floor", type=float, default=.075, choices=(.075, .05))
     parser.add_argument("--tag", default="box-only")
     args = parser.parse_args()
     device = configure()
     if args.recording:
         result = held_replay(args.output, args.artifacts, args.recording, args.group, args.floor,
-                             args.tag, device, args.model)
+                             args.tag, device, args.model, args.profile.replace("-", "_"))
     else:
         result = contracts(args.output)
     print(json.dumps(result, indent=2))
