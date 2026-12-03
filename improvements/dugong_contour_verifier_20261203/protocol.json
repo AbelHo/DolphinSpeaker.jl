@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "seed": 20261203,
+  "second_seed": 20261204,
+  "groups": {"A": [8, 15], "B": [9, 14], "C": [10, 13], "D": [11, 12]},
+  "rotations": {
+    "A": {"calibration": "B", "fit": "CD"},
+    "B": {"calibration": "C", "fit": "AD"},
+    "C": {"calibration": "D", "fit": "AB"},
+    "D": {"calibration": "A", "fit": "BC"}
+  },
+  "final": {"calibration": "B", "fit": "ACD", "cross_generators": {"A": "C", "C": "D", "D": "A"}},
+  "generator": {
+    "epochs": 30,
+    "recipe": {"name": "contour_base", "clean_donor": true},
+    "peak_floor": 0.05,
+    "temporal_nms_iou": 0.5,
+    "frequency_nms_iou": 0.3
+  },
+  "verifier": {
+    "floors": [0.075, 0.05],
+    "epochs": 20,
+    "steps_per_epoch": 128,
+    "batch": 64,
+    "learning_rate": 0.0003,
+    "weak_negative_weight": 0.2,
+    "trace_weight": 0.25,
+    "training_temporal_iou": 0.3,
+    "training_frequency_iou": 0.1,
+    "local_windows": [512, 1024],
+    "local_hop": 192,
+    "context_hop": 768,
+    "context_seconds_each_side": 2,
+    "local_margin_hz": 400,
+    "mining_rounds": 1,
+    "synthetic_share_limit": 0.25
+  },
+  "evaluation": {
+    "event_iou": [0.3, 0.5],
+    "training_band_iou": 0.1,
+    "review_rates_per_hour": [2, 10, 50],
+    "primary": "f2",
+    "profiles": ["f2", "f1", "recall_first"],
+    "minimum_strict_recall": 0.9,
+    "minimum_strict_precision": 0.8,
+    "time_shift_fraction": 0.37
+  }
+}
