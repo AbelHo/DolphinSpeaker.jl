@@ -58,34 +58,37 @@ def contracts(output):
     return result
 
 
-def held_replay(output, artifacts, name, group, floor, tag, device):
+def held_replay(output, artifacts, name, group, floor, tag, device, model_manifest=None):
     split = rotation(group)
+    side = split.calibration if group == "final" else split.evaluation
     records, groups, _ = april(artifacts)
     record = next((r for r in records.values() if r.key == name), None)
-    if record is None or name not in {r.key for r in groups[group]}:
-        raise ValueError(f"Not a recording held in group {group}: {name}")
+    if record is None or name not in {r.key for r in groups[side]}:
+        raise ValueError(f"Not a recording in the {group} replay cohort {side}: {name}")
     root = analysis_root(artifacts, split, floor, tag)
     calibration = json.loads((root / "calibration.json").read_text())
     model_path = root / "models.json"
     generator = weight_root(artifacts, split.fitting) / "base.pt"
-    verify_or_write(output / "manifest.json", dict(
-        schema="dugong-contour-frozen-v1", method=calibration["selected"],
-        detector=dict(peak_floor=PEAK, admission_floor=floor, sample_rate=SR),
-        generator=dict(path=os.path.relpath(generator, output), sha256=digest(generator)),
-        source_sha256=model_sources(), model_manifest=dict(path=os.path.relpath(model_path, output),
-                                                          sha256=digest(model_path)),
-        cutoffs=calibration["arms"][calibration["selected"]]["cutoffs"]))
-    payload = run(record.path, output / "public_scan", output / "manifest.json", "f2", device, 10., False)
+    if model_manifest is None:
+        model_manifest = output / "manifest.json"
+        verify_or_write(model_manifest, dict(
+            schema="dugong-contour-frozen-v1", method=calibration["selected"],
+            detector=dict(peak_floor=PEAK, admission_floor=floor, sample_rate=SR),
+            generator=dict(path=os.path.relpath(generator, output), sha256=digest(generator)),
+            source_sha256=model_sources(), model_manifest=dict(path=os.path.relpath(model_path, output),
+                                                              sha256=digest(model_path)),
+            cutoffs=calibration["arms"][calibration["selected"]]["cutoffs"]))
+    payload = run(record.path, output / "public_scan", model_manifest, "f2", device, 10., False)
     path = output / "public_scan" / "proposals" / f"{record.path.name}.npz"
     with np.load(path, allow_pickle=False) as scan_result:
         fresh = {k: scan_result[k] for k in ("raw", "reduced", "proposals", "scores", "estimated_subtype")}
-    with np.load(proposal_path(artifacts, split.fitting, group, record.key), allow_pickle=False) as data:
+    with np.load(proposal_path(artifacts, split.fitting, side, record.key), allow_pickle=False) as data:
         assert np.array_equal(fresh["raw"], data["raw"]), "raw peak array differs"
         assert np.array_equal(fresh["reduced"], data["reduced"]), "suppressed array differs"
         base = data["reduced"]
         assert np.array_equal(fresh["proposals"], base[base[:, 4] >= floor]), "admission pool differs"
     arm = calibration["selected"]
-    with np.load(root / "scores" / group / f"{record.key}.npz", allow_pickle=False) as data:
+    with np.load(root / "scores" / side / f"{record.key}.npz", allow_pickle=False) as data:
         np.testing.assert_array_equal(fresh["scores"], data[arm])
         if f"type_{arm}" in data:
             np.testing.assert_array_equal(fresh["estimated_subtype"], data[f"type_{arm}"])
@@ -94,7 +97,9 @@ def held_replay(output, artifacts, name, group, floor, tag, device):
     result = dict(recording=record.key, hours=record.frames/SR/3600, proposals=len(fresh["proposals"]),
                   tp=tp, unmatched=fp, fn=fn, scorer_match=True, output_sha256=digest(path),
                   raven_sha256=payload["recordings"][record.path.name]["raven_sha256"])
-    dump(output / "scanner_held_parity.json", result)
+    if group == "final":
+        result["cohort"] = "final calibration B"
+    dump(output / ("scanner_final_parity.json" if group == "final" else "scanner_held_parity.json"), result)
     return result
 
 
@@ -103,13 +108,15 @@ def main():
     parser.add_argument("--artifacts", type=Path, default=ARTIFACTS)
     parser.add_argument("--output", type=Path, default=ARTIFACTS / "scanner_qa")
     parser.add_argument("--recording")
-    parser.add_argument("--group", choices="ABCD", default="D")
+    parser.add_argument("--group", choices=("A", "B", "C", "D", "final"), default="D")
+    parser.add_argument("--model", type=Path, help="Check an actual frozen manifest against the batch")
     parser.add_argument("--floor", type=float, default=.075, choices=(.075, .05))
     parser.add_argument("--tag", default="box-only")
     args = parser.parse_args()
     device = configure()
     if args.recording:
-        result = held_replay(args.output, args.artifacts, args.recording, args.group, args.floor, args.tag, device)
+        result = held_replay(args.output, args.artifacts, args.recording, args.group, args.floor,
+                             args.tag, device, args.model)
     else:
         result = contracts(args.output)
     print(json.dumps(result, indent=2))

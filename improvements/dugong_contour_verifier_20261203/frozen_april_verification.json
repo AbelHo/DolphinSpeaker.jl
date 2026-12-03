@@ -1,0 +1,36 @@
+{
+  "final": {
+    "arm": "trace_mined",
+    "calibration": {
+      "f1": {
+        "chirp": 46,
+        "detections": 566,
+        "trill": 26
+      },
+      "f2": {
+        "chirp": 75,
+        "detections": 1022,
+        "trill": 32
+      }
+    },
+    "cuts": {
+      "f1": 0.9976769089698792,
+      "f2": 0.9921841025352478,
+      "recall_first": null
+    },
+    "frozen_sha256": "673b7a581b87f6653adaad63b51f31535804fa91196fa354e409ca09b966b0f8"
+  },
+  "scanner": {
+    "cohort": "final calibration B",
+    "fn": 57,
+    "hours": 0.8333333333333334,
+    "output_sha256": "c254577f521fa9aea6984f6631b83f19ca673a89ff99986c3e588a47bb0f4c25",
+    "proposals": 4471,
+    "raven_sha256": "6260ccb501e8c5414e7748489baff697048a6104fb4bc2fbbcb2fffbe75b4197",
+    "recording": "D1_120426/20260414_030000.flac",
+    "scorer_match": true,
+    "tp": 80,
+    "unmatched": 186
+  },
+  "verified_held_summary_sha256": "14cde237d08b14bacf1e07a66b2f7c8aaac304c6b8fc23f716583592f27735b9"
+}
