@@ -38,3 +38,6 @@ python export_raven.py --arm contextual --run-dir artifacts/context --detections
 ```
 
 See the [equal-pool ranker results](RESULTS.md) and [fixed context results](CONTEXT_RESULTS.md).
+
+
+To reproduce the fixed half-acoustic review allocation, run `python review_mix.py`. This writes separate Raven profiles for the three review budgets. [Allocation results](REVIEW_MIX_RESULTS.md)
