@@ -1,10 +1,14 @@
 # Dugong chirp and trill verifier
 
-**Status.** April development and research scanner. The exact frozen pair,
-F2, F1 and feasible recall-first cutoffs are published after calibration.
-Independent confirmation requires fresh recordings with continuous reference
-coverage. Opt-in Julia promotion requires independent fixed-cutoff recall
-above 90% for each subtype and Raven-relative precision above 80%.
+**Status.** Research scanner for human review. The frozen 0.075 pair
+uses the mined trace verifier. The exact F2 and F1 cuts are
+`0.9921841025352478` and `0.9976769089698792`. On 40 hours of B calibration
+the F2 cut recovered 75/149 chirps and 32/74 trills, with 10.47% precision.
+The final recall-first cut was infeasible because the admitted pool covered
+65/74 trills at its ceiling. Independent confirmation requires fresh recordings
+with continuous reference coverage. Opt-in Julia promotion requires independent
+fixed-cutoff recall above 90% for each subtype and Raven-relative precision
+above 80%. [Frozen model](FROZEN_APRIL.json) · [April results](APRIL_RESULTS.md).
 
 **Inputs and outputs.** The detector reads 48 kHz mono WAV or FLAC. The first
 stage proposes time–frequency boxes with a confidence and subtype estimate.

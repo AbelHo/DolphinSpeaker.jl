@@ -1,0 +1,358 @@
+{
+  "calibration": {
+    "path": "artifacts/verifiers/box-only/floor-0.075/final/calibration.json",
+    "sha256": "691567b483ca14eb912ce74b78ede3320b10c692b43554463aad85e203112987"
+  },
+  "calibration_groups": [
+    "B"
+  ],
+  "calibration_results": {
+    "f1": {
+      "cutoff": 0.9976769089698792,
+      "detections": 566,
+      "f1": 0.18250950570342206,
+      "f2": 0.24691358024691357,
+      "fn": 151,
+      "fp": 494,
+      "hits": [
+        46,
+        26
+      ],
+      "precision": 0.127208480565371,
+      "recalls": [
+        0.3087248322147651,
+        0.35135135135135137
+      ],
+      "totals": [
+        149,
+        74
+      ],
+      "tp": 72
+    },
+    "f2": {
+      "cutoff": 0.9921841025352478,
+      "detections": 1022,
+      "f1": 0.1718875502008032,
+      "f2": 0.27951933124346917,
+      "fn": 116,
+      "fp": 915,
+      "hits": [
+        75,
+        32
+      ],
+      "precision": 0.10469667318982387,
+      "recalls": [
+        0.5033557046979866,
+        0.43243243243243246
+      ],
+      "totals": [
+        149,
+        74
+      ],
+      "tp": 107
+    },
+    "recall_first": null
+  },
+  "calibration_scope": "April development",
+  "cutoffs": {
+    "f1": 0.9976769089698792,
+    "f2": 0.9921841025352478,
+    "recall_first": null
+  },
+  "detector": {
+    "admission_floor": 0.075,
+    "channels": 1,
+    "columns": [
+      "start",
+      "end",
+      "low",
+      "high",
+      "score",
+      "type",
+      "center",
+      "head"
+    ],
+    "context_samples": 384000,
+    "coordinate_policy": "decoded start/end/center rounded to sample grid before NMS",
+    "core_samples": 1536000,
+    "frequency_nms_iou": 0.3,
+    "peak_floor": 0.05,
+    "sample_rate": 48000,
+    "temporal_nms_iou": 0.5
+  },
+  "generator": {
+    "path": "artifacts/generators/ACD/base.pt",
+    "sha256": "80d5aaa5fa2d48e790a17da35921f0e898e5724a6c13557cd707f379e03236a9"
+  },
+  "independent_confirmation": "pending",
+  "julia_promotion": "pending independent fixed-cutoff pass",
+  "local_freeze_sha256": "673b7a581b87f6653adaad63b51f31535804fa91196fa354e409ca09b966b0f8",
+  "method": "trace_mined",
+  "model_manifest": {
+    "path": "artifacts/verifiers/box-only/floor-0.075/final/models.json",
+    "sha256": "633bddf9ee77e57cad3c8b65cbb8af64c29532b41a3a0299c9d2f1daefab7e12"
+  },
+  "proposal_ceiling": {
+    "cutoff": 0.0004044814850203693,
+    "detections": 143790,
+    "f1": 0.0027914146639539486,
+    "f2": 0.006946268367868843,
+    "fn": 22,
+    "fp": 143589,
+    "hits": [
+      136,
+      65
+    ],
+    "precision": 0.0013978718965157522,
+    "recalls": [
+      0.912751677852349,
+      0.8783783783783784
+    ],
+    "totals": [
+      149,
+      74
+    ],
+    "tp": 201
+  },
+  "schema": "dugong-contour-frozen-v1",
+  "selection_origin": {
+    "calibration_sha256": "9ef6684ad4f67ae9906c89ae30561013ab9276724147adbb3df4208849b24669",
+    "chosen_within_final_fitting_groups": true,
+    "effective_weight_groups": [
+      "A",
+      "D"
+    ],
+    "rotation": "B",
+    "threshold_reference": "C",
+    "variants": {
+      "acoustic": {
+        "cutoff": 0.8681171648959581,
+        "detections": 319,
+        "f1": 0.27848101265822783,
+        "f2": 0.30677290836653387,
+        "fn": 157,
+        "fp": 242,
+        "hits": [
+          58,
+          19
+        ],
+        "precision": 0.2413793103448276,
+        "recalls": [
+          0.3020833333333333,
+          0.4523809523809524
+        ],
+        "totals": [
+          192,
+          42
+        ],
+        "tp": 77
+      },
+      "cnn": {
+        "cutoff": 0.35220175981521606,
+        "detections": 4455,
+        "f1": 0.03497547451482192,
+        "f2": 0.076052680393248,
+        "fn": 152,
+        "fp": 4373,
+        "hits": [
+          67,
+          15
+        ],
+        "precision": 0.01840628507295174,
+        "recalls": [
+          0.3489583333333333,
+          0.35714285714285715
+        ],
+        "totals": [
+          192,
+          42
+        ],
+        "tp": 82
+      },
+      "event": {
+        "cutoff": 0.9997219443321228,
+        "detections": 826,
+        "f1": 0.19622641509433963,
+        "f2": 0.29511918274687854,
+        "fn": 130,
+        "fp": 722,
+        "hits": [
+          81,
+          23
+        ],
+        "precision": 0.12590799031476999,
+        "recalls": [
+          0.421875,
+          0.5476190476190477
+        ],
+        "totals": [
+          192,
+          42
+        ],
+        "tp": 104
+      },
+      "event_audio_only": {
+        "cutoff": 0.9998313188552856,
+        "detections": 760,
+        "f1": 0.22334004024144868,
+        "f2": 0.3272405660377358,
+        "fn": 123,
+        "fp": 649,
+        "hits": [
+          85,
+          26
+        ],
+        "precision": 0.14605263157894738,
+        "recalls": [
+          0.4427083333333333,
+          0.6190476190476191
+        ],
+        "totals": [
+          192,
+          42
+        ],
+        "tp": 111
+      },
+      "metadata": {
+        "cutoff": 0.3575987972431301,
+        "detections": 1705,
+        "f1": 0.03403816400206292,
+        "f2": 0.06247633472169633,
+        "fn": 201,
+        "fp": 1672,
+        "hits": [
+          33,
+          0
+        ],
+        "precision": 0.01935483870967742,
+        "recalls": [
+          0.171875,
+          0.0
+        ],
+        "totals": [
+          192,
+          42
+        ],
+        "tp": 33
+      },
+      "trace": {
+        "cutoff": 0.9996849298477173,
+        "detections": 834,
+        "f1": 0.20037453183520598,
+        "f2": 0.3022598870056497,
+        "fn": 127,
+        "fp": 727,
+        "hits": [
+          81,
+          26
+        ],
+        "precision": 0.12829736211031176,
+        "recalls": [
+          0.421875,
+          0.6190476190476191
+        ],
+        "totals": [
+          192,
+          42
+        ],
+        "tp": 107
+      },
+      "trace_mined": {
+        "cutoff": 0.9937100410461426,
+        "detections": 812,
+        "f1": 0.24665391969407266,
+        "f2": 0.36899313501144165,
+        "fn": 105,
+        "fp": 683,
+        "hits": [
+          101,
+          28
+        ],
+        "precision": 0.15886699507389163,
+        "recalls": [
+          0.5260416666666666,
+          0.6666666666666666
+        ],
+        "totals": [
+          192,
+          42
+        ],
+        "tp": 129
+      },
+      "trace_second": {
+        "cutoff": 0.9994296431541443,
+        "detections": 971,
+        "f1": 0.22572614107883818,
+        "f2": 0.356581017304667,
+        "fn": 98,
+        "fp": 835,
+        "hits": [
+          106,
+          30
+        ],
+        "precision": 0.1400617919670443,
+        "recalls": [
+          0.5520833333333334,
+          0.7142857142857143
+        ],
+        "totals": [
+          192,
+          42
+        ],
+        "tp": 136
+      },
+      "trace_synthetic": {
+        "cutoff": 0.997285008430481,
+        "detections": 951,
+        "f1": 0.2160337552742616,
+        "f2": 0.33916269210386857,
+        "fn": 106,
+        "fp": 823,
+        "hits": [
+          103,
+          25
+        ],
+        "precision": 0.13459516298633017,
+        "recalls": [
+          0.5364583333333334,
+          0.5952380952380952
+        ],
+        "totals": [
+          192,
+          42
+        ],
+        "tp": 128
+      }
+    }
+  },
+  "source_sha256": {
+    "improvements/dugong_chirp_trill_20261201/corpus.py": "5ef4a1c0cdbb9cc715f2e66883c3f4813a90cdee6337bfca4c80b3eb4a0312c3",
+    "improvements/dugong_chirp_trill_20261201/detector.py": "031c82485bf5443b58db95eb8d02057ff0338f8979ce3de62ee3f48cd296375a",
+    "improvements/dugong_chirp_trill_20261201/precision_followup/data.py": "3f82f088f25038d0f410627a45c5842f4dce299dc23cfaa0970dd1f847716f36",
+    "improvements/dugong_chirp_trill_20261201/precision_followup/evidence.py": "eee288f8edaba4463bad4c06b5af9c69a4fa73e97c6f0c4940586e00ef81846f",
+    "improvements/dugong_chirp_trill_20261201/precision_followup/export_raven.py": "b039a3a761cda9134ebda679ba0c843ab216f7a206a3d0de4d0344b7700566f5",
+    "improvements/dugong_chirp_trill_20261201/precision_followup/ranker.py": "baebfab37ba266a7949f2c8b58c3d7aff671cfeb5b4f9784047cca3f740be4f6",
+    "improvements/dugong_chirp_trill_20261201/scoring.py": "c61eaf8ba8c28f2672136c8c1b254edd1277c045b20785522bd2b906619706a9",
+    "improvements/dugong_chirp_trill_20261201/training.py": "b63806c7e42aea17785091cabb87025a9639716538c74f152a39c14cc1e3ee1f",
+    "improvements/dugong_contour_verifier_20261203/augment.py": "7f013304ad1f2161acd811bba4f67acc71447ac7e07fff39fe55c223444365dd",
+    "improvements/dugong_contour_verifier_20261203/engine.py": "85e445ff2dcdc7fbfe2933663f43ae927c3cf81e3fb04aa1fafd3bdb93433c77",
+    "improvements/dugong_contour_verifier_20261203/features.py": "27e273633347de311ac268b54d9f2d3fc14886a514c9719b2f6dd1ef3d910137",
+    "improvements/dugong_contour_verifier_20261203/fit_data.py": "0d5e3c00f3f5eac03d1d0f6ca8111a59b81b87dffb4ace83c790814da15c7fd1",
+    "improvements/dugong_contour_verifier_20261203/infer.py": "8e601a83cfbdc10c650f1201719ab682ec82e574523da066245b565684f6b227",
+    "improvements/dugong_contour_verifier_20261203/metrics.py": "f63189b41694b178e1e299c1c9f0a938d4894e1945bb415b6a121a8891950d5a",
+    "improvements/dugong_contour_verifier_20261203/mining.py": "f7e1d2ef32c1b110a83f0decf40c33e1190a91614d7d5dbdd5290a7d00d1e0cb",
+    "improvements/dugong_contour_verifier_20261203/model.py": "d79451ea0bf422e7d5eae7e83f7086bbf9155180b8e59fcfe9a8a681caf6c08a",
+    "improvements/dugong_contour_verifier_20261203/protocol.json": "c7fcc3480eb91865dff0b2c7ca45f79bc402a56365a3354e16b393a5d05eead1",
+    "improvements/dugong_contour_verifier_20261203/train_verify.py": "f8e40ae6fec6e67b044e38d8aaebb29412a1062447aeadef1b4536a3580a40f7",
+    "improvements/dugong_contour_verifier_20261203/views.py": "d30a2523e8f550424fa63b73862727eda2a5e324f11b20f3a53c5f9aa0229502",
+    "improvements/tonal_ridge_20261128/audio_compat.py": "e18db0c28d617254ff20c770655508858b26ea42d764252b9a10d503f9cbc1a0",
+    "improvements/tonal_ridge_20261128/batch.py": "f91990bc7f67cf149ae048627504891e0de4cd78e28938972617a06799e2477a",
+    "improvements/tonal_ridge_20261128/event.py": "0610a4ded0c31036e06b6c62acd430f3672aa5cba47f2a5f9d0b016b0ff24f63",
+    "improvements/tonal_ridge_20261128/labels.py": "54bf71e5472035bf10663a55a52f05ac3f10da310b97cb989c0de1c1d8258adc"
+  },
+  "train_groups": [
+    "A",
+    "C",
+    "D"
+  ]
+}

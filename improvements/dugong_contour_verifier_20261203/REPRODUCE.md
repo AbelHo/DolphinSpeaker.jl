@@ -84,11 +84,14 @@ They include score quantiles by date.
 
 ## Scan new recordings
 
-After the A+C+D fit and calibration finish, use `artifacts/frozen.json`.
+The 0.075 A+C+D research scanner uses [FROZEN_APRIL.json](FROZEN_APRIL.json).
+Beside its source and calibration hashes, the manifest points to the local
+generator at `artifacts/generators/ACD/base.pt` and the mined verifier at
+`artifacts/verifiers/box-only/floor-0.075/final/trace_mined.pt`.
 
 ```bash
 python "$run/scan.py" /path/to/recordings \
-  --model "$run/artifacts/frozen.json" --profile f2 --output /path/to/detections
+  --model "$run/FROZEN_APRIL.json" --profile f2 --output /path/to/detections
 ```
 
 Inputs are 48 kHz mono WAV or FLAC, or a directory containing recordings.
@@ -114,4 +117,7 @@ per-recording archives, and score on those independently reviewed intervals.
 python "$run/verify_scan.py"
 python "$run/verify_scan.py" --recording D1_080426/20260411_020000.flac \
   --group D --output "$run/artifacts/scanner_qa/held-pilot"
+python "$run/verify_scan.py" --recording D1_120426/20260414_030000.flac \
+  --group final --model "$run/FROZEN_APRIL.json" \
+  --output "$run/artifacts/scanner_qa/final-calibration"
 ```

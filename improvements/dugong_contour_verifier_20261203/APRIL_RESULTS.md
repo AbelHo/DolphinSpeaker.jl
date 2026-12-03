@@ -125,3 +125,27 @@ supervision and label-free weak trace targets. Human contour coverage and
 frequency error remain unmeasured. Fresh confirmation requires continuous
 annotations from separate dates. The historical June benchmark remains
 separate from this experiment. [Blind review protocol](REVIEW.md)
+
+## Final 0.075 research scanner
+
+The packaged model is `trace_mined`. Its recipe was selected on the
+A+D fit's calibration group C. The exact new pair was then fitted on A+C+D
+and calibrated on the full 40 hours of B. The fixed F2 profile uses
+`0.9921841025352478`. On its calibration dates it matched 75 of 149 chirps and
+32 of 74 trills, with 915 unmatched selections and F2 0.2795. The F1 profile
+uses `0.9976769089698792` and matched 46 chirps and 26 trills with 494 unmatched
+selections. Both functions use the same weights.
+
+The final recall-first profile is infeasible at 0.075. At the calibration
+proposal ceiling, the strongest joint coverage by type was 136 chirps and
+65 trills. The trills reach 87.84% against the strict >90% requirement.
+
+A standalone scan using the committed manifest reproduced all 4,471
+admitted proposals and exact scores on the complete 3,000-second
+`20260414_030000.flac` calibration file. Raven readback reproduced 80 matches,
+186 unmatched selections and 57 missed annotations.
+
+- [Frozen scanner manifest](FROZEN_APRIL.json)
+- [Exact freeze and repeated count verification](artifacts/verified_floor_0.075.json)
+- [Final-pair scanner verification](artifacts/scanner_qa/final-calibration/scanner_final_parity.json)
+- [Scanner commands and weight locations](REPRODUCE.md#scan-new-recordings)
