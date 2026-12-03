@@ -140,6 +140,7 @@ combined = DolphinSpeaker.detect_impulseNtonal(
 ```
 
 The review point uses a score cutoff of **3.5** and recall-first uses **−1.5**.
+Both presets are marked on the [independent June ROC and FROC](../improvements/tonal_ridge_20261128/JUNE_FINAL_TEST.md#ridge-roc-and-froc-for-chirps-and-trills).
 `ridge_score_threshold` supports an explicit override in the same score units.
 Pick a different result directory for independent runs with different audio
 versions or impulse settings. Ridge filenames identify the model digest,
@@ -147,6 +148,9 @@ cutoff, effective channel selection and reference, trace flag, and
 whether the call used the combined pipeline. The combined call uses the
 existing impulse, train and boat branches. Its auxiliary files live in
 a settings-specific directory.
+
+The archived legacy comparison records interval decisions for each tested preset. A
+candidate ROC requires scored proposals.
 
 For multichannel recordings, `rx_vect` enables physical channel numbers
 through its columns. A column containing NaN excludes that channel. Ridge

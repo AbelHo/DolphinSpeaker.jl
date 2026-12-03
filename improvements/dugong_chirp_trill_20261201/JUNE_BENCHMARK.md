@@ -13,6 +13,12 @@ The CNN used confidence **0.10669060** across the full benchmark. At temporal Io
 | ridge review, IoU 0.30 | 35/123 | 43/63 | 78 / 521 / 108 | 13.02% | 6.34 |
 | ridge review, IoU 0.50 | 26/123 | 28/63 | 54 / 545 / 132 | 9.02% | 6.63 |
 
+## Frozen CNN ROC and FROC
+
+![Frozen CNN candidate ROC and event FROC on the independent June benchmark](figures/frozen_cnn_roc.png)
+
+The ROC uses the archived post-suppression June candidates down to CNN confidence 0.05. A fixed one-to-one Raven matching at temporal IoU 0.30 labels each candidate before sweeping confidence. The FROC rematches at each cutoff and divides unmatched detections by all 82.17 analyzed hours. Its recall denominator contains all 123 annotated chirps and 63 trills, including targets with no candidate. The markers show the published cutoff. These curves use archived scores and the benchmark cutoff remains the one reported above. [Curve counts and operating-point receipts](precision_followup/figures/roc_metrics.json)
+
 ## Matched timing errors (milliseconds)
 
 | Model and IoU | Median signed onset | Median signed offset | Median absolute onset | Median absolute offset | Median temporal IoU |

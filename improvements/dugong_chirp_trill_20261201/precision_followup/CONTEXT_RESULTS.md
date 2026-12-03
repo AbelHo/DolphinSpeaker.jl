@@ -12,6 +12,12 @@ The comparison supports independent same-band context as a secondary ranking fea
 
 For the next test, reserve a fixed fraction of a 10 or 50 reviews/h budget for unchanged acoustic scores and use contextual scores for the remaining slots. Prespecify the allocation and evaluate this one comparison on independently reviewed continuous audio with sufficient isolated and high-band targets. Review the two score lists' disagreements to distinguish unannotated calls and repeated acoustic confusers.
 
+## Contextual reranker ROC and FROC
+
+![Contextual reranker candidate ROC and event FROC on held April dates](figures/contextual_roc.png)
+
+The ROC uses the same 949,673 held April candidates and fixed one-to-one Raven matches as the acoustic reranker. The FROC recomputes event matches for each cutoff at temporal IoU 0.30 and shows the full-duration burden for chirp and trill recall. The markers identify the ten-reviews-per-hour inspection budget. The diagnosis is retrospective and all scores came from the saved April experiment. [Curve counts and operating-point receipts](figures/roc_metrics.json)
+
 ## Measurements
 
 | Method | Review budget or recall condition | Score cut | Review/h | Chirps | Trills | TP | Unmatched | Unmatched/h | Precision | Isolated | Faint | High band |

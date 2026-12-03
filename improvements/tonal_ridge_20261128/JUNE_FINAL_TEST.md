@@ -16,3 +16,10 @@ The recall-first point had 158 unshifted time matches and 154 matches when addit
 Same-band historical balanced settings recovered 11/188 targets with 26,931 unmatched events. Correcting the segment timing raised that to 56/188 with 259,618 unmatched. The legacy high-recall variants recovered 1/188 with 2,024 unmatched and 24/188 with 93,465 unmatched, respectively. This compares their fixed presets and does not estimate an optimized legacy threshold. Full baseline files and per-file per-setting predictions are retained.
 
 Neither April-selected operating point passed both June gates. June remained a final test throughout. Even the higher-volume point missed 30 marked events. At 158 true positives, strict 80% precision would allow 39 unmatched candidates. The lack of documented exhaustive negative coverage and the thin coverage of faint events and whistles prevent establishing source-specific precision or validating a new tuned setting on June. Further qualification needs independently reviewed continuous excerpts with vessel and impulse interference, unmarked-background coverage and substantially more faint, whistle and mixed events. The proposed native backend exposes the predeclared April review point for experimental use and the predeclared recall-first threshold for explicit comparisons. [Integration plan](NATIVE_PLAN.md)
+
+
+## Ridge ROC and FROC for chirps and trills
+
+![Julia ridge candidate ROC and event FROC with review and recall-first cutoffs marked](figures/ridge_roc.png)
+
+The two Julia presets use a shared score and are marked on the same curve. The candidate ROC uses the 236,093 saved candidates from the recall-first export, which has a score floor of −1.5. It fixes Raven candidate labels with one-to-one temporal matching at IoU 0.30. The FROC rematches at each threshold. This figure uses the 123 chirps and 63 trills scored in the subsequent CNN comparison, so its event counts use 186 targets. The earlier ridge benchmark table includes two whistle annotations. [Curve counts and operating-point receipts](../dugong_chirp_trill_20261201/precision_followup/figures/roc_metrics.json)

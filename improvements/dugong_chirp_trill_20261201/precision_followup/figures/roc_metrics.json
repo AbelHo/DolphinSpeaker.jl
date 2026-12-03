@@ -1,0 +1,151 @@
+{
+  "acoustic": {
+    "analyzed_hours": 123.31888888888889,
+    "candidate_auc": 0.9397411887882798,
+    "candidate_pool": 949673,
+    "matched_candidates": 999,
+    "min_archived_score": 0.0001077843085485257,
+    "operating_points": [
+      {
+        "candidate_recall": 0.25125125125125125,
+        "cutoff": 0.8106984976813736,
+        "false_positive_rate": 0.001035129032734111,
+        "fp": 903,
+        "label": "10 reviews/h",
+        "recall": [
+          0.302158273381295,
+          0.325
+        ],
+        "tp": 330,
+        "unmatched_per_hour": 7.322479209276762
+      }
+    ],
+    "recordings": 150,
+    "truth": {
+      "chirp": {
+        "hits": 772,
+        "targets": 834
+      },
+      "trill": {
+        "hits": 227,
+        "targets": 240
+      }
+    },
+    "unmatched_candidates": 948674
+  },
+  "contextual": {
+    "analyzed_hours": 123.31888888888889,
+    "candidate_auc": 0.948291919973446,
+    "candidate_pool": 949673,
+    "matched_candidates": 999,
+    "min_archived_score": 0.0001077843085485257,
+    "operating_points": [
+      {
+        "candidate_recall": 0.26926926926926925,
+        "cutoff": 0.9097535846835432,
+        "false_positive_rate": 0.0010161551808102677,
+        "fp": 888,
+        "label": "10 reviews/h",
+        "recall": [
+          0.32014388489208634,
+          0.325
+        ],
+        "tp": 345,
+        "unmatched_per_hour": 7.2008433420130284
+      }
+    ],
+    "recordings": 150,
+    "truth": {
+      "chirp": {
+        "hits": 772,
+        "targets": 834
+      },
+      "trill": {
+        "hits": 227,
+        "targets": 240
+      }
+    },
+    "unmatched_candidates": 948674
+  },
+  "frozen-cnn": {
+    "analyzed_hours": 82.16994969907408,
+    "candidate_auc": 0.8993763844998167,
+    "candidate_pool": 1024412,
+    "matched_candidates": 184,
+    "min_archived_score": 0.05033063143491745,
+    "operating_points": [
+      {
+        "candidate_recall": 0.8097826086956522,
+        "cutoff": 0.10669060051441193,
+        "false_positive_rate": 0.1599966023190149,
+        "fp": 163854,
+        "label": "Frozen cutoff",
+        "recall": [
+          0.8943089430894309,
+          0.9206349206349206
+        ],
+        "tp": 168,
+        "unmatched_per_hour": 1994.0866533333945
+      }
+    ],
+    "recordings": 99,
+    "truth": {
+      "chirp": {
+        "hits": 122,
+        "targets": 123
+      },
+      "trill": {
+        "hits": 62,
+        "targets": 63
+      }
+    },
+    "unmatched_candidates": 1024228
+  },
+  "ridge": {
+    "analyzed_hours": 82.16994969907408,
+    "candidate_auc": 0.9551658886659107,
+    "candidate_pool": 236093,
+    "matched_candidates": 157,
+    "min_archived_score": -1.4999988169761458,
+    "operating_points": [
+      {
+        "candidate_recall": 0.4585987261146497,
+        "cutoff": 3.5,
+        "false_positive_rate": 0.002233656584836566,
+        "fp": 521,
+        "label": "Review \u00b7 3.5",
+        "recall": [
+          0.2845528455284553,
+          0.6825396825396826
+        ],
+        "tp": 78,
+        "unmatched_per_hour": 6.340517450820234
+      },
+      {
+        "candidate_recall": 1.0,
+        "cutoff": -1.5,
+        "false_positive_rate": 1.0,
+        "fp": 235936,
+        "label": "Recall-first \u00b7 \u22121.5",
+        "recall": [
+          0.8617886178861789,
+          0.8095238095238095
+        ],
+        "tp": 157,
+        "unmatched_per_hour": 2871.3173229879512
+      }
+    ],
+    "recordings": 99,
+    "truth": {
+      "chirp": {
+        "hits": 106,
+        "targets": 123
+      },
+      "trill": {
+        "hits": 51,
+        "targets": 63
+      }
+    },
+    "unmatched_candidates": 235936
+  }
+}
