@@ -17,9 +17,16 @@ python "$run/experiment.py" baseline
 python "$run/experiment.py" smoke
 python "$run/experiment.py" review-packet build
 python "$job" "$run/runs/generators.log" python -u "$run/experiment.py" generators --workers 8
+python "$run/verify_generators.py"
 python "$job" "$run/runs/april_verifier.log" python -u "$run/experiment.py" run --rotations C A B D --workers 4 --wait
 python "$job" "$run/runs/april_recall_floor.log" python -u "$run/experiment.py" run --floor 0.05 --workers 4
 ```
+
+The [generator verification receipt](generator_verification.json) covers nine
+30-epoch fits and 675 whole-recording proposal shards across 18 roles. Its
+554.85 hours of scans include repeat passes over the 123.32 unique April
+hours. Verification checked each weight, input identity and fit-group
+lineage, then replayed time-and-band suppression on every shard.
 
 The archived 0.05 acoustic replay uses the previous generator/ranker pair per
 held date and computes acoustic features for the additional proposals. Run it

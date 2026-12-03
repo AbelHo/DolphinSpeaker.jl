@@ -1,0 +1,246 @@
+{
+  "generated_recording_shards": 675,
+  "inventory_sha256": "8d23be2ed37284063c4c6ab9a1099964ad7974a802a474f5dac6a50dfd4bcc52",
+  "model_fits": {
+    "A": {
+      "epochs": 30,
+      "seed": 20261204,
+      "sha256": "73d3dcd5a51e130ef0d69995ed5c0d8c5c9e354c584d61b2c4cccbbfe787659d",
+      "training_recordings": 27
+    },
+    "AB": {
+      "epochs": 30,
+      "seed": 20261206,
+      "sha256": "4d3bf487e815867f1cb530ae0c0331871bf13c136b858bd23db96f71636e3c82",
+      "training_recordings": 75
+    },
+    "ACD": {
+      "epochs": 30,
+      "seed": 20261216,
+      "sha256": "80d5aaa5fa2d48e790a17da35921f0e898e5724a6c13557cd707f379e03236a9",
+      "training_recordings": 102
+    },
+    "AD": {
+      "epochs": 30,
+      "seed": 20261212,
+      "sha256": "5776130a243aaa51105bc3b241548cc712868c9bff639c6cf34c40e4db046654",
+      "training_recordings": 54
+    },
+    "B": {
+      "epochs": 30,
+      "seed": 20261205,
+      "sha256": "1926d049b02fb10fab04f1ad93889324e1150fa8b4e8b39852d7f63e2af6da3b",
+      "training_recordings": 48
+    },
+    "BC": {
+      "epochs": 30,
+      "seed": 20261209,
+      "sha256": "0ed106050eaeedd7ebf77abf785d7e14d4e4f509e3cdb86665fcb64d2ac9461d",
+      "training_recordings": 96
+    },
+    "C": {
+      "epochs": 30,
+      "seed": 20261207,
+      "sha256": "6324323398c41ee9edb2f2e1eee6515674b9a541a8457d95babd41c8a3c51700",
+      "training_recordings": 48
+    },
+    "CD": {
+      "epochs": 30,
+      "seed": 20261215,
+      "sha256": "68e5ab107e5fc3f64309077e456aeaffc125d7150713e9c3ccdf79c91e45fd43",
+      "training_recordings": 75
+    },
+    "D": {
+      "epochs": 30,
+      "seed": 20261211,
+      "sha256": "d27de6a064cb7b633b024b172706ec6d43ed2a2777324d4f5d5798e6b9011d1f",
+      "training_recordings": 27
+    }
+  },
+  "passes_per_role": {
+    "A->B": {
+      "admitted_at_0075": 830548,
+      "frames": 6912000000,
+      "lineage_sha256": "05059a29aad2237d97fbfebdc6e65e58480644c9d87813f5b0f632fe21417022",
+      "raw": 2751161,
+      "recordings": 48,
+      "shard_index_sha256": "d8e24700831a72af337c4c28d788506d5dac84c263cad1713e596575bc1b33f0",
+      "suppressed_at_005": 1850258,
+      "zero_frame_recordings": 0
+    },
+    "A->D": {
+      "admitted_at_0075": 455685,
+      "frames": 3758160000,
+      "lineage_sha256": "92535504e092d0cb3b0df75980a60ce3d17e99f272fc3676b8b0a832a5eec87b",
+      "raw": 1505161,
+      "recordings": 27,
+      "shard_index_sha256": "23a5f3b7b5d52beb60628343677cc2972c6eb45608ce4853a2522d7a8016a1b8",
+      "suppressed_at_005": 999040,
+      "zero_frame_recordings": 0
+    },
+    "AB->C": {
+      "admitted_at_0075": 308381,
+      "frames": 6912000000,
+      "lineage_sha256": "523ad25796e3270dbd6d606b06806effe78c1ddafc953ff5ad5a6be5324d941e",
+      "raw": 1115648,
+      "recordings": 48,
+      "shard_index_sha256": "7b9467f82d7811220996551234eb8ecbfe73d33b10522f43301869f09e0a6975",
+      "suppressed_at_005": 816450,
+      "zero_frame_recordings": 0
+    },
+    "AB->D": {
+      "admitted_at_0075": 181168,
+      "frames": 3758160000,
+      "lineage_sha256": "cf8dcbe89f33be56d7f922b6396774b68d1ff9df3152a2880beda029b77b78d6",
+      "raw": 656194,
+      "recordings": 27,
+      "shard_index_sha256": "d96a71e08a65d68e4d187ca12f3577e215abf70e091f0833b69427977efb5504",
+      "suppressed_at_005": 473414,
+      "zero_frame_recordings": 0
+    },
+    "ACD->B": {
+      "admitted_at_0075": 144480,
+      "frames": 6912000000,
+      "lineage_sha256": "92b6798085fa150d5b18a937ad57976d878bbb5209ffb588a057d713cb967ac8",
+      "raw": 574909,
+      "recordings": 48,
+      "shard_index_sha256": "2f07029b41bd150d0112b6b82c29657d8e09725aea566871bd273ebc9b2ca792",
+      "suppressed_at_005": 378080,
+      "zero_frame_recordings": 0
+    },
+    "AD->B": {
+      "admitted_at_0075": 273567,
+      "frames": 6912000000,
+      "lineage_sha256": "c62f67d7c56e575a7811add3dfd8b78d87eaa19e97d84c5cbfbd8d2774056e62",
+      "raw": 1010012,
+      "recordings": 48,
+      "shard_index_sha256": "b5be9617e9e332e70823471e86564819ade33a98063008f18065479cca467221",
+      "suppressed_at_005": 693565,
+      "zero_frame_recordings": 0
+    },
+    "AD->C": {
+      "admitted_at_0075": 269299,
+      "frames": 6912000000,
+      "lineage_sha256": "b721eb3e66df80b03970f8aa242db6d23e599a61fd473ed6eb5e9268a317d6dc",
+      "raw": 984498,
+      "recordings": 48,
+      "shard_index_sha256": "59d299275ffb26166626cbbb616cdbeeb9ee87726c44691a4f6b298488c12999",
+      "suppressed_at_005": 681128,
+      "zero_frame_recordings": 0
+    },
+    "B->A": {
+      "admitted_at_0075": 596096,
+      "frames": 3727344000,
+      "lineage_sha256": "53bdcb2099f7a164c1276cc04531e7da51308b67a0dfb871ecfbff1b18502ff5",
+      "raw": 2230713,
+      "recordings": 27,
+      "shard_index_sha256": "c6b88e630a1ead1df3ac5ade19112628747b83f8703a1456f02036d609e87f1f",
+      "suppressed_at_005": 1345733,
+      "zero_frame_recordings": 1
+    },
+    "B->C": {
+      "admitted_at_0075": 1001905,
+      "frames": 6912000000,
+      "lineage_sha256": "fcdf1d50fabdb4ecfc57cc9aa858c40edd8d2198f23742527285a1bdbc98c0dc",
+      "raw": 3762529,
+      "recordings": 48,
+      "shard_index_sha256": "3d2084b46e6adfff5c7775779e94e8ba449c3c4ce2adbdad65c2db659f72e865",
+      "suppressed_at_005": 2347123,
+      "zero_frame_recordings": 0
+    },
+    "BC->A": {
+      "admitted_at_0075": 160856,
+      "frames": 3727344000,
+      "lineage_sha256": "d410e46daa68290d6430f9fb4e79d58933166693697a24b9297046c8b2fd9c68",
+      "raw": 624157,
+      "recordings": 27,
+      "shard_index_sha256": "a5d3fa6bf71117eca072d956b455dd4658ba25166cb1d46ce3ceafdddccd3165",
+      "suppressed_at_005": 409493,
+      "zero_frame_recordings": 1
+    },
+    "BC->D": {
+      "admitted_at_0075": 154162,
+      "frames": 3758160000,
+      "lineage_sha256": "008fead47f3ea515137937689acf1607b5daa397e34284a1321100a8fc4cffe2",
+      "raw": 593065,
+      "recordings": 27,
+      "shard_index_sha256": "d4c48262e93c93f34003488605979cffbe6b0d0a60940650679a77786ac7149e",
+      "suppressed_at_005": 405969,
+      "zero_frame_recordings": 0
+    },
+    "C->A": {
+      "admitted_at_0075": 126611,
+      "frames": 3727344000,
+      "lineage_sha256": "541a9cb82c7657686990b1594a7ad7394173bb2f192c73f2c47cc95606129431",
+      "raw": 512384,
+      "recordings": 27,
+      "shard_index_sha256": "4ee6cabb3379ac1a7e0681f8d84936bb0ceb354635f2acd1b39922b82eae8744",
+      "suppressed_at_005": 333467,
+      "zero_frame_recordings": 1
+    },
+    "C->B": {
+      "admitted_at_0075": 222879,
+      "frames": 6912000000,
+      "lineage_sha256": "8b18aa2a735cc70aeeb32b422621457fc7da809e8947113b0424e8423d87a740",
+      "raw": 910317,
+      "recordings": 48,
+      "shard_index_sha256": "bde038c06a0a5b3f7744a1b357f915835dd463f949f4215feda461169d20b3d8",
+      "suppressed_at_005": 612988,
+      "zero_frame_recordings": 0
+    },
+    "C->D": {
+      "admitted_at_0075": 122751,
+      "frames": 3758160000,
+      "lineage_sha256": "e50172c82518b1c0543a5e1657dd08442d5c0d56b6d4ef25f5c445548ae36b64",
+      "raw": 490604,
+      "recordings": 27,
+      "shard_index_sha256": "210a59218db845dd684873fa2fc9da7ea53aa3a203508b73d44fb662f1e814b6",
+      "suppressed_at_005": 333181,
+      "zero_frame_recordings": 0
+    },
+    "CD->A": {
+      "admitted_at_0075": 103049,
+      "frames": 3727344000,
+      "lineage_sha256": "85f92450a0e643ae32a3a8e33d0f61d875efc55fd93ee6ab6a4007b6fb8a24c0",
+      "raw": 408065,
+      "recordings": 27,
+      "shard_index_sha256": "85fa5d9c44c69e41dd3463fb41adcefce3d02521db0f9dfd413e36c70f9fcd63",
+      "suppressed_at_005": 285636,
+      "zero_frame_recordings": 1
+    },
+    "CD->B": {
+      "admitted_at_0075": 195879,
+      "frames": 6912000000,
+      "lineage_sha256": "50ecf1e8367a5115eac4e29dd91c2ac64c5366f4882f7b1bb4c1437fef48c7fb",
+      "raw": 769306,
+      "recordings": 48,
+      "shard_index_sha256": "b6f83da4dc60d3f988c721973114b82fe2c1a9948d5bdbb6a14820dd22f9c9f5",
+      "suppressed_at_005": 545880,
+      "zero_frame_recordings": 0
+    },
+    "D->A": {
+      "admitted_at_0075": 229921,
+      "frames": 3727344000,
+      "lineage_sha256": "2b988b5d1e28277145395cdc5ffbbdf4ac83e5eb4a9c490bc5d32b584b5f0efa",
+      "raw": 869555,
+      "recordings": 27,
+      "shard_index_sha256": "2e9dde394b31318d5f6ee75e8ea97b8d7ba19699897e8dfc3bcd8c50485e6b74",
+      "suppressed_at_005": 550932,
+      "zero_frame_recordings": 1
+    },
+    "D->C": {
+      "admitted_at_0075": 384686,
+      "frames": 6912000000,
+      "lineage_sha256": "8c55e9409408d98c9feab8a26812bca46e8e387e772a3f3a860b81e398e7d315",
+      "raw": 1437761,
+      "recordings": 48,
+      "shard_index_sha256": "5114ff511131b2b6da7ed7d7e7315478397b45583bb00f39285007085a871a17",
+      "suppressed_at_005": 933413,
+      "zero_frame_recordings": 0
+    }
+  },
+  "protocol_sha256": "c7fcc3480eb91865dff0b2c7ca45f79bc402a56365a3354e16b393a5d05eead1",
+  "schema": "contour-generator-verification-v1",
+  "suppression_replayed": true,
+  "unique_recordings": 150
+}
