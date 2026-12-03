@@ -102,6 +102,16 @@ review budget. The separate lower-floor fit writes `artifacts/frozen-recall.json
 Use `--device cpu` where CUDA is unavailable. Keep the model manifest, paired
 weights and frozen code hashes together.
 
+The [0.05 comparison freeze](FROZEN_LOWER_FLOOR.json) is available for
+research replay. Its recall-first cut generated a large review burden on
+April. See the [lower-floor results](LOWER_FLOOR_RESULTS.md) before using it.
+
+```bash
+python "$run/scan.py" /path/to/recordings \
+  --model "$run/FROZEN_LOWER_FLOOR.json" --profile recall-first \
+  --output /path/to/lower-floor-detections
+```
+
 Every file gets a Raven table under `raven/` and a candidate-linked report under
 `detections/`. `proposals/` retains decoder peaks, suppressed rows, admitted
 proposals, scores and features. An empty input or selection yields an empty
@@ -114,6 +124,8 @@ presenting model predictions. Replay the fixed cutoff once, retain the
 per-recording archives, and score on those independently reviewed intervals.
 
 ```bash
+python "$run/verify_results.py" --floor 0.075
+python "$run/verify_results.py" --floor 0.05
 python "$run/verify_scan.py"
 python "$run/verify_scan.py" --recording D1_080426/20260411_020000.flac \
   --group D --output "$run/artifacts/scanner_qa/held-pilot"

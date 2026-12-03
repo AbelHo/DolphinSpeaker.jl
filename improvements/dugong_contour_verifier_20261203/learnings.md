@@ -36,3 +36,16 @@
   Most joint misses at the fixed F2 cut occur after admission. A held-label
   retrospective threshold at both recalls above 90% still yields 234,423
   unmatched selections. [April loss ledger](APRIL_RESULTS.md#localization-stage-losses-and-sensitivity).
+
+## 2026-12-04
+
+- In the new matched-split trial, lowering admission to 0.05 raised the joint
+  proposal ceiling by 44 chirps and seven trills. Event-only and trace
+  verifiers fitted at that floor achieved lower held F2 than their respective
+  0.075 fits. The acoustic comparator improved from 0.2389 to 0.2528. The
+  effect of admitting weak proposals depended on the scorer.
+- Recall-first cuts became feasible on all four calibration rotations at
+  0.05. Transferred to the held recordings, the selected cuts matched
+  739/834 chirps and 218/240 trills and produced 474,346 unmatched
+  selections. Recovering more candidates before verification did not solve
+  the high-recall ranking bottleneck. [Lower-floor results](LOWER_FLOOR_RESULTS.md).

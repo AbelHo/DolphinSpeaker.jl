@@ -10,6 +10,12 @@ with continuous reference coverage. Opt-in Julia promotion requires independent
 fixed-cutoff recall above 90% for each subtype and Raven-relative precision
 above 80%. [Frozen model](FROZEN_APRIL.json) · [April results](APRIL_RESULTS.md).
 
+**Lower-floor trial.** The 0.05 event-only freeze provides an additional
+recall-first research profile. On held April recordings, the lower-floor
+calibration-selected cuts reached 88.61% chirp recall and 90.83% trill
+recall at 0.201% precision. The primary 0.075 pair is the preferred
+research detector at ordinary review loads. [Lower-floor results](LOWER_FLOOR_RESULTS.md).
+
 **Inputs and outputs.** The detector reads 48 kHz mono WAV or FLAC. The first
 stage proposes time–frequency boxes with a confidence and subtype estimate.
 A second stage can score the same proposals with local acoustic features or a

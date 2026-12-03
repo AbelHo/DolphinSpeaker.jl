@@ -1,0 +1,309 @@
+{
+  "counts": {
+    "acoustic": {
+      "f1": {
+        "f2": 0.21523472099202834,
+        "fn": 831,
+        "fp": 1106,
+        "tp": 243
+      },
+      "f2": {
+        "f2": 0.2527943852352482,
+        "fn": 685,
+        "fp": 3009,
+        "tp": 389
+      },
+      "recall_first": {
+        "f2": 0.0073748110585596565,
+        "fn": 106,
+        "fp": 651024,
+        "tp": 968
+      },
+      "review_10": {
+        "f2": 0.20618556701030927,
+        "fn": 846,
+        "fp": 1005,
+        "tp": 228
+      },
+      "review_2": {
+        "f2": 0.0836451683909311,
+        "fn": 998,
+        "fp": 171,
+        "tp": 76
+      },
+      "review_50": {
+        "f2": 0.21888740202638118,
+        "fn": 616,
+        "fp": 5708,
+        "tp": 458
+      }
+    },
+    "calibration_selected": {
+      "f1": {
+        "f2": 0.24520673014216773,
+        "fn": 698,
+        "fp": 2995,
+        "tp": 376
+      },
+      "f2": {
+        "f2": 0.27709818104456974,
+        "fn": 553,
+        "fp": 4584,
+        "tp": 521
+      },
+      "recall_first": {
+        "f2": 0.009977085023113058,
+        "fn": 117,
+        "fp": 474346,
+        "tp": 957
+      },
+      "review_10": {
+        "f2": 0.14650027129679868,
+        "fn": 912,
+        "fp": 1071,
+        "tp": 162
+      },
+      "review_2": {
+        "f2": 0.0550297160466652,
+        "fn": 1024,
+        "fp": 197,
+        "tp": 50
+      },
+      "review_50": {
+        "f2": 0.22510036321926974,
+        "fn": 603,
+        "fp": 5695,
+        "tp": 471
+      }
+    },
+    "cnn": {
+      "f1": {
+        "f2": 0.10123147568357337,
+        "fn": 880,
+        "fp": 5092,
+        "tp": 194
+      },
+      "f2": {
+        "f2": 0.10925369396443776,
+        "fn": 725,
+        "fp": 11327,
+        "tp": 349
+      },
+      "recall_first": {
+        "f2": 0.006113081467350348,
+        "fn": 146,
+        "fp": 753804,
+        "tp": 928
+      },
+      "review_10": {
+        "f2": 0.06420690902514017,
+        "fn": 1003,
+        "fp": 1162,
+        "tp": 71
+      },
+      "review_2": {
+        "f2": 0.018710103455866166,
+        "fn": 1057,
+        "fp": 230,
+        "tp": 17
+      },
+      "review_50": {
+        "f2": 0.12664882431657426,
+        "fn": 809,
+        "fp": 5901,
+        "tp": 265
+      }
+    },
+    "event": {
+      "f1": {
+        "f2": 0.2623360399750156,
+        "fn": 654,
+        "fp": 3289,
+        "tp": 420
+      },
+      "f2": {
+        "f2": 0.27461626814242457,
+        "fn": 548,
+        "fp": 4755,
+        "tp": 526
+      },
+      "recall_first": {
+        "f2": 0.00966404850715612,
+        "fn": 133,
+        "fp": 481619,
+        "tp": 941
+      },
+      "review_10": {
+        "f2": 0.15102188460842828,
+        "fn": 907,
+        "fp": 1066,
+        "tp": 167
+      },
+      "review_2": {
+        "f2": 0.04182258419546555,
+        "fn": 1036,
+        "fp": 209,
+        "tp": 38
+      },
+      "review_50": {
+        "f2": 0.23848212578856814,
+        "fn": 575,
+        "fp": 5667,
+        "tp": 499
+      }
+    },
+    "metadata": {
+      "f1": {
+        "f2": 0.0635593220338983,
+        "fn": 942,
+        "fp": 5956,
+        "tp": 132
+      },
+      "f2": {
+        "f2": 0.07456884365281312,
+        "fn": 863,
+        "fp": 9641,
+        "tp": 211
+      },
+      "recall_first": {
+        "f2": 0.004285280928032864,
+        "fn": 136,
+        "fp": 1089210,
+        "tp": 938
+      },
+      "review_10": {
+        "f2": 0.05516368240188099,
+        "fn": 1013,
+        "fp": 1172,
+        "tp": 61
+      },
+      "review_2": {
+        "f2": 0.013207131851199648,
+        "fn": 1062,
+        "fp": 235,
+        "tp": 12
+      },
+      "review_50": {
+        "f2": 0.12139170330720704,
+        "fn": 820,
+        "fp": 5912,
+        "tp": 254
+      }
+    },
+    "trace": {
+      "f1": {
+        "f2": 0.21267168808152415,
+        "fn": 690,
+        "fp": 4348,
+        "tp": 384
+      },
+      "f2": {
+        "f2": 0.24422567209390383,
+        "fn": 558,
+        "fp": 5752,
+        "tp": 516
+      },
+      "recall_first": {
+        "f2": 0.008256132758614759,
+        "fn": 114,
+        "fp": 576130,
+        "tp": 960
+      },
+      "review_10": {
+        "f2": 0.08771929824561403,
+        "fn": 977,
+        "fp": 1136,
+        "tp": 97
+      },
+      "review_2": {
+        "f2": 0.023112480739599383,
+        "fn": 1053,
+        "fp": 226,
+        "tp": 21
+      },
+      "review_50": {
+        "f2": 0.1667941120244695,
+        "fn": 725,
+        "fp": 5817,
+        "tp": 349
+      }
+    }
+  },
+  "final": {
+    "arm": "event",
+    "calibration": {
+      "f1": {
+        "chirp": 27,
+        "detections": 479,
+        "trill": 25
+      },
+      "f2": {
+        "chirp": 53,
+        "detections": 940,
+        "trill": 31
+      },
+      "recall_first": {
+        "chirp": 142,
+        "detections": 120551,
+        "trill": 67
+      }
+    },
+    "cuts": {
+      "f1": 0.9998840093612671,
+      "f2": 0.999841570854187,
+      "recall_first": 0.00628990214318037
+    },
+    "frozen_sha256": "cddbfdf2016e59f0fa1a601c5320ccfcfbb14a3f43808b5ef0ebd94e46352bfd"
+  },
+  "primary_manifest_sha256": "a349d619969dbca0a2577190540d046e2bba3964ce001d49bd91684bc4a52237",
+  "qualification": {
+    "fresh_continuous_reference_available": false,
+    "independent_confirmation": "pending",
+    "julia_promotion": "gate not met",
+    "owner_overlay_available": false,
+    "required_independent_chirp_and_trill_recall_gt": 0.9,
+    "required_independent_precision_gt": 0.8
+  },
+  "released_manifest_sha256": "ae022dbe586d914430b9cb9124b63b9a6ebfbaad7c1ac659df5f203b326e9acd",
+  "scanner_replays": {
+    "final_f2": {
+      "cohort": "final calibration B",
+      "fn": 80,
+      "hours": 0.8333333333333334,
+      "output_sha256": "9921c2d8c170f9cf440ab11af4cd668568f45ffefe22fa8fdb776eb614ce9004",
+      "proposals": 10833,
+      "raven_sha256": "60c01260692db88d1bc43841e0a34e14df76e7631bdf38066480e8c4d5fb726d",
+      "recording": "D1_120426/20260414_030000.flac",
+      "scorer_match": true,
+      "tp": 57,
+      "unmatched": 225
+    },
+    "final_recall_first": {
+      "cohort": "final calibration B",
+      "fn": 2,
+      "hours": 0.8333333333333334,
+      "output_sha256": "9921c2d8c170f9cf440ab11af4cd668568f45ffefe22fa8fdb776eb614ce9004",
+      "profile": "recall_first",
+      "proposals": 10833,
+      "raven_sha256": "f8ea477ff1147e4cdab91015c9fba70a66dab63c85e8de5d41a6f24f02b61cbd",
+      "recording": "D1_120426/20260414_030000.flac",
+      "scorer_match": true,
+      "tp": 135,
+      "unmatched": 5188
+    },
+    "held_pilot_f2": {
+      "fn": 171,
+      "hours": 0.8333333333333334,
+      "output_sha256": "bd0874712162741db01d4f4e1ef6221860a53b115601a0a70eb9ead577460bb7",
+      "profile": "f2",
+      "proposals": 14166,
+      "raven_sha256": "b472a50204648bd808bc2e3ad488324379c7684f53214d83277df4e0f85e00a3",
+      "recording": "D1_080426/20260411_020000.flac",
+      "scorer_match": true,
+      "tp": 150,
+      "unmatched": 274
+    }
+  },
+  "summary_sha256": "fd3843966dd3e641ba092b8206719f97e82948d2dea913a8c7cd1e6e4a012033",
+  "unique_recordings": 150
+}
