@@ -23,3 +23,16 @@
   recording-relative times creates collisions across files. The regression
   test places a prediction at the same time offset as a target in another
   recording and requires zero matches.
+
+- On the matched April splits, a verifier selected by calibration F2 improved
+  held F2 from 0.2389 to 0.3729. The mined recipe alone achieved 0.3607 with
+  196 additional matches and 88 fewer unmatched selections. The gain was
+  strongest for chirps. At a 10/h review budget the calibration-selected
+  verifier matched 285 calls versus 240 with its matched acoustic comparator.
+  The older neighbor score reached 345 on a different generator and training
+  scheme. [April held results](APRIL_RESULTS.md).
+- At 0.075 the new joint proposal ceiling reaches 757 chirps and 223 trills.
+  Lowering the floor can recover 44 chirps and seven trills at this stage.
+  Most joint misses at the fixed F2 cut occur after admission. A held-label
+  retrospective threshold at both recalls above 90% still yields 234,423
+  unmatched selections. [April loss ledger](APRIL_RESULTS.md#localization-stage-losses-and-sensitivity).
