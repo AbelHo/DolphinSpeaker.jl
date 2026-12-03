@@ -1,0 +1,49 @@
+case	isolated_tonal_shape	dominant_pattern	observation
+01	none	transients	Several near-vertical patches recur within and beside the box.
+02	none	diffuse	High-band texture inside; a stronger pulse lies to the right.
+03	possible	transients	Brief tilted thread near 4.6 kHz next to a strong vertical.
+04	possible	stationary_or_repeating	Repeated narrow time stripes on a background band continue around the box.
+05	possible	transients	A faint short thread precedes a much stronger sequence of vertical stripes.
+06	none	diffuse	Scattered small patches; brighter transient outside the box.
+07	none	transients	Multiple short vertical patches surround the center without a sustained shape.
+08	none	transients	Broad vertical strokes appear at several times in the box.
+09	none	stationary_or_repeating	Horizontal energy near 9 kHz continues through the context.
+10	clear	contour	A short rising narrow trace meets a broadband pulse.
+11	none	transients	The box begins at a strong vertical; scattered energy inside.
+12	clear	contour	A short isolated narrow curved segment is visible near 3.6 kHz.
+13	none	diffuse	Only faint scattered patches in the box; a pulse is to the right.
+14	none	transients	One strong broadband vertical inside the interval.
+15	possible	diffuse	Short nearly horizontal fragment near 11 kHz; source unclear.
+16	possible	stationary_or_repeating	Weak undulating line within a family of persistent parallel bands.
+17	clear	contour	Strong repeated frequency reversals near 2.3 kHz.
+18	none	transients	Several vertically aligned patches at the center.
+19	none	transients	A strong vertical just before the box and a weaker vertical inside.
+20	none	transients	One bright stroke crosses most of the frequency box.
+21	clear	contour	A diagonal descending ridge across several frames amid broadband strokes.
+22	none	transients	Several near-vertical pulses cross much of the frequency range.
+23	none	transients	Two prominent vertical strokes, with fragmented energy between.
+24	possible	stationary_or_repeating	Faint interrupted horizontal thread near 4.2 kHz continuing across transients.
+25	none	diffuse	Scattered low-contrast spots without an isolated track.
+26	none	transients	Vertical pulses through the box and a few diffuse flecks.
+27	clear	contour	Short arch also resembles neighboring arches in the wide context.
+28	clear	contour	Clear short rise and flattening around 4 kHz.
+29	none	diffuse	Weak diffuse energy inside with broadband pulses to the right.
+30	clear	contour	Strong curving narrow line at 2 kHz with neighboring continuation.
+31	none	transients	Several synchronized broadband strokes cross the interval.
+32	clear	contour	Connected long sweeping line changing frequency by over 1 kHz.
+33	possible	transients	Short tilted series of patches amid stronger pulses.
+34	clear	contour	Curved high-frequency component with lower tonal components at the same time.
+35	none	transients	A train of nearly vertical pulses.
+36	clear	contour	Repeated sloping narrowband segments with changes in direction.
+37	none	stationary_or_repeating	Many long parallel lines with an overlaid broadband stroke.
+38	none	diffuse	Weak scattered energy between louder discrete strokes.
+39	possible	diffuse	A weak short group of sloping patches with no obvious continuation.
+40	clear	contour	Bright narrow rise and fall near 3.5 kHz amidst transients.
+41	none	transients	A broadband stroke touches the left edge; little evidence inside.
+42	none	transients	A few short vertical patches throughout a broad frequency range.
+43	none	stationary_or_repeating	Persistent band around 5 to 6 kHz across the full context.
+44	none	diffuse	Weak vertical smear near center; stronger broadband burst outside.
+45	none	transients	Short bright broadband patches cross the center.
+46	none	transients	A broadband onset near the end of the box extends to high frequencies.
+47	none	diffuse	Mostly weak texture in the box just before much stronger pulses.
+48	none	stationary_or_repeating	Banded noise continues before and after the boxed interval.
