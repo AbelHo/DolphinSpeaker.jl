@@ -1,0 +1,10 @@
+# Python packages for old_device_sync_guide.ipynb (Python 3.12 tested)
+numpy
+scipy
+matplotlib
+pandas
+jupyter
+ipykernel
+nbconvert
+nbformat
+# system tools (not pip): ffmpeg and ffprobe on PATH
