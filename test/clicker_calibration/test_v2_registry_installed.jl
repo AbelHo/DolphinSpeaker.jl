@@ -72,13 +72,15 @@ end
             (f == "registry_v2.json" || f == "registry_v2_1.json" || (endswith(f, ".json") && (endswith(f, "_v2.json") || occursin("__", f)))) &&
                 cp(joinpath(CAL, f), joinpath(dir, f))
         end
+        # the installed registry may already hold superseded entries (real re-installs): count relative to it
+        inactive0 = count(x -> !C.registry_entry_active_v2_1(x), check_registry_dir(dir))
         cand = joinpath(t17_fit_dir(joinpath(root, "fit")), "calibration_v2.json")
         kw = (rig_id="gopro_d3_A", setting_id="hs_boost", camera_key=T17_CASN, setting_match=Dict("eis_mode" => "HS Boost", "zfov_deg" => 122.113),
             valid_from="2030-01-10", campaign="check", registry=dir)
         C.install_profile_v2_1(cand; status="fitted", kw...)
         C.install_profile_v2_1(t17_rotated(cand, 0.3, joinpath(root, "second.json")); status="provisional", reasons=["re-run"], kw...)
         E = check_registry_dir(dir)
-        @test count(x -> !C.registry_entry_active_v2_1(x), E) == 1
+        @test count(x -> !C.registry_entry_active_v2_1(x), E) == inactive0 + 1
     end
 end
 end

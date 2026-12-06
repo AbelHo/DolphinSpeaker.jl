@@ -709,3 +709,40 @@ def test_board_frame_cache(tmp_path, monkeypatch):
     assert ci._frame_cached("detect", img, [2], fn, 4)["n"] == 3                     # other sizes: computed
     img.write_bytes(b"other pixels")
     assert ci._frame_cached("detect", img, [1], fn, 5)["n"] == 4                     # other pixels: computed
+
+
+def test_failed_board_check_card_and_item():
+    """T30: a data check that stopped (a worker died) is a FAIL to retry, on the card and in the step items."""
+    C = cr.cards
+    pc = {"verdict": "insufficient", "checkerboard": {"status": "check_failed", "check_failed": True, "low_regions": []},
+          "clicker": {"thin_regions": []}, "missing": ["Checkerboard: the check of these videos stopped"],
+          "instructions": ["Press Check my data again."]}
+    card = C.build_card("cam_a/off", "GoPro A", "Off", items=[], precheck=pc)
+    assert card["level"] == "FAIL" and card["card"]["actions"] == [C.CHECK_AGAIN]
+    assert "stopped with an error" in card["detail"] and "0 usable" not in card["detail"]
+    plan = {"rigs": {"cam_a": {"camera": {"name": "GoPro A"}}}}
+    items = cr._precheck_items({"settings": {"cam_a/off": pc}}, plan)
+    assert items[0]["level"] == "FAIL" and "Check my data again" in items[0]["action"]
+
+
+def test_board_scan_option(tmp_path, monkeypatch):
+    """T30: the dense board scan is the default (data check and lens); 'sampled' restores the 3 frames/s sampling."""
+    from types import SimpleNamespace
+    assert cr.DEFAULT_OPTIONS["board_scan"] == "dense" and cr.DEFAULT_OPTIONS["board_scan_step"] == 3
+    step = lambda **o: cr.Campaign.board_scan_step(SimpleNamespace(options=o))   # noqa: E731
+    assert step() == 3 and step(board_scan_step=1) == 1 and step(board_scan="sampled") is None
+    # the lens command carries --scan only when dense
+    calls = []
+    for opts, expect in (({}, ["--scan", "--scan-step", "3"]), ({"board_scan": "sampled"}, None)):
+        c = SimpleNamespace(options=opts, workers=lambda: 2, board_options=lambda rid: [],
+                            board_scan_step=lambda o=opts: step(**o),
+                            run_job=lambda name, cmd, **kw: calls.append(cmd) or (_ for _ in ()).throw(cr.StageFailed("stop", "")))
+        hooks = cr.Hooks(c)
+        group = {"rig_id": "gopro_d3_A", "setting_id": "off", "eis_mode": "Off", "identity": {}, "files": []}
+        with pytest.raises(cr.StageFailed):
+            hooks.intrinsics(group, tmp_path / str(len(calls)), "9x6")
+        cmd = calls[-1]
+        if expect:
+            assert cmd[cmd.index("--scan"):cmd.index("--scan") + 3] == expect
+        else:
+            assert "--scan" not in cmd

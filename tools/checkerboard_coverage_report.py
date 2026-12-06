@@ -322,13 +322,24 @@ def quick(args):
         ctx = ci.RunContext(out, device, eisa, clips, tag=f"quick_{name}", zfov=zfov, casn=casn)
         ctx.run_dir.mkdir(parents=True, exist_ok=True)
         print(f"[{device} / {eisa} / ZFOV {zfov}] {len(clips)} clips -> {ctx.run_dir}", flush=True)
-        infos_f = ci.stage_frames(ctx, args.workers)
-        w, h = _frame_size(out, clips[0], infos_f[0])
-        set_frame_size(w, h)
-        ci.W_DEFAULT, ci.H_DEFAULT = w, h          # used by the duplicate-pose descriptor in stage_detect
-        print(f"  frame size {w}x{h}", flush=True)
-        ci.stage_detect(ctx, args.workers, pattern)
-        views, _ = ci.load_views(ctx)
+        scan_step = getattr(args, "scan_step", None)
+        if scan_step:
+            # T30: scan every scan_step-th frame and pick views by coverage and pose over the whole setting
+            ctx.scan_step = int(scan_step)
+            w, h = int(_w), int(_h)
+            set_frame_size(w, h)
+            ci.W_DEFAULT, ci.H_DEFAULT = w, h
+            print(f"  frame size {w}x{h}", flush=True)
+            ci.stage_scan_2(ctx, args.workers, pattern)
+            ci.stage_detect_2(ctx, args.workers, pattern)
+        else:
+            infos_f = ci.stage_frames(ctx, args.workers)
+            w, h = _frame_size(out, clips[0], infos_f[0])
+            set_frame_size(w, h)
+            ci.W_DEFAULT, ci.H_DEFAULT = w, h          # used by the duplicate-pose descriptor in stage_detect
+            print(f"  frame size {w}x{h}", flush=True)
+            ci.stage_detect(ctx, args.workers, pattern)
+        views, _ = ci.load_views(ctx, max_per_clip=ci.max_per_clip(ctx))
         if not views:
             print("  no usable board views: FAIL")
             all_ok = False
@@ -350,6 +361,11 @@ def quick(args):
         md = [f"# Quick checkerboard coverage: {title} ({w}x{h}, ZFOV {zfov}, camera {casn or 'unknown'})", "",
               f"Step 1 check of {len(clips)} video(s) before calibration: no lens fit, outlier step not run.", ""] + _header(args)
         md += _section(title, "", ok, rows, counts, f"Views usable: {len(views)}.")
+        if scan_step:
+            sc = json.load(open(ctx.run_dir / "scan.json"))
+            md += [f"Scan (T30): every {sc['step']}. frame at {sc['scan_width']} px wide, {sc['frames_scanned']} frames; "
+                   f"outcomes {sc['counts']}; {len(sc['picks'])} views picked (cap {sc['max_views']}) by coverage and "
+                   "pose over the whole setting; the funnel above starts from the picked frames.", ""]
         md += ["Videos:", ""] + [f"- `{c['path']}`" for c in clips] + [""] + SELECTION_TEXT
         (ctx.run_dir / "QUICK_COVERAGE.md").write_text("\n".join(md))
         print(f"  {'PASS' if ok else 'NEEDS MORE RECORDINGS'}: {ctx.run_dir / 'QUICK_COVERAGE.md'}")
@@ -423,6 +439,8 @@ def main(argv=None):
     q.add_argument("--recursive", action="store_true", help="search folders recursively")
     q.add_argument("--workers", type=int, default=None)
     q.add_argument("--out", default=None, help="output root (default calibration_runs/intrinsics)")
+    q.add_argument("--scan-step", type=int, default=None,
+                   help="T30: scan every k-th frame and pick views by coverage (default: 3 frames per second)")
     r = sub.add_parser("runs", help="report for finished calibration runs (run directories)")
     r.add_argument("runs", nargs="+")
     for p in (q, r):

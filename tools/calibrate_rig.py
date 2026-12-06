@@ -123,6 +123,10 @@ DEFAULT_OPTIONS = {
                                # frames of clicks that pass the fit's label-free gate with one frame (sync mapped);
                                # "all" = every frame (before T29). None = "gated" for rigs other than the GoPro + D3
                                # presets, "all" for the presets
+    "board_scan": "dense",     # T30: "dense" (default) = scan every board_scan_step-th frame of the checkerboard videos at
+                               # low resolution and pick the views by coverage and pose over the whole setting (data check
+                               # and lens); "sampled" = the earlier 3 frames per second with 40 views per clip
+    "board_scan_step": 3,      # T30: with board_scan "dense": scan every k-th frame (1 = every frame)
     "isolated_board_detection": True,   # True (default): one fresh process per checkerboard frame, so board
                                # detection is bit-identical on every run (~3% slower); False: shared workers
 }
@@ -1027,12 +1031,15 @@ class Hooks:
                 for s in sessions}
 
     # --- T22: pre-check, coverage gate, final report
-    def run_precheck(self, out_dir, checkerboard, sessions, pattern, thresholds, workers, on_progress, expected=None):
-        """T22 run_precheck, in its OWN process (its board engine forks; forking from a threaded server can deadlock)."""
+    def run_precheck(self, out_dir, checkerboard, sessions, pattern, thresholds, workers, on_progress, expected=None,
+                     scan_step=None):
+        """T22 run_precheck, in its OWN process (its board engine forks; forking from a threaded server can deadlock).
+        scan_step (T30): the dense board scan (Campaign.board_scan_step()); None = the 3 frames/s sampling."""
         _load_module("calibrate_rig_reports", "calibrate_rig_reports.py")  # HookUnavailable until T22 lands
         return self.c.call_in_process("calibrate_rig_reports", "run_precheck",
                                       dict(out_dir=str(out_dir), checkerboard=checkerboard, sessions=sessions,
-                                           pattern=pattern, thresholds=thresholds, workers=workers, expected=expected),
+                                           pattern=pattern, thresholds=thresholds, workers=workers, expected=expected,
+                                           **({"scan_step": scan_step} if scan_step else {})),
                                       name="precheck_report", stage="precheck", on_progress=on_progress,
                                       progress_kw="on_progress", timeout_s=4 * 3600)
 
@@ -1069,6 +1076,8 @@ class Hooks:
                "--workers", str(self.c.workers())]
         if pattern:
             cmd += ["--pattern", pattern]
+        if self.c.board_scan_step():             # T30: dense scan + coverage picker
+            cmd += ["--scan", "--scan-step", str(self.c.board_scan_step())]
         cmd += self.c.board_options(group["rig_id"])     # T29 phase 2: lens-family rule and view cap (non-presets only)
         if group["rig_id"] not in D3_PRESET_RIGS and ident.get("camera_identity"):
             # T29/I06: the board result carries the clips' real identity with the rig's camera name (canonical camera key);
@@ -1078,7 +1087,9 @@ class Hooks:
             atomic_write(out_root / "camera_identity.json", json.dumps(cid, indent=1, default=str))
             cmd += ["--camera-identity", str(out_root / "camera_identity.json")]
         self.c.run_job(f"intrinsics_{group['rig_id']}_{group['setting_id']}", cmd, timeout_s=4 * 3600,
-                       on_progress=on_progress, stage="S2_intrinsics")
+                       on_progress=on_progress, stage="S2_intrinsics",
+                       # T30: one BLAS thread per fit worker (the job launcher sets the core count: oversubscribed)
+                       env={"CHECKERBOARD_WORKER_THREADS": "1"} if self.c.board_scan_step() else None)
         run_dir = out_root / group["rig_id"] / _intrinsics_slug(eis)
         if not (run_dir / "intrinsics.json").is_file():
             raise StageFailed("The lens measurement finished but wrote no result.", str(run_dir))
@@ -1358,7 +1369,8 @@ class SimulatedHooks(Hooks):
             out[str(d)] = man
         return out
 
-    def run_precheck(self, out_dir, checkerboard, sessions, pattern, thresholds, workers, on_progress, expected=None):
+    def run_precheck(self, out_dir, checkerboard, sessions, pattern, thresholds, workers, on_progress, expected=None,
+                     scan_step=None):
         out_dir = Path(out_dir)
         settings = {}
         for g in checkerboard:
@@ -1900,6 +1912,7 @@ class Campaign:
             return {**base, "boards": boards, "rigs": rig_shas, "pattern": o.get("pattern"),
                     "isolated_board_detection": bool(o.get("isolated_board_detection", True)),
                     **({"board_options": bopts} if any(bopts) else {}),
+                    **({"board_scan_step": self.board_scan_step()} if self.board_scan_step() else {}),
                     **({"sources": src["sources"]["boards"]} if src else {})}
         if sid == "S3_prepare":
             gates = {c["rig_id"]: self.gate_closure_s(c["rig_id"]) for c in (plan["clickers"] if plan else [])}
@@ -1944,7 +1957,14 @@ class Campaign:
         return {"boards": boards, "clickers": clickers, "pattern": self.options.get("pattern"), "layout": PREPARE_LAYOUT,
                 "thresholds": self.options.get("thresholds"), **({"gate_closure_s": gates} if gates else {}),
                 "rigs": {k: v["sha256"] for k, v in sorted(self.state["rigs"].items())},
-                "simulate": bool(self.options.get("simulate"))}
+                "simulate": bool(self.options.get("simulate")),
+                **({"board_scan_step": self.board_scan_step()} if self.board_scan_step() else {})}
+
+    def board_scan_step(self):
+        """T30: the frame step of the dense board scan, or None for the earlier 3 frames/s sampling."""
+        if self.options.get("board_scan", DEFAULT_OPTIONS["board_scan"]) != "dense":
+            return None
+        return max(1, int(self.options.get("board_scan_step") or DEFAULT_OPTIONS["board_scan_step"]))
 
     # ---------------------------------------------------------------- public: status
     def status(self) -> dict:
@@ -2022,7 +2042,7 @@ class Campaign:
                                               self.options.get("thresholds"), self.workers(),
                                               lambda p: _emit(on_progress, "precheck", p.get("message", ""),
                                                               None if p.get("fraction") is None else 0.5 + 0.5 * p["fraction"]),
-                                              expected=expected)
+                                              expected=expected, scan_step=self.board_scan_step())
         except HookUnavailable as e:
             items.append(_unavailable_item("precheck", str(e)))
             pc.update(status="failed", finished=now(), items=items, message=items[-1]["title"])
@@ -2162,7 +2182,8 @@ class Campaign:
         for n, g in enumerate(plan["boards"]):
             key = f"{g['rig_id']}/{g['setting_id']}"
             ident = [g["videos"], self.options.get("pattern"), g["eis_mode"]] + \
-                ([] if self.options.get("isolated_board_detection", True) else ["shared"]) + self.board_options(g["rig_id"])
+                ([] if self.options.get("isolated_board_detection", True) else ["shared"]) + self.board_options(g["rig_id"]) + \
+                (["scan", self.board_scan_step()] if self.board_scan_step() else [])
             fp_ = source_fingerprint(g["videos"])            # T28/I01: a board clip replaced in place is a new lens
             base_dir = self.work_dir / "intrinsics" / f"{slug(g['rig_id'])}__{slug(g['setting_id'])}__"
             root = _reuse_legacy_dir(Path(f"{base_dir}{hash_obj(ident + [fp_])[:10]}"), Path(f"{base_dir}{hash_obj(ident)[:10]}"),
@@ -3236,6 +3257,14 @@ def _precheck_items(verdict, plan):
         rid, _, sid = key.partition("/")
         rig = plan["rigs"].get(rid, {})
         label = f"{(rig.get('camera') or {}).get('name') or rid}, {_setting_label(rig, sid)}"
+        if (v.get("checkerboard") or {}).get("check_failed"):
+            # T30: the check itself stopped (e.g. a worker process died): a failure to retry, not missing data
+            items.append(item(f"S1.{key}", "S1_board_coverage", "FAIL", f"The data check stopped: {label}",
+                              "The check of the checkerboard videos stopped with an error before it could count the "
+                              "board pictures. This says nothing about the videos themselves.",
+                              "Press Check my data again. If it stops again, send docs/error.log to the maintainer.",
+                              verdict=v.get("verdict")))
+            continue
         items.append(_verdict_item("S1_board_coverage", f"S1.{key}", label, v, kind="data"))
     return items
 
@@ -3790,6 +3819,10 @@ def main(argv=None):
         p.add_argument("--shared-board-detection", action="store_true",
                        help="shared workers for checkerboard detection (~3%% faster, not bit-repeatable); "
                             "default: one fresh process per frame")
+        p.add_argument("--sampled-board-frames", action="store_true",
+                       help="T30: the earlier 3 frames/s board sampling instead of the dense scan + coverage picker")
+        p.add_argument("--board-scan-step", type=int, default=None,
+                       help="T30: dense board scan: every k-th frame (default 3; 1 = every frame)")
         p.add_argument("--simulate", action="store_true", help="fake stage outputs (testing only)")
         if name == "run":
             p.add_argument("--until", choices=STAGES)
@@ -3834,6 +3867,10 @@ def main(argv=None):
             opts["smoke_force"] = True
         if getattr(a, "shared_board_detection", False):
             opts["isolated_board_detection"] = False
+        if getattr(a, "sampled_board_frames", False):
+            opts["board_scan"] = "sampled"
+        if getattr(a, "board_scan_step", None):
+            opts["board_scan_step"] = a.board_scan_step
         if a.simulate:
             opts["simulate"] = True
         c = open_campaign(a.work_dir, a.paths or None, rig=a.rig, options=opts)

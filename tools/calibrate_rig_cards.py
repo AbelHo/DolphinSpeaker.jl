@@ -69,6 +69,7 @@ MOUNT = "If the camera or the array was re-mounted, say so in Rig settings with 
 RETIRE = ("Ask the person who manages the calibrations to retire the earlier calibration, or declare a re-mount "
           "with its date in Rig settings, then press Continue.")
 RETRY = "Press Continue to try again. If it fails again, send docs/error.log to the maintainer."
+CHECK_AGAIN = "Press Check my data again. If it stops again, send docs/error.log to the maintainer."
 MOUNT_DATE = "Correct the re-mount date in Rig settings (it must be before the clicker recordings), or untick it."
 CONTINUE = "Press Continue in step 3 to calculate it."
 
@@ -168,6 +169,9 @@ def build_card(key, camera, setting, *, items, precheck=None, acceptance=None, i
             summary, acts = "Not calculated: the re-mount date is after the clicker recordings.", [MOUNT_DATE]
         else:
             summary, acts = _short(f"{f['title']}.", 160), [RETRY]
+    elif (pc.get("checkerboard") or {}).get("check_failed") and not (acceptance or install):
+        # T30: the data check itself stopped (e.g. a worker process died); never "0 usable pictures"
+        verdict, summary, acts = "failed", "The check of the checkerboard videos stopped with an error, so they were not judged.", [CHECK_AGAIN]
     elif status == "fitted":
         verdict, summary, acts = "ready", "Installed. It passed every check; new recordings in this setting use it automatically.", []
     elif status:

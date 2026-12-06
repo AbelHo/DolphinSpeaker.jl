@@ -415,3 +415,222 @@ class IsolatedDetectionOption(unittest.TestCase):
                 self.assertEqual(getattr(ex, "_max_tasks_per_child", None), 1)
         finally:
             os.environ.pop(ci.ISOLATED_ENV, None)
+
+
+# ---------------------------------------------------------------------------
+# T30: dense scan, partial boards, the coverage picker, crash-tolerant pools
+# ---------------------------------------------------------------------------
+
+def board_picture(size, dst_quad, squares=(10, 7), cell=60, margin=60, blur=0.0):
+    """A gray picture with a checkerboard of `squares` (cols, rows) warped onto dst_quad (4 x 2: the corners of the
+    board's printed area, clockwise from top-left; points may lie outside the picture, so the board is cut by its
+    edge). Returns (picture, the true inner corners in picture px as (rows-1) x (cols-1) x 2)."""
+    import cv2
+    sc, sr = squares
+    bw, bh = sc * cell + 2 * margin, sr * cell + 2 * margin
+    b = np.full((bh, bw), 235, np.uint8)
+    for r in range(sr):
+        for c in range(sc):
+            if (r + c) % 2 == 0:
+                b[margin + r * cell:margin + (r + 1) * cell, margin + c * cell:margin + (c + 1) * cell] = 25
+    src = np.float32([[0, 0], [bw, 0], [bw, bh], [0, bh]])
+    Hm = cv2.getPerspectiveTransform(src, np.float32(dst_quad))
+    img = cv2.warpPerspective(b, Hm, size, flags=cv2.INTER_AREA, borderValue=120)
+    if blur:
+        img = cv2.GaussianBlur(img, (0, 0), blur)
+    jj, ii = np.meshgrid(np.arange(1, sc), np.arange(1, sr))
+    pts = np.column_stack([margin + jj.ravel() * cell, margin + ii.ravel() * cell, np.ones(jj.size)])
+    q = pts @ Hm.T
+    return img, (q[:, :2] / q[:, 2:]).reshape(sr - 1, sc - 1, 2)
+
+
+def _visible(gt, size, m=0):
+    w, h = size
+    return int(((gt[..., 0] > m) & (gt[..., 0] < w - 1 - m) & (gt[..., 1] > m) & (gt[..., 1] < h - 1 - m)).sum())
+
+
+class PartialBoards(unittest.TestCase):
+    """A board cut by the picture edge counts with the corners that are visible (scan and full-size detection)."""
+    SIZE = (1800, 1000)
+
+    def test_scan_finds_a_board_cut_by_the_right_edge(self):
+        img, gt = board_picture(self.SIZE, [[1150, 250], [1950, 230], [1960, 760], [1140, 740]])
+        self.assertLess(_visible(gt, self.SIZE), 54)
+        sw, sh = ci.scan_size_2(*self.SIZE)
+        import cv2
+        r = ci.scan_frame_2(cv2.resize(img, (sw, sh), interpolation=cv2.INTER_AREA), *self.SIZE, pattern=(9, 6))
+        self.assertEqual(r["st"], "ok", r)
+        self.assertGreaterEqual(r["rows"] * r["cols"], 24)
+        self.assertLessEqual(r["rows"] * r["cols"], _visible(gt, self.SIZE))
+        self.assertGreater(r["bbox"][2], 0.9 * self.SIZE[0])          # it reaches the right edge
+        nx = ci.SCAN_GRID_2[0]
+        self.assertTrue(any(c % nx == nx - 1 for c in r["cells"]))  # the right-most coverage column is covered
+
+    def test_full_board_and_oversize(self):
+        img, gt = board_picture(self.SIZE, [[500, 250], [1300, 260], [1290, 760], [510, 750]])
+        sw, sh = ci.scan_size_2(*self.SIZE)
+        import cv2
+        gs = cv2.resize(img, (sw, sh), interpolation=cv2.INTER_AREA)
+        r = ci.scan_frame_2(gs, *self.SIZE, pattern=(9, 6))
+        self.assertEqual((r["st"], r["rows"] * r["cols"]), ("ok", 54))
+        self.assertEqual(ci.scan_frame_2(gs, *self.SIZE, pattern=(7, 5))["st"], "oversize")
+        self.assertEqual(ci.scan_frame_2(np.full((sh, sw), 128, np.uint8), *self.SIZE)["st"], "not_found")
+
+    def test_full_size_detection_keeps_every_visible_corner(self):
+        import cv2
+        import tempfile
+        img, gt = board_picture(self.SIZE, [[-330, 300], [470, 290], [480, 800], [-320, 810]])  # cut by the left edge
+        n_vis = _visible(gt, self.SIZE)
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "f.png"
+            cv2.imwrite(str(p), img)
+            ladder = ci.pattern_ladder((9, 6), 4, 3)
+            old = ci._detect_task((p, ladder, 11))
+            new = ci._detect_task_2((p, ladder, 11))
+        self.assertTrue(new["ok"], new)
+        self.assertGreaterEqual(new["rows"] * new["cols"], old["rows"] * old["cols"] if old["ok"] else 12)
+        self.assertLessEqual(new["rows"] * new["cols"], n_vis)
+        # every detected corner is a true corner (sub-pixel)
+        c = np.array(new["corners_sb"])
+        d = np.min(np.linalg.norm(c[:, None, :] - gt.reshape(1, -1, 2), axis=2), axis=1)
+        self.assertLess(float(np.max(d)), 1.0)
+
+
+def _cand(desc, cells, edge=8.0, order=0, st="ok"):
+    return {"st": st, "edge": edge, "desc": list(desc), "cells": list(cells), "order": (0, order)}
+
+
+class Picker(unittest.TestCase):
+    """pick_views_2: duplicates out, rarely covered cells first, blur and cap respected."""
+
+    def test_duplicates_are_dropped_and_edges_come_first(self):
+        centre = [0.5, 0.5, 0.3, 0.2, 1.0, 0.0]
+        cands = [_cand(centre, [60, 61, 76, 77], order=i) for i in range(20)]                 # one pose, 20 times
+        cands += [_cand([0.95, 0.9, 0.2, 0.2, 1.0, 0.0], [143, 142, 127], order=100)]          # bottom-right corner
+        cands += [_cand([0.5, 0.5, 0.31, 0.2, 1.0, 0.0], [60, 61], order=101, edge=30.0)]      # blurred
+        picks = ci.pick_views_2(cands, 1600, 900, max_views=10)
+        self.assertEqual(len(picks), 2)
+        self.assertEqual(picks[0]["order"], (0, 0))
+        self.assertEqual(sum(c.get("pick") == "near_duplicate" for c in cands), 19)
+        self.assertEqual(cands[-1]["pick"], "blurred")
+        self.assertEqual(cands[-2]["pick"], "picked")
+
+    def test_cap_and_rare_cells_first(self):
+        rng = np.random.default_rng(0)
+        cands = []
+        for i in range(60):          # distinct poses in the centre
+            cands.append(_cand([0.4 + 0.2 * rng.random(), 0.4 + 0.2 * rng.random(), 0.2 + 0.2 * rng.random(), 0, 1, 0],
+                               [60, 61, 62, 76, 77, 78], order=i))
+        cands.append(_cand([0.02, 0.05, 0.2, 0, 1, 0], [0, 1, 16, 17], order=999))   # the only top-left view, last in order
+        picks = ci.pick_views_2(cands, 1600, 900, max_views=5)
+        self.assertEqual(len(picks), 5)
+        self.assertIn((0, 999), [p["order"] for p in picks[:2]])
+        self.assertEqual(sum(c.get("pick") == "picked" for c in cands), 5)
+        self.assertTrue(any(c.get("pick") == "cap" for c in cands))
+
+    def test_no_board_gives_no_pick(self):
+        self.assertEqual(ci.pick_views_2([_cand([0] * 6, [], st="not_found")], 100, 100), [])
+
+
+def _die_once(arg):
+    marker, value = arg
+    if not os.path.exists(marker):
+        open(marker, "w").close()
+        os.kill(os.getpid(), 9)
+    return value * 2
+
+
+def _die_always(value):
+    if value == 3:
+        os.kill(os.getpid(), 9)
+    return value * 2
+
+
+class CrashTolerantPool(unittest.TestCase):
+    """A worker that dies (2026-12-03: a CPU fault inside OpenCV) costs a retry, not the whole check."""
+
+    def test_retry_after_a_dead_worker_and_error_log(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            log = Path(td) / "error.log"
+            old = os.environ.get("CLICKER_ERROR_LOG")
+            os.environ["CLICKER_ERROR_LOG"] = str(log)
+            try:
+                res = ci.robust_map_2(_die_once, [(str(Path(td) / "m"), v) for v in range(6)], 2, isolated=False)
+                self.assertEqual(res, [0, 2, 4, 6, 8, 10])
+                res2 = ci.robust_map_2(_die_always, list(range(5)), 2, isolated=False, retries=1)
+                self.assertEqual(res2, [0, 2, 4, None, 8])
+            finally:
+                if old is None:
+                    os.environ.pop("CLICKER_ERROR_LOG", None)
+                else:
+                    os.environ["CLICKER_ERROR_LOG"] = old
+            import json
+            recs = [json.loads(x) for x in log.read_text().splitlines()]
+            self.assertGreaterEqual(len(recs), 3)
+            self.assertEqual(recs[0]["exception_type"], "BrokenProcessPool")
+            self.assertIn("unfinished", recs[0]["context"])
+
+
+class ScanVideo(unittest.TestCase):
+    """stage_scan_2 + stage_detect_2 on a small synthetic video: exact frame numbers, picks, the run's records."""
+
+    def test_scan_pick_extract_detect(self):
+        import shutil
+        import subprocess
+        import tempfile
+        import json
+        import cv2
+        if not shutil.which("ffmpeg"):
+            self.skipTest("ffmpeg missing")
+        size = (1200, 680)
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            frames = td / "src"
+            frames.mkdir()
+            quads = []
+            for k in range(24):                 # the board moves left to right; frames 12..14 hold still (duplicates)
+                x = -250 + 60 * min(k, 12) + 60 * max(0, k - 14)
+                quad = [[x, 180], [x + 560, 170], [x + 570, 520], [x - 10, 530]]
+                quads.append(quad)
+                img, _ = board_picture(size, quad, cell=42, margin=42)
+                cv2.putText(img, str(k), (10, 660), 0, 1.2, 255, 3)
+                cv2.imwrite(str(frames / f"{k:03d}.png"), img)
+            video = td / "clip.mp4"
+            subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-framerate", "30", "-i", str(frames / "%03d.png"),
+                            "-c:v", "libx264", "-qp", "0", "-pix_fmt", "yuv420p", "-g", "6", str(video)], check=True)
+            clips = [{"device": "T", "path": str(video), "clip": "clip", "session": "s", "duration_s": 0.8,
+                      "VFOV": "", "ZFOV": None, "CASN": "", "LINF": "", "EISA": "Off"}]
+            ctx = ci.RunContext(td / "out", "T", "Off", clips)
+            ctx.run_dir.mkdir(parents=True)
+            ctx.scan_step = 1
+            seg = ci.SCAN_SEGMENT_2
+            ci.SCAN_SEGMENT_2 = 10              # three segments, the later ones start with a seek
+            try:
+                s = ci.stage_scan_2(ctx, 2, pattern=(9, 6))
+            finally:
+                ci.SCAN_SEGMENT_2 = seg
+            self.assertEqual(s["frames_scanned"], 24)
+            self.assertEqual(sorted(f["n"] for f in s["frames"]), list(range(24)))
+            self.assertGreater(len(s["picks"]), 3)
+            self.assertGreater(s["counts"].get("near_duplicate", 0), 0)
+            # an extracted pick is exactly frame n of the video
+            p = s["picks"][0]
+            got = cv2.imread(str(ctx.out / p["frame_file"]), cv2.IMREAD_GRAYSCALE).astype(int)
+            src = cv2.imread(str(frames / f"{p['n']:03d}.png"), cv2.IMREAD_GRAYSCALE).astype(int)
+            self.assertLess(float(np.abs(got - src).mean()), 2.0)
+            d = ci.stage_detect_2(ctx, 2, pattern=(9, 6))
+            self.assertGreater(d["status_counts"].get("detected", 0), 3)
+            views, _ = ci.load_views(ctx, max_per_clip=ci.max_per_clip(ctx))
+            self.assertEqual(len(views), d["status_counts"]["detected"])
+            self.assertEqual(ci.max_per_clip(ctx), 10 ** 9)
+            self.assertEqual(json.load(open(ctx.run_dir / "detections.json"))["summary"]["scan"]["step"], 1)
+
+
+class ScanBoardSize(unittest.TestCase):
+    def test_a_few_overgrown_grids_do_not_set_the_board_size(self):
+        cands = [{"st": "ok", "rows": 6, "cols": 9}] * 300 + [{"st": "ok", "rows": 6, "cols": 8}] * 80 + \
+                [{"st": "ok", "rows": 7, "cols": 9}] * 4 + [{"st": "ok", "rows": 5, "cols": 10}] * 2 + [{"st": "not_found"}] * 50
+        self.assertEqual(ci.scan_board_size_2(cands), [9, 6])
+        self.assertEqual(ci.scan_board_size_2([{"st": "ok", "rows": 4, "cols": 6}] * 3), [6, 4])
+        self.assertIsNone(ci.scan_board_size_2([{"st": "ok", "rows": 4, "cols": 6}]))
