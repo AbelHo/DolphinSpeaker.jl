@@ -638,3 +638,28 @@ def test_relative_links_use_forward_slashes_on_windows(monkeypatch):
 def test_final_report_with_nothing(tmp_path):
     text = rr.build_final_report(tmp_path / "r", {}).read_text(encoding="utf-8")
     assert "No calibration fit yet." in text and "The data check has not been run." in text
+
+
+def test_driver_fit_unit_and_generic_profile(tmp_path):
+    """The driver's S6 output gives out_dir = fits/<unit>/ (acceptance.json there, fit products in fit/); a generic fit
+    writes calibration_v2_1.json and the baseline as uncalibrated_* (found on the old device, 2026-12-07)."""
+    unit = tmp_path / "fits" / "rig__setting__abc"
+    d = fit_dir(unit / "fit")
+    cal = json.loads((d / "calibration_v2.json").read_text())
+    (d / "calibration_v2.json").unlink()
+    (d / "calibration_v2_1.json").write_text(json.dumps({**cal, "device": None, "rig_id": "calf_hk_old",
+                                                         "setting_id": "uhd_20"}))
+    text = (d / "predictions.csv").read_text().replace("d3_baseline_angle_deg", "uncalibrated_angle_deg")
+    (d / "predictions.csv").write_text(text)
+    ev = json.loads((d / "evaluation.json").read_text())
+    (d / "evaluation.json").write_text(json.dumps({"v2_training_only": ev["v2_training_only"],
+                                                   "uncalibrated_baseline": ev["d3_baseline"]}))
+    (unit / "acceptance.json").write_text(json.dumps({"status": "provisional", "criteria": []}))
+    f = rr.load_fit_dir(unit)
+    assert f["acceptance"]["status"] == "provisional"
+    s = rr.fit_summary(f)
+    assert s["setting"] == "uhd_20" and s["base_all"]["n"] == 29 and s["base_heldout"]["median_deg"] == 6.0
+    index = rr.build_final_report(tmp_path / "report", {"campaign": "t", "fits": [
+        {"rig_id": "calf_hk_old", "setting_id": "uhd_20", "out_dir": str(unit),
+         "acceptance_json": str(unit / "acceptance.json")}]})
+    assert "could not be read" not in index.read_text(encoding="utf-8")

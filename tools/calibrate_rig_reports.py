@@ -1410,13 +1410,19 @@ PLOT_RC = {"font.size": 9, "axes.edgecolor": INK2, "axes.labelcolor": INK2, "xti
 
 
 def load_fit_dir(fit_dir):
-    """predictions.csv, calibration_v2.json and (optional) report.json / evaluation.json / acceptance.json."""
+    """predictions.csv, calibration_v2.json (D3 fit) or calibration_v2_1.json (generic fit) and (optional)
+    report.json / evaluation.json / acceptance.json / install.json. `fit_dir` may also be the driver's fit unit folder
+    (fits/<rig>__<setting>__<hash>/, holding acceptance.json and install.json), whose fit products are in its fit/."""
     d = Path(fit_dir)
+    unit = d
+    if not (d / "predictions.csv").is_file() and (d / "fit" / "predictions.csv").is_file():
+        d = d / "fit"
     out = {"dir": str(d.resolve()), "rows": _read_csv(d / "predictions.csv")}
-    out["cal"] = json.load(open(d / "calibration_v2.json", encoding="utf-8"))
+    cal = d / "calibration_v2.json"
+    out["cal"] = json.load(open(cal if cal.is_file() else d / "calibration_v2_1.json", encoding="utf-8"))
     for name in ("report", "evaluation", "acceptance", "install"):
-        path = d / f"{name}.json"
-        out[name] = json.load(open(path, encoding="utf-8")) if path.exists() else None
+        path = next((p for p in (d / f"{name}.json", unit / f"{name}.json") if p.is_file()), None)
+        out[name] = json.load(open(path, encoding="utf-8")) if path else None
     return out
 
 
@@ -1432,7 +1438,8 @@ def heldout_test(fit):
     evaluation = fit.get("evaluation") or {}
     out = []
     for key in ("v2_training_only", "d3_baseline"):
-        block = evaluation.get(key) or (evaluation.get("baseline") if key == "d3_baseline" else None) or {}
+        block = evaluation.get(key) or ((evaluation.get("baseline") or evaluation.get("uncalibrated_baseline"))
+                                        if key == "d3_baseline" else None) or {}
         n, valid = block.get("n_eligible"), block.get("n_valid")
         out.append({"n": n or 0, "n_without_prediction": (n - valid) if n is not None and valid is not None else 0,
                     "median_deg": _float(block.get("penalized_median_deg"))})
@@ -1441,7 +1448,8 @@ def heldout_test(fit):
 
 def _baseline_column(rows):
     names = rows[0].keys() if rows else ()
-    return next((c for c in ("d3_baseline_angle_deg", "baseline_angle_deg") if c in names), "d3_baseline_angle_deg")
+    return next((c for c in ("d3_baseline_angle_deg", "baseline_angle_deg", "uncalibrated_angle_deg") if c in names),
+                "d3_baseline_angle_deg")
 
 
 def fit_summary(fit_dir):
@@ -1459,7 +1467,8 @@ def fit_summary(fit_dir):
 
     gate = cal.get("event_gate") or (cal.get("metrics") or {}).get("event_gate") or {}
     fit = cal.get("deployment_fit") or {}
-    return {"camera": cal.get("device"), "setting": _eis_key(cal.get("eis_mode")), "fit_status": cal.get("fit_status"),
+    return {"camera": cal.get("device") or cal.get("camera_name"),
+            "setting": cal.get("setting_id") or _eis_key(cal.get("eis_mode")), "fit_status": cal.get("fit_status"),
             "model": cal.get("model_ladder_choice"), "lens_family": (cal.get("lens") or {}).get("family"),
             "focal_scale": fit.get("focal_scale"), "gate_pass": gate.get("n_pass"), "gate_eligible": gate.get("n_eligible"),
             "v2_all": stats("v2_deploy_angle_deg"), "base_all": stats(base_col),
@@ -1692,13 +1701,17 @@ def _render_acceptance(acc):
 
 
 def installed_entries(fit_dir, registry=None):
-    """Registry entries whose profile file (or fit source) is this fit's calibration_v2.json."""
+    """Registry entries whose profile file (or fit source) is this fit's calibration_v2.json or calibration_v2_1.json
+    (`fit_dir`: the fit products, or the driver's fit unit folder holding them in fit/)."""
     registry = Path(registry or default_registry_path())
     if registry.is_dir():
         files = [registry / "registry_v2.json", registry / "registry_v2_1.json"]
     else:
         files = [registry, registry.with_name("registry_v2_1.json")]
-    digest = _sha256(Path(fit_dir) / "calibration_v2.json")
+    d = Path(fit_dir)
+    d = d / "fit" if not (d / "predictions.csv").is_file() and (d / "fit").is_dir() else d
+    profile = d / "calibration_v2.json"
+    digest = _sha256(profile if profile.is_file() else d / "calibration_v2_1.json")
     found = []
     for f in dict.fromkeys(files):
         if f.exists():
@@ -1905,7 +1918,7 @@ def build_final_report(out_dir, spec):
     problems, fits, lenses = [], [], []
     for item in spec.get("fits") or []:
         item = item if isinstance(item, dict) else {"fit_dir": item}
-        fit_dir = item.get("fit_dir") or item.get("dir")
+        fit_dir = item.get("fit_dir") or item.get("dir") or item.get("out_dir")   # out_dir: the driver's S6 output
         try:
             f = load_fit_dir(fit_dir)
             who = _fit_identity(f["cal"])
