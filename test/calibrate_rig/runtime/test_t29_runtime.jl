@@ -87,6 +87,29 @@ end
         e = try _rs21_files_2(d) catch err err end
         @test e isa ErrorException && occursin("broken.wav", e.msg)
     end
+    @testset "v4: the picture lag (camera.video_lag_s / profile timing) moves the frames, 0 changes nothing" begin
+        pts = [collect(0.0:0.05:9.95)]
+        tl = [(global_start_s=0.0, audio_start_s=0.0, first_pts_s=0.0, n_frames=200, cum_before=0)]
+        m0 = (scale=1.0, offset=-0.3, mode=:affine, timeline=tl)
+        @test _mt2_with_lag_2(m0, 0.0) === m0                                    # no lag: the very same model
+        m = _mt2_with_lag_2(m0, 0.207)
+        @test _mt2_video_time(m, [1.3]) ≈ [1.207]
+        f0 = _mt2_frames_2(m0, [1.3, 2.31], 20.0, pts, 200); f = _mt2_frames_2(m, [1.3, 2.31], 20.0, pts, 200)
+        @test f0.frame == [20, 40] && f.frame == [24, 44] && f.frame_pts_s ≈ [1.2, 2.2]
+        info = Dict("status" => "valid", "pieces" => [Dict("recorder_start_s" => 0.0, "offset_s" => -0.3, "scale" => 1.0),
+                                                      Dict("recorder_start_s" => 8.0, "offset_s" => -1.4, "scale" => 1.0)])
+        mp = _mt2_with_lag_2(_mt2_with_pieces((scale=1.0, offset=-0.3, mode=:affine, timeline=nothing), info), 0.2)
+        @test _mt2_video_time(mp, [1.5, 10.1]) ≈ [1.4, 8.9]
+        w = String[]
+        rig = Dict{String,Any}("camera" => Dict{String,Any}("video_lag_s" => 0.207))
+        @test _mt2_video_lag_2(nothing, nothing, nothing, w) == (0.0, nothing)                       # nothing declared
+        lag, rec = _mt2_video_lag_2(nothing, rig, nothing, w); @test lag == 0.207 && rec["source"] == "rig camera.video_lag_s"
+        prof = Dict{String,Any}("timing" => Dict{String,Any}("video_lag_s" => 0.23, "rule" => "generic-4 video_lag"))
+        lag, rec = _mt2_video_lag_2(prof, rig, nothing, w)
+        @test lag == 0.23 && occursin("calibration", rec["source"]) && length(w) == 1 && occursin("0.207", w[1])   # rig differs: warned
+        lag, _ = _mt2_video_lag_2(prof, Dict{String,Any}("camera" => Dict{String,Any}("video_lag_s" => 0.2302)), nothing, w); @test length(w) == 1
+        lag, rec = _mt2_video_lag_2(prof, rig, 0.1, w); @test lag == 0.1 && occursin("given", rec["source"])
+    end
     @testset "phase 2: the recording date from the file name when there is no creation_time tag" begin
         d, note = _rs21_date_2(Dict{String,Any}("creation_time" => "2025-10-06T14:27:56Z"), "/x/any.mkv")
         @test d == Dates.Date(2025, 10, 6) && note === nothing
