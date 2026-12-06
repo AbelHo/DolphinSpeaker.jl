@@ -1,0 +1,5 @@
+,rms_ms,p95_ms,worst_ms
+A: start offset only (no drift),15.16,21.45,27.2
+B: + one constant from ALL other recordings (all campaigns),11.88,32.44,35.75
+C: + constant of the SAME campaign (leave-one-out),3.89,7.23,12.24
+D: start + end tone (measurement noise),1.88,,
