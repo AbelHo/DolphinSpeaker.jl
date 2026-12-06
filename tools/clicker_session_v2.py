@@ -436,6 +436,93 @@ def review_scope_2(session_dir):
     return set(sc["frame_ids"])
 
 
+PREVIOUS_ANNOTATOR_2 = "previous-review"
+
+
+def previous_marks_2(session_dir, previous_dirs, max_gap_s=0.3):
+    """T29 v4: pre-marks (prelabels.csv) from earlier FINISHED reviews of the same videos, e.g. when a session is prepared
+    again with another sync or picture delay and other pictures are chosen. For every frame to review (the review scope):
+    (1) the same picture (same video, same frame index) was marked before: that mark; (2) else the clicker was marked
+    visible in the pictures just before and after it (same video, at most `max_gap_s` apart): the position in between;
+    (3) else the earlier mark of the same click (its picture was taken at another time, so the clicker may have moved).
+    Only human marks are used. The note says which, so the person checks each one. Never overwrites prelabels.csv.
+    Returns {"n_frames", "same_picture", "between_pictures", "same_click", "none", "sources"} or None."""
+    d = Path(session_dir)
+    target = d / "prelabels.csv"
+    if target.is_file() or not (d / "frames.csv").is_file():
+        return None
+    scope = review_scope_2(d)
+    frames = [f for f in read_csv(d / "frames.csv") if scope is None or f["frame_id"] in scope]
+    if any(not f.get("video_file") or f.get("frame_index") in (None, "") for f in frames):
+        return None                       # not a frames.csv of preparation
+    events = read_csv(d / "events.csv") if (d / "events.csv").is_file() else []
+    by_key, by_video, by_event = {}, {}, {}
+    sources = []
+    for p in previous_dirs:
+        p = Path(p)
+        if not (p / "human_confirmation.json").is_file() or not (p / "annotations.csv").is_file():
+            continue
+        sources.append(str(p))
+        pf = {f["frame_id"]: f for f in read_csv(p / "frames.csv") if f.get("video_file") and f.get("frame_index") not in (None, "")}
+        for a in read_csv(p / "annotations.csv"):
+            f = pf.get(a["frame_id"])
+            if f is None or not str(a.get("annotator", "")).startswith("human:"):
+                continue
+            mark = {"x": a.get("x", ""), "y": a.get("y", ""), "visibility": a["visibility"], "medium": a.get("medium") or "underwater",
+                    "uncertainty_px": a.get("uncertainty_px", ""), "t": float(f["frame_pts_s"]), "by": a["annotator"]}
+            key = (str(Path(f["video_file"]).resolve()), int(f["frame_index"]))
+            by_key.setdefault(key, mark)
+            if a["visibility"] == "visible":
+                by_video.setdefault(key[0], []).append(mark)
+        for e in (read_csv(p / "events.csv") if (p / "events.csv").is_file() else []):
+            f = pf.get(e.get("frame_id"))
+            if f is not None:
+                key = (str(Path(f["video_file"]).resolve()), int(f["frame_index"]))
+                if key in by_key:
+                    by_event.setdefault(e["event_id"], (by_key[key], float(f["frame_pts_s"])))
+    if not sources:
+        return None
+    for v in by_video.values():
+        v.sort(key=lambda m: m["t"])
+    ev_of = {}
+    for e in events:
+        if e.get("frame_id"):
+            ev_of.setdefault(e["frame_id"], []).append(e["event_id"])
+    rows, counts = [], {"same_picture": 0, "between_pictures": 0, "same_click": 0, "none": 0}
+
+    def row(fid, m, x, y, note, kind):
+        counts[kind] += 1
+        rows.append({"frame_id": fid, "x": x, "y": y, "visibility": m["visibility"], "medium": m["medium"],
+                     "uncertainty_px": m.get("uncertainty_px") or "", "note": note, "annotator": f"{PREVIOUS_ANNOTATOR_2}:{m['by']}"})
+
+    for f in frames:
+        video, idx, t = str(Path(f["video_file"]).resolve()), int(f["frame_index"]), float(f["frame_pts_s"])
+        m = by_key.get((video, idx))
+        if m is not None:
+            row(f["frame_id"], m, m["x"], m["y"], "your earlier mark of this same picture: check it", "same_picture")
+            continue
+        track = by_video.get(video, [])
+        before = [q for q in track if q["t"] < t]
+        after = [q for q in track if q["t"] > t]
+        if before and after and after[0]["t"] - before[-1]["t"] <= max_gap_s:
+            a, b = before[-1], after[0]
+            w = (t - a["t"]) / (b["t"] - a["t"])
+            x = (1 - w) * float(a["x"]) + w * float(b["x"])
+            y = (1 - w) * float(a["y"]) + w * float(b["y"])
+            row(f["frame_id"], a, round(x, 2), round(y, 2), f"between your earlier marks of the pictures {round(1000 * (t - a['t']))} ms "
+                f"before and {round(1000 * (b['t'] - t))} ms after: check it", "between_pictures")
+            continue
+        hit = next((by_event[e] for e in ev_of.get(f["frame_id"], []) if e in by_event), None)
+        if hit is not None:
+            m, t0 = hit
+            row(f["frame_id"], m, m["x"], m["y"], f"your earlier mark of this click, on a picture {round(1000 * (t - t0))} ms earlier "
+                "(the clicker may have moved): check it", "same_click")
+            continue
+        counts["none"] += 1
+    write_csv(target, rows, PRELABEL_FIELDS)
+    return {"n_frames": len(frames), **counts, "sources": sources}
+
+
 def _scoped_rows_2(frames, scope, state):
     """(frames to decide, annotation rows of the frames outside the scope: excluded, no coordinates)."""
     if scope is None:

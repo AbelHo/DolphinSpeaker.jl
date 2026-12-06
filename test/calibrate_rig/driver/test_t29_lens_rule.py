@@ -74,8 +74,11 @@ def test_driver_board_options():
     c1 = SimpleNamespace(options={"board_max_views": None},
                          fit_preregistration=lambda rid: REPO / "calibration_records/preregistration/preregistration_generic_v1.json")
     assert cr.Campaign.board_options(c1, "calf_hk_old") == []        # generic-1 rule, no cap
-    v3 = json.loads(cr.GENERIC_FIT_PREREG.read_text())                 # the default is generic-3 (amends generic-2)
-    assert v3["protocol"]["version"] == cr.GENERIC_V3_PROTOCOL and v3["amends"] == "preregistration_generic_v2.json"
+    v4 = json.loads(cr.GENERIC_FIT_PREREG.read_text())                 # the default is generic-4 (amends generic-3, lens rule of generic-2)
+    assert v4["protocol"]["version"] == cr.GENERIC_V4_PROTOCOL and v4["amends"] == "preregistration_generic_v3.json"
+    v3 = REPO / "calibration_records/preregistration/preregistration_generic_v3.json"
+    c3 = SimpleNamespace(options={}, fit_preregistration=lambda rid: v3)
+    assert cr.Campaign.board_options(c3, "calf_hk_old") == ["--lens-rule", "generic-2", "--max-views", "100"]
     v2 = REPO / "calibration_records/preregistration/preregistration_generic_v2.json"
     c2 = SimpleNamespace(options={}, fit_preregistration=lambda rid: v2)
     assert cr.Campaign.board_options(c2, "calf_hk_old") == ["--lens-rule", "generic-2", "--max-views", "100"]   # same lens rule
