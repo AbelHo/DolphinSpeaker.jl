@@ -188,16 +188,26 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
    - Closed 2026-12-01 (work committed): T12, T16, T17, T22, T26, T27, T28.
    - `cal2-t25-syncdrift-1130`: the user's drift-study agent.
 
-## 7. Old device (2026-12-01, paused)
+## 7. Old device (2026-12-07, done; provisional)
 
-Plan `reviews/plans/calibrate-rig-generic-rigs-2026-12-01.md` phase 1 is done (083563e); phase 2 (the old IP camera +
-NI recorder, rig `rigs/calf_hk_old.json`) is paused by the user. Done: amendments generic_v2 (lens fx != fy for
-non-GoPro, 55bbb15) and generic_v3 (closure gate 2.6 us, 9285aa8); lens brown_conrady fx != fy (2.74 px held-out);
-per-recording sync from start + end tones; the user's review of 431 gated frames; a PROVISIONAL install (held-out
-2.44 deg vs 2.22 deg uncalibrated; board bottom-left missing), as untracked files in
-`src/clicker_calibration/calibrations/` (the user decides whether to commit them).
-**Finding:** the IP camera's picture lags its own audio by about 0.2-0.3 s, which the sync tone cannot see.
-**User decision (to do later):** amendment generic_v4 estimates this lag from the clicker data (training blocks only,
-held-out untouched), the review frames are re-shown at the corrected time for re-marking, then refit, then the S8
-dolphin spot check (on hold) and S9. Details: `calibration_runs/lead_notes/t29_phase2_handoff.md` (local) and
-`$CALF_ROOT/upload/results/calibrate_rig_dev/t29_old/compare/step1_evidence.md`.
+Plan `reviews/plans/calibrate-rig-generic-rigs-2026-12-01.md` phase 2, rig `rigs/calf_hk_old.json` (IP camera 3840x2160
+20 fps + NI recorder 500 kHz, calf_hk 0.4 m triangle, ch4 sync bursts).
+- **Sync:** matched filter on the start (3 kHz) and end (2 kHz) bursts, per recording pair (protocol generic_v4,
+  e2cf3b3); it agrees with the sync agent's `scripts/flac_video_sync_drift.py` to 0.0005 ms. Drift is per campaign
+  (2023-10-06 clicker +20.8 ppm; 2025-10-06 -38..-59 ppm).
+- **Picture lag:** the IP camera's picture lags its own audio; the rig declares +0.207 s (SD 0.027 s, measured on the
+  2018 sync_test IP camera by the sync agent). The clicker data could not pin it down (flat criterion, estimate 0 ms),
+  so the prior is used and the profile is provisional (v4 rule).
+- **Lens:** brown_conrady fx != fy (generic_v2), 2.74 px held-out; board misses the bottom-left.
+- **Profile:** `calf_hk_old__uhd_20__20231006__r2.json`, PROVISIONAL: held-out 2.32 deg vs uncalibrated 2.17 deg
+  (28 clicks). Installed files in `src/clicker_calibration/calibrations/` are untracked (the user decides).
+- **Comparison** (same 28 held-out clicks, median / within 5 deg): old `process_folder` Impulse2 4.75/57%; new
+  method without profile Impulse5 4.33/54%; with profile Impulse2 2.39/79%, Impulse6 2.94/82%. The gain comes mostly
+  from the measured lens and the sync, not from the clicker rotation fit.
+- **Dolphin spot check** (2025 Old_device, six pairs): 15 of 30 picks in the picture; the lead's impression: only
+  about 4 on a dolphin, the rest in open water. Not yet judged by the user. Gallery:
+  `$CALF_ROOT/upload/results/calibrate_rig_dev/t29_old/campaign/smoke/calf_hk_old__d97d11d906/spotcheck/index.html`.
+- **Open:** the 20-s pair 14.58.00 fails in the runner (BoundsError in the pre-2026-11-16 `extract_clips` when a file
+  has no click; needs a guard in the new runner); runtime Impulse5 vs fit prediction ~53 px; the report could not read
+  driver fit results before 92b2d1b (fixed).
+- Details: `calibration_runs/lead_notes/t29_phase2_handoff.md` (local), `<t29_old>/compare_v4/comparison_v4.md`.
