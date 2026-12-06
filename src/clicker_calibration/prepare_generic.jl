@@ -1165,7 +1165,7 @@ function _prepare_session_generic(spec; output_dir, mode="full", resume=true, ve
 
     # 5. event→frame mapping
     lag = pg_video_lag_2(rig)
-    mapkey = Dict("audio"=>_p2_receipt_ref(r_audio),"sync"=>_p2_receipt_ref(r_sync),"video"=>_p2_receipt_ref(r_video),"sources"=>sources)
+    mapkey = Dict{String,Any}("audio"=>_p2_receipt_ref(r_audio),"sync"=>_p2_receipt_ref(r_sync),"video"=>_p2_receipt_ref(r_video),"sources"=>sources)
     lag.video_lag_s == 0 || (mapkey["video_lag_s"] = lag.video_lag_s)          # T29 v4 (no key when 0: receipts unchanged)
     r_map = _p2_stage(dir, "map", mapkey; resume=resume, verify=verify, cache=cache) do
         events = CSV.read(joinpath(dir,"events_audio.csv"), DataFrame; stringtype=String)

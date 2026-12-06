@@ -71,6 +71,24 @@ recorder channel within ±2 s (`end_search_s`) of where the start tone puts it; 
 give offset AND drift (as a double clap; `tone.end_tone` reports both times and `drift_ppm_from_tones`). End tone
 missing in either: one mark, as without `end_band_hz` (`tone.end_tone.status` says where it was missing).
 
+**Matched filter** (T29 v4, `sync.timing = "matched_filter"`, the default; `pg_sync_from_tone_mf_2`): the old device's
+sync signals are short Hann-windowed bursts (0.25 s, 3 kHz at the start, 2 kHz ~27 s before the end) on a camera input
+that clips, has AGC and 50 Hz hum whose harmonics sit on 2 and 3 kHz, so the onset rule above moves by more than 100 ms
+with the pre-filter. The matched filter is a port of `scripts/flac_video_sync_drift.py`: at 20 kHz, band-pass ±150 Hz
+around the band's centre; the burst is found on the clean recorder channel (start: first 30 s, end: last 90 s of the
+file; envelope peak ≥ 30 × median, length 0.15–0.40 s, frequency within 15 Hz), an ideal Hann tone with that frequency
+and length is the template, its peak gives the recorder time and, within ±30 s, the camera time; the camera time axis
+comes from the decoded audio-frame timestamps (gaps respected). Camera match: peak ≥ 8 × median and ≥ 2.5 × the second
+peak. Same results as the script (≤ 0.0005 ms on the 2023 clicker pairs and the 2025 Old_device pairs,
+`calibration_runs/t29/v4/`). Start + end burst give offset and drift; a pair without an end burst takes the drift of the
+session's other pairs (below). `sync.timing = "onset"` keeps the rule above.
+
+**Picture lag** (T29 v4, rig `camera.video_lag_s`): the sync lines the recorder up with the camera's SOUND; the
+picture can lag that sound (≈ 0.2 s for the IP cameras of the old device). Preparation maps a click to the frame shown
+at its camera-audio time + the lag (events.csv `video_global_time_s` is that picture time); the runners
+(`run_contiguous_folders_multitdoa_2`, `run_contiguous_folders_calibrated_2_1`) and the spot check use the profile's
+`timing.video_lag_s` (else the rig's value, else 0) and record it in `calibration_used.json` (`video_lag`).
+
 **Per-recording sync** (T29, `sync.mode = "per_recording"`; `pg_sync_per_recording_2`): for recordings that stop and
 start again, video file k was recorded with recorder file k (same count, in order). Each pair is synced on its own by
 the order above; the result has one affine per recorder file (`pieces`: `recorder_start_s`, `recorder_end_s`,

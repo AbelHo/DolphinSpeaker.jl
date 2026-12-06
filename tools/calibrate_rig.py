@@ -71,10 +71,11 @@ FIT_CONFIG_SCHEMA = "calibrate_rig/fit_install_config/1"
 DEFAULT_FIT_PREREG = REPO / "calibration_records" / "preregistration" / "preregistration_v6.json"
 # T29: every rig that is not a GoPro + D3 preset is fitted under the generic protocol (rig sound speed, its own estimators,
 # gate and focal bounds); the presets keep protocol 6
-GENERIC_FIT_PREREG = REPO / "calibration_records" / "preregistration" / "preregistration_generic_v3.json"   # T29 phase 2 (amends _v2)
+GENERIC_FIT_PREREG = REPO / "calibration_records" / "preregistration" / "preregistration_generic_v4.json"   # T29 v4 (amends _v3)
 GENERIC_V2_PROTOCOL = "clicker-constrained-v2-protocol/generic-2.0"
 GENERIC_V3_PROTOCOL = "clicker-constrained-v2-protocol/generic-3.0"
-LENS_RULE_2_PROTOCOLS = (GENERIC_V2_PROTOCOL, GENERIC_V3_PROTOCOL)     # protocols whose lens-family rule is generic-2
+GENERIC_V4_PROTOCOL = "clicker-constrained-v2-protocol/generic-4.0"
+LENS_RULE_2_PROTOCOLS = (GENERIC_V2_PROTOCOL, GENERIC_V3_PROTOCOL, GENERIC_V4_PROTOCOL)   # protocols whose lens-family rule is generic-2
 D3_PRESET_RIGS = ("gopro_d3_A", "gopro_d3_B")
 DRIVER_VERSION = "1"
 PREPARE_LAYOUT = 2          # 2: sessions recorded together share one parent dir (cross-rig matches)
@@ -2403,6 +2404,7 @@ class Campaign:
                                   f"{sc['n_frames_in_scope']} of {sc['n_frames']} pictures hold a click the calculation can use "
                                   f"({sc['n_clicks_in_scope']} clicks); only those are pre-marked and reviewed. The others are "
                                   "left out on purpose.", "Nothing to do. To review every picture, set the option review_scope to all."))
+        carried = {}
         for n, s in enumerate(sessions):
             d = Path(s["session_dir"])
             marker = d / "calibrate_rig_prelabel.json"
@@ -2410,6 +2412,9 @@ class Campaign:
             if prev and prev.get("choice") == choice:
                 results[s["session_id"]] = prev
                 continue
+            pm = self._previous_marks_2(s)          # T29 v4: earlier marks of the same videos as pre-marks (no AI)
+            if pm:
+                carried[s["session_id"]] = pm
             _emit(on_progress, "S4_prelabel", f"AI pre-marking: session {n + 1} of {len(sessions)}", n / max(1, len(sessions)))
             if choice == "off":
                 r = {"status": "skipped", "message": "AI pre-marking is switched off."}
@@ -2426,8 +2431,17 @@ class Campaign:
                     _log_error("S4_prelabel", e, self.work_dir)
                     r = {"status": "manual", "message": "The AI pre-marking failed, so every frame is marked by hand."}
             r = {**r, "choice": choice}
+            if s["session_id"] in carried:
+                r["previous_marks"] = carried[s["session_id"]]
             write_json(marker, r)
             results[s["session_id"]] = r
+        for k, pm in carried.items():
+            items.append(item(f"S4.previous.{k}", "S4_prelabel", "PASS", "Your earlier marks are shown again",
+                              f"The pictures were chosen again (new sync or picture delay). {pm['same_picture']} of {pm['n_frames']} "
+                              f"pictures are the same as before and show your earlier mark; {pm['between_pictures']} show a position "
+                              f"between your marks of the pictures around them; {pm['same_click']} show your earlier mark of the same "
+                              f"click (taken at another moment); {pm['none']} have no mark yet.",
+                              "In the review, check each picture: press Enter to keep a mark, or click where the clicker is."))
         manual = [k for k, r in results.items() if r.get("status") == "manual"]
         if choice == "off":
             items.append(item("S4.off", "S4_prelabel", "PASS", "AI pre-marking switched off",
@@ -2444,6 +2458,30 @@ class Campaign:
         status = "skipped" if choice == "off" else "done"
         return status, {"results": results, "fingerprint": hash_obj(results)}, \
             {"level": _worst(items), "items": items}, f"{len(results)} session(s) handled."
+
+    def _previous_marks_2(self, s):
+        """T29 v4: pre-marks for a session not yet reviewed, from the finished reviews of other sessions of the same rig
+        in this campaign that hold the same videos (tools/clicker_session_v2.previous_marks_2). None when there are none
+        or the session already has pre-marks or a finished review."""
+        d = Path(s["session_dir"])
+        if (d / "human_confirmation.json").is_file() or (d / "prelabels.csv").is_file() or not (d / "frames.csv").is_file():
+            return None
+        def videos_of(folder):              # frames.csv of real preparation (simulated sessions have no video_file)
+            return {str(Path(r["video_file"]).resolve()) for r in read_csv_rows(folder / "frames.csv") if r.get("video_file")}
+        videos = videos_of(d)
+        if not videos:
+            return None
+        prev = []
+        for hc in sorted((self.work_dir / "sessions").glob("*/*/human_confirmation.json")):
+            p = hc.parent
+            if p.resolve() == d.resolve() or p.name != d.name or not (p / "frames.csv").is_file():
+                continue                     # <group>/<rig slug>/: the same rig has the same slug
+            if videos & videos_of(p):
+                prev.append(p)
+        if not prev:
+            return None
+        cs = _load_module("clicker_session_v2", "clicker_session_v2.py")
+        return cs.previous_marks_2(d, prev)
 
     def _S5_review(self, plan, on_progress):
         targets = self.review_targets()

@@ -7,7 +7,10 @@
     "match": {},
     "settings": [
       {"id": "uhd_20", "label": "3840x2160, 20 fps", "match": {"width": 3840, "height": 2160, "fps": 20.0}}
-    ]
+    ],
+    "video_lag_s": 0.207,
+    "video_lag_sd_s": 0.027,
+    "video_lag_source": "picture minus camera-sound delay measured with clicks and an LED on the 2018 sync_test IP camera (5 recordings pooled, between-recording SD 0.027 s; <calf root>/sync_test/sync_report.md, scripts/av_sync_offset_drift.py); not measured on this camera: the clicker fit estimates it (preregistration_generic_v4)"
   },
   "array": {
     "array_id": "calf_hk_triangle_0p4",
@@ -23,7 +26,7 @@
   },
   "source": {"kind": "clicker", "band_hz": null, "threshold": null, "min_spacing_s": null},
   "sync": {"method": "sync_tone", "recorder_channel": 4, "band_hz": [2900, 3100], "end_band_hz": [1900, 2100],
-           "mode": "per_recording"},
+           "mode": "per_recording", "timing": "matched_filter"},
   "sound_speed_m_s": null,
   "medium": "water",
   "mount": {"mounted_on": "2023-03-01", "remount_declared": false},
