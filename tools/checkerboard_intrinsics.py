@@ -37,6 +37,8 @@ Usage
     .venv/bin/python -I tools/checkerboard_intrinsics.py stage frames|detect|fit|report --device A --eis-mode ... --clips ...
     .venv/bin/python -I tools/checkerboard_intrinsics.py compare --ref calibration_runs/intrinsics/A/off \\
         --runs calibration_runs/intrinsics/A/hs_boost calibration_runs/intrinsics/A/hs_eis [--out-json F]
+    # T30: dense scan of every k-th frame + coverage/pose picker over the whole setting (stages scan, detect, fit, report)
+    .venv/bin/python -I tools/checkerboard_intrinsics.py run --scan [--scan-step 3] [--max-views 120] --device B --eis-mode Off ...
 Outputs: <out>/<device>/<eis_slug>[__<tag>]/{detections.json, fits.json, intrinsics.json, report.md, qa/};
 frames are cached in <out>/frames/<session>/<clip>/. The clip list needs only a `path` column
 (optional: device, session, duration_s, ZFOV, CASN, LINF, VFOV, EISA). $CALF_ROOT relocates data paths.
@@ -48,6 +50,12 @@ import os
 # Each worker runs single-threaded numpy; parallelism comes from multiprocessing.
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
+# T30: the calibrate_rig job launcher sets these to the core count, so every fit worker ran that many BLAS threads
+# (12 workers x 12 threads: load ~100 on 12 cores, a lens fit took 53 min). CHECKERBOARD_WORKER_THREADS (set by the
+# driver for its dense-scan lens jobs) wins over them; unset, nothing changes.
+if os.environ.get("CHECKERBOARD_WORKER_THREADS"):
+    for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ[_v] = os.environ["CHECKERBOARD_WORKER_THREADS"]
 
 import argparse
 import csv
@@ -151,6 +159,7 @@ class RunContext:
         self.camera_identity = None
         self.lens_rule = "v1"      # T29 phase 2: "generic-2" = preregistration_generic_v2's lens-family rule
         self.max_views = None      # T29 phase 2: cap on the board views of one run (S2 time); None = 40 per clip only
+        self.scan_step = None      # T30: dense scan of every scan_step-th frame + picker (None = the 3 frames/s sampling)
 
     def describe(self):
         d = {"device": self.device, "eis_mode": self.eis_mode, "tag": self.tag, "zfov_deg": self.zfov,
@@ -160,6 +169,8 @@ class RunContext:
             d["lens_rule"] = self.lens_rule
         if self.max_views:
             d["max_views"] = self.max_views
+        if self.scan_step:         # T30: only when set, so earlier runs describe themselves exactly as before
+            d["scan_step"] = self.scan_step
         return d
 INVALID_RES = 1.0e3  # residual (px) used for points whose projection is invalid
 
@@ -501,7 +512,10 @@ def pick_variant(cands):
 
 
 def max_per_clip(ctx, default=40):
-    """Board views kept per clip: 40, or fewer when the run has a total cap (--max-views) spread over its clips."""
+    """Board views kept per clip: 40, or fewer when the run has a total cap (--max-views) spread over its clips.
+    T30: no per-clip cap for a scan run (the picker already balanced the views over the whole setting)."""
+    if getattr(ctx, "scan_step", None):
+        return 10 ** 9
     mv = getattr(ctx, "max_views", None)
     return default if not mv else max(1, min(default, mv // max(1, len(ctx.clips))))
 
@@ -1124,6 +1138,513 @@ def stage_detect(ctx, workers, pattern=None):
         summary["status_counts"][r["status"]] = summary["status_counts"].get(r["status"], 0) + 1
     json.dump({"summary": summary, "records": records}, open(ctx.run_dir / "detections.json", "w"))
     print(f"  status counts: {summary['status_counts']}")
+    return summary
+
+
+# ---------------------------------------------------------------------------
+# T30 (2026-12-07): dense scan of every k-th frame + a coverage/pose picker (opt-in: `run --scan`)
+# ---------------------------------------------------------------------------
+# The default path above samples 3 frames/s, rejects blur with a whole-frame Laplacian (on pool clips the textured
+# floor dominates it: frames with no board scored 5x "sharper" than board frames), drops near-duplicates within a clip
+# and keeps at most 40 views per clip in clip order. The scan path instead:
+#   1. scans every k-th frame of every clip at SCAN_WIDTH_2 px wide (one fresh process per clip segment, frames in
+#      order, so the result is the same on every run) with findChessboardCornersSBWithMeta + CALIB_CB_LARGER from a
+#      small seed, so boards cut by the picture edge or the image circle count with every corner that is visible;
+#   2. measures the board's own sharpness (cv2.estimateChessboardSharpness: edge width in px) instead of the frame's;
+#   3. picks views over the whole setting (all clips together): drops near-duplicate poses, then greedily takes the
+#      view that adds the most rarely covered picture cells and the most new pose (place, size, tilt), up to a cap;
+#   4. extracts only the picked frames at full size, where the existing ladder detection runs, extended with
+#      CALIB_CB_LARGER when the ladder found only part of the board.
+# The fit and the report are unchanged (no per-clip cap: the picker already balanced the views).
+
+SCAN_WIDTH_2 = 900             # scan picture width (px); 1/3 of the GoPro 2.7K (~0.11 s per frame, board found in
+                               # 38-40 of 40 test frames per setting, 2026-12-07)
+SCAN_SEED_2 = (4, 3)           # smallest grid the scan looks for; CALIB_CB_LARGER grows it to every visible corner
+SCAN_SEGMENT_2 = 1800          # frames per scan task (long clips are split so they do not hold up the run)
+SCAN_STEP_2 = 3                # default: every 3rd frame (20 per second at 60 fps); 1 = every frame
+SCAN_MAX_VIEWS_2 = 120         # default cap on the picked views of one setting (--max-views overrides)
+SCAN_BLUR_FACTOR_2 = 1.5       # board edge width above this x the setting's median = blurred
+SCAN_DUP_THR_2 = 0.025         # near-duplicate pose: weighted descriptor distance (as stage_detect)
+SCAN_DUP_W_2 = np.array([1, 1, 1, 0.3, 0.3, 0.3])
+SCAN_GRID_2 = (16, 9)          # coverage cells (as coverage())
+SCAN_VERSION_2 = 2
+
+
+def _scan_flags_2():
+    return cv2.CALIB_CB_NORMALIZE_IMAGE | cv2.CALIB_CB_EXHAUSTIVE | cv2.CALIB_CB_LARGER
+
+
+def video_info_2(path):
+    """{n_frames, fps, fps_num, fps_den, width, height} of a video (ffprobe), or None when it cannot be read."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                        "stream=width,height,r_frame_rate,nb_frames:format=duration", "-of", "json", str(path)],
+                       capture_output=True, text=True)
+    try:
+        j = json.loads(r.stdout)
+        s = j["streams"][0]
+        num, den = (int(x) for x in s["r_frame_rate"].split("/"))
+        fps = num / den
+        n = int(s.get("nb_frames") or 0) or int(round(float(j["format"]["duration"]) * fps))
+        return {"n_frames": n, "fps": fps, "fps_num": num, "fps_den": den, "width": int(s["width"]),
+                "height": int(s["height"])}
+    except (ValueError, KeyError, IndexError, TypeError, ZeroDivisionError):
+        return None
+
+
+def scan_size_2(W, H, width=SCAN_WIDTH_2):
+    """(scan width, scan height): W x H scaled to `width` (never up), both even."""
+    sc = min(1.0, width / W)
+    return max(2, int(round(W * sc / 2)) * 2), max(2, int(round(H * sc / 2)) * 2)
+
+
+def clip_identity_2(path):
+    """A cheap identity of a video file: size, modification time and the hash of its first MiB."""
+    p = Path(path)
+    st = p.stat()
+    with open(p, "rb") as f:
+        head = hashlib.sha256(f.read(1 << 20)).hexdigest()[:16]
+    return [st.st_size, st.st_mtime_ns, head]
+
+
+def grid_cells_2(c, W, H, grid=SCAN_GRID_2):
+    """Sorted coverage-cell indices (row-major over grid=(nx, ny)) touched by the corners c (N x 2, full-size px)."""
+    nx, ny = grid
+    gx = np.clip((c[:, 0] / W * nx).astype(int), 0, nx - 1)
+    gy = np.clip((c[:, 1] / H * ny).astype(int), 0, ny - 1)
+    return sorted({int(v) for v in gy * nx + gx})
+
+
+def scan_frame_2(gs, W, H, pattern=None):
+    """Board search in one scan picture gs (gray, scan size). Returns a row without frame number/time:
+    {st: ok|not_found|count_mismatch|irregular_grid|oversize|too_few_corners, rows, cols, edge, desc, cells, bbox}."""
+    sh, sw = gs.shape[:2]
+    ok, c, meta = cv2.findChessboardCornersSBWithMeta(gs, SCAN_SEED_2, _scan_flags_2())
+    if not ok or c is None or meta is None:
+        return {"st": "not_found"}
+    R, C = (int(x) for x in meta.shape[:2])
+    c = c.reshape(-1, 2).astype(np.float64)
+    grid = trim_grid(c.reshape(R, C, 2))[0] if c.shape[0] == R * C else None
+    if grid is None:
+        # CALIB_CB_LARGER can grow off the board into another regular pattern (a dotted wall panel, 2026-12-07):
+        # the board is there, so look for a fixed-size part of it (the full-size detection of a picked frame finds the rest)
+        st = "irregular_grid" if c.shape[0] == R * C else "count_mismatch"
+        for size in ([tuple(pattern)] if pattern else []) + [(6, 4), SCAN_SEED_2]:
+            ok, c2 = cv2.findChessboardCornersSB(gs, (max(size), min(size)), cv2.CALIB_CB_NORMALIZE_IMAGE)
+            if ok and c2 is not None and len(c2) == size[0] * size[1]:
+                grid = trim_grid(c2.reshape(min(size), max(size), 2).astype(np.float64))[0]
+                if grid is not None:
+                    break
+        if grid is None:
+            return {"st": st}
+    R, C = grid.shape[:2]
+    if pattern and (max(R, C) > max(pattern) or min(R, C) > min(pattern)):
+        return {"st": "oversize", "rows": R, "cols": C}
+    if R * C < 12:
+        return {"st": "too_few_corners", "rows": R, "cols": C}
+    cs = grid.reshape(-1, 2)
+    try:
+        sharp = cv2.estimateChessboardSharpness(gs, (C, R), cs.astype(np.float32).reshape(-1, 1, 2))
+        edge = float(sharp[0][0]) * W / sw
+    except cv2.error:
+        edge = float("nan")
+    full = np.column_stack([(cs[:, 0] + 0.5) * W / sw - 0.5, (cs[:, 1] + 0.5) * H / sh - 0.5])
+    return {"st": "ok", "rows": int(R), "cols": int(C), "edge": round(edge, 3),
+            "desc": [round(float(x), 5) for x in view_descriptor(full, W, H)],
+            "cells": grid_cells_2(full, W, H),
+            "bbox": [round(float(full[:, 0].min()), 1), round(float(full[:, 1].min()), 1),
+                     round(float(full[:, 0].max()), 1), round(float(full[:, 1].max()), 1)]}
+
+
+def _scan_cache_file_2(out, key):
+    root = os.environ.get(FRAME_CACHE_ENV)
+    base = Path(root) / "scan" if root else Path(out) / "frames_scan" / "_scan_cache"
+    return base / key[:2] / f"{key}.json"
+
+
+def _scan_segment_task_2(args):
+    """Scans frames n0 <= n < n1 (every `step`-th, counted from 0) of one video in this process, in order.
+    Returns {"rows": [...], "decoded": int, "error": str|None}; cached by the file identity and the settings."""
+    path, n0, n1, step, info, pattern, out = args
+    key = hashlib.sha256(json.dumps([SCAN_VERSION_2, clip_identity_2(path), n0, n1, step, SCAN_WIDTH_2,
+                                     list(SCAN_SEED_2), int(_scan_flags_2()), list(pattern) if pattern else None,
+                                     cv2.__version__]).encode()).hexdigest()
+    cf = _scan_cache_file_2(out, key)
+    try:
+        return json.loads(cf.read_text())
+    except (OSError, ValueError):
+        pass
+    W, H = info["width"], info["height"]
+    sw, sh = scan_size_2(W, H)
+    num, den = info["fps_num"], info["fps_den"]
+    t0 = (n0 - 0.5) * den / num
+    t1 = (n1 - 0.5) * den / num
+    vf = (f"select='gte(t\\,{t0:.6f})*lt(t\\,{t1:.6f})*not(mod(round(t*{num}/{den})\\,{step}))',"
+          f"scale={sw}:{sh}:flags=area,format=gray,showinfo")
+    cmd = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "info", "-threads", "2"]
+    if t0 > 1.0:
+        cmd += ["-ss", f"{t0 - 1.0:.6f}"]
+    cmd += ["-copyts", "-i", str(path), "-an", "-vf", vf, "-fps_mode", "passthrough", "-f", "rawvideo",
+            "-pix_fmt", "gray", "-"]
+    import tempfile
+    rows, err = [], None
+    with tempfile.TemporaryFile() as log:
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=log)
+        nbytes = sw * sh
+        frames = []
+        while True:
+            buf = p.stdout.read(nbytes)
+            if len(buf) < nbytes:
+                break
+            frames.append(scan_frame_2(np.frombuffer(buf, np.uint8).reshape(sh, sw), W, H, pattern))
+        rc = p.wait()
+        log.seek(0)
+        times = [float(x.split(b"pts_time:")[1].split()[0]) for x in log.read().splitlines()
+                 if b"Parsed_showinfo" in x and b"pts_time:" in x]
+    if rc != 0:
+        err = f"ffmpeg exit {rc}"
+    if len(times) != len(frames):
+        err = (err or "") + f" (frame times {len(times)} != frames {len(frames)})"
+        times = (times + [float("nan")] * len(frames))[:len(frames)]
+    for t, r in zip(times, frames):
+        n = int(round(t * num / den)) if t == t else -1
+        rows.append({"n": n, "t": round(t, 4), **r})
+    res = {"rows": rows, "decoded": len(frames), "error": err}
+    if err is None:
+        try:
+            cf.parent.mkdir(parents=True, exist_ok=True)
+            tmp = cf.with_name(f"{cf.name}.{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(res))
+            os.replace(tmp, cf)
+        except OSError:
+            pass
+    return res
+
+
+def log_worker_death_2(operation, error, **context):
+    """One record in the error log (CLICKER_ERROR_LOG, else docs/error.log) through run_calibrate_job.log_error."""
+    path = Path(os.environ.get("CLICKER_ERROR_LOG") or (REPO / "docs" / "error.log"))
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("run_calibrate_job", Path(__file__).resolve().parent / "run_calibrate_job.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mod.log_error(path, operation, error, **context)
+    except Exception as e:  # noqa: BLE001 - logging must never stop the measurement
+        print(f"  (could not write the error log {path}: {type(e).__name__}: {e})", flush=True)
+
+
+def robust_map_2(fn, tasks, workers, isolated=True, retries=2, operation="checkerboard board search"):
+    """[fn(t) for t in tasks] in a process pool that survives a worker dying. A dead worker (segfault, out-of-memory
+    kill, ...) breaks the whole pool (BrokenProcessPool) and every unfinished task with it, so the unfinished tasks run
+    again in a new pool, and in the last round each one alone. A task whose worker dies every time gives None. Every
+    round with a death is written to the error log (2026-12-03: two OpenCV segfaults at a register-only instruction on
+    one CPU core took a whole data check down; the frames themselves were fine)."""
+    from concurrent.futures.process import BrokenProcessPool
+    results = [None] * len(tasks)
+    todo = list(range(len(tasks)))
+    for attempt in range(retries + 1):
+        if not todo:
+            break
+        alone = attempt == retries
+        failed, dead = [], []
+        groups = [[i] for i in todo] if alone else [todo]
+        for grp in groups:
+            kw = {"max_tasks_per_child": 1} if isolated else {}
+            with ProcessPoolExecutor(max_workers=1 if alone else max(1, workers), **kw) as ex:
+                futs = {i: ex.submit(fn, tasks[i]) for i in grp}
+                for i, f in futs.items():
+                    try:
+                        results[i] = f.result()
+                    except BrokenProcessPool as e:
+                        failed.append(i)
+                        dead.append(e)
+                exitcodes = sorted({p.exitcode for p in (getattr(ex, "_processes", None) or {}).values()
+                                    if p.exitcode not in (None, 0)})
+        if failed:
+            print(f"  WARNING: a worker process died (exit codes {exitcodes or 'unknown'}); running {len(failed)} "
+                  "unfinished task(s) again", flush=True)
+            log_worker_death_2(operation, dead[0], attempt=attempt + 1, unfinished=len(failed), of=len(tasks),
+                               worker_exit_codes=exitcodes, retried=attempt < retries,
+                               first_tasks=[str(tasks[i][0] if isinstance(tasks[i], (tuple, list)) else tasks[i])[:300]
+                                            for i in failed[:5]],
+                               hint="a negative exit code is the signal (-11 segfault, -9 killed, e.g. out of memory); "
+                                    "the kernel log (journalctl -k) names the process, the library and the CPU core")
+        todo = failed
+    return results
+
+
+def pick_views_2(cands, W, H, max_views=SCAN_MAX_VIEWS_2, blur_factor=SCAN_BLUR_FACTOR_2, dup_thr=SCAN_DUP_THR_2,
+                 grid=SCAN_GRID_2, div_scale=0.15):
+    """Choose board views from scan rows (all clips of one setting together). Each candidate is a dict with at least
+    st, edge, desc, cells (scan_frame_2) and an `order` key that breaks ties (clip order, frame number). Sets
+    cand["pick"] to picked | blurred | near_duplicate | cap and returns the picked candidates in pick order.
+
+    Blur: board edge width above blur_factor x the median of the found boards. Then greedy: the next view is the one
+    with the largest (sum over its cells of 1 / (1 + views already covering the cell) + min(pose distance to the
+    picked views / div_scale, 1)) x sharpness weight, so rarely covered parts of the picture (edges, corners) and new
+    places, sizes and tilts come first; a view closer than dup_thr in pose to a picked one is a near-duplicate."""
+    ok = [c for c in cands if c.get("st") == "ok"]
+    for c in cands:
+        c.pop("pick", None)
+    if not ok:
+        return []
+    edges = np.array([c["edge"] if c["edge"] == c["edge"] else np.inf for c in ok], float)
+    finite = edges[np.isfinite(edges)]
+    med = float(np.median(finite)) if finite.size else 1.0
+    sharp = [c for c, e in zip(ok, edges) if e <= blur_factor * med]
+    for c, e in zip(ok, edges):
+        if e > blur_factor * med:
+            c["pick"] = "blurred"
+    if not sharp:
+        return []
+    sharp.sort(key=lambda c: c["order"])
+    nc = grid[0] * grid[1]
+    M = np.zeros((len(sharp), nc), np.float64)
+    for i, c in enumerate(sharp):
+        M[i, c["cells"]] = 1.0
+    D = np.array([c["desc"] for c in sharp], float) * SCAN_DUP_W_2
+    qual = np.clip(med / np.array([max(c["edge"], 1e-6) for c in sharp]), 0.5, 1.0)
+    cover = np.zeros(nc)
+    dmin = np.full(len(sharp), np.inf)
+    alive = np.ones(len(sharp), bool)
+    picked = []
+    while alive.any() and len(picked) < max_views:
+        gain = M @ (1.0 / (1.0 + cover))
+        div = np.minimum(dmin / div_scale, 1.0)
+        score = np.where(alive, (gain + div) * qual, -np.inf)
+        j = int(np.argmax(score))           # ties: the first in clip/frame order
+        picked.append(j)
+        alive[j] = False
+        sharp[j]["pick"] = "picked"
+        cover += M[j]
+        dmin = np.minimum(dmin, np.linalg.norm(D - D[j], axis=1))
+        dup = alive & (dmin < dup_thr)
+        for i in np.nonzero(dup)[0]:
+            sharp[i]["pick"] = "near_duplicate"
+        alive &= ~dup
+    for i in np.nonzero(alive)[0]:
+        sharp[i]["pick"] = "cap"
+    return [sharp[j] for j in picked]
+
+
+def scan_board_size_2(cands, min_share=0.02):
+    """The board's inner-corner count (cols, rows) from scan rows: the largest grid that at least min_share of the found
+    boards (and at least 2) reach in both directions. The pattern probe of stage_detect asks for 2 of ~30 frames; over
+    thousands of scanned frames a few grids that grew off the board (2026-12-07: 9x7 on a 9x6 board, from a dotted wall
+    panel) must not set the size."""
+    sizes = [(max(c["rows"], c["cols"]), min(c["rows"], c["cols"])) for c in cands if c.get("st") == "ok"]
+    need = max(2, int(math.ceil(min_share * len(sizes))))
+    for s in sorted(set(sizes), key=lambda s: (-(s[0] * s[1]), -s[0])):
+        if sum(1 for b in sizes if b[0] >= s[0] and b[1] >= s[1]) >= need:
+            return list(s)
+    return None
+
+
+def _extract_pick_task_2(args):
+    """One full-size gray PNG of frame n of a video (exact frame: selected by its time)."""
+    path, n, num, den, target = args
+    target = Path(target)
+    if target.exists() and target.stat().st_size > 0:
+        return str(target)
+    t = n * den / num
+    lo = (n - 0.5) * den / num
+    cmd = ["ffmpeg", "-nostdin", "-loglevel", "error", "-threads", "2"]
+    if t > 1.0:
+        cmd += ["-ss", f"{t - 1.0:.6f}"]
+    tmp = target.with_name(f"tmp_{os.getpid()}_{target.name}")
+    cmd += ["-copyts", "-i", str(path), "-an", "-vf", f"select='gte(t\\,{lo:.6f})',format=gray", "-frames:v", "1",
+            "-fps_mode", "passthrough", "-compression_level", "1", "-y", str(tmp)]
+    subprocess.run(cmd, check=True)
+    os.replace(tmp, target)
+    return str(target)
+
+
+def stage_scan_2(ctx, workers, pattern=None, step=None, max_views=None):
+    """Scan, pick and extract (see the T30 note above). Writes <run>/scan.json and the picked frames under
+    <out>/frames_scan/<session>/<clip>/n<frame>.png. Returns the summary."""
+    step = int(step or getattr(ctx, "scan_step", None) or SCAN_STEP_2)
+    max_views = int(max_views or ctx.max_views or SCAN_MAX_VIEWS_2)
+    t_start = time.time()
+    tasks, owners, clips_info, skipped = [], [], [], []
+    for k, c in enumerate(ctx.clips):
+        info = video_info_2(c["path"])
+        if info is None:
+            skipped.append({"clip": c["clip"], "path": c["path"], "reason": "not a readable video"})
+            print(f"  SKIPPED {c['clip']}: not a readable video", flush=True)
+            continue
+        clips_info.append({"clip": c["clip"], "session": c["session"], "path": c["path"], **info})
+        for n0 in range(0, info["n_frames"], SCAN_SEGMENT_2):
+            # the scan does not depend on the board size (oversized grids are dropped below), so the data check's scan
+            # is reused by the lens measurement through the frame cache whatever size each was given
+            tasks.append((c["path"], n0, min(info["n_frames"], n0 + SCAN_SEGMENT_2), step, info, None, str(ctx.out)))
+            owners.append(k)
+    if not clips_info:
+        raise RuntimeError("none of the checkerboard videos could be read")
+    print(f"  scanning {sum(ci_['n_frames'] for ci_ in clips_info)} frames of {len(clips_info)} clips (every {step}"
+          f"{'th' if step > 3 else ('rd' if step == 3 else ('nd' if step == 2 else 'st'))} frame) at "
+          f"{scan_size_2(clips_info[0]['width'], clips_info[0]['height'])[0]} px wide in {len(tasks)} tasks", flush=True)
+    res = robust_map_2(_scan_segment_task_2, tasks, workers)
+    cands, errors = [], []
+    for k_task, (t, r) in enumerate(zip(tasks, res)):
+        c = ctx.clips[owners[k_task]]
+        if r is None or r.get("error"):
+            errors.append({"clip": c["clip"], "frames": [t[1], t[2]], "error": "worker died" if r is None else r["error"]})
+        for row in (r or {}).get("rows", []):
+            cands.append({**row, "clip": c["clip"], "session": c["session"], "path": c["path"],
+                          "order": (owners[k_task], row["n"])})
+    W, H = clips_info[0]["width"], clips_info[0]["height"]
+    winner = list(pattern) if pattern else scan_board_size_2(cands)
+    if winner:
+        # a grid larger than the board grew off it (CALIB_CB_LARGER into another regular pattern): not a candidate
+        for c in cands:
+            if c["st"] == "ok" and (max(c["rows"], c["cols"]) > max(winner) or min(c["rows"], c["cols"]) > min(winner)):
+                c["st"] = "oversize"
+    picks = pick_views_2(cands, W, H, max_views=max_views)
+    counts = {}
+    for c in cands:
+        k = c.get("pick") or c["st"]
+        counts[k] = counts.get(k, 0) + 1
+    # extract the picks at full size
+    info_by = {ci_["clip"]: ci_ for ci_ in clips_info}
+    ext = []
+    for c in picks:
+        d = ctx.out / "frames_scan" / c["session"] / c["clip"]
+        d.mkdir(parents=True, exist_ok=True)
+        ii = info_by[c["clip"]]
+        ext.append((c["path"], c["n"], ii["fps_num"], ii["fps_den"], str(d / f"n{c['n']:06d}.png")))
+    from concurrent.futures import ThreadPoolExecutor
+    t0 = time.time()
+    with ThreadPoolExecutor(max_workers=max(1, min(8, workers))) as ex:
+        files = list(ex.map(_extract_pick_task_2, ext))
+    print(f"  extracted {len(files)} picked frames at full size in {time.time() - t0:.1f} s", flush=True)
+    keep = ("n", "t", "st", "rows", "cols", "edge", "cells", "bbox", "pick")
+    summary = {"version": SCAN_VERSION_2, "step": step, "scan_width": SCAN_WIDTH_2, "max_views": max_views,
+               "frame_size": [W, H], "clips": clips_info, "skipped": skipped, "errors": errors,
+               "frames_scanned": len(cands), "counts": counts, "winner_cols_rows": winner,
+               "seconds": round(time.time() - t_start, 1),
+               "picks": [{**{k: c.get(k) for k in keep}, "clip": c["clip"], "session": c["session"],
+                          "desc": c["desc"], "frame_file": str(Path(f).relative_to(ctx.out))}
+                         for c, f in zip(picks, files)],
+               "frames": [{k: c.get(k) for k in ("clip", "n", "st", "edge", "pick", "bbox")} for c in cands]}
+    json.dump(summary, open(ctx.run_dir / "scan.json", "w"))
+    print(f"  scan: {len(cands)} frames scanned, counts {counts}, {len(picks)} views picked, "
+          f"grid {winner} ({summary['seconds']} s)", flush=True)
+    if errors:
+        print(f"  WARNING: {len(errors)} scan task(s) failed: {errors[:3]}", flush=True)
+    return summary
+
+
+def _grid_result_2(g, grid, reg0, n_trim, subpix_win):
+    """The detection record of a full-size grid (as _detect_task: SB corners + the cornerSubPix comparison)."""
+    R, C = grid.shape[:2]
+    c = grid.reshape(-1, 2)
+    m = 2 * subpix_win + 2
+    inside = (c[:, 0] >= m) & (c[:, 0] <= g.shape[1] - 1 - m) & (c[:, 1] >= m) & (c[:, 1] <= g.shape[0] - 1 - m)
+    cs = c.copy()
+    if inside.any():
+        sub = c[inside].astype(np.float32).reshape(-1, 1, 2).copy()
+        try:
+            cv2.cornerSubPix(g, sub, (subpix_win, subpix_win), (-1, -1),
+                             (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 50, 1e-3))
+            cs[inside] = sub.reshape(-1, 2)
+        except cv2.error:
+            pass
+    return {"ok": True, "rows": int(R), "cols": int(C), "corners_sb": c.tolist(), "corners_subpix": cs.tolist(),
+            "regularity": grid_regularity(grid), "regularity_raw": reg0, "n_trimmed": n_trim,
+            "subpix_shift_med": float(np.median(np.linalg.norm(cs - c, axis=1)))}
+
+
+def _detect_task_2(args):
+    """_detect_task (the largest fixed-size sub-grid of the ladder), then CALIB_CB_LARGER seeded with what it found
+    (or with SCAN_SEED_2 when the ladder found nothing): a board cut by the picture edge often shows more corners than
+    any fixed size the ladder can confirm. The larger grid is kept when it is regular and within the full pattern."""
+    path, sizes, subpix_win = args
+    d = _detect_task((path, sizes, subpix_win))
+    full = max(sizes, key=lambda s: s[0] * s[1])
+    if d.get("ok") and d["rows"] * d["cols"] >= full[0] * full[1]:
+        return {**d, "grown": False}
+    g = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
+    gd, sc = _detect_image_2(g)
+    seed = (max(d["rows"], d["cols"]), min(d["rows"], d["cols"])) if d.get("ok") else SCAN_SEED_2
+    ok, c, meta = cv2.findChessboardCornersSBWithMeta(gd, seed, _sb_flags(True))
+    if not ok or c is None or meta is None:
+        return {**d, "grown": False}
+    R, C = (int(x) for x in meta.shape[:2])
+    c = c.reshape(-1, 2).astype(np.float64)
+    if c.shape[0] != R * C:
+        return {**d, "grown": False}
+    if sc != 1.0:
+        c = (c + 0.5) / sc - 0.5
+    grid0 = c.reshape(R, C, 2)
+    reg0 = grid_regularity(grid0)
+    grid, _, _, n_trim = trim_grid(grid0)
+    if grid is None:
+        return {**d, "grown": False}
+    R, C = grid.shape[:2]
+    if max(R, C) > max(full) or min(R, C) > min(full) or (d.get("ok") and R * C <= d["rows"] * d["cols"]):
+        return {**d, "grown": False}
+    return {**_grid_result_2(g, grid, reg0, n_trim, subpix_win), "grown": True}
+
+
+def _detect_task_2_cached(args):
+    path, sizes, subpix_win = args
+    kind = _cache_kind_2("detect2_iso" if _isolated() else "detect2", path)
+    return _frame_cached(kind, path, [[list(x) for x in sizes], subpix_win], _detect_task_2, args)
+
+
+def stage_detect_2(ctx, workers, pattern=None):
+    """Full-size detection on the picked frames of stage_scan_2 (no blur, duplicate or per-clip step: the picker did
+    them). Writes detections.json in stage_detect's format (status `detected` = used)."""
+    scan = json.load(open(ctx.run_dir / "scan.json"))
+    winner = tuple(pattern) if pattern else (tuple(scan["winner_cols_rows"]) if scan.get("winner_cols_rows") else None)
+    if winner is None:
+        raise RuntimeError("no checkerboard was found in the videos")
+    winner = (max(winner), min(winner))
+    print(f"  pattern (inner corners, cols x rows): {winner[0]}x{winner[1]}"
+          f"{' (given)' if pattern else ' (largest grid the scan saw)'}", flush=True)
+    min_pattern = (4, 3)
+    ladder = pattern_ladder(winner, *min_pattern)
+    picks = scan["picks"]
+    t0 = time.time()
+    det = robust_map_2(_detect_task_2_cached, [(ctx.out / p["frame_file"], ladder, 11) for p in picks], workers,
+                       isolated=_isolated())
+    print(f"  detection on {len(picks)} picked frames in {time.time() - t0:.1f} s", flush=True)
+    W, H = scan["frame_size"]
+    records = []
+    for p, d in zip(picks, det):
+        rec = {"clip": p["clip"], "session": p["session"], "frame_file": p["frame_file"], "time_s": p["t"],
+               "frame_number": p["n"], "scan_edge_px": p["edge"], "scan_grid": [p["rows"], p["cols"]],
+               "sharpness": None, "blur_threshold": None, "status": "not_found"}
+        if d is None:
+            rec["status"] = "worker_died"
+        elif not d["ok"]:
+            rec["status"] = d["reason"]
+        else:
+            big, small = max(d["rows"], d["cols"]), min(d["rows"], d["cols"])
+            rec.update({k: d[k] for k in ("rows", "cols", "corners_sb", "corners_subpix", "regularity",
+                                          "regularity_raw", "n_trimmed", "subpix_shift_med", "grown")})
+            if big > winner[0] or small > winner[1]:
+                rec["status"] = "inconsistent_size"
+            elif d["regularity"] > REGULARITY_THR:
+                rec["status"] = "irregular_grid"
+            elif d["rows"] * d["cols"] < 12:
+                rec["status"] = "too_few_corners"
+            else:
+                rec["status"] = "detected"
+                rec["descriptor"] = view_descriptor(np.array(d["corners_sb"]), W, H).tolist()
+        records.append(rec)
+    summary = {"pattern_probe_histogram": {}, "pattern_winner_cols_rows": list(winner),
+               "pattern_given": list(pattern) if pattern else None, "probe_frames": 0,
+               "min_pattern": list(min_pattern), "run": ctx.describe(),
+               "detection_ladder": [list(x) for x in ladder], "status_counts": {},
+               "scan": {k: scan[k] for k in ("version", "step", "scan_width", "max_views", "frames_scanned", "counts",
+                                             "winner_cols_rows", "errors", "skipped", "seconds")},
+               "grown_by_larger": sum(1 for r in records if r.get("grown"))}
+    for r in records:
+        summary["status_counts"][r["status"]] = summary["status_counts"].get(r["status"], 0) + 1
+    json.dump({"summary": summary, "records": records}, open(ctx.run_dir / "detections.json", "w"))
+    print(f"  status counts: {summary['status_counts']} (grown by CALIB_CB_LARGER: {summary['grown_by_larger']})",
+          flush=True)
     return summary
 
 
@@ -2320,6 +2841,7 @@ def make_context(args):
     ctx.camera_identity = json.load(open(args.camera_identity, encoding="utf-8")) if args.camera_identity else None
     ctx.lens_rule = args.lens_rule
     ctx.max_views = args.max_views
+    ctx.scan_step = args.scan_step if args.scan else None
     return ctx
 
 
@@ -2337,7 +2859,7 @@ def main(argv=None):
         return
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["run", "stage"])
-    ap.add_argument("stage_name", nargs="?", choices=["frames", "detect", "fit", "report"])
+    ap.add_argument("stage_name", nargs="?", choices=["frames", "scan", "detect", "fit", "report"])
     ap.add_argument("--device", required=True, help="device label, e.g. A or B")
     ap.add_argument("--eis-mode", required=True, help="GPMF EISA stabilisation mode, e.g. 'HS Boost', 'HS EIS', 'N'")
     ap.add_argument("--clips", help="clip list CSV (only `path` is required)")
@@ -2354,6 +2876,11 @@ def main(argv=None):
                          "brown_conrady fx!=fy is also a candidate for a camera that is not a GoPro)")
     ap.add_argument("--max-views", type=int, default=None,
                     help="cap on the board views of the run, spread over its clips (default: 40 per clip only)")
+    ap.add_argument("--scan", action="store_true",
+                    help="T30: scan every --scan-step-th frame at low resolution and pick the views by coverage and pose "
+                         "over the whole setting (default: 3 frames per second, 40 views per clip)")
+    ap.add_argument("--scan-step", type=int, default=SCAN_STEP_2,
+                    help=f"with --scan: scan every k-th frame (1 = every frame; default {SCAN_STEP_2})")
     ap.add_argument("--out", default=str(DEFAULT_OUT))
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 4) - 2))
     ap.add_argument("--k-within", type=int, default=5)
@@ -2383,12 +2910,17 @@ def main(argv=None):
     ctx.run_dir.mkdir(parents=True, exist_ok=True)
     pattern = tuple(int(x) for x in args.pattern.lower().split("x")) if args.pattern else None
     print(f"run: {json.dumps(ctx.describe())}", flush=True)
-    stages = ["frames", "detect", "fit", "report"] if args.cmd == "run" else [args.stage_name]
+    stages = ["scan" if ctx.scan_step else "frames", "detect", "fit", "report"] if args.cmd == "run" else [args.stage_name]
     for s in stages:
         t0 = time.time()
         print(f"[{s}]", flush=True)
         if s == "frames":
             stage_frames(ctx, args.workers)
+        elif s == "scan":
+            ctx.scan_step = ctx.scan_step or args.scan_step
+            stage_scan_2(ctx, args.workers, pattern)
+        elif s == "detect" and ctx.scan_step:
+            stage_detect_2(ctx, args.workers, pattern)
         elif s == "detect":
             stage_detect(ctx, args.workers, pattern)
         elif s == "fit":

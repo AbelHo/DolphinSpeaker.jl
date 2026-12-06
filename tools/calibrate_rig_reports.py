@@ -172,6 +172,9 @@ BOARD_STATUS_TEXT = {
     "not_checked": "not checked",
 }
 
+CHECK_AGAIN = ("Press Check my data again. If it stops again, send the file docs/error.log to the person who "
+               "looks after the program.")
+
 VERDICT_WORDS = {
     "sufficient": ("Enough data: you can go ahead", "#1b7f3b"),
     "marginal": ("Usable, but the result may be provisional", "#a86400"),
@@ -379,9 +382,11 @@ def _final_statuses(run_dir, frame_root):
     When detection did not finish (no board anywhere), every sampled frame is returned as 'not_found'."""
     det = run_dir / "detections.json" if run_dir else None
     if det and det.exists():
-        recs = json.load(open(det, encoding="utf-8"))["records"]
-        ns = SimpleNamespace(run_dir=run_dir, clips=[{"clip": c} for c in sorted({r["clip"] for r in recs})])
-        used = {v["frame_file"] for v in ci.load_views(ns)[0]}
+        D = json.load(open(det, encoding="utf-8"))
+        recs = D["records"]
+        ns = SimpleNamespace(run_dir=run_dir, clips=[{"clip": c} for c in sorted({r["clip"] for r in recs})],
+                             scan_step=(D["summary"].get("scan") or {}).get("step"), max_views=None)
+        used = {v["frame_file"] for v in ci.load_views(ns, max_per_clip=ci.max_per_clip(ns))[0]}
         for r in recs:
             r["final"] = "used" if r["frame_file"] in used else ("clip_cap" if r["status"] == "detected" else r["status"])
         return recs
@@ -561,10 +566,12 @@ def _drop_stale_frames(engine, session, pairs):
 
 def precheck_checkerboard(videos, out_dir, rig_id=None, setting_id=None, setting_label=None, camera_name=None,
                           pattern=None, workers=8, thresholds=None, on_progress=None, thumb_width=480,
-                          per_page=60):
+                          per_page=60, scan_step=None):
     """PC1 for the checkerboard videos of one camera setting (any camera). Reuses the engine of
     `checkerboard_coverage_report.py quick`. Returns one group per (rig, setting, picture size) found.
-    rig_id / setting_id are those of rig.json; without them they come from GoPro metadata when present."""
+    rig_id / setting_id are those of rig.json; without them they come from GoPro metadata when present.
+    scan_step (T30): scan every scan_step-th frame and pick the views by coverage (checkerboard_intrinsics
+    stage_scan_2); None = the 3 frames/s sampling. A group whose check stopped with an error gets check_failed=True."""
     t = thresholds_with(thresholds)
     out_dir = Path(out_dir).resolve()
     device = rig_id[-1] if rig_id in ("gopro_d3_A", "gopro_d3_B") else rig_id
@@ -590,7 +597,8 @@ def precheck_checkerboard(videos, out_dir, rig_id=None, setting_id=None, setting
     # paths are handed over directly: a list file would be read with the system's default text encoding
     args = argparse.Namespace(inputs=[str(used) for used, _ in pairs], recursive=False, name=name, pattern=pattern, device=device,
                               workers=workers, out=str(engine), min_cell=t["board_min_cell"],
-                              min_region=t["board_min_region_corners"], min_cell_fraction=t["board_min_cell_fraction"])
+                              min_region=t["board_min_region_corners"], min_cell_fraction=t["board_min_cell_fraction"],
+                              scan_step=scan_step)
     error = None
     try:
         ccr.quick(args)
@@ -600,8 +608,8 @@ def precheck_checkerboard(videos, out_dir, rig_id=None, setting_id=None, setting
     run_dirs = sorted(p for p in engine.glob("*/*__quick_*") if p.is_dir())
     if not run_dirs:
         if not list(engine.glob("frames/*/*/done.json")):
-            return [_empty_board_group(declared, "The checkerboard videos could not be read.",
-                                       videos + missing, error)]
+            g = _empty_board_group(declared, "The checkerboard videos could not be read.", videos + missing, error)
+            return [{**g, "check_failed": bool(error)}]
         run_dirs = [None]
     originals = {Path(used).stem: orig for used, orig in pairs}
     groups = []
@@ -679,14 +687,28 @@ def precheck_checkerboard(videos, out_dir, rig_id=None, setting_id=None, setting
                        "status_counts": dict(Counter(r["final"] for r in records)),
                        "regions": board_region_counts(records, width, height, region_rows),
                        "videos": per_video, "images": images, "error": error,
+                       # T30: the engine stopped before this group's result (e.g. a worker process died): the pictures
+                       # were not judged, which must never read as "0 usable pictures"
+                       "check_failed": bool(error) and not quick,
+                       # T30: frames the scan looked at (the records are only the picked frames)
+                       "n_scanned": (_read_json_2(run_dir / "scan.json") or {}).get("frames_scanned") if run_dir else None,
                        "skipped": [{"file": str(v), "reason": "file not found"} for v in missing] +
                                   [{"file": str(v), "reason": "no frames could be read from this video"}
                                    for v in videos if v.resolve() not in {originals.get(c) for c in clips}]})
-    return groups or [_empty_board_group(declared, "The checkerboard videos could not be read.", videos, error)]
+    return groups or [{**_empty_board_group(declared, "The checkerboard videos could not be read.", videos, error),
+                       "check_failed": bool(error)}]
+
+
+def _read_json_2(path):
+    """A JSON file, or None when it is missing or unreadable."""
+    try:
+        return json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
 
 
 def _empty_board_group(who, message, skipped, error=None):
-    return {**who, "warning": None, "frame_size": None, "pass_9_regions": False,
+    return {**who, "warning": None, "frame_size": None, "pass_9_regions": False, "check_failed": False,
             "n_views_used": 0, "n_sampled": 0, "status_counts": {}, "videos": [], "images": {}, "error": error,
             "message": message, "regions": [{"region": n, "corners": 0, "views": 0, "cells_covered": 0, "cells": 0,
                                              "ok": False} for n in ccc.REGIONS],
@@ -703,6 +725,12 @@ def checkerboard_verdict(group, thresholds=None):
                                  "film the board held still for 3 s in each corner and edge of the picture and in the "
                                  "centre (all board corners visible), then sweep it slowly across the whole picture, "
                                  "including the bottom third."]}
+    if group.get("check_failed"):
+        # T30: the check itself stopped (e.g. a worker process died): nothing was judged, so no "0 usable pictures"
+        return {"status": "check_failed", "check_failed": True, "pass": False, "low_regions": [], "n_views_used": 0,
+                "missing": ["Checkerboard: the check of these videos stopped with an error before it could count the "
+                            "board pictures. This says nothing about the videos themselves."],
+                "instructions": [CHECK_AGAIN]}
     low = [r["region"] for r in group["regions"] if not r["ok"]]
     views = group["n_views_used"]
     missing, instructions = [], []
@@ -1081,7 +1109,7 @@ def combine_verdicts(who, board_group, clicker_group, thresholds=None):
     missing = list(board["missing"]) + list(clicker["missing"])
     instructions = list(board["instructions"]) + list(clicker["instructions"])
     notes = list(clicker.get("notes", []))
-    rank = {"ok": 0, "marginal": 1, "insufficient": 2, "missing": 2}
+    rank = {"ok": 0, "marginal": 1, "insufficient": 2, "missing": 2, "check_failed": 2}
     worst = max(rank[board["status"]], rank[clicker["status"]])
     if board_group and clicker_group and board_group.get("frame_size") and \
             list(board_group["frame_size"]) != list(clicker_group["frame_size"]):
@@ -1156,7 +1184,8 @@ def write_precheck_report(out_dir, board_groups, clicker_groups, verdict):
             "This page only checks whether the recordings are good enough.</p>",
             f"<p>Overall: {_badge(verdict['overall'])}</p>",
             "<table><tr><th>Camera and setting</th><th>Result</th><th>Checkerboard</th><th>Clicker</th></tr>"]
-    words = {"ok": "enough", "marginal": "borderline", "insufficient": "not enough", "missing": "no data"}
+    words = {"ok": "enough", "marginal": "borderline", "insufficient": "not enough", "missing": "no data",
+             "check_failed": "check failed: run it again"}
     for key, e in verdict["settings"].items():
         body.append(f"<tr><td><a href='#{_anchor(key)}'>{_esc(title_of(e))}</a></td><td>{_badge(e['verdict'])}</td>"
                     f"<td>{words[e['checkerboard']['status']]}</td><td>{words[e['clicker']['status']]}</td></tr>")
@@ -1176,7 +1205,11 @@ def write_precheck_report(out_dir, board_groups, clicker_groups, verdict):
         for g in board_groups:
             if _key(g) != _key(e):
                 continue
-            body.append(f"<h3>Checkerboard: {g['n_views_used']} usable pictures out of {g['n_sampled']} checked</h3>")
+            if g.get("check_failed"):
+                body.append("<h3>Checkerboard: the check stopped with an error</h3><p class='low'>"
+                            f"{_esc(CHECK_AGAIN)}</p><p class='muted'>Technical detail: {_esc(g.get('error'))}</p>")
+                continue
+            body.append(f"<h3>Checkerboard: {g['n_views_used']} usable pictures out of {g.get('n_scanned') or g['n_sampled']} checked</h3>")
             if g.get("message"):
                 body.append(f"<p class='low'>{_esc(g['message'])}</p>")
             figs = []
@@ -1241,8 +1274,9 @@ def write_precheck_report(out_dir, board_groups, clicker_groups, verdict):
 
 
 def run_precheck(out_dir, checkerboard=None, sessions=None, pattern=None, thresholds=None, workers=8,
-                 on_progress=None, expected=None):
-    """PC1 + PC2 + PC3. See the module docstring. Returns the verdict dict (also written to verdict.json)."""
+                 on_progress=None, expected=None, scan_step=None):
+    """PC1 + PC2 + PC3. See the module docstring. Returns the verdict dict (also written to verdict.json).
+    scan_step (T30): see precheck_checkerboard."""
     t = thresholds_with(thresholds)
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1251,7 +1285,8 @@ def run_precheck(out_dir, checkerboard=None, sessions=None, pattern=None, thresh
         groups = precheck_checkerboard(
             item["videos"], out_dir, rig_id=item.get("rig_id"), setting_id=item.get("setting_id"),
             setting_label=item.get("setting_label"), camera_name=item.get("camera_name"),
-            pattern=item.get("pattern", pattern), workers=workers, thresholds=t, on_progress=on_progress)
+            pattern=item.get("pattern", pattern), workers=workers, thresholds=t, on_progress=on_progress,
+            scan_step=scan_step)
         board_groups += groups
         # one board per calibration: the size found in the first setting is given to the others (no new probe)
         pattern = pattern or next((g["pattern"] for g in groups if g.get("pattern")), None)

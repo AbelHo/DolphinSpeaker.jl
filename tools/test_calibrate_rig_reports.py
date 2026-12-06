@@ -663,3 +663,20 @@ def test_driver_fit_unit_and_generic_profile(tmp_path):
         {"rig_id": "calf_hk_old", "setting_id": "uhd_20", "out_dir": str(unit),
          "acceptance_json": str(unit / "acceptance.json")}]})
     assert "could not be read" not in index.read_text(encoding="utf-8")
+
+
+def test_a_failed_check_is_never_reported_as_zero_pictures(tmp_path):
+    """T30: the data check's board engine died (2026-12-03: a worker process crashed) -> 'the check stopped', with a
+    retry action, never '0 usable pictures from 0'."""
+    failed = {**board(views=0), "check_failed": True, "error": "BrokenProcessPool: A process in the pool died",
+              "n_sampled": 1005, "status_counts": {"not_found": 1005}}
+    v = rr.checkerboard_verdict(failed)
+    assert v["status"] == "check_failed" and v["check_failed"] and v["instructions"] == [rr.CHECK_AGAIN]
+    assert not any("0 usable" in m or "0 from 0" in m for m in v["missing"])
+    verdict = rr.build_verdict([failed], [])
+    e = verdict["settings"]["my_rig/wide"]
+    assert e["verdict"] == "insufficient" and e["checkerboard"]["check_failed"]
+    rr.write_precheck_report(tmp_path, [failed], [], verdict)
+    html = (tmp_path / "report.html").read_text(encoding="utf-8")
+    assert "the check stopped with an error" in html and "usable pictures out of" not in html
+    assert "Check my data again" in html
