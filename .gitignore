@@ -19,3 +19,7 @@ docs/error_archive.log
 
 # uv Python environment
 /.venv/
+
+# av_sync notebook
+notebooks/av_sync_offset_drift/.venv
+notebooks/av_sync_offset_drift/outputs
