@@ -324,7 +324,7 @@ frame = the last frame whose container PTS is at or before the click (`_mt2_fram
 keeps its nearest frame and loses its pixel (NaN); its reason becomes `not_filmed`. The legacy mapper is unchanged.
 Rewrites detection_pixels.csv and detection_pixels__color255_webui.csv; returns which rows were filmed.
 """
-function _c21_exact_frames_2(o, detection_types, fps, warnings)
+function _c21_exact_frames_2(o, detection_types, fps, warnings; profile=nothing, rig=nothing)
     isdefined(@__MODULE__, :_mt2_frames_2) || Base.include(@__MODULE__, joinpath(@__DIR__, "..", "run_multitdoa_2.jl"))
     info = _clicker_call(:read_json, joinpath(o.res_dir2, "sync_affine.json"))
     durations = Float64.(get_duration.(o.audlist))
@@ -332,6 +332,8 @@ function _c21_exact_frames_2(o, detection_types, fps, warnings)
     pts = Base.invokelatest(_mt2_pts_tables, o.vidlist)
     total = sum(length, pts)
     model = Base.invokelatest(_mt2_with_pieces, o.sync_model, info)      # per-recording sync: one affine per recorder file
+    lag, lag_record = Base.invokelatest(_mt2_video_lag_2, profile, rig, nothing, warnings)   # T29 v4: the picture lags the camera's sound
+    model = Base.invokelatest(_mt2_with_lag_2, model, lag)
     frames = Int[]; filmed = Bool[]
     for dt in detection_types
         for (ind, res) in enumerate(o.results)
@@ -357,7 +359,7 @@ function _c21_exact_frames_2(o, detection_types, fps, warnings)
     CSV.write(splitext(dp)[1] * "__color255_webui.csv", web)
     any(.!filmed) && push!(warnings, "$(count(.!filmed)) detection rows are from times the camera was not filming; they keep the nearest " *
         "frame number, have no pixel, and their status is not_filmed")
-    return (; filmed=BitVector(filmed), n_changed, recorder_file_starts_s=starts)
+    return (; filmed=BitVector(filmed), n_changed, recorder_file_starts_s=starts, lag_record)
 end
 
 """
@@ -507,7 +509,8 @@ function _run_contiguous_folders_calibrated_2_1(folder, rigsrc, res_dir, c_m_s, 
             # reasons for every row of detection_pixels.csv
             fps = get_fps(o.vidlist[1])
             rr = _c21_detection_reasons(cal, o, detection_types, fps)
-            exact = _c21_exact_frames_2(o, detection_types, fps, record["warnings"])     # T29: exact frames, sample-based starts
+            exact = _c21_exact_frames_2(o, detection_types, fps, record["warnings"]; profile=profile, rig=rig)   # T29: exact frames, sample-based starts
+            exact.lag_record === nothing || (record["video_lag"] = exact.lag_record)                   # T29 v4
             record["frames"] = "exact (container PTS; recorder files placed by the sync's sample counts)"
             record["frames_changed_vs_nominal"] = exact.n_changed
             record["recorder_file_starts_s"] = exact.recorder_file_starts_s

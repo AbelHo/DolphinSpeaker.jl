@@ -740,7 +740,9 @@ end
 # ------------------------------------------------------------------------------------------
 # Event → frame mapping for any sync method
 
-function pg_map_stage(dir, events, videos, sync, inputs, device)
+function pg_map_stage(dir, events, videos, sync, inputs, device; video_lag_s=0.0)
+    # T29 v4: the picture lags the camera's own sound by the rig's camera.video_lag_s, so a click heard at camera-audio
+    # time t is SEEN in the frame shown at t + video_lag_s (video_global_time_s is that picture time; 0 = as before)
     frames = _prep_table(PREPARE_FRAME_COLUMNS)
     if sync["status"] != "valid"
         events.sync_status .= (occursin("inconsistent",sync["status"]) || occursin("coherent",sync["status"])) ? "ambiguous" : "sync_failed"
@@ -751,6 +753,7 @@ function pg_map_stage(dir, events, videos, sync, inputs, device)
     framekeys = Dict{Tuple{String,Int},String}()
     for i in 1:nrow(events)
         t = pg_video_time_2(sync, events.recording_time_s[i])     # T29: the piece of a per-recording sync, else the one affine
+        video_lag_s == 0 || (t += video_lag_s)
         hit = prep_match_frame(vs, t)
         isnothing(hit) && (events.sync_status[i] = "outside_video"; continue)
         v = hit.video
@@ -768,6 +771,21 @@ function pg_map_stage(dir, events, videos, sync, inputs, device)
         events.sync_error_s[i] = err; events.sync_status[i] = prep_frame_ambiguous(vs, t, err) ? "ambiguous" : "mapped"
     end
     frames
+end
+
+"""
+    pg_video_lag_2(rig) -> (; video_lag_s, declared, record)
+
+T29 v4: the rig's camera.video_lag_s (picture time minus camera-audio time, s), its sd and source; 0 and
+`declared=false` when the rig does not give it. `record` is what session.json and the profile store.
+"""
+function pg_video_lag_2(rig)
+    cam = rig === nothing ? Dict() : get(rig, "camera", Dict())
+    v = get(cam, "video_lag_s", nothing)
+    v === nothing && return (video_lag_s=0.0, declared=false, record=nothing)
+    rec = Dict{String,Any}("video_lag_s" => Float64(v), "video_lag_sd_s" => get(cam, "video_lag_sd_s", nothing),
+        "source" => get(cam, "video_lag_source", nothing), "definition" => "picture time minus camera-audio time (s); rig camera.video_lag_s")
+    return (video_lag_s=Float64(v), declared=true, record=rec)
 end
 
 # ------------------------------------------------------------------------------------------
@@ -1146,11 +1164,13 @@ function _prepare_session_generic(spec; output_dir, mode="full", resume=true, ve
     end
 
     # 5. event→frame mapping
-    r_map = _p2_stage(dir, "map", Dict("audio"=>_p2_receipt_ref(r_audio),"sync"=>_p2_receipt_ref(r_sync),"video"=>_p2_receipt_ref(r_video),
-            "sources"=>sources); resume=resume, verify=verify, cache=cache) do
+    lag = pg_video_lag_2(rig)
+    mapkey = Dict("audio"=>_p2_receipt_ref(r_audio),"sync"=>_p2_receipt_ref(r_sync),"video"=>_p2_receipt_ref(r_video),"sources"=>sources)
+    lag.video_lag_s == 0 || (mapkey["video_lag_s"] = lag.video_lag_s)          # T29 v4 (no key when 0: receipts unchanged)
+    r_map = _p2_stage(dir, "map", mapkey; resume=resume, verify=verify, cache=cache) do
         events = CSV.read(joinpath(dir,"events_audio.csv"), DataFrame; stringtype=String)
         events = DataFrame([c => Vector{Any}(events[!,c]) for c in names(events)])
-        frames = pg_map_stage(dir, events, videos, sync, inputs, device)
+        frames = pg_map_stage(dir, events, videos, sync, inputs, device; video_lag_s=lag.video_lag_s)
         q = joinpath(dir,"events.csv"); f = joinpath(dir,"frames.csv")
         _prep_atomic_csv(q, events); _prep_atomic_csv(f, frames)
         Dict("mapped"=>count(==("mapped"),events.sync_status),"status_counts"=>Dict(s=>count(==(s),events.sync_status) for s in unique(events.sync_status)),
@@ -1230,6 +1250,7 @@ function _prepare_session_generic(spec; output_dir, mode="full", resume=true, ve
             "rule_sha256"=>split["rule_sha256"],"created_utc"=>split["created_utc"]),
         "recording_date"=>(c = get(videos[1],"creation_time",nothing); c isa AbstractString && length(c) >= 10 ? c[1:10] : nothing),
         "recorder_files"=>ids,"inputs"=>inputs,"timings_s"=>timings)
+    lag.declared && (sessionjson["video_lag"] = lag.record)       # T29 v4: the lag the frames were chosen with
     write_json(joinpath(dir,"session.json"), sessionjson)
     meta = Dict("audio_files"=>infos,"detector"=>r_audio["result"]["detector"],"videos"=>videos,
         "time_origin"=>"zero; recorder files sample-concatenated in the given order",

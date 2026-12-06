@@ -315,6 +315,19 @@ function fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_p
             obs, loaded, gate = kind === :generic ? _cf21_apply_generic_gate(obs, loaded, events, am, S.c, P["generic"]["event_gate"]; protocol_version=P["version"]) :
                 _cf_apply_event_gate(obs, loaded, events, string(device), P["event_gate"])
         end
+        # T29 v4 (generic-4): the picture lag from the training blocks, for rigs that declare camera.video_lag_s and its sd
+        rig_lag = pg_video_lag_2(rig); video_lag = nothing
+        lagspec = kind === :generic ? _cf21_video_lag_spec(P) : nothing
+        if lagspec !== nothing
+            _cf21_check_sync_timing_2(loaded.dir, rig)
+            lag_sd = get(get(rig, "camera", Dict()), "video_lag_sd_s", nothing)
+            if rig_lag.declared && lag_sd !== nothing
+                prep = get(session, "video_lag", nothing)
+                video_lag = _cf21_estimate_video_lag_2(loaded.dir, obs["gcc"], loaded.train, events, base, lagspec; prior=rig_lag.video_lag_s,
+                    prior_sd=Float64(lag_sd), prior_source=rig_lag.record["source"], prep_lag=prep isa AbstractDict ? Float64(prep["video_lag_s"]) : 0.0)
+            end
+        end
+        timing = _cf21_timing_block_2(video_lag, rig_lag.record)
         training = Dict(m => _cf_take(obs[m], loaded.train) for m in keys(obs))
         blocks = loaded.train_blocks; length(blocks) >= 2 || error("fewer than two training blocks with eligible events")
         has_iori = isfile(joinpath(loaded.dir, "event_iori.csv"))
@@ -359,6 +372,7 @@ function fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_p
             "full_training_fit" => _cf_fit_dict(fit_train, W, H), "full_training_fit_without_eis" => _cf_fit_dict(fit_none, W, H),
             "full_training_fit_best_selectable_convention" => fit_other === nothing ? nothing : _cf_fit_dict(fit_other, W, H),
             "sequence" => "written before any held-out metric is computed")
+        video_lag === nothing || (selection["video_lag"] = video_lag)          # T29 v4: training blocks only
         write_json(paths["selection.json"], selection); selection = read_json(paths["selection.json"]); selection_sha = sha256_file(paths["selection.json"])
         trainfit = _cf_fit_from_dict(selection["full_training_fit"])
         plain = obs[method]
@@ -438,6 +452,7 @@ function fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_p
         if is_d3_array(am)
             metrics["heldout_d3_baseline"] = held_base.summary; metrics["d3_baseline_in_sample"] = all_base.summary
         end
+        video_lag === nothing || (metrics["video_lag"] = video_lag)
         provenance = merge(inputs, Dict{String,Any}("selection_sha256" => selection_sha, "evaluation_sha256" => evaluation_sha,
             "software" => Dict("Julia" => string(VERSION), "Optim" => string(pkgversion(Optim))), "git_commit" => _cf_git_commit(),
             "created_utc" => string(Dates.now(Dates.UTC)) * "Z", "session" => Dict("eis_mode" => get(session, "eis_mode", nothing), "date" => session_date),
@@ -450,9 +465,10 @@ function fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_p
         write_calibration_v2_1(paths["calibration_v2_1.json"]; rig=rig, setting_id=setting, rotation=rotation, lens=deploy.lens, width=W, height=H,
             sound_speed_m_s=S.c, model_ladder_choice=model, metrics=metrics, provenance=provenance, camera_identity=identity, sample_rate_hz=fs_hz,
             valid_from=valid_from, lens_mode=get(session, "lens_mode", nothing), zfov_deg=zfov, eis_mode=get(session, "eis_mode", nothing),
-            extra=Dict{String,Any}("eis_correction" => eis_block, "fit_status" => something(fit_status_label, "fitted_constrained_session"),
+            extra=merge(Dict{String,Any}("eis_correction" => eis_block, "fit_status" => something(fit_status_label, "fitted_constrained_session"),
                 "deployment_fit" => _cf_fit_dict(deploy, W, H), "event_gate" => gate,
-                "deployment_fit_scope" => "selected candidate refit on all eligible events after the frozen selection and the single held-out replay"))
+                "deployment_fit_scope" => "selected candidate refit on all eligible events after the frozen selection and the single held-out replay"),
+                timing === nothing ? Dict{String,Any}() : Dict{String,Any}("timing" => timing)))       # T29 v4: the runtime's video lag
         n = length(o.x); dp = _cf_fit_pixels(deploy, o)
         predictions = DataFrame(event_id=o.event_id, frame_id=o.frame, split=[input.split[r] for r in o.event_row], block=o.block,
             annotation_x=o.x, annotation_y=o.y, estimator=fill(method, n), acoustic_status=o.acoustic_status,

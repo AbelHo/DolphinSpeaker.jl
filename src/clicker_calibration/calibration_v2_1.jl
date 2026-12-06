@@ -187,6 +187,9 @@ function validate_calibration_2_1(raw)
     _v2_require(_v2_key(cal, "metrics", "") isa AbstractDict, "metrics must be an object")
     _v2_require(_v2_key(cal, "provenance", "") isa AbstractDict, "provenance must be an object")
     _v2_check_image_circle(cal)
+    tm = get(cal, "timing", nothing)            # T29 v4: the picture lag the runtime applies (optional)
+    _v2_require(tm === nothing || (tm isa AbstractDict && _v2_isnum(get(tm, "video_lag_s", nothing)) && abs(tm["video_lag_s"]) <= 5),
+        "timing must be an object with video_lag_s (seconds, |x| <= 5)")
     return CalibrationV2(cal)
 end
 

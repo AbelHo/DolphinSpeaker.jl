@@ -287,6 +287,40 @@ end
 """The fit's candidate profile: `calibration_v2_1.json` (generic fit) when present, else `calibration_v2.json` (D3 fit)."""
 acceptance_candidate_path_v2(fit_dir) = (p = joinpath(fit_dir, "calibration_v2_1.json"); isfile(p) ? p : joinpath(fit_dir, "calibration_v2.json"))
 
+"""T29 v4 (preregistration_generic_v4): video_lag_check and video_lag_frames; each can only make a profile provisional."""
+function _acc_video_lag_2(lag, label)
+    ms(x) = x === nothing ? "unknown" : "$(round(Int, 1000 * x)) ms"
+    prior = lag["prior"]; used = lag["used_lag_s"]
+    est = get(lag, "estimate_s", nothing)
+    check = if get(lag, "status", "") != "estimated"
+        _acc_criterion("video_lag_check", "The picture delay was measured with the clicker"; result="fail", value=lag["n_events"],
+            threshold="at least $(lag["min_events"]) clicks with marks around them", source="report.json metrics.video_lag",
+            detail="Only $(lag["n_events"]) clicks had marked pictures around them; the camera's known delay ($(ms(prior["video_lag_s"]))) is used.",
+            reason="The delay between the picture and the camera's sound could not be measured with the clicker (too few marked clicks).",
+            action="Record a new clicker session in this setting with the clicker moving slowly and visible most of the time.")
+    elseif !lag["within_check"]
+        _acc_criterion("video_lag_check", "The picture delay was measured with the clicker"; result="fail", value=est,
+            threshold="within $(ms(lag["check_bound_s"])) of $(ms(prior["video_lag_s"]))", source="report.json metrics.video_lag",
+            detail="The clicker gives a picture delay of $(ms(est)); the camera's known delay is $(ms(prior["video_lag_s"])). They disagree, so the known delay is used.",
+            reason="The picture delay measured with the clicker ($(ms(est))) disagrees with the camera's known delay ($(ms(prior["video_lag_s"]))).",
+            action="Check that the sync tone cable and the camera were the usual ones; then record a new clicker session in this setting.")
+    else
+        _acc_criterion("video_lag_check", "The picture delay was measured with the clicker"; result="pass", value=est,
+            threshold="within $(ms(lag["check_bound_s"])) of $(ms(prior["video_lag_s"]))", source="report.json metrics.video_lag",
+            detail="The clicker gives a picture delay of $(ms(est)) (camera's known delay $(ms(prior["video_lag_s"]))); it is used.")
+    end
+    frames = lag["frames_off"] ?
+        _acc_criterion("video_lag_frames", "The pictures were chosen with that delay"; result="fail", value=used - lag["preparation_lag_s"],
+            threshold="within one frame ($(ms(lag["frame_interval_s"])))", source="report.json metrics.video_lag",
+            detail="The pictures were chosen with a delay of $(ms(lag["preparation_lag_s"])), more than one frame away from the delay used ($(ms(used))).",
+            reason="The pictures you marked were chosen with a delay ($(ms(lag["preparation_lag_s"]))) more than one frame away from the measured one ($(ms(used))).",
+            action="Put the measured delay ($(round(used; digits=3)) s) in the rig settings (camera.video_lag_s), prepare the clicker session again and check the marks.") :
+        _acc_criterion("video_lag_frames", "The pictures were chosen with that delay"; result="pass", value=used - lag["preparation_lag_s"],
+            threshold="within one frame ($(ms(lag["frame_interval_s"])))", source="report.json metrics.video_lag",
+            detail="The pictures were chosen with a delay of $(ms(lag["preparation_lag_s"])), within one frame of the delay used ($(ms(used))).")
+    return [check, frames]
+end
+
 function _acc_predictions(path)
     isfile(path) || return nothing
     df = CSV.read(path, DataFrame)
@@ -339,6 +373,8 @@ function acceptance_v2(fit_dir::AbstractString; preregistration::AbstractString=
         _acc_missing("clicker_regions", "Clicker positions spread over the image", "report.json is absent") :
         _acc_regions(report, prereg; clicker_coverage=clicker_coverage))
     push!(criteria, _acc_rotation(profile, prereg; previous_profile=previous_profile, remount_declared=remount_declared))
+    lag = report === nothing ? nothing : _acc_get(report, "metrics", "video_lag")      # T29 v4 (generic-4 fits only)
+    lag isa AbstractDict && append!(criteria, _acc_video_lag_2(lag, label))
     failing = [c for c in criteria if c["result"] in ("fail", "missing_input")]
     status = isempty(failing) ? "fitted" : "provisional"
     inputs = Dict{String,Any}(n => (isfile(p) ? Dict("path" => abspath(p), "sha256" => sha256_file(p)) : nothing) for (n, p) in files)

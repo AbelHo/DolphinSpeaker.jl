@@ -209,7 +209,7 @@ v2_scratch() do work
         tt=0:1/48000:0.5
         @test C.pg_find_trigger_2(sin.(2pi*3000 .* tt) .* (tt .> 0.25),48000;band=(2900,3100))≈0.25 atol=0.006
         @test C.pg_find_trigger_2(1e-3 .* randn(MersenneTwister(1),length(tt)),48000;band=(2900,3100))===nothing   # no tone
-        spec=Dict{String,Any}("method"=>"sync_tone","recorder_channel"=>4)
+        spec=Dict{String,Any}("method"=>"sync_tone","recorder_channel"=>4,"timing"=>"onset")   # the phase-1 rule (v4 default: matched filter, test_t29_v4.jl)
         s1=C.pg_sync_from_tone_2(infos[1:1],videos[1:1],spec;prior=(0.0,100.0,"test"))
         @test s1["status"]=="valid" && s1["method_id"]=="sync_tone" && isapprox(s1["offset_s"],1.2-1.5;atol=0.003)
         s,_=C.pg_sync_session_2(infos[1:1],videos[1:1],spec)            # the dispatcher takes the tone first

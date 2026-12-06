@@ -552,14 +552,43 @@ function _mt2_with_pieces(model, info)
     return merge(model, (; pieces))
 end
 
-"""Global video time of recorder times `t` (s): one affine, or per piece of a per-recording sync (T29 item 10)."""
+"""Global video time of recorder times `t` (s): one affine, or per piece of a per-recording sync (T29 item 10).
+With a video lag (T29 v4, `_mt2_with_lag_2`) the time of the PICTURE that shows the sound heard at `t`."""
 function _mt2_video_time(model, t)
-    hasproperty(model, :pieces) || return model.scale .* t .+ model.offset
+    lag = hasproperty(model, :video_lag_s) ? model.video_lag_s : 0.0
+    hasproperty(model, :pieces) || return lag == 0 ? model.scale .* t .+ model.offset : model.scale .* t .+ model.offset .+ lag
     starts = [p.start for p in model.pieces]
     return map(t) do x
         p = model.pieces[clamp(searchsortedlast(starts, x), 1, length(model.pieces))]
-        p.scale * x + p.offset
+        lag == 0 ? p.scale * x + p.offset : p.scale * x + p.offset + lag
     end
+end
+
+"""T29 v4: the sync model whose frames are those of the picture `video_lag_s` after the camera's sound (0: unchanged)."""
+_mt2_with_lag_2(model, video_lag_s) = video_lag_s == 0 ? model : merge(model, (; video_lag_s=Float64(video_lag_s)))
+
+"""
+    _mt2_video_lag_2(profile, rig, given, warnings) -> (video_lag_s, record)
+
+T29 v4: the picture lag to apply (picture time minus camera-audio time, s): `given` (the runner's `video_lag_s`), else
+the calibration's `timing.video_lag_s` (a warning when the rig file says otherwise), else the rig's
+`camera.video_lag_s`, else 0 with `record = nothing` (nothing is written; outputs as before).
+"""
+function _mt2_video_lag_2(profile, rig, given, warnings)
+    timing = profile === nothing ? nothing : get(profile, "timing", nothing)
+    pl = timing isa AbstractDict ? get(timing, "video_lag_s", nothing) : nothing
+    rl = rig === nothing ? nothing : get(get(rig, "camera", Dict()), "video_lag_s", nothing)
+    if given !== nothing
+        return Float64(given), Dict{String,Any}("video_lag_s" => Float64(given), "source" => "given to the runner (video_lag_s)")
+    elseif pl !== nothing
+        rl !== nothing && abs(Float64(rl) - Float64(pl)) > 1e-3 && push!(warnings, "the rig file gives a video lag of $(rl) s, the calibration " *
+            "$(pl) s; the calibration's value is used (it was measured with the clicker)")
+        return Float64(pl), Dict{String,Any}("video_lag_s" => Float64(pl), "source" => "calibration timing.video_lag_s",
+            "rule" => get(timing, "rule", nothing))
+    elseif rl !== nothing
+        return Float64(rl), Dict{String,Any}("video_lag_s" => Float64(rl), "source" => "rig camera.video_lag_s")
+    end
+    return 0.0, nothing
 end
 
 # ---- T28/I10, I11 (review 2026-12-01): exact frame times and sample-based file starts, for this runner only (the
@@ -711,7 +740,7 @@ function run_contiguous_folders_multitdoa_2(folder::AbstractString; res_dir, met
         render_method="Impulse6_srpPhat", closure_max=1.0, flag_shape="triangle", detection_types=1:2,
         max_parallel_files=nothing, adaptive_memory=true, memory_margin_gb=nothing, memory_safety=1.25,
         uncalibrated=false, sync_refit=false, sync_spec=nothing, allow_constant_fallback=false, overlay_radius=32,
-        chunk_s=:auto, chunk_overlap_s=5.0)
+        chunk_s=:auto, chunk_overlap_s=5.0, video_lag_s=nothing)
     chunk_s === nothing || chunk_s === :auto || (chunk_s isa Real && chunk_s > 2chunk_overlap_s) ||
         throw(ArgumentError("chunk_s must be :auto, nothing (whole files) or a block length in seconds above $(2chunk_overlap_s)"))
     isempty(res_dir) && throw(ArgumentError("res_dir is required: give the folder where the results go."))
@@ -728,12 +757,12 @@ function run_contiguous_folders_multitdoa_2(folder::AbstractString; res_dir, met
     _ensure_clicker_module(); _c21_ensure_t17()
     return Base.invokelatest(_run_multitdoa_2, String(rstrip(folder, ['/', '\\'])), res_dir, collect(String, methods), render,
         render_method, closure_max, flag_shape, detection_types, max_parallel_files, adaptive_memory, memory_margin_gb,
-        memory_safety, sync_refit, sync_spec, allow_constant_fallback, overlay_radius, chunk_s, chunk_overlap_s)
+        memory_safety, sync_refit, sync_spec, allow_constant_fallback, overlay_radius, chunk_s, chunk_overlap_s, video_lag_s)
 end
 
 function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closure_max, flag_shape, detection_types,
         max_parallel_files, adaptive_memory, memory_margin_gb, memory_safety, sync_refit, sync_spec, allow_constant_fallback, overlay_radius,
-        chunk_s, chunk_overlap_s)
+        chunk_s, chunk_overlap_s, video_lag_s=nothing)
     T0 = time()
     cal = active_clicker_calibration()
     state = current_rig_calibration()
@@ -777,6 +806,9 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         write_used()
 
         info, sync_model, delays = _mt2_sync(vidlist, audlist, results_dir, rig; refit=sync_refit, sync_spec, allow_constant_fallback, warnings)
+        lag, lag_record = _mt2_video_lag_2(cal === nothing ? nothing : cal.profile, rig, video_lag_s, warnings)   # T29 v4
+        lag_record === nothing || (record["video_lag"] = lag_record)
+        sync_model = _mt2_with_lag_2(sync_model, lag)
         record["sync_fit"] = Dict("status" => get(info, "status", nothing), "method" => get(info, "method_id", nothing),
             "path_used" => get(info, "path_used", nothing), "scale" => get(info, "scale", nothing), "offset_s" => get(info, "offset_s", nothing),
             "drift_ppm" => get(info, "drift_ppm", nothing), "mode" => string(sync_model.mode))

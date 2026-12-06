@@ -139,6 +139,13 @@ function validate_rig(rig::AbstractDict)
     sids = [string(_rig_get(s, "id", "camera.settings[].")) for s in settings]
     all(s -> occursin(r"^[a-z0-9_]+$", s), sids) || _am_refuse("Camera setting ids may only contain lower-case letters, digits and '_'.")
     allunique(sids) || _am_refuse("Two camera settings have the same id.")
+    # T29 v4: how much later the picture shows what the camera's own sound hears (picture time minus camera-audio time)
+    lag = get(camera, "video_lag_s", nothing)
+    lag === nothing || (_rig_num(lag) && abs(lag) <= 5) || _am_refuse("camera.video_lag_s must be a number of seconds between -5 and 5.")
+    lsd = get(camera, "video_lag_sd_s", nothing)
+    lsd === nothing || (_rig_num(lsd) && 0 <= lsd <= 5) || _am_refuse("camera.video_lag_sd_s must be a number of seconds between 0 and 5.")
+    lsd === nothing || lag !== nothing || _am_refuse("camera.video_lag_sd_s needs camera.video_lag_s.")
+    get(camera, "video_lag_source", "") isa AbstractString || _am_refuse("camera.video_lag_source must be text.")
     array = _rig_get(r, "array", "")
     haskey(array, "recorders") && _am_refuse("Not supported yet: the channels must be sample-synchronous. Record all sensors on one recorder.")
     sensors = _rig_get(array, "sensors", "array.")
@@ -181,6 +188,7 @@ function validate_rig(rig::AbstractDict)
         eband = get(sync, "end_band_hz", nothing)       # T29 phase 2: a second (end) tone, e.g. the old device's 2 kHz
         eband === nothing || (eband isa AbstractVector && length(eband) == 2 && all(_rig_num, eband) && 0 < eband[1] < eband[2]) ||
             _am_refuse("sync.end_band_hz must be two frequencies [low, high] in Hz.")
+        get(sync, "timing", "matched_filter") in ("matched_filter", "onset") || _am_refuse("sync.timing must be matched_filter or onset.")
     end
     get(sync, "mode", "continuous") in ("continuous", "per_recording") || _am_refuse("sync.mode must be continuous or per_recording.")
     source = get(r, "source", Dict())
