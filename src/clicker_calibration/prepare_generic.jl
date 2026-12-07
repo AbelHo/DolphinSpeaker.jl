@@ -1322,7 +1322,9 @@ function prepare_sessions_generic(specs; output_root=nothing, cross_check=true, 
     if cross_check
         for (ses, ds) in dirs
             length(ds) == 2 || continue
-            (a, sa), (b, sb) = ds
+            # T30c: side a = the alphabetically first rig folder (gopro_d3_A), whatever the spec order: the D3 gate reads
+            # A's matches from event_id_a and B's from event_id_b
+            (a, sa), (b, sb) = sort(ds; by=d -> basename(d[1]))
             cross = try
                 p2_cross_device_match(a, b; out_dir=dirname(a) == dirname(b) ? dirname(a) : a, prior_s=PG_CROSS_PRIOR_S_2)
             catch e
@@ -1524,7 +1526,9 @@ function prepare_sessions_generic_2(specs; output_root=nothing, cross_check=true
     if cross_check
         for (ses, ds) in dirs
             length(ds) == 2 || continue
-            (a, sa), (b, sb) = ds
+            # T30c: side a = the alphabetically first rig folder (gopro_d3_A), whatever the spec order: the D3 gate reads
+            # A's matches from event_id_a and B's from event_id_b
+            (a, sa), (b, sb) = sort(ds; by=d -> basename(d[1]))
             cross = try
                 p2_cross_device_match(a, b; out_dir=dirname(a) == dirname(b) ? dirname(a) : a, prior_s=PG_CROSS_PRIOR_S_2)
             catch e

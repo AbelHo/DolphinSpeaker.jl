@@ -223,7 +223,7 @@ v2_scratch() do root
         cfg2 = merge(cfg, Dict("install" => false, "out_dir" => joinpath(root, "job2"), "sessions" => [session, session]))
         C.write_json(path, cfg2)
         log = run_fit_install(path)
-        @test log["status"] == "failed" && occursin("one recording session at a time", log["message"])
+        @test log["status"] == "failed" && occursin("listed twice", log["message"])     # T30c: several sessions are allowed, not twice the same
         cfg3 = merge(cfg, Dict("install" => false, "out_dir" => joinpath(root, "job3")))
         C.write_json(path, cfg3)
         log = run_fit_install(path)

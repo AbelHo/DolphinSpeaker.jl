@@ -165,6 +165,7 @@ def test_review_scope_gated_frames_only(tmp_path):
     d = _scoped_session(tmp_path)
     c = SimpleNamespace(options={}, fit_preregistration=lambda rid: cr.GENERIC_FIT_PREREG)
     c.review_scope = lambda rid: cr.Campaign.review_scope(c, rid)
+    c.review_scope_2 = lambda sid, rid: cr.Campaign.review_scope_2(c, sid, rid)     # T30c: per-session choice
     c.gate_closure_s = lambda rid: cr.Campaign.gate_closure_s(c, rid)
     s = {"session_dir": str(d), "rig_id": "calf_hk_old", "session_id": "x"}
     info = cr.Campaign._apply_review_scope(c, s)

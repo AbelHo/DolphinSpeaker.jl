@@ -127,6 +127,10 @@ DEFAULT_OPTIONS = {
                                # low resolution and pick the views by coverage and pose over the whole setting (data check
                                # and lens); "sampled" = the earlier 3 frames per second with 40 views per clip
     "board_scan_step": 3,      # T30: with board_scan "dense": scan every k-th frame (1 = every frame)
+    "merge_sessions": "auto",  # T30c: fit every reviewed session of one (rig, setting) together (one mounting): "auto" = yes
+                               # for the GoPro + D3 presets when there is more than one; True / False = always / never
+    "extra_sessions": [],      # T30c: sealed session folders of EARLIER campaigns (same rigs) fitted together with this
+                               # campaign's reviewed sessions of the same rig and setting (no automatic search yet)
     "isolated_board_detection": True,   # True (default): one fresh process per checkerboard frame, so board
                                # detection is bit-identical on every run (~3% slower); False: shared workers
 }
@@ -1926,10 +1930,11 @@ class Campaign:
         if sid == "S5_review":
             return {**base, "S3": fp("S3_prepare"), "S4": fp("S4_prelabel")}
         if sid == "S6_fit":
+            extra = self._merge_inputs_2()       # T30c: only when the merge options are used (earlier keys unchanged)
             return {**base, "S5": fp("S5_review"), "S2": fp("S2_intrinsics"),
                     "rigs": {k: self._file_sha(k) for k in sorted(self.state["rigs"])},
                     "prereg": o.get("fit_preregistration"), "S1": fp("S1_board_coverage"),
-                    "borrow_lens": o.get("borrow_lens", True)}
+                    "borrow_lens": o.get("borrow_lens", True), **({"merge": extra} if extra else {})}
         if sid == "S7_install":
             return {**base, "S6": fp("S6_fit"), "registry": o.get("registry")}
         if sid == "S8_smoke":
@@ -2230,8 +2235,8 @@ class Campaign:
         return tasks, max(2, cores // 2 // tasks)
 
     def _prepare_specs(self, clickers, plan, mode, root):
-        """T21 specs. Sessions recorded together (same group label: different rigs, same setting, overlapping
-        times) share ONE parent dir, <root>/<group>__<hash of the whole group>/<rig>/, because T21 writes the
+        """T21 specs. Sessions recorded together (same group label: different rigs, overlapping times; T30c: any
+        settings) share ONE parent dir, <root>/<group>__<hash of the whole group>/<rig>/, because T21 writes the
         cross-rig matches there and the fit's event gate reads <session>/../cross_device_matches.csv.
         The lens prior only feeds T21's rough pre-review positions, so it is passed when available but is NOT
         part of the session identity: a new checkerboard (or borrow_lens) never forces a new review."""
@@ -2387,22 +2392,11 @@ class Campaign:
         if (d / "human_confirmation.json").is_file():
             sc = read_json(f)
             return None if sc is None else {k: sc.get(k) for k in ("scope", "n_frames", "n_frames_in_scope", "n_clicks_in_scope")}
-        if self.review_scope(s["rig_id"]) == "all" or not (d / "precheck_events.csv").is_file() or not (d / "frames.csv").is_file():
+        gated = _gated_frames_2(d)       # T30c: per-session choice (option review_scope may name sessions)
+        if self.review_scope_2(s.get("session_id"), s["rig_id"]) == "all" or gated is None:
             f.unlink(missing_ok=True)
             return None
-        truthy = lambda v: str(v).strip().lower() == "true"     # noqa: E731
-        with (d / "precheck_events.csv").open(newline="", encoding="utf-8") as fh:
-            rd = csv.DictReader(fh)
-            if not {"frame_id", "sync_status", "single_rig_ok"} <= set(rd.fieldnames or []):
-                f.unlink(missing_ok=True)       # a gate table without the gate's columns (simulated sessions): no scope
-                return None
-            ev = [r for r in rd
-                  if r.get("frame_id") and r.get("sync_status") == "mapped" and truthy(r.get("single_rig_ok"))
-                  and r.get("rough_status") != "impossible_tdoa" and str(r.get("heard_by_other_rig", "")).strip().lower() != "false"]
-        with (d / "frames.csv").open(newline="", encoding="utf-8") as fh:
-            order = [r["frame_id"] for r in csv.DictReader(fh)]
-        keep = {r["frame_id"] for r in ev}
-        ids = [x for x in order if x in keep]
+        order, ids, ev = gated
         rec = {"schema": "calibrate_rig/review_scope/1", "scope": "gated", "frames_sha256": sha_file(d / "frames.csv"),
                "rule": "frames of the clicks with single_rig_ok (preparation's gate: GCC closure below the fit protocol's "
                        "threshold, the delay misfit where the array has redundancy), a valid direction, sync mapped to one "
@@ -2529,21 +2523,41 @@ class Campaign:
         return "done", {"targets": targets, "fingerprint": fp}, {"level": "PASS", "items": items}, "All sessions reviewed."
 
     def _fit_units(self, plan):
-        """One fit per (rig, setting); T17's runner takes exactly one sealed session per CONFIG."""
+        """One fit per (rig, setting). T30c: with merge_sessions, ALL reviewed sessions of the (rig, setting) (this
+        campaign's and the extra_sessions of earlier campaigns) are fitted together; otherwise the largest one."""
         targets = [t for t in ((self.stage("S5_review")["outputs"] or {}).get("targets") or []) if t["ingested"]]
         runs = (self.stage("S2_intrinsics").get("outputs") or {}).get("runs") or {}
         units, notes = {}, []
         for t in targets:
             units.setdefault((t["rig_id"], t["setting_id"]), []).append(t)
+        extras, extra_items = self._extra_targets_2(plan)
+        notes += extra_items
+        for t in extras:
+            if (t["rig_id"], t["setting_id"]) in units:     # an earlier session only joins a setting this campaign fits
+                units[(t["rig_id"], t["setting_id"])].append(t)
+            else:
+                notes.append(item(f"S6.extra.{hash_obj(t['session_dir'])[:10]}.unused", "S6_fit", "WARN",
+                                  f"Earlier session not used: {t['label']}",
+                                  "This calibration has no reviewed session of the same camera setting, so it was not merged.",
+                                  "Nothing to do, or add a clicker recording of that setting to this calibration."))
         out = []
         for (rid, sid), ts in sorted(units.items()):
-            ts.sort(key=lambda t: -(t["n_frames"] or 0))
+            ts.sort(key=lambda t: (bool(t.get("extra")), -(t["n_frames"] or 0)))
             chosen = ts[0]
-            if len(ts) > 1:
+            merged = self.merge_sessions(rid) and len(ts) > 1
+            if merged:
+                notes.append(item(f"S6.{rid}/{sid}.merged", "S6_fit", "PASS",
+                                  f"{len(ts)} sessions fitted together for {_rig_name(plan, rid)}, "
+                                  f"{_setting_label(plan['rigs'][rid], sid)}",
+                                  "All reviewed sessions of this camera setting are used together: "
+                                  + "; ".join(t["label"] for t in ts) + ".",
+                                  "Nothing to do. The report also shows the result for each session."))
+            elif len(ts) > 1:
                 notes.append(item(f"S6.{rid}/{sid}.one_session", "S6_fit", "WARN",
                                   f"Only one session used for {_rig_name(plan, rid)}, {_setting_label(plan['rigs'][rid], sid)}",
-                                  f"This version can use one session per setting; the largest ({chosen['label']}) was used, "
-                                  f"{len(ts) - 1} other(s) were not.", "Nothing to do now. A later version will pool them."))
+                                  f"Fitting several sessions together is switched off for this rig; the largest "
+                                  f"({chosen['label']}) was used, {len(ts) - 1} other(s) were not.",
+                                  "Nothing to do, or set the option merge_sessions to use them all."))
             lens, borrowed = runs.get(f"{rid}/{sid}"), None
             if lens is None and self.options.get("borrow_lens", True):
                 borrowed = self._borrowable_lens(plan, runs, rid, sid)
@@ -2554,6 +2568,13 @@ class Campaign:
             lens_sha, prereg_sha = sha_file(lens_path) if lens_path else None, sha_file(self.fit_preregistration(rid))
             fit_key = hash_obj([chosen["session_dir"], chosen["receipt_sha256"], self.state["rigs"][rid]["sha256"], lens_path,
                                 lens_sha, prereg_sha])
+            sessions = sorted(ts, key=_session_order_2) if merged else [chosen]
+            if merged:      # T30c: every session and its review receipt, and the merge rules, key the merged fit
+                mp = self.merge_preregistration()
+                fit_key = hash_obj(["merged", [[t["session_dir"], t["receipt_sha256"]] for t in sessions],
+                                    self.state["rigs"][rid]["sha256"], lens_path, lens_sha, prereg_sha,
+                                    sha_file(mp) if mp.is_file() else None])
+                legacy_key = fit_key
 
             def fit_dir(k):
                 uh = k[:10] if self._file_sha(rid) == self.state["rigs"][rid]["sha256"] else hash_obj([k, self._file_sha(rid)])[:10]
@@ -2562,9 +2583,68 @@ class Campaign:
             if not d.exists() and fit_dir(legacy_key).exists() and \
                     _fit_dir_inputs_match(fit_dir(legacy_key), prereg_sha, lens_sha):
                 d, fit_key = fit_dir(legacy_key), legacy_key     # a fit made before T28 with the same contents
-            out.append({"rig_id": rid, "setting_id": sid, "session": chosen, "lens": lens, "lens_borrowed_from": borrowed,
-                        "fit_key": fit_key, "out_dir": str(d)})
+            out.append({"rig_id": rid, "setting_id": sid, "session": chosen, "sessions": sessions, "lens": lens,
+                        "lens_borrowed_from": borrowed, "fit_key": fit_key, "out_dir": str(d)})
         return out, notes
+
+    def merge_sessions(self, rig_id) -> bool:
+        """T30c: fit all reviewed sessions of a (rig, setting) together? Option merge_sessions ("auto": the presets)."""
+        o = self.options.get("merge_sessions", "auto")
+        if o is True or o is False:
+            return o
+        return rig_id in D3_PRESET_RIGS
+
+    def merge_preregistration(self) -> Path:
+        """T30c: the pre-registered merge rules the fit needs for more than one session."""
+        return REPO / "calibration_records" / "preregistration" / "preregistration_v8_merge.json"
+
+    def _merge_inputs_2(self):
+        """T30c: what of the merge options keys S6 (None while they are at their defaults: earlier keys unchanged)."""
+        extra = [str(Path(p).expanduser().resolve()) for p in (self.options.get("extra_sessions") or [])]
+        o = self.options.get("merge_sessions", "auto")
+        if not extra and o == "auto":
+            return None
+        receipts = [sha_file(Path(p) / "human_confirmation.json") if (Path(p) / "human_confirmation.json").is_file() else None
+                    for p in extra]
+        mp = self.merge_preregistration()
+        return {"extra_sessions": extra, "receipts": receipts, "merge_sessions": o, "rules": sha_file(mp) if mp.is_file() else None}
+
+    def _extra_targets_2(self, plan):
+        """T30c: the option extra_sessions as review targets (sealed sessions of earlier campaigns). A folder that is not
+        a sealed session of one of this calibration's rigs, or has no delay table, is left out with a plain item."""
+        out, items = [], []
+        for p in self.options.get("extra_sessions") or []:
+            d = Path(p).expanduser().resolve()
+            name = f"{d.parent.name}/{d.name}"
+            rec = read_json(d / "human_confirmation.json")
+            sess = read_json(d / "calibrate_rig_session.json") or {}
+            meta = read_json(d / "session.json") or {}
+            rid = sess.get("rig_id") or meta.get("rig_id")
+            sid = sess.get("setting_id") or meta.get("setting_id")
+            why = None
+            if not d.is_dir():
+                why = "the folder does not exist"
+            elif not rec or rec.get("annotations_sha256") != sha_file(d / "annotations.csv") \
+                    or rec.get("split_sha256") not in (None, sha_file(d / "split.json")):
+                why = "it holds no finished review (or the marks changed after the review was saved)"
+            elif not (d / "estimator_review.csv").is_file():
+                why = "its delay table (estimator_review.csv) is missing; run the calculation in its own calibration once"
+            elif rid not in plan["rigs"] or not sid:
+                why = f"its rig ({rid or 'unknown'}) is not one of this calibration's rigs"
+            if why:
+                items.append(item(f"S6.extra.{hash_obj(str(d))[:10]}.refused", "S6_fit", "WARN", f"Earlier session not used: {name}",
+                                  f"It cannot be merged: {why}.", "Check the folder in the option extra_sessions, or remove it."))
+                continue
+            rig = plan["rigs"][rid]
+            n = None
+            if (d / "frames.csv").is_file():
+                with (d / "frames.csv").open(encoding="utf-8", errors="replace") as f:
+                    n = max(0, sum(1 for _ in f) - 1)
+            cam = (rig.get("camera") or {}).get("name") or rid
+            out.append({"session_id": f"extra:{name}", "rig_id": rid, "setting_id": sid, "session_dir": str(d),
+                        "label": f"{cam}, {_setting_label(rig, sid)} ({name}, earlier calibration)",
+                        "n_frames": n, "ingested": True, "receipt_sha256": sha_file(d / "human_confirmation.json"), "extra": True})
+        return out, items
 
     def board_options(self, rig_id) -> list:
         """Extra checkerboard_intrinsics.py arguments for `rig_id` (T29 phase 2): none for the GoPro + D3 presets (their lens
@@ -2594,6 +2674,74 @@ class Campaign:
         except (OSError, ValueError):
             return None
         return ((prot.get("generic") or {}).get("event_gate") or {}).get("closure_threshold_s")
+
+    def review_scope_2(self, session_id, rig_id) -> str:
+        """T30c: 'gated' or 'all' for one session. Option review_scope: "gated"/"all" for every session, or a dict
+        {session_id: "gated"|"all", "*": campaign default}; else gated except for the GoPro + D3 presets."""
+        o = self.options.get("review_scope")
+        if isinstance(o, dict):
+            v = o.get(session_id) if session_id is not None else None
+            v = v if v in ("gated", "all") else o.get("*")
+            if v in ("gated", "all"):
+                return v
+            return "all" if rig_id in D3_PRESET_RIGS else "gated"
+        return self.review_scope(rig_id)
+
+    def review_scope_overview(self) -> dict:
+        """T30c, for the app before the review: per prepared session the pictures to check with each choice ("all" and
+        "gated"), the review time with and without AI pre-marks, the current choice, and whether it is frozen (reviewed)."""
+        sessions = (self.stage("S3_prepare").get("outputs") or {}).get("sessions") or []
+        rigs = {}
+        try:
+            rigs = self.rigs()
+        except OSError:
+            pass
+        o = self.options.get("review_scope")
+        default = (o.get("*") if isinstance(o, dict) else o) if o is not None else None
+        out = []
+        for s in sessions:
+            d = Path(s["session_dir"])
+            frozen = (d / "human_confirmation.json").is_file()
+            gated = _gated_frames_2(d)
+            n_all = len(gated[0]) if gated else _count_rows(d / "frames.csv")
+            n_gated = len(gated[1]) if gated else None
+            choice = self.review_scope_2(s["session_id"], s["rig_id"])
+            if frozen:
+                sc = read_json(d / "review_scope.json")
+                choice = (sc or {}).get("scope") or "all"
+            rig = rigs.get(s["rig_id"], {})
+            label = f"{(rig.get('camera') or {}).get('name') or s['rig_id']}, {_setting_label(rig, s['setting_id'])} ({s['session_id']})"
+            minutes = {k: ({m: max(1, math.ceil(n * sec / 60)) for m, sec in REVIEW_SECONDS_2.items()} if n else None)
+                       for k, n in (("all", n_all), ("gated", n_gated))}
+            out.append({"session_id": s["session_id"], "rig_id": s["rig_id"], "setting_id": s["setting_id"], "label": label,
+                        "n_all": n_all, "n_gated": n_gated, "choice": choice, "frozen": frozen,
+                        "own_choice": isinstance(o, dict) and o.get(s["session_id"]) in ("gated", "all"), "minutes": minutes})
+        return {"default": default, "preset_default": "all", "sessions": out, "explanation": GATED_EXPLANATION,
+                "seconds_per_picture": REVIEW_SECONDS_2, "ai_on": _prelabel_choice(self.options.get("prelabel")) != "off"}
+
+    def set_review_scope(self, default=None, sessions=None) -> dict:
+        """T30c (app): the campaign default ("all" | "gated" | None = the rig's rule) and per-session overrides
+        {session_id: "all" | "gated" | None (= the default)}. A reviewed session keeps its scope; asking to change it is
+        refused with a plain message. Returns {ok, message, overview}."""
+        if default not in (None, "all", "gated") or any(v not in (None, "all", "gated") for v in (sessions or {}).values()):
+            return {"ok": False, "message": "Choose either 'Review everything' or 'Only the clicks the fit can use'."}
+        ov = {x["session_id"]: x for x in self.review_scope_overview()["sessions"]}
+        unknown = [k for k in (sessions or {}) if k not in ov]
+        if unknown:
+            return {"ok": False, "message": f"These are not sessions of this calibration: {', '.join(unknown)}."}
+        new = {"*": default} if default else {}
+        new.update({k: v for k, v in (sessions or {}).items() if v})
+        changed = [x["label"] for k, x in ov.items() if x["frozen"] and
+                   (new.get(k) or new.get("*") or ("all" if x["rig_id"] in D3_PRESET_RIGS else "gated")) != x["choice"]]
+        if changed:
+            return {"ok": False, "message": "These sessions are already reviewed, so their choice can no longer change: "
+                    + "; ".join(changed) + ". Leave them as they are."}
+        for k, x in ov.items():      # a reviewed session keeps exactly what it was reviewed with
+            if x["frozen"]:
+                new[k] = x["choice"]
+        with self._locked():
+            self.set_options(review_scope=new or None)
+        return {"ok": True, "message": "Saved. The review uses this choice.", "overview": self.review_scope_overview()}
 
     def review_scope(self, rig_id) -> str:
         """'gated' or 'all' for `rig_id` (option review_scope; None = gated except for the GoPro + D3 presets)."""
@@ -2663,7 +2811,8 @@ class Campaign:
                "setting_id": sid, "campaign": self.state["campaign"],
                "campaign_date": self._campaign_date(plan, rid, sid) or self._valid_from(plan, rid, sid)[0],
                "valid_from": self._valid_from(plan, rid, sid)[0],
-               "sessions": [u["session"]["session_dir"]], "out_dir": u["out_dir"], "stages": stages,
+               "sessions": [t["session_dir"] for t in u.get("sessions") or [u["session"]]], "out_dir": u["out_dir"],
+               "stages": stages,
                "registry": self.options.get("registry"), "precheck_verdict": pc.get("verdict_path"),
                "remount_declared": (rig.get("mount") or {}).get("remount_declared", False)}
         if rid.startswith("gopro_d3_"):
@@ -2673,6 +2822,9 @@ class Campaign:
         if u.get("lens_borrowed_from"):
             cfg["note"] = f"lens borrowed from {u['lens_borrowed_from']} (no checkerboard for this rig and setting)"
         cfg["fit_preregistration"] = str(self.fit_preregistration(rid))
+        if len(cfg["sessions"]) > 1:
+            cfg["merge_preregistration"] = str(self.merge_preregistration())     # T30c
+            cfg["transfer_previous_profile"] = True      # the installed earlier profile on each session (transfer test)
         if rid not in D3_PRESET_RIGS and rig.get("sound_speed_m_s") is not None:
             cfg["sound_speed_m_s"] = float(rig["sound_speed_m_s"])   # T29/I08: the take's speed, recorded in the fit config
         path = Path(u["out_dir"]) / f"config_{'_'.join(stages)}.json"
@@ -2684,8 +2836,8 @@ class Campaign:
         fits, todo = {}, []
         # delay tables (estimator_review.csv) of the sealed sessions: T21's pg_write_estimator_review, after
         # the review and before the fit (the hand pipeline's p2_write_estimator_review step)
-        need = [u["session"]["session_dir"] for u in units if u["lens"]
-                and not (Path(u["session"]["session_dir"]) / "estimator_review.csv").is_file()]
+        need = [t["session_dir"] for u in units if u["lens"] for t in u.get("sessions") or [u["session"]]
+                if not t.get("extra") and not (Path(t["session_dir"]) / "estimator_review.csv").is_file()]
         if need:
             _emit(on_progress, "S6_fit", "Writing the delay tables of the reviewed sessions", 0.0)
             try:
@@ -2733,6 +2885,7 @@ class Campaign:
                 continue
             acc = read_json(Path(u["out_dir"]) / "acceptance.json", {})
             fits[key] = {**{k: u[k] for k in ("rig_id", "setting_id", "out_dir")}, "session_dir": u["session"]["session_dir"],
+                         "session_dirs": [t["session_dir"] for t in u.get("sessions") or [u["session"]]],
                          "acceptance_json": str(Path(u["out_dir"]) / "acceptance.json"), "status": acc.get("status")}
             items.append(_acceptance_item(key, label, acc))
         if not units:
@@ -3105,19 +3258,69 @@ def _rig_name(plan, rid):
     return (rig.get("camera") or {}).get("name") or rig.get("label") or rid
 
 
+REVIEW_SECONDS_2 = {"ai": 1.5, "manual": 3.0}   # T30c review time per picture: with AI pre-marks (2026-11-25 reviews:
+                                                # 1.1 s of active time per picture, rounded up), by hand (assumed)
+GATED_EXPLANATION = ("'Only the clicks the fit can use' shows just the pictures whose click passed the sound checks "
+                     "(clear echo-free sound, heard by both rigs); the calculation uses only these anyway. 'Review "
+                     "everything' takes longer but also lets the sound checks themselves be tested later.")
+
+
+def _count_rows(path):
+    if not Path(path).is_file():
+        return None
+    with Path(path).open(encoding="utf-8", errors="replace") as f:
+        return max(0, sum(1 for _ in f) - 1)
+
+
+def _gated_frames_2(d):
+    """T30c (from T29's review scope): (frame order, the gated frame ids in that order, the gated clicks) of a prepared
+    session, or None without a gate table. Gated = single_rig_ok, a valid direction, sync mapped and, when another rig
+    recorded too, heard by it (precheck_events.csv)."""
+    d = Path(d)
+    if not (d / "precheck_events.csv").is_file() or not (d / "frames.csv").is_file():
+        return None
+    truthy = lambda v: str(v).strip().lower() == "true"     # noqa: E731
+    with (d / "precheck_events.csv").open(newline="", encoding="utf-8") as fh:
+        rd = csv.DictReader(fh)
+        if not {"frame_id", "sync_status", "single_rig_ok"} <= set(rd.fieldnames or []):
+            return None                 # a gate table without the gate's columns (simulated sessions)
+        ev = [r for r in rd
+              if r.get("frame_id") and r.get("sync_status") == "mapped" and truthy(r.get("single_rig_ok"))
+              and r.get("rough_status") != "impossible_tdoa" and str(r.get("heard_by_other_rig", "")).strip().lower() != "false"]
+    with (d / "frames.csv").open(newline="", encoding="utf-8") as fh:
+        order = [r["frame_id"] for r in csv.DictReader(fh)]
+    keep = {r["frame_id"] for r in ev}
+    return order, [x for x in order if x in keep], ev
+
+
+def _session_order_2(t):
+    """T30c: merged sessions in recording order (session 1 = the earliest; the folder breaks ties)."""
+    meta = read_json(Path(t["session_dir"]) / "session.json") or {}
+    files = meta.get("recorder_files") or []
+    date = (files[0].get("bext_date") if files and isinstance(files[0], dict) else None) or meta.get("recording_date") or ""
+    return (str(date), str(t["session_dir"]))
+
+
 def _label_clicker_groups(clickers):
-    """Clicker sessions of different rigs, same setting and overlapping times were recorded together:
-    they get the same group label (T21 cross-checks a pair with the same 'session' label)."""
+    """Clicker sessions of different rigs with overlapping times were recorded together: they get the same group label
+    (T21 cross-checks a pair with the same 'session' label, and the fit's gate then needs the partner rig).
+    T30c (user decision 2026-12-08, merge rules rule 6): pairing is by simultaneous recording, NOT by camera setting, so
+    A in HS Boost and B in HS On recorded together are paired like an Off/Off pair. Label: the members' settings
+    joined by '-' (one setting: as before T30c, e.g. off_01; mixed: e.g. hs_boost-hs_eis_01), numbered per label."""
     groups = []
     for c in clickers:
-        g = next((g for g in groups if g["setting_id"] == c["setting_id"] and c["rig_id"] not in g["rigs"]
-                  and (_overlap_s(g["first"], c) or 0) > 0), None)
+        g = next((g for g in groups if c["rig_id"] not in g["rigs"] and (_overlap_s(g["first"], c) or 0) > 0), None)
         if g is None:
-            g = {"setting_id": c["setting_id"], "rigs": set(), "first": c,
-                 "n": 1 + sum(x["setting_id"] == c["setting_id"] for x in groups)}
+            g = {"rigs": set(), "first": c, "members": []}
             groups.append(g)
         g["rigs"].add(c["rig_id"])
-        c["group"] = f"{slug(c['setting_id'] or 'unknown')}_{g['n']:02d}"
+        g["members"].append(c)
+    counts = {}
+    for g in groups:
+        base = "-".join(dict.fromkeys(slug(m["setting_id"] or "unknown") for m in g["members"]))
+        counts[base] = counts.get(base, 0) + 1
+        for m in g["members"]:
+            m["group"] = f"{base}_{counts[base]:02d}"
 
 
 def _lens_prior_from_intrinsics(path):
@@ -3823,6 +4026,11 @@ def main(argv=None):
                        help="T30: the earlier 3 frames/s board sampling instead of the dense scan + coverage picker")
         p.add_argument("--board-scan-step", type=int, default=None,
                        help="T30: dense board scan: every k-th frame (default 3; 1 = every frame)")
+        p.add_argument("--extra-session", action="append", default=None, metavar="SESSION_DIR",
+                       help="T30c: a sealed clicker session of an earlier calibration, fitted together with this "
+                            "calibration's sessions of the same rig and setting (repeatable)")
+        p.add_argument("--merge-sessions", choices=["auto", "on", "off"], default=None,
+                       help="T30c: fit all reviewed sessions of a rig and setting together (auto: the GoPro + D3 presets)")
         p.add_argument("--simulate", action="store_true", help="fake stage outputs (testing only)")
         if name == "run":
             p.add_argument("--until", choices=STAGES)
@@ -3867,6 +4075,10 @@ def main(argv=None):
             opts["smoke_force"] = True
         if getattr(a, "shared_board_detection", False):
             opts["isolated_board_detection"] = False
+        if getattr(a, "extra_session", None):
+            opts["extra_sessions"] = [str(Path(x).expanduser().resolve()) for x in a.extra_session]
+        if getattr(a, "merge_sessions", None):
+            opts["merge_sessions"] = {"auto": "auto", "on": True, "off": False}[a.merge_sessions]
         if getattr(a, "sampled_board_frames", False):
             opts["board_scan"] = "sampled"
         if getattr(a, "board_scan_step", None):

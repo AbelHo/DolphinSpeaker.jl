@@ -4,6 +4,7 @@ Run:  .venv/bin/python -I -m pytest -q tools/test_calibrate_rig.py test/calibrat
 Needs ffmpeg/ffprobe. No real data, no Julia; the stage implementations are SimulatedHooks or fakes.
 """
 import re
+import csv
 import json
 import os
 import shutil
@@ -428,6 +429,116 @@ def test_existing_prelabels_are_reused_without_ai(tmp_path, data_root):
     res = c.stage("S4_prelabel")["outputs"]["results"]
     assert res[sessions[0]["session_id"]]["reused"] is True
     assert calls == [sessions[1]["session_dir"]]       # the AI hook ran only where no pre-marks exist
+
+
+def test_merge_sessions_with_an_earlier_campaign(tmp_path, data_root):
+    """T30c: extra_sessions (sealed sessions of an earlier campaign) join the fit of the same rig and setting when
+    merge_sessions is on; the config lists every session, the merge rules and the transfer test; bad folders are left
+    out with a plain item; with the options at their defaults the S6 key has no merge part (earlier keys unchanged)."""
+    old = cr.open_campaign(tmp_path / "old", paths=[data_root], rig=RIG4, options={"simulate": True, "smoke": False, "prelabel": "off"})
+    old.advance()
+    for t in old.review_targets():
+        assert old.finish_review(t["session_dir"], "abel")["ok"]
+    old.advance()
+    sealed = [t["session_dir"] for t in old.review_targets() if t["ingested"]]
+    fitted = [d for d in sealed if (Path(d) / "estimator_review.csv").is_file()]     # the one session the old fit used
+    assert len(sealed) == 2 and len(fitted) == 1
+    c = cr.open_campaign(tmp_path / "new", paths=[data_root], rig=RIG4, options={"simulate": True, "smoke": False, "prelabel": "off"})
+    c.advance()
+    for t in c.review_targets():
+        assert c.finish_review(t["session_dir"], "abel")["ok"]
+    c.advance()
+    plan = c.resolve()
+    assert "merge" not in c._stage_inputs("S6_fit", plan)                        # defaults: key as before T30c
+    units, _ = c._fit_units(plan)
+    assert all(len(u["sessions"]) == 1 for u in units) and not c.merge_sessions("test_rig4") and c.merge_sessions("gopro_d3_A")
+    assert any(n["id"].endswith(".one_session") for n in _)          # this campaign has two sessions of the setting
+    single_key = {u["setting_id"]: u["fit_key"] for u in units}
+    c.set_options(extra_sessions=sealed + [str(tmp_path / "nope")], merge_sessions=True)    # one without a delay table
+    c.advance()
+    plan = c.resolve()
+    assert c._stage_inputs("S6_fit", plan)["merge"]["extra_sessions"][0] == str(Path(sealed[0]).resolve())
+    units, notes = c._fit_units(plan)
+    u = next(u for u in units if len(u["sessions"]) > 1)
+    assert u["fit_key"] != single_key[u["setting_id"]] and [bool(t.get("extra")) for t in u["sessions"]].count(True) == 1
+    cfg = json.loads((Path(u["out_dir"]) / "config_fit_acceptance.json").read_text())
+    assert len(cfg["sessions"]) == 3 and cfg["transfer_previous_profile"] is True
+    assert all((Path(d) / "estimator_review.csv").is_file() for d in cfg["sessions"])       # own sessions got their tables
+    assert cfg["merge_preregistration"].endswith("preregistration_v8_merge.json")
+    fit = c.stage("S6_fit")["outputs"]["fits"][f"test_rig4/{u['setting_id']}"]
+    assert len(fit["session_dirs"]) == 3
+    ids = [i["id"] for i in c.detail_items()]
+    assert f"test_rig4/{u['setting_id']}" in next(i for i in ids if i.endswith(".merged"))
+    assert sum(i.startswith("S6.extra.") and i.endswith(".refused") for i in ids) == 2      # no delay table; no folder
+    c.set_options(merge_sessions=False)
+    units, notes = c._fit_units(c.resolve())
+    assert all(len(u["sessions"]) == 1 for u in units)
+    assert any(n["id"].endswith(".one_session") and "switched off" in n["detail"] for n in notes)
+
+
+def test_review_scope_per_session(tmp_path, data_root):
+    """T30c: the review scope is chosen per calibration with a per-session override; the overview counts the pictures of
+    both choices with the review time; S4 applies each session's choice; a reviewed session's choice is frozen."""
+    c = sim_campaign(tmp_path, data_root, prelabel="off")
+    c.advance(until="S3_prepare")
+    sess = c.stage("S3_prepare")["outputs"]["sessions"]
+    s0, s1 = sess[0], sess[1]
+    d0 = Path(s0["session_dir"])
+    with (d0 / "frames.csv").open(encoding="utf-8") as f:
+        frames = [r["frame_id"] for r in csv.DictReader(f)]
+    with (d0 / "precheck_events.csv").open("w", newline="", encoding="utf-8") as f:     # one gated click
+        w = csv.writer(f)
+        w.writerow(["event_id", "frame_id", "sync_status", "single_rig_ok", "rough_status", "heard_by_other_rig"])
+        for i, fr in enumerate(frames):
+            w.writerow([f"e{i}", fr, "mapped", "true" if i == 0 else "false", "ok", ""])
+    ov = {x["session_id"]: x for x in c.review_scope_overview()["sessions"]}
+    x0 = ov[s0["session_id"]]
+    assert x0["n_all"] == len(frames) and x0["n_gated"] == 1 and not x0["frozen"]
+    assert x0["minutes"]["gated"] == {"ai": 1, "manual": 1} and x0["minutes"]["all"]["manual"] >= x0["minutes"]["all"]["ai"]
+    assert ov[s1["session_id"]]["n_gated"] is None                       # simulated session without a gate table
+    assert "sound checks" in c.review_scope_overview()["explanation"]
+    assert not c.set_review_scope(default="most")["ok"]
+    assert not c.set_review_scope(sessions={"nope": "all"})["ok"]
+    r = c.set_review_scope(default="all", sessions={s0["session_id"]: "gated"})
+    assert r["ok"] and c.options["review_scope"] == {"*": "all", s0["session_id"]: "gated"}
+    assert c.review_scope_2(s0["session_id"], "test_rig4") == "gated" and c.review_scope_2(s1["session_id"], "test_rig4") == "all"
+    assert c._stage_inputs("S4_prelabel", c.resolve())["review_scope"] == {"*": "all", s0["session_id"]: "gated"}
+    c.advance()
+    targets = {t["session_id"]: t for t in c.review_targets()}
+    assert targets[s0["session_id"]]["n_frames"] == 1 and (d0 / "review_scope.json").is_file()
+    assert not (Path(s1["session_dir"]) / "review_scope.json").exists()
+    assert c.finish_review(s0["session_dir"], "abel")["ok"]
+    r = c.set_review_scope(default="all", sessions={s0["session_id"]: "all"})
+    assert not r["ok"] and "already reviewed" in r["message"]
+    r = c.set_review_scope(default="gated")                                # the reviewed session keeps "gated"
+    assert r["ok"] and c.options["review_scope"][s0["session_id"]] == "gated"
+    assert next(x for x in r["overview"]["sessions"] if x["session_id"] == s0["session_id"])["frozen"]
+
+
+def test_pairing_by_simultaneous_recording():
+    """T30c (merge rules rule 6): rigs recorded at the same time are paired whatever their camera settings; one setting
+    keeps the earlier label; a rig is never paired with itself; recordings at other times are not paired."""
+    def clk(sid, rig, setting, start, end):
+        return {"session_id": sid, "rig_id": rig, "setting_id": setting, "start": start, "end": end}
+    t = lambda h, m: f"2026-12-03T{h:02d}:{m:02d}:00+00:00"   # noqa: E731
+    cs = [clk("off_A", "gopro_d3_A", "off", t(14, 47), t(15, 7)), clk("off_B", "gopro_d3_B", "off", t(14, 47), t(15, 8)),
+          clk("bo_A", "gopro_d3_A", "hs_boost", t(15, 20), t(15, 40)), clk("bo_B", "gopro_d3_B", "hs_eis", t(15, 21), t(15, 41)),
+          clk("late_A", "gopro_d3_A", "hs_boost", t(16, 0), t(16, 10)), clk("late_A2", "gopro_d3_A", "hs_boost", t(16, 5), t(16, 15)),
+          clk("lone_B", "gopro_d3_B", "hs_eis", t(17, 0), t(17, 5))]
+    cr._label_clicker_groups(cs)
+    g = {c["session_id"]: c["group"] for c in cs}
+    assert g["off_A"] == g["off_B"] == "off_01"                                   # as before T30c
+    assert g["bo_A"] == g["bo_B"] == "hs_boost-hs_eis_01"                          # mixed settings, recorded together
+    assert g["late_A"] == "hs_boost_01" and g["late_A2"] == "hs_boost_02"         # one rig is never its own partner
+    assert g["lone_B"] == "hs_eis_01"
+
+
+def test_merge_cli_options():
+    """T30c: --extra-session (repeatable) and --merge-sessions reach the options."""
+    p = Path(cr.__file__)
+    src = p.read_text(encoding="utf-8")
+    assert '"--extra-session"' in src and '"--merge-sessions"' in src
+    assert cr.DEFAULT_OPTIONS["merge_sessions"] == "auto" and cr.DEFAULT_OPTIONS["extra_sessions"] == []
 
 
 def test_lens_borrowed_from_another_rig_in_the_same_setting(tmp_path, data_root):

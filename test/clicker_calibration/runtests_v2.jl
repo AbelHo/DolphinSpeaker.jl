@@ -35,6 +35,7 @@ const V2_TEST_FILES=[
     ("test_t29_generic.jl",true),    # T29 generic rigs: generic protocol/fit/gate, identity, sound speed, sync tone, per-recording sync
     ("test_t29_v4.jl",true),         # T29 v4: matched-filter sync bursts, picture lag, generic-4 protocol and lag estimate
     ("test_t30_cross_prior.jl",true), # T30b: cross-check window for camera clock offsets > 2 s
+    ("test_t30_merge.jl",true),      # T30c: merged multi-session fit, runner with several sessions
 ]
 
 """Include `path` in a fresh module, so that globals and constants of the test files cannot collide."""

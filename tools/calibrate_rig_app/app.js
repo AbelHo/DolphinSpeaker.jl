@@ -313,7 +313,62 @@ function tabRun(d) {
       h("span", {cls: "muted"}, "The program stops by itself when it needs you."),
       h("a", {href: "#ai/" + d.id}, "AI settings for this calibration"))),
     forms.length ? [h("h2", {}, "Questions for you"), forms] : null,
+    scopeCard(d),
     card(list)];
+}
+
+// T30c: which pictures to review, chosen per calibration (with a per-session choice) before the AI pre-marks and the review
+const SCOPE_WORDS = {all: "Review everything", gated: "Only the clicks the fit can use"};
+function scopeCard(d) {
+  const s3 = d.stages.find(x => x.id === "S3_prepare");
+  if (!s3 || s3.status !== "done") return null;
+  const box = card(h("p", {cls: "muted"}, "Counting the pictures…"));
+  api("/api/review_scope?id=" + d.id).then(o => box.replaceChildren(...scopeForm(d, o))).catch(showError);
+  return box;
+}
+function scopeForm(d, o) {
+  if (!o.sessions.length) return [h("p", {}, "No clicker recording is prepared yet.")];
+  const first = o.default || (o.sessions.find(x => !x.own_choice) || o.sessions[0]).choice;
+  const radios = {};
+  const radio = v => { radios[v] = h("input", {type: "radio", name: "scope", value: v, checked: first === v, onchange: () => refresh()});
+    return h("label", {style: "display:block"}, radios[v], " ", SCOPE_WORDS[v]); };
+  const campaignChoice = () => radios.gated && radios.gated.checked ? "gated" : "all";
+  const minutes = m => m ? `about ${m.ai} min with AI suggestions, ${m.manual} min by hand` : "";
+  const rows = o.sessions.map(x => {
+    const sel = h("select", {disabled: x.frozen || d.busy, onchange: () => refresh()},
+      h("option", {value: "", selected: !x.own_choice}, "Same as above"),
+      ["all", "gated"].map(v => h("option", {value: v, selected: x.own_choice && x.choice === v}, SCOPE_WORDS[v])));
+    const total = h("td", {});
+    return {x, sel, total, tr: h("tr", {}, h("td", {}, x.label),
+      h("td", {}, x.n_gated != null ? `${x.n_gated} of ${x.n_all}` : `${x.n_all ?? "?"} (no sound check available)`),
+      h("td", {}, x.frozen ? h("span", {}, SCOPE_WORDS[x.choice], badge("reviewed: stays", "plain")) : sel), total)};
+  });
+  const sum = h("p", {});
+  function chosen(r) { return r.x.frozen ? r.x.choice : (r.sel.value || campaignChoice()); }
+  function refresh() {
+    let n = 0, ai = 0, manual = 0;
+    for (const r of rows) {
+      const c = r.x.n_gated == null ? "all" : chosen(r);
+      const m = r.x.minutes[c]; const k = c === "all" ? r.x.n_all : r.x.n_gated;
+      r.total.textContent = `${k ?? "?"} pictures, ${minutes(m)}`;
+      n += k || 0; ai += m ? m.ai : 0; manual += m ? m.manual : 0;
+    }
+    sum.textContent = `In total ${n} pictures: about ${ai} min with AI suggestions, about ${manual} min by hand.`;
+  }
+  const msg = h("p", {role: "status"});
+  const save = act("Save this choice", async () => {
+    const sessions = {};
+    for (const r of rows) if (!r.x.frozen) sessions[r.x.session_id] = r.sel.value || null;
+    const res = await api("/api/review_scope", {id: d.id, default: campaignChoice(), sessions});
+    msg.replaceChildren(badge(res.ok ? "Saved" : "Not saved", res.ok ? "good" : "bad"), " " + res.message);
+  }, {cls: "primary", disabled: d.busy});
+  setTimeout(refresh, 0);
+  return [h("h3", {}, "Which pictures do you want to check?"),
+    h("p", {}, o.explanation),
+    radio("all"), radio("gated"),
+    h("div", {cls: "scroll"}, h("table", {}, h("tr", {}, ["Recording", "Pictures with a usable click", "Choice", "Your review"].map(t => h("th", {}, t))),
+      rows.map(r => r.tr))),
+    sum, h("div", {cls: "row"}, save, h("span", {cls: "muted small"}, "Choose before you press Continue; a reviewed recording keeps its choice.")), msg];
 }
 
 function inlineForm(d, item) {

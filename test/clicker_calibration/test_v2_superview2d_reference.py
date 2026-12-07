@@ -9,10 +9,13 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-spec = importlib.util.spec_from_file_location("checkerboard_intrinsics", HERE.parents[1] / "tools/checkerboard_intrinsics.py")
-ci = importlib.util.module_from_spec(spec)
-sys.modules["checkerboard_intrinsics"] = ci
-spec.loader.exec_module(ci)
+# one module object per test run: process-pool workers pickle its functions by name (T30b)
+ci = sys.modules.get("checkerboard_intrinsics")
+if ci is None:
+    spec = importlib.util.spec_from_file_location("checkerboard_intrinsics", HERE.parents[1] / "tools/checkerboard_intrinsics.py")
+    ci = importlib.util.module_from_spec(spec)
+    sys.modules["checkerboard_intrinsics"] = ci
+    spec.loader.exec_module(ci)
 
 
 def arr(values):

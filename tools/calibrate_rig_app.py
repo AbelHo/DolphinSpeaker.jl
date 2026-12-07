@@ -637,10 +637,13 @@ class App:
 
     def reviews_data(self, c) -> list[dict]:
         out = []
+        # T30c: the measured pace (with AI suggestions / by hand), as on the review-scope card
+        sec = getattr(self.cr, "REVIEW_SECONDS_2", {}).get("manual" if c.options.get("prelabel") == "off" else "ai",
+                                                            SECONDS_PER_FRAME)
         for t in c.review_targets():
             n = t.get("n_frames")
             out.append({"session_dir": t["session_dir"], "label": t["label"], "n_frames": n, "done": t["ingested"],
-                        "minutes": max(1, math.ceil(n * SECONDS_PER_FRAME / 60)) if n else None,
+                        "minutes": max(1, math.ceil(n * sec / 60)) if n else None,
                         "ai": read_json(Path(t["session_dir"]) / "calibrate_rig_prelabel.json", {}).get("message")})
         return out
 
@@ -1024,6 +1027,16 @@ class App:
             self._after_answer(c)
         return {"ok": True}
 
+    # ------------------------------------------------------------ review scope (T30c)
+    def review_scope_data(self, cid) -> dict:
+        """Before the review: per session the pictures with each choice and the time with and without AI pre-marks."""
+        return self.cr.open_campaign(self.work_dir(cid)).review_scope_overview()
+
+    def set_review_scope(self, cid, default=None, sessions=None) -> dict:
+        with self.lock:
+            c = self._open(self.work_dir(cid))
+            return c.set_review_scope(default=default or None, sessions={k: (v or None) for k, v in (sessions or {}).items()})
+
     # ------------------------------------------------------------ review
     def _target(self, c, session_dir) -> dict:
         wanted = str(Path(session_dir).resolve())
@@ -1230,6 +1243,7 @@ GET_ROUTES = {
     "/api/presets": lambda app, q: app.presets(),
     "/api/ai": lambda app, q: app.ai_data(refresh=q.get("refresh") == "1"),
     "/api/rig/template": lambda app, q: app.new_rig_template(q.get("id", ""), q.get("camera_key")),
+    "/api/review_scope": lambda app, q: app.review_scope_data(q.get("id", "")),
 }
 
 POST_ROUTES = {
@@ -1248,6 +1262,7 @@ POST_ROUTES = {
     "/api/sync": lambda app, b: app.set_sync(b["id"], b["session_id"], b.get("method"), b.get("offset_s"), b.get("events")),
     "/api/exclude": lambda app, b: app.exclude(b["id"], b["session_id"], b.get("excluded", True)),
     "/api/review/open": lambda app, b: app.open_review(b["id"], b["session_dir"], b.get("reviewer")),
+    "/api/review_scope": lambda app, b: app.set_review_scope(b["id"], b.get("default"), b.get("sessions")),
     "/api/review/finish": lambda app, b: app.finish_review(b["id"], b["session_dir"], b.get("reviewer")),
     "/api/ai": lambda app, b: app.set_ai(b.get("choice"), b.get("command"), b.get("id")),
     "/api/ai/test": lambda app, b: app.test_ai(b.get("choice"), b.get("command"), b.get("send", False)),

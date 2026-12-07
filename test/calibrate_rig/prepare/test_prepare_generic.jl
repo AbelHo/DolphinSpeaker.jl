@@ -203,6 +203,16 @@ angle_deg(a,b) = rad2deg(acos(clamp(dot(a,b)/(norm(a)*norm(b)), -1, 1)))
         @test_throws ErrorException pg_write_estimator_review(joinpath(SCRATCH,"full_camera_audio"))   # not sealed yet
     end
 
+    @testset "cross-check side a is the first rig folder, whatever the spec order (T30c)" begin
+        root = joinpath(SCRATCH,"two_rigs_reversed")
+        specs = [Dict("rig"=>rig,"device"=>d,"session"=>"syn","mode"=>"light","audio"=>[fx.flac],"videos"=>[fx.vid],
+                      "session_dir"=>joinpath(root,"syn",d)) for d in ("R2","R1")]
+        res = prepare_sessions_generic(specs; resume=false)
+        @test res["syn/cross"]["status"] == "matched"
+        s = read_json(joinpath(root,"syn","cross_device_summary.json"))
+        @test basename(s["dir_a"]) == "R1" && basename(s["dir_b"]) == "R2"
+    end
+
     @testset "two rigs prepared at the same time == one after the other (T25)" begin
         root = joinpath(SCRATCH,"two_rigs_parallel")
         specs = [Dict("rig"=>rig,"device"=>d,"session"=>"syn","mode"=>"light","audio"=>[fx.flac],"videos"=>[fx.vid],

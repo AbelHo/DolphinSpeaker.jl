@@ -198,6 +198,12 @@ def test_full_flow(served, recordings):
     d = served.get(f"/api/campaign?id={cid}")
     assert d["status"]["code"] == "review", (d["status"], d["checklist"])
     assert d["reviews"] and not d["reviews"][0]["done"] and d["reviews"][0]["minutes"] >= 1
+    sc = served.get(f"/api/review_scope?id={cid}")                       # T30c: review scope before the review
+    assert sc["sessions"] and sc["explanation"] and all(x["n_all"] is not None and not x["frozen"] for x in sc["sessions"])
+    first = sc["sessions"][0]["session_id"]
+    res = served.post("/api/review_scope", {"id": cid, "default": "gated", "sessions": {first: "all"}})
+    assert res["ok"] and res["overview"]["default"] == "gated" and res["overview"]["sessions"][0]["choice"] == "all"
+    assert not served.post("/api/review_scope", {"id": cid, "default": "most"})["ok"]
     session = d["reviews"][0]["session_dir"]
     assert "name" in served.post("/api/review/open", {"id": cid, "session_dir": session, "reviewer": " "},
                                  expect=400)["error"]
@@ -210,6 +216,8 @@ def test_full_flow(served, recordings):
     for r in d["reviews"]:
         assert served.post("/api/review/finish", {"id": cid, "session_dir": r["session_dir"], "reviewer": "Ana"})["ok"]
     assert served.get("/api/home")["reviewer"] == "Ana"
+    res = served.post("/api/review_scope", {"id": cid, "default": "gated", "sessions": {first: "gated"}})
+    assert not res["ok"] and "already reviewed" in res["message"]          # frozen once reviewed
 
     # finish
     served.post("/api/continue", {"id": cid})
