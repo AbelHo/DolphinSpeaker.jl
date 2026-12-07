@@ -328,7 +328,9 @@ function install_profile_v2_1(candidate_path::AbstractString; rig_id::AbstractSt
         "Give this calibration a later start date (valid_from), or ask the person who manages the calibrations to retire the old entry.")
     base = "$(rig_id)__$(setting_id)__$(Dates.format(from, "yyyymmdd"))"
     name = base * ".json"; k = 1
-    taken(n) = ispath(joinpath(loc.dir, n)) || any(x -> x.lifted["file"] == n, entries)
+    # a name is taken if a file has it here or in archive/ (retired profiles), or an entry lists it in any folder
+    taken(n) = ispath(joinpath(loc.dir, n)) || ispath(joinpath(loc.dir, "archive", n)) ||
+               any(x -> basename(x.lifted["file"]) == n, entries)
     while taken(name)
         k += 1; name = "$(base)__r$(k).json"
     end
