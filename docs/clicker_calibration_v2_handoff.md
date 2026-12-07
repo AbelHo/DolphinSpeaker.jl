@@ -229,3 +229,34 @@ Plan `reviews/plans/calibrate-rig-generic-rigs-2026-12-01.md` phase 2, rig `rigs
   - review scope (everything / gated) chosen in the app per campaign or recording.
   - The 11-25 sessions are the campaign's `extra_sessions`.
 - **Next:** the user reviews (scope and AI choice on step 3), then Continue runs the merged fits and installs.
+
+## 9. FOLLOW-UP when new checkerboard data arrive (agreed 2026-12-08)
+
+**Why:** the clicks and the board lenses disagree on the focal length (B Off +11%, B On +4%; A Boost board focal 1520 vs 1601
+px from the same clips), see `calibration_records/fit_reports/t30_transfer_20261208.md`. The lens tool's own check flags B Off
+(diagonal FOV 88.8 deg vs about 92.4 expected). 103 of B Off's 115 views came from 2 of its 11 clips, probably a narrow
+range of board angles. Square-on boards pin the distortion; only tilted boards pin the focal length.
+
+**Recording routine** (B Off first; also A Boost; A Off bottom-right; B On optional), per setting:
+- Same camera, setting, housing, underwater. The board is flat and rigid, with no glare.
+- Distances: mostly 0.7-1.5 m (board about 1/4-1/2 of the picture width) plus a few at 2 m or more.
+- 9 positions: centre, 4 corners, 4 edge middles (Off mode: inside the round picture).
+- At each position, hold still 2-3 s for each pose:
+  - square-on;
+  - top edge away, then bottom edge away (30-45 deg);
+  - left edge away, then right edge away (30-45 deg);
+  - optionally a diagonal (one corner away).
+- At a couple of positions, also turn the board 30-45 deg within its own plane.
+- Keep all board corners visible where possible.
+- About 45 poses, about 5 min per setting; one or several clips.
+
+**Then:**
+- Run S1/S2 (dense scan).
+- Check that the board focal agrees with the clicks (B Off clicks: about 1230 px) and that the medium check passes.
+- Rerun the merged fits.
+
+**Optional tool addition (offered, not decided):** a data-check item that reports the spread of board tilts per setting and
+warns when tilted views are missing.
+
+**Not agreed:** a lens amendment "always refine the focal from the clicks (M1)". Discuss with the user before writing it. M1 already
+competes under the current rule (after the `_cf_focal_bounds_2` fix).
