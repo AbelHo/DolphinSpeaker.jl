@@ -119,7 +119,7 @@ The app does the same on the **Results** screen ("Optional: test on a dolphin re
 (GoPro + D3) or `run_contiguous_folders_calibrated_2_1(folder, "path/to/rig.json"; res_dir)` (any rig). A
 per-detection status gives the reason (e.g. `impossible_tdoa` = the delays fit no direction, usually an echo or noise).
 
-## 6. Installed profiles today (2026-12-08)
+## 6. Installed profiles today (2026-12-07)
 
 | Rig | Setting | Profile | Status |
 |---|---|---|---|

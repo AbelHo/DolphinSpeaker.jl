@@ -102,7 +102,7 @@ DEFAULT_OPTIONS = {
     "campaign": None,          # campaign name (default: derived from the folder names)
     "pattern": None,           # checkerboard inner corners, e.g. "9x6" (None: detected)
     "thresholds": None,        # pre-check thresholds passed to T22 (None: T22 defaults)
-    "prelabel": "off",         # "off" (default since 2026-12-08: AI only when chosen) | "default" (codex terra -> claude haiku -> manual) | {"harness", "model", "effort"}
+    "prelabel": "off",         # "off" (default since 2026-12-07: AI only when chosen) | "default" (codex terra -> claude haiku -> manual) | {"harness", "model", "effort"}
     "smoke": False,            # S8 test on a recording, OPTIONAL. A folder or {rig_id: folder} = a dolphin recording to
                                # test; True = the first clicker folder of each rig; False = skip.
     "smoke_mode": "spotcheck", # "spotcheck": audio detection + about smoke_n video frames with their dots, ticked by a
@@ -3304,7 +3304,7 @@ def _session_order_2(t):
 def _label_clicker_groups(clickers):
     """Clicker sessions of different rigs with overlapping times were recorded together: they get the same group label
     (T21 cross-checks a pair with the same 'session' label, and the fit's gate then needs the partner rig).
-    T30c (user decision 2026-12-08, merge rules rule 6): pairing is by simultaneous recording, NOT by camera setting, so
+    T30c (user decision 2026-12-07, merge rules rule 6): pairing is by simultaneous recording, NOT by camera setting, so
     A in HS Boost and B in HS On recorded together are paired like an Off/Off pair. Label: the members' settings
     joined by '-' (one setting: as before T30c, e.g. off_01; mixed: e.g. hs_boost-hs_eis_01), numbered per label."""
     groups = []
