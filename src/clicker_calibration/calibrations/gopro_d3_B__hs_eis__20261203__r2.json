@@ -1,0 +1,1204 @@
+{
+  "metrics": {
+    "event_gate": {
+      "per_session": [
+        {
+          "n_fail_closure": 83,
+          "n_train_pass": 39,
+          "n_heldout_pass": 17,
+          "n_heldout_eligible": 41,
+          "n_pass": 56,
+          "n_eligible": 139,
+          "rule": "cross_device_match_and_closure",
+          "closure_threshold_samples": 0.5,
+          "label_free": true,
+          "matches": {
+            "sha256": "013ac52eecea28fff7be03d5172368608effd78db09b440f5dcc31f0eb1fa13d",
+            "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t25_full/sessions/hs_eis_01__dff62f20ce/cross_device_matches.csv"
+          },
+          "n_train_eligible": 98,
+          "n_fail_match": 2
+        },
+        {
+          "n_fail_closure": 0,
+          "n_train_pass": 167,
+          "n_heldout_pass": 36,
+          "n_heldout_eligible": 36,
+          "n_pass": 203,
+          "n_eligible": 203,
+          "rule": "cross_device_match_and_closure",
+          "closure_threshold_samples": 0.5,
+          "label_free": true,
+          "matches": {
+            "sha256": "aecf28f506c2a2c4b12501c46a186d717708e11fb44ba7dce3f88464d4107af4",
+            "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/sessions/hs_boost-hs_eis_01__229a73e321/cross_device_matches.csv"
+          },
+          "n_train_eligible": 167,
+          "n_fail_match": 0
+        }
+      ]
+    },
+    "c_sensitivity": [
+      {
+        "in_sample_median_deg": 1.9934172442229325,
+        "sound_speed_m_s": 1500.0,
+        "rotation_change_vs_deployment_deg": 0.22969498820015283,
+        "focal_px": 1418.5370258529008
+      },
+      {
+        "in_sample_median_deg": 2.236195273033147,
+        "sound_speed_m_s": 1530.0,
+        "rotation_change_vs_deployment_deg": 0.0,
+        "focal_px": 1418.5370258529008
+      },
+      {
+        "in_sample_median_deg": 2.732095833064301,
+        "sound_speed_m_s": 1560.0,
+        "rotation_change_vs_deployment_deg": 0.20108445552109103,
+        "focal_px": 1418.5370258529008
+      }
+    ],
+    "d3_baseline_in_sample": {
+      "p90_deg": 28.50607831114538,
+      "penalized_median_deg": 4.260490735418479,
+      "coverage": 1.0,
+      "in_frame_coverage": 0.8416988416988417,
+      "n_in_frame": 218,
+      "n_eligible": 259,
+      "n_valid": 259,
+      "p80_deg": 17.928496246737602,
+      "pct_within_10_deg": 69.88416988416988,
+      "median_px_in_frame": 129.2546883070125,
+      "p90_px_in_frame": 571.1527472939624,
+      "median_deg": 4.260490735418479,
+      "pct_within_5_deg": 60.23166023166023
+    },
+    "selection_rule": {
+      "lowest_p90_deg": 36.11813478423872,
+      "tail_guard_window_deg": 0.25,
+      "selected": "M0/srp",
+      "protocol_rule": "version 2 (tail guard)",
+      "order": [
+        "M0/gcc",
+        "M0/srp",
+        "M1/gcc",
+        "M1/srp"
+      ],
+      "lobo_pooled_p90_deg": {
+        "M0/gcc": 31.96279810145095,
+        "M1/gcc": 31.62122023998702,
+        "M1/srp": 36.11813478423872,
+        "M0/srp": 36.83417760023028
+      },
+      "p90_tie_tolerance_deg": 0.7223626956847744,
+      "tail_guard_set": [
+        "M0/srp",
+        "M1/srp"
+      ],
+      "scores_equal_block_mean_median_deg": {
+        "M0/gcc": 7.490977253331422,
+        "M1/gcc": 7.329991231138286,
+        "M1/srp": 6.561189719396009,
+        "M0/srp": 6.693625277648235
+      },
+      "minimum_deg": 6.561189719396009
+    },
+    "fold_stability": {
+      "robust_scale_deg_range": [
+        2.9902910965756155,
+        3.7290318658321
+      ],
+      "shape_range": null,
+      "n_folds": 24,
+      "max_pairwise_rotation_deg": 0.9237975809877466,
+      "n_focal_bound_hits": 0,
+      "interpretation": "fold-to-fold variation is a stability diagnostic, not a confidence interval",
+      "hfov_deg_range": [
+        75.46886916029432,
+        75.46886916029432
+      ],
+      "focal_px_range": [
+        1418.5370258529008,
+        1418.5370258529008
+      ]
+    },
+    "sessions": {
+      "lobo": [
+        {
+          "n_folds": 10,
+          "equal_block_mean_median_deg": 8.185026950194452,
+          "session": 1
+        },
+        {
+          "n_folds": 14,
+          "equal_block_mean_median_deg": 5.6283383686866495,
+          "session": 2
+        }
+      ],
+      "single_session_fits": [
+        {
+          "session": 1,
+          "merged_deployment_in_session": {
+            "p90_deg": 39.70454310638195,
+            "penalized_median_deg": 2.847028328339354,
+            "coverage": 0.9642857142857143,
+            "in_frame_coverage": 0.9107142857142857,
+            "n_in_frame": 51,
+            "n_eligible": 56,
+            "n_valid": 54,
+            "p80_deg": 20.62578230787723,
+            "pct_within_10_deg": 64.28571428571429,
+            "median_px_in_frame": 121.77190726453054,
+            "p90_px_in_frame": 1046.4949516958413,
+            "median_deg": 2.648100351722415,
+            "pct_within_5_deg": 58.92857142857143
+          },
+          "rotation_vs_merged_deployment_deg": 1.3508855341242423,
+          "date": "2026-11-25",
+          "n_events": 56,
+          "session_dir": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t25_full/sessions/hs_eis_01__dff62f20ce/gopro_d3_B",
+          "focal_px": 1418.5370258529008
+        },
+        {
+          "session": 2,
+          "merged_deployment_in_session": {
+            "p90_deg": 32.93685567005231,
+            "penalized_median_deg": 2.0577417801492683,
+            "coverage": 0.9753694581280788,
+            "in_frame_coverage": 0.8423645320197044,
+            "n_in_frame": 171,
+            "n_eligible": 203,
+            "n_valid": 198,
+            "p80_deg": 13.203324038446288,
+            "pct_within_10_deg": 74.8768472906404,
+            "median_px_in_frame": 51.74791053016596,
+            "p90_px_in_frame": 405.7670553821409,
+            "median_deg": 2.009074973821808,
+            "pct_within_5_deg": 70.93596059113301
+          },
+          "rotation_vs_merged_deployment_deg": 0.10077682471388923,
+          "date": "2026-12-03",
+          "n_events": 203,
+          "session_dir": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/sessions/hs_boost-hs_eis_01__229a73e321/gopro_d3_B",
+          "focal_px": 1418.5370258529008
+        }
+      ],
+      "heldout": [
+        {
+          "v2_training_only": {
+            "p90_deg": 52.5827177979305,
+            "penalized_median_deg": 3.381110635520872,
+            "coverage": 1.0,
+            "in_frame_coverage": 1.0,
+            "n_in_frame": 17,
+            "n_eligible": 17,
+            "n_valid": 17,
+            "p80_deg": 32.800299527099384,
+            "pct_within_10_deg": 52.94117647058823,
+            "median_px_in_frame": 140.42593250188511,
+            "p90_px_in_frame": 1604.406106043532,
+            "median_deg": 3.381110635520872,
+            "pct_within_5_deg": 52.94117647058823
+          },
+          "n_heldout": 17,
+          "date": "2026-11-25",
+          "uncalibrated_baseline": {
+            "p90_deg": 53.00765146301974,
+            "penalized_median_deg": 6.492638977005331,
+            "coverage": 1.0,
+            "in_frame_coverage": 0.9411764705882353,
+            "n_in_frame": 16,
+            "n_eligible": 17,
+            "n_valid": 17,
+            "p80_deg": 34.28148090585854,
+            "pct_within_10_deg": 52.94117647058823,
+            "median_px_in_frame": 289.28753682432335,
+            "p90_px_in_frame": 1655.0466246412293,
+            "median_deg": 6.492638977005331,
+            "pct_within_5_deg": 29.41176470588235
+          },
+          "session_dir": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t25_full/sessions/hs_eis_01__dff62f20ce/gopro_d3_B",
+          "session": 1
+        },
+        {
+          "v2_training_only": {
+            "p90_deg": 33.72841327767269,
+            "penalized_median_deg": 1.744502349486492,
+            "coverage": 0.9722222222222222,
+            "in_frame_coverage": 0.7777777777777778,
+            "n_in_frame": 28,
+            "n_eligible": 36,
+            "n_valid": 35,
+            "p80_deg": 13.360665944854501,
+            "pct_within_10_deg": 69.44444444444444,
+            "median_px_in_frame": 46.292971813239106,
+            "p90_px_in_frame": 287.91280840089917,
+            "median_deg": 1.7440086222378497,
+            "pct_within_5_deg": 63.888888888888886
+          },
+          "n_heldout": 36,
+          "date": "2026-12-03",
+          "uncalibrated_baseline": {
+            "p90_deg": 23.386252966033165,
+            "penalized_median_deg": 4.708953563692933,
+            "coverage": 1.0,
+            "in_frame_coverage": 0.6944444444444444,
+            "n_in_frame": 25,
+            "n_eligible": 36,
+            "n_valid": 36,
+            "p80_deg": 20.049728059257106,
+            "pct_within_10_deg": 66.66666666666667,
+            "median_px_in_frame": 139.42642249308946,
+            "p90_px_in_frame": 383.0058196855206,
+            "median_deg": 4.708953563692933,
+            "pct_within_5_deg": 55.55555555555556
+          },
+          "session_dir": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/sessions/hs_boost-hs_eis_01__229a73e321/gopro_d3_B",
+          "session": 2
+        }
+      ]
+    },
+    "eis": {
+      "selected": {
+        "convention": "none",
+        "p90_deg": 36.68864572716841,
+        "penalized_median_deg": 2.641687026093904,
+        "coverage": 0.9811320754716981,
+        "in_frame_coverage": 0.8490566037735849,
+        "n_in_frame": 45,
+        "n_eligible": 53,
+        "n_valid": 52,
+        "p80_deg": 19.989391161226983,
+        "pct_within_10_deg": 64.15094339622641,
+        "median_px_in_frame": 66.3623113392808,
+        "p90_px_in_frame": 617.3788700665848,
+        "median_deg": 2.6301950655502395,
+        "pct_within_5_deg": 60.37735849056604
+      },
+      "selected_convention": "none",
+      "best_selectable_convention": {
+        "convention": "wxyz/s+1/(x,y,z)",
+        "p90_deg": 36.69845824665605,
+        "penalized_median_deg": 2.6262979482817315,
+        "coverage": 0.9811320754716981,
+        "in_frame_coverage": 0.8490566037735849,
+        "n_in_frame": 45,
+        "n_eligible": 53,
+        "n_valid": 52,
+        "p80_deg": 19.98997631162963,
+        "pct_within_10_deg": 64.15094339622641,
+        "median_px_in_frame": 65.65052724610457,
+        "p90_px_in_frame": 617.4383279149667,
+        "median_deg": 2.6093028402505936,
+        "pct_within_5_deg": 60.37735849056604
+      },
+      "without_eis": {
+        "convention": "none",
+        "p90_deg": 36.68864572716841,
+        "penalized_median_deg": 2.641687026093904,
+        "coverage": 0.9811320754716981,
+        "in_frame_coverage": 0.8490566037735849,
+        "n_in_frame": 45,
+        "n_eligible": 53,
+        "n_valid": 52,
+        "p80_deg": 19.989391161226983,
+        "pct_within_10_deg": 64.15094339622641,
+        "median_px_in_frame": 66.3623113392808,
+        "p90_px_in_frame": 617.3788700665848,
+        "median_deg": 2.6301950655502395,
+        "pct_within_5_deg": 60.37735849056604
+      }
+    },
+    "uncalibrated_in_sample": {
+      "p90_deg": 28.50607831114538,
+      "penalized_median_deg": 4.260490735418479,
+      "coverage": 1.0,
+      "in_frame_coverage": 0.8416988416988417,
+      "n_in_frame": 218,
+      "n_eligible": 259,
+      "n_valid": 259,
+      "p80_deg": 17.928496246737602,
+      "pct_within_10_deg": 69.88416988416988,
+      "median_px_in_frame": 129.2546883070125,
+      "p90_px_in_frame": 571.1527472939624,
+      "median_deg": 4.260490735418479,
+      "pct_within_5_deg": 60.23166023166023
+    },
+    "lens_coverage": {
+      "events_per_region": {
+        "bottom_centre": 59,
+        "top_left": 3,
+        "top_centre": 7,
+        "mid_right": 21,
+        "bottom_left": 28,
+        "centre": 89,
+        "top_right": 1,
+        "bottom_right": 14,
+        "mid_left": 37
+      },
+      "angles_covered": {
+        "p90_deg": 39.527318313539865,
+        "penalized_median_deg": 2.236195273033147,
+        "coverage": 1.0,
+        "in_frame_coverage": 0.0,
+        "n_in_frame": 0,
+        "n_eligible": 253,
+        "n_valid": 253,
+        "p80_deg": 18.38188846403237,
+        "pct_within_10_deg": 72.33201581027669,
+        "median_px_in_frame": null,
+        "p90_px_in_frame": null,
+        "median_deg": 2.236195273033147,
+        "pct_within_5_deg": 67.98418972332016
+      },
+      "n_in_thin_cell": 6,
+      "intrinsics": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/intrinsics/gopro_d3_B__hs_eis__c271485e15/gopro_d3_B/hs_eis/intrinsics.json",
+      "n_events": 259,
+      "n_under_covered_heldout": 3,
+      "note": "annotation pixels against the checkerboard corner coverage of the prior's intrinsics.json; descriptive, no exclusion",
+      "angles_under_covered": {
+        "p90_deg": 17.734665987411358,
+        "penalized_median_deg": 2.037676244567489,
+        "coverage": 1.0,
+        "in_frame_coverage": 0.0,
+        "n_in_frame": 0,
+        "n_eligible": 6,
+        "n_valid": 6,
+        "p80_deg": 2.616763281263511,
+        "pct_within_10_deg": 83.33333333333333,
+        "median_px_in_frame": null,
+        "p90_px_in_frame": null,
+        "median_deg": 2.037676244567489,
+        "pct_within_5_deg": 83.33333333333333
+      },
+      "n_in_failing_region": 0,
+      "n_under_covered": 6,
+      "regions": {
+        "bottom_centre": {
+          "cells": 24,
+          "ok": true,
+          "covered_cells": 24,
+          "corners": 1137
+        },
+        "top_left": {
+          "cells": 12,
+          "ok": true,
+          "covered_cells": 12,
+          "corners": 356
+        },
+        "top_centre": {
+          "cells": 24,
+          "ok": true,
+          "covered_cells": 24,
+          "corners": 1117
+        },
+        "mid_right": {
+          "cells": 12,
+          "ok": true,
+          "covered_cells": 11,
+          "corners": 394
+        },
+        "bottom_left": {
+          "cells": 12,
+          "ok": true,
+          "covered_cells": 11,
+          "corners": 215
+        },
+        "centre": {
+          "cells": 24,
+          "ok": true,
+          "covered_cells": 24,
+          "corners": 1685
+        },
+        "top_right": {
+          "cells": 12,
+          "ok": true,
+          "covered_cells": 12,
+          "corners": 409
+        },
+        "bottom_right": {
+          "cells": 12,
+          "ok": true,
+          "covered_cells": 9,
+          "corners": 241
+        },
+        "mid_left": {
+          "cells": 12,
+          "ok": true,
+          "covered_cells": 12,
+          "corners": 422
+        }
+      }
+    },
+    "baseline_kind": "d3_baseline (2.0 definition)",
+    "fit_estimator": "srp",
+    "temporal_consensus_pm3s": {
+      "heldout_unflagged": {
+        "p90_deg": 16.77109699378284,
+        "penalized_median_deg": 1.873489589524445,
+        "coverage": 1.0,
+        "in_frame_coverage": 0.9696969696969697,
+        "n_in_frame": 32,
+        "n_eligible": 33,
+        "n_valid": 33,
+        "p80_deg": 10.885161243245058,
+        "pct_within_10_deg": 75.75757575757575,
+        "median_px_in_frame": 48.92860941824522,
+        "p90_px_in_frame": 410.2760538421725,
+        "median_deg": 1.873489589524445,
+        "pct_within_5_deg": 69.6969696969697
+      },
+      "n_flagged": 74
+    },
+    "heldout_d3_baseline": {
+      "p90_deg": 26.54876398532228,
+      "penalized_median_deg": 5.1131253093497415,
+      "coverage": 1.0,
+      "in_frame_coverage": 0.7735849056603774,
+      "n_in_frame": 41,
+      "n_eligible": 53,
+      "n_valid": 53,
+      "p80_deg": 20.862923967895583,
+      "pct_within_10_deg": 62.264150943396224,
+      "median_px_in_frame": 172.71671568406285,
+      "p90_px_in_frame": 639.8594813184827,
+      "median_deg": 5.1131253093497415,
+      "pct_within_5_deg": 47.16981132075472
+    },
+    "heldout_reused_training_only": {
+      "p90_deg": 36.68864572716841,
+      "penalized_median_deg": 2.641687026093904,
+      "coverage": 0.9811320754716981,
+      "in_frame_coverage": 0.8490566037735849,
+      "n_in_frame": 45,
+      "n_eligible": 53,
+      "n_valid": 52,
+      "p80_deg": 19.989391161226983,
+      "pct_within_10_deg": 64.15094339622641,
+      "median_px_in_frame": 66.3623113392808,
+      "p90_px_in_frame": 617.3788700665848,
+      "median_deg": 2.6301950655502395,
+      "pct_within_5_deg": 60.37735849056604
+    },
+    "lobo_equal_block_mean_median_deg": 6.693625277648235,
+    "deployment_in_sample": {
+      "p90_deg": 34.222933399081285,
+      "penalized_median_deg": 2.236195273033148,
+      "coverage": 0.972972972972973,
+      "in_frame_coverage": 0.8571428571428571,
+      "n_in_frame": 222,
+      "n_eligible": 259,
+      "n_valid": 252,
+      "p80_deg": 15.854740575979339,
+      "pct_within_10_deg": 72.58687258687259,
+      "median_px_in_frame": 57.8295282634286,
+      "p90_px_in_frame": 542.1221759903066,
+      "median_deg": 2.120578124049633,
+      "pct_within_5_deg": 68.33976833976834
+    },
+    "heldout_uncalibrated_baseline": {
+      "p90_deg": 26.54876398532228,
+      "penalized_median_deg": 5.1131253093497415,
+      "coverage": 1.0,
+      "in_frame_coverage": 0.7735849056603774,
+      "n_in_frame": 41,
+      "n_eligible": 53,
+      "n_valid": 53,
+      "p80_deg": 20.862923967895583,
+      "pct_within_10_deg": 62.264150943396224,
+      "median_px_in_frame": 172.71671568406285,
+      "p90_px_in_frame": 639.8594813184827,
+      "median_deg": 5.1131253093497415,
+      "pct_within_5_deg": 47.16981132075472
+    },
+    "transfer": [
+      {
+        "profile": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/src/clicker_calibration/calibrations/clicker_20261125_B_hs_eis_v2.json",
+        "sha256": "5a634a6f8721f5c94a8ca214b3563c7bfdad7d6ec47b833d5a26f541a1a2f707",
+        "per_session": [
+          {
+            "heldout_ref_v2_training_lens": {
+              "p90_deg": 51.446673301178166,
+              "penalized_median_deg": 2.7207331542281477,
+              "coverage": 1.0,
+              "in_frame_coverage": 1.0,
+              "n_in_frame": 17,
+              "n_eligible": 17,
+              "n_valid": 17,
+              "p80_deg": 31.77422395773782,
+              "pct_within_10_deg": 58.8235294117647,
+              "median_px_in_frame": 111.40252996520317,
+              "p90_px_in_frame": 1548.9849256526531,
+              "median_deg": 2.7207331542281477,
+              "pct_within_5_deg": 52.94117647058823
+            },
+            "date": "2026-11-25",
+            "all_eligible_ref_v2_deploy_lens": {
+              "p90_deg": 38.664887668643935,
+              "penalized_median_deg": 2.506593653888128,
+              "coverage": 0.9642857142857143,
+              "in_frame_coverage": 0.9285714285714286,
+              "n_in_frame": 52,
+              "n_eligible": 56,
+              "n_valid": 54,
+              "p80_deg": 20.148654014375353,
+              "pct_within_10_deg": 66.07142857142857,
+              "median_px_in_frame": 73.65036692591016,
+              "p90_px_in_frame": 1001.8151632634774,
+              "median_deg": 2.4329894753012784,
+              "pct_within_5_deg": 58.92857142857143
+            },
+            "session_dir": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t25_full/sessions/hs_eis_01__dff62f20ce/gopro_d3_B",
+            "session": 1
+          },
+          {
+            "heldout_ref_v2_training_lens": {
+              "p90_deg": 33.997807199210065,
+              "penalized_median_deg": 2.121792965373003,
+              "coverage": 0.9722222222222222,
+              "in_frame_coverage": 0.7777777777777778,
+              "n_in_frame": 28,
+              "n_eligible": 36,
+              "n_valid": 35,
+              "p80_deg": 12.015316762275022,
+              "pct_within_10_deg": 75.0,
+              "median_px_in_frame": 54.85786951323121,
+              "p90_px_in_frame": 252.90579716492732,
+              "median_deg": 2.078425782789282,
+              "pct_within_5_deg": 63.888888888888886
+            },
+            "date": "2026-12-03",
+            "all_eligible_ref_v2_deploy_lens": {
+              "p90_deg": 32.282688971904506,
+              "penalized_median_deg": 2.078425782789282,
+              "coverage": 0.9704433497536946,
+              "in_frame_coverage": 0.8719211822660099,
+              "n_in_frame": 177,
+              "n_eligible": 203,
+              "n_valid": 197,
+              "p80_deg": 11.222539387907888,
+              "pct_within_10_deg": 76.35467980295566,
+              "median_px_in_frame": 60.32574187699022,
+              "p90_px_in_frame": 392.05545826320514,
+              "median_deg": 2.017794415556251,
+              "pct_within_5_deg": 70.93596059113301
+            },
+            "session_dir": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/sessions/hs_boost-hs_eis_01__229a73e321/gopro_d3_B",
+            "session": 2
+          }
+        ],
+        "eis_convention": "none",
+        "heldout_ref_v2_training_lens": {
+          "p90_deg": 36.51072486103197,
+          "penalized_median_deg": 2.543368088357985,
+          "coverage": 0.9811320754716981,
+          "in_frame_coverage": 0.8490566037735849,
+          "n_in_frame": 45,
+          "n_eligible": 53,
+          "n_valid": 52,
+          "p80_deg": 19.14687035868037,
+          "pct_within_10_deg": 69.81132075471699,
+          "median_px_in_frame": 72.89462390524224,
+          "p90_px_in_frame": 583.9651429781798,
+          "median_deg": 2.506593653888128,
+          "pct_within_5_deg": 60.37735849056604
+        },
+        "rotation_vs_this_session_deg": 1.1504336902528844,
+        "all_eligible_ref_v2_deploy_lens": {
+          "p90_deg": 33.29297814416646,
+          "penalized_median_deg": 2.2035605835200434,
+          "coverage": 0.9691119691119691,
+          "in_frame_coverage": 0.8841698841698842,
+          "n_in_frame": 229,
+          "n_eligible": 259,
+          "n_valid": 251,
+          "p80_deg": 14.97625646502666,
+          "pct_within_10_deg": 74.13127413127413,
+          "median_px_in_frame": 61.79090319353903,
+          "p90_px_in_frame": 540.4217570689955,
+          "median_deg": 2.141030261541619,
+          "pct_within_5_deg": 68.33976833976834
+        }
+      }
+    ],
+    "angular_error_definition": "predicted pixel and annotated pixel back-projected through the SAME reference lens (the lens of the compared v2 model: fold lens for leave-block-out, training-only lens for held-out, deployment lens for in-sample) and the angle between the rays; a prediction without a pixel is invalid; pixel errors only for in-frame predictions; v1, v2 and the uncalibrated D3 baseline use identical events"
+  },
+  "method": "agnostic",
+  "sound_speed_role": "runtime_environment",
+  "event_gate": {
+    "per_session": [
+      {
+        "n_fail_closure": 83,
+        "n_train_pass": 39,
+        "n_heldout_pass": 17,
+        "n_heldout_eligible": 41,
+        "n_pass": 56,
+        "n_eligible": 139,
+        "rule": "cross_device_match_and_closure",
+        "closure_threshold_samples": 0.5,
+        "label_free": true,
+        "matches": {
+          "sha256": "013ac52eecea28fff7be03d5172368608effd78db09b440f5dcc31f0eb1fa13d",
+          "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t25_full/sessions/hs_eis_01__dff62f20ce/cross_device_matches.csv"
+        },
+        "n_train_eligible": 98,
+        "n_fail_match": 2
+      },
+      {
+        "n_fail_closure": 0,
+        "n_train_pass": 167,
+        "n_heldout_pass": 36,
+        "n_heldout_eligible": 36,
+        "n_pass": 203,
+        "n_eligible": 203,
+        "rule": "cross_device_match_and_closure",
+        "closure_threshold_samples": 0.5,
+        "label_free": true,
+        "matches": {
+          "sha256": "aecf28f506c2a2c4b12501c46a186d717708e11fb44ba7dce3f88464d4107af4",
+          "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/sessions/hs_boost-hs_eis_01__229a73e321/cross_device_matches.csv"
+        },
+        "n_train_eligible": 167,
+        "n_fail_match": 0
+      }
+    ]
+  },
+  "sound_speed_m_s": 1530.0,
+  "rig": {
+    "label": "GoPro B on D3 (0.18 m triangle)",
+    "sound_speed_m_s": null,
+    "medium": "water",
+    "rig_sha256": "0d5c94d44bffad9f9eb1195d504d1f2e8b32d8510af84733ee8242b41d0deb8d",
+    "mount": {
+      "remount_declared": false,
+      "mounted_on": "2026-02-01"
+    },
+    "camera": {
+      "name": "GoPro B",
+      "settings": [
+        {
+          "label": "HyperSmooth Boost",
+          "id": "hs_boost",
+          "match": {
+            "zfov_deg": 122.113,
+            "eis_mode": "HS Boost"
+          }
+        },
+        {
+          "label": "HyperSmooth On",
+          "id": "hs_eis",
+          "match": {
+            "zfov_deg": 138.034,
+            "eis_mode": "HS EIS"
+          }
+        },
+        {
+          "label": "Stabilisation off",
+          "id": "off",
+          "match": {
+            "zfov_deg": 148.277,
+            "eis_mode": "Off"
+          }
+        }
+      ],
+      "match": {
+        "casn": "C3441327549773"
+      }
+    },
+    "rig_id": "gopro_d3_B",
+    "sync": {
+      "method": "camera_audio"
+    },
+    "frames": {
+      "camera": "x_right_y_up_z_forward",
+      "array": "x_right_y_up_z_forward"
+    },
+    "source": {
+      "kind": "clicker",
+      "threshold": null,
+      "band_hz": null,
+      "min_spacing_s": null
+    },
+    "array": {
+      "sensors": [
+        {
+          "recorder_channel": 3,
+          "position_m": [
+            0.09000000000000001,
+            -0.05196152422706631,
+            0.0
+          ],
+          "id": "h3"
+        },
+        {
+          "recorder_channel": 4,
+          "position_m": [
+            6.363451432349441e-18,
+            0.10392304845413264,
+            0.0
+          ],
+          "id": "h4"
+        },
+        {
+          "recorder_channel": 5,
+          "position_m": [
+            -0.09,
+            -0.05196152422706633,
+            0.0
+          ],
+          "id": "h5"
+        }
+      ],
+      "recorder": {
+        "name": "Zoom F6",
+        "n_channels": 5,
+        "sample_rate_hz": 192000
+      },
+      "reference": "h5",
+      "array_id": "d3_triangle_0p18",
+      "front_hint": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "position_uncertainty_m": 0.001
+    },
+    "schema_version": "calibrate_rig/rig/1"
+  },
+  "camera_identity": {
+    "name": "GoPro B",
+    "source": "gpmf",
+    "gpmf": {
+      "ZFOV": 138.0339813232422,
+      "LINF": "LKO2032804403377",
+      "CASN": "C3441327549773",
+      "CAME": {
+        "hex": "2d3cdf07ae1cfa8cdc238a32fa51cd23",
+        "bytes": 16
+      },
+      "EISA": "HS EIS",
+      "VFOV": "S"
+    },
+    "container": {
+      "codec": "h264",
+      "model": null,
+      "has_audio": true,
+      "nb_frames": 31860,
+      "fps": 59.9401,
+      "height": 1520,
+      "make": null,
+      "width": 2704,
+      "rotation_deg": 0,
+      "serial": null,
+      "pix_fmt": "yuvj420p"
+    }
+  },
+  "valid_until": null,
+  "provenance": {
+    "lens_family": "superview2d",
+    "fit_v2_1_source_sha256": {
+      "array_model.jl": "f66c85a71652c81e8e46da7b3b0adf01686f42d8fd5877c9fb5c05f7ea52899d",
+      "fit_v2_1.jl": "8893cdbee9a31e7209c789a090354d3e45287984a6fc79a67a58536688222349",
+      "calibration_v2_1.jl": "6627ead6e899cf9bf4e415a9ef746a8b375c0d6cfdb85b3db73458dfcdfe0448",
+      "fit_multi_2.jl": "4d79fca53614a54b75b246f8258167af04dce67f52b50f385e648b431d58d4ca"
+    },
+    "rig": {
+      "rig_id": "gopro_d3_B",
+      "sha256": "0d5c94d44bffad9f9eb1195d504d1f2e8b32d8510af84733ee8242b41d0deb8d",
+      "array": "ArrayModel(N=3, planar, ref=h5, aperture=0.18 m)"
+    },
+    "source_sha256": {
+      "source/constrained_fit.jl": "807e8636d21db19613f16c521dc8eca2b62e89a6396161a3695f786a36ee3881",
+      "source/calibration_v2.jl": "29e5c4af52d7f62c9911940f48c19beef3ae5c0596dcb92c9ea13324398da89e",
+      "source/support.jl": "7289415e166c3a2560ada07c8bf9335dce014d9bb49cee5d9b64745a1f6b27d7",
+      "source/srp_review.jl": "bfc26d970ade528d8e375c23ac69e0ea6ef9481ddede6376223fe67b7c7a797e",
+      "source/physical_fit.jl": "ea429cbc34fbdac3f96044f6acec4256988fae3314185f36cb54021306bf3b8d",
+      "source/prepare.jl": "46c778b6021ff762fa9bfe33b17e84d537d5936304bf4eeca9136b5b867605ff",
+      "source/method_refinement.jl": "fef3befdc165c2ce86e467e3cf5c87f05ba3041cf613456b53d3ae6644e86b55"
+    },
+    "software": {
+      "Julia": "1.12.6",
+      "Optim": "1.13.3"
+    },
+    "sessions": [
+      {
+        "index": 1,
+        "session_dir": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t25_full/sessions/hs_eis_01__dff62f20ce/gopro_d3_B",
+        "block_offset": 0,
+        "event_gate": {
+          "n_fail_closure": 83,
+          "n_train_pass": 39,
+          "n_heldout_pass": 17,
+          "n_heldout_eligible": 41,
+          "n_pass": 56,
+          "n_eligible": 139,
+          "rule": "cross_device_match_and_closure",
+          "closure_threshold_samples": 0.5,
+          "label_free": true,
+          "matches": {
+            "sha256": "013ac52eecea28fff7be03d5172368608effd78db09b440f5dcc31f0eb1fa13d",
+            "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t25_full/sessions/hs_eis_01__dff62f20ce/cross_device_matches.csv"
+          },
+          "n_train_eligible": 98,
+          "n_fail_match": 2
+        },
+        "n_eligible_after_gate": 56,
+        "time_offset_s": 0.0,
+        "date": "2026-11-25",
+        "sound_speed": {
+          "m_s": 1530.0,
+          "source": "protocol clicker-constrained-v2-protocol/6.0 sound_speed_m_s (fixed)"
+        },
+        "input_hashes": {
+          "physical_fit_source_sha256": "ea429cbc34fbdac3f96044f6acec4256988fae3314185f36cb54021306bf3b8d",
+          "fit_v2_1_source_sha256": "8893cdbee9a31e7209c789a090354d3e45287984a6fc79a67a58536688222349",
+          "annotations_sha256": "8b6ffd0187753ce825fe48f8fe1c47451f21d096bc1549ea5c7062b41f3744a3",
+          "split.json": "638513636996e4adb0dea8aaa43a9a17951a5aec92a23987d4eb3afbc17f4245",
+          "estimator_review.csv": "9c3a410a2ffd652b3f934de91726113cc48b77b831a7da1ff7be6222b7c41cad",
+          "session.json": "f9181a258737fa171eef14754568ae394635c398396c90fad1d80a45160be46e",
+          "support_source_sha256": "7289415e166c3a2560ada07c8bf9335dce014d9bb49cee5d9b64745a1f6b27d7",
+          "event_iori.csv": "3915d5b2726822f2fd805d51d5c2b348c8340fd5d8a900ba555b267707193306",
+          "frames_sha256": "51d1abb6c716d231273ab6b88b920b63b7ed80c29991aef6f9871ceec1e0db01",
+          "annotations_complete_sha256": "8f8e0b8517aea8ce86c84ce4314ad110f95ed2418a40da72f6b294f9851888cd",
+          "events_sha256": "869838162b73e0fad9e3cc0a823c613bbf94c77867b90b7301f252e1867831ed"
+        },
+        "eis_mode": "HS EIS"
+      },
+      {
+        "index": 2,
+        "session_dir": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/sessions/hs_boost-hs_eis_01__229a73e321/gopro_d3_B",
+        "block_offset": 10000,
+        "event_gate": {
+          "n_fail_closure": 0,
+          "n_train_pass": 167,
+          "n_heldout_pass": 36,
+          "n_heldout_eligible": 36,
+          "n_pass": 203,
+          "n_eligible": 203,
+          "rule": "cross_device_match_and_closure",
+          "closure_threshold_samples": 0.5,
+          "label_free": true,
+          "matches": {
+            "sha256": "aecf28f506c2a2c4b12501c46a186d717708e11fb44ba7dce3f88464d4107af4",
+            "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/sessions/hs_boost-hs_eis_01__229a73e321/cross_device_matches.csv"
+          },
+          "n_train_eligible": 167,
+          "n_fail_match": 0
+        },
+        "n_eligible_after_gate": 203,
+        "time_offset_s": 1.0e7,
+        "date": "2026-12-03",
+        "sound_speed": {
+          "m_s": 1530.0,
+          "source": "protocol clicker-constrained-v2-protocol/6.0 sound_speed_m_s (fixed)"
+        },
+        "input_hashes": {
+          "physical_fit_source_sha256": "ea429cbc34fbdac3f96044f6acec4256988fae3314185f36cb54021306bf3b8d",
+          "fit_v2_1_source_sha256": "8893cdbee9a31e7209c789a090354d3e45287984a6fc79a67a58536688222349",
+          "annotations_sha256": "be6726ac462d12fd975386f9c02341818f3b8afd7d52a127755f864bdc3ba0d3",
+          "split.json": "95ea8c82b3bb1508cc4e2699e4767ed083a96c9e1ad9fd5e84f6ab2bac8cc1ae",
+          "estimator_review.csv": "d9b943cee96b03dfad20b7506b9ecf8e0002f3c016d70a5f0b907e52513ec834",
+          "session.json": "c4a1242948e252511d41120b7934071df89a62148eccd0ea6a7729f9f2db20ef",
+          "support_source_sha256": "7289415e166c3a2560ada07c8bf9335dce014d9bb49cee5d9b64745a1f6b27d7",
+          "event_iori.csv": "01e922ee603875b99dd866f8da37fce3b0a258760d09627373803f978612a0d3",
+          "frames_sha256": "7a23acddf9c52892bcedab1745fee669ac938c8ee7c9bf1867956840d4627a47",
+          "annotations_complete_sha256": "3358daef664752a9380eb137fb5504522e8dd59e7f244f51f6f77706b4a28ad8",
+          "events_sha256": "2dcfb5efb072d64fccecf634c14f4b7eac1927a197a17507dea34c4fb5f42fc5"
+        },
+        "eis_mode": "HS EIS"
+      }
+    ],
+    "estimators_available": [
+      "gcc",
+      "srp"
+    ],
+    "image_circle_required": false,
+    "merge": {
+      "block_stride": 10000,
+      "time_stride_s": 1.0e7,
+      "lens_prior_for_all_sessions": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/intrinsics/gopro_d3_B__hs_eis__c271485e15/gopro_d3_B/hs_eis/intrinsics.json",
+      "per_session": "gate, sound speed, sync, sealed split, blocks",
+      "n_sessions": 2,
+      "rules": {
+        "sha256": "41ad0cafa683687d2f793dacac961ff6a4873d49ee8770ffaa318f55cd4a0290",
+        "id": "v8_merge",
+        "path": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_records/preregistration/preregistration_v8_merge.json"
+      },
+      "shared": "one rotation (+ focal scale of the model ladder), one lens prior, one EIS convention"
+    },
+    "selection_sha256": "716836ae01789793157dfbb51719c7bddf508ec2da247e5023b1bcceec832186",
+    "evaluation_sha256": "19ddfb156eb94370bc331c4a30adfd7b9880d44972d484360247c51350012a75",
+    "lens_prior": {
+      "sha256": "e53245525dd770c1510544c98efc9e70299d2146bb350b69a952170fc844685c",
+      "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/intrinsics/gopro_d3_B__hs_eis__c271485e15/gopro_d3_B/hs_eis/intrinsics.json"
+    },
+    "created_utc": "2026-12-07T11:40:08.215Z",
+    "preregistration": {
+      "sha256": "c13ce87f3e50939cbe91a886c3ca173105c9b5c88652730f23bbca4cf367e1b2",
+      "path": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_records/preregistration/preregistration_v6.json"
+    },
+    "image_circle_source": "none",
+    "input_hashes": {
+      "physical_fit_source_sha256": "ea429cbc34fbdac3f96044f6acec4256988fae3314185f36cb54021306bf3b8d",
+      "fit_v2_1_source_sha256": "8893cdbee9a31e7209c789a090354d3e45287984a6fc79a67a58536688222349",
+      "annotations_sha256": "8b6ffd0187753ce825fe48f8fe1c47451f21d096bc1549ea5c7062b41f3744a3",
+      "split.json": "638513636996e4adb0dea8aaa43a9a17951a5aec92a23987d4eb3afbc17f4245",
+      "estimator_review.csv": "9c3a410a2ffd652b3f934de91726113cc48b77b831a7da1ff7be6222b7c41cad",
+      "session.json": "f9181a258737fa171eef14754568ae394635c398396c90fad1d80a45160be46e",
+      "support_source_sha256": "7289415e166c3a2560ada07c8bf9335dce014d9bb49cee5d9b64745a1f6b27d7",
+      "event_iori.csv": "3915d5b2726822f2fd805d51d5c2b348c8340fd5d8a900ba555b267707193306",
+      "frames_sha256": "51d1abb6c716d231273ab6b88b920b63b7ed80c29991aef6f9871ceec1e0db01",
+      "annotations_complete_sha256": "8f8e0b8517aea8ce86c84ce4314ad110f95ed2418a40da72f6b294f9851888cd",
+      "events_sha256": "869838162b73e0fad9e3cc0a823c613bbf94c77867b90b7301f252e1867831ed"
+    },
+    "protocol_kind": "d3",
+    "session": {
+      "date": "2026-11-25",
+      "eis_mode": "HS EIS"
+    },
+    "git_commit": "33fb76496ab7816ed434d9d1db7d18585b16e26e",
+    "stabilisation_source": "gpmf EISA",
+    "sound_speed": {
+      "m_s": 1530.0,
+      "per_session_m_s": [
+        1530.0,
+        1530.0
+      ],
+      "source": "protocol clicker-constrained-v2-protocol/6.0 sound_speed_m_s (fixed)"
+    },
+    "session_dir": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t25_full/sessions/hs_eis_01__dff62f20ce/gopro_d3_B"
+  },
+  "reference_physical_channel": 5,
+  "height": 1520,
+  "zfov_deg": 138.0339813232422,
+  "eis_correction": {
+    "selected": "none",
+    "selection": "protocol 4 stage B, training leave-block-out",
+    "best_selectable_convention": "wxyz/s+1/(x,y,z)",
+    "applied": false,
+    "evaluated": true
+  },
+  "device": "B",
+  "model_ladder_choice": "M0",
+  "lens": {
+    "family": "superview2d",
+    "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/intrinsics/gopro_d3_B__hs_eis__c271485e15/gopro_d3_B/hs_eis/intrinsics.json sha256:e53245525dd770c1510544c98efc9e70299d2146bb350b69a952170fc844685c",
+    "params": {
+      "inner_family": "pinhole",
+      "vremap_coeffs": [
+        -0.14984476603160768,
+        0.04963893884477442
+      ],
+      "remap_coeffs": [
+        0.7697606714373797,
+        0.10171395782623348
+      ],
+      "sensor_width_px": 2026.6666666666665,
+      "output_width_px": 2704.0,
+      "output_height_px": 1520.0,
+      "inner": {
+        "cy": 742.00469049752,
+        "fx": 1418.5370258529008,
+        "fy": 1418.5370258529008,
+        "k1": 0.01877706015348424,
+        "k2": 0.0502294182487177,
+        "cx": 978.0904180169648
+      },
+      "remap_y2_coeff": -0.02934879633770096
+    }
+  },
+  "camera_chain": "beta_0059-0133",
+  "deployment_fit": {
+    "focal_scale": 1.0,
+    "shape_at_bound": false,
+    "model": "M0",
+    "objective": 0.970999040362003,
+    "log_focal_scale": 0.0,
+    "focal_px": 1418.5370258529008,
+    "shape": null,
+    "offsets_s": [
+      0.0,
+      0.0
+    ],
+    "lens": {
+      "family": "superview2d",
+      "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/intrinsics/gopro_d3_B__hs_eis__c271485e15/gopro_d3_B/hs_eis/intrinsics.json sha256:e53245525dd770c1510544c98efc9e70299d2146bb350b69a952170fc844685c",
+      "params": {
+        "inner_family": "pinhole",
+        "vremap_coeffs": [
+          -0.14984476603160768,
+          0.04963893884477442
+        ],
+        "remap_coeffs": [
+          0.7697606714373797,
+          0.10171395782623348
+        ],
+        "sensor_width_px": 2026.6666666666665,
+        "output_width_px": 2704.0,
+        "output_height_px": 1520.0,
+        "inner": {
+          "cy": 742.00469049752,
+          "fx": 1418.5370258529008,
+          "fy": 1418.5370258529008,
+          "k1": 0.01877706015348424,
+          "k2": 0.0502294182487177,
+          "cx": 978.0904180169648
+        },
+        "remap_y2_coeff": -0.02934879633770096
+      }
+    },
+    "at_focal_lower_bound": false,
+    "rotation_start": "base_weight_wahba",
+    "irls_converged": true,
+    "extra": {},
+    "rotation_array_to_camera": [
+      [
+        0.9997637269580926,
+        -0.01854202533149653,
+        0.011343877444274241
+      ],
+      [
+        0.018689514507451932,
+        0.9997403380687944,
+        -0.013036812707451023
+      ],
+      [
+        -0.011099202959685936,
+        0.013245744022121503,
+        0.9998506678294313
+      ]
+    ],
+    "rotation_euler_xyz_rad": [
+      0.013246947413613486,
+      0.01109943086172212,
+      0.01869175422308136
+    ],
+    "n_used": 259,
+    "scale_history_deg": [
+      3.4331491005778605
+    ],
+    "n_population": 259,
+    "n_lost": 0,
+    "at_focal_upper_bound": false,
+    "vfov_deg": 61.42785986917782,
+    "hfov_deg": 75.46886916029432,
+    "robust_scale_deg": 3.4331491005778605
+  },
+  "install": {
+    "rig_id": "gopro_d3_B",
+    "status": "fitted",
+    "setting_id": "hs_eis",
+    "source": {
+      "sha256": "a35ea1a54ee59b8770144c5cee9d3ab957c45f0fc0586aa0b8a325dd08605d38",
+      "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_B__hs_eis__de4291cffe/fit/calibration_v2_1.json"
+    },
+    "acceptance": {
+      "sha256": "c74e20c3a07c93042803455f8897827c64f0fd3ead497ff310eb1ce83d55b4d1",
+      "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_B__hs_eis__de4291cffe/acceptance.json"
+    },
+    "campaign": "campaign",
+    "supersedes": [
+      "gopro_d3_B__hs_eis__20261203.json"
+    ],
+    "installed_utc": "2026-12-07T11:42:23.457Z",
+    "reasons": []
+  },
+  "eis_mode": "HS EIS",
+  "estimator_spec": {
+    "method": "agnostic",
+    "sample_rate_hz": 192000.0
+  },
+  "fov_degrees": [
+    75.46886916029432,
+    61.42785986917782
+  ],
+  "deployment_fit_scope": "selected candidate refit on all eligible events after the frozen selection and the single held-out replay (all sessions)",
+  "camera": {
+    "cy": 742.0060795000488,
+    "fx": 1457.5192742540821,
+    "fy": 1418.1991729174115,
+    "k1": 0.07894280645264723,
+    "k2": 0.07459450357709128,
+    "cx": 1315.8134126806315
+  },
+  "physical_channels": [
+    3,
+    4,
+    5
+  ],
+  "valid_from": "2026-12-03",
+  "rotation_array_to_camera": [
+    [
+      0.9997637269580926,
+      -0.01854202533149653,
+      0.011343877444274241
+    ],
+    [
+      0.018689514507451932,
+      0.9997403380687944,
+      -0.013036812707451023
+    ],
+    [
+      -0.011099202959685936,
+      0.013245744022121503,
+      0.9998506678294313
+    ]
+  ],
+  "rotation_euler_xyz_rad": [
+    0.013246947413613486,
+    0.01109943086172212,
+    0.01869175422308136
+  ],
+  "width": 2704,
+  "reference_channel": 3,
+  "lens_mode": "S",
+  "rig_id": "gopro_d3_B",
+  "relative_delay_offsets_s": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "setting_id": "hs_eis",
+  "array": {
+    "reference_index": 3,
+    "planar": true,
+    "recorder_channels": [
+      3,
+      4,
+      5
+    ],
+    "array_id": "d3_triangle_0p18",
+    "reference_sensor": "h5",
+    "normal_array": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "aperture_m": 0.18000000000000002,
+    "sensor_ids": [
+      "h3",
+      "h4",
+      "h5"
+    ]
+  },
+  "schema_version": "clicker-physical-calibration/2.1",
+  "geometry_m": [
+    [
+      0.09000000000000001,
+      -0.05196152422706631,
+      0.0
+    ],
+    [
+      6.363451432349441e-18,
+      0.10392304845413264,
+      0.0
+    ],
+    [
+      -0.09,
+      -0.05196152422706633,
+      0.0
+    ]
+  ],
+  "fit_status": "fitted_constrained_sessions_merged"
+}
+
