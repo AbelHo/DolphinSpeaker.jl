@@ -306,7 +306,7 @@ function fit_constrained_v2_1_session(dir; rig, out_dir, preregistration, lens_p
         identity = _cf21_camera_identity(session, rig)
         setting = _cf21_setting(rig, identity, setting_id)
         log_bounds = kind === :generic ? Tuple(log.(Float64.(P["generic"]["model_ladder"]["focal_scale_bounds"]))) :
-            _cf_focal_bounds(base, W, H, S.hfov_bounds)
+            _cf_focal_bounds_2(base, W, H, S.hfov_bounds)      # T30e: Off-mode circle-safe HFOV
         obs = Dict(m => _cf21_observations(loaded.methods[m], events, S.c) for m in methods)
         gate = nothing
         if event_gate !== :none

@@ -660,6 +660,44 @@ function _cf_focal_bounds(base,width,height,hfov_bounds)
     return (solve(hfov_bounds[2]),solve(hfov_bounds[1]))
 end
 
+"""
+    _cf_fov_deg_2(lens, width, height) -> (hfov, vfov)
+
+T30e: as `_cf_fov_deg` (the angle between the rays of the two edge pixels of the centre row / column), but an edge
+pixel that is invalid only because it lies outside the image circle (Off mode) is measured through the lens map
+without the circle mask. The protocol's HFOV bounds are about the field of view across the frame; the circle only
+says which pixels carry picture. Unchanged result whenever the masked edge rays are valid.
+"""
+function _cf_fov_deg_2(lens,width,height)
+    hfov,vfov=_cf_fov_deg(lens,width,height)
+    (isfinite(hfov) && isfinite(vfov)) && return (hfov,vfov)
+    haskey(lens,"image_circle") || return (hfov,vfov)
+    open_lens=Dict{String,Any}(k=>v for (k,v) in lens if k!="image_circle")
+    h2,v2=_cf_fov_deg(open_lens,width,height)
+    return (isfinite(hfov) ? hfov : h2, isfinite(vfov) ? vfov : v2)
+end
+
+"""
+    _cf_focal_bounds_2(base, width, height, hfov_bounds) -> (lo, hi)
+
+T30e: `_cf_focal_bounds` with the HFOV from `_cf_fov_deg_2`. The old function read the HFOV of an Off-mode prior
+whose right edge pixel lies just outside the image circle (B's Off lens, 2026-12-01 boards: 0.2 px) as NaN = "too
+wide" at every focal scale, so both bounds ran to log scale 4 (focal x 54.6) and M1/M2 could never compete.
+Identical to `_cf_focal_bounds` for every lens whose edge pixels are valid.
+"""
+function _cf_focal_bounds_2(base,width,height,hfov_bounds)
+    hfov(ls)=first(_cf_fov_deg_2(_cf_scaled_lens(base,exp(ls),nothing),width,height))
+    function solve(target)
+        lo,hi=-4.0,4.0   # HFOV decreases with the focal scale; NaN means "too wide"
+        for _ in 1:200
+            mid=(lo+hi)/2;h=hfov(mid)
+            (!isfinite(h) || h>target) ? (lo=mid) : (hi=mid)
+        end
+        return (lo+hi)/2
+    end
+    return (solve(hfov_bounds[2]),solve(hfov_bounds[1]))
+end
+
 """Pinhole/radial `camera` view of a lens: exact for pinhole; otherwise central focal lengths and
 least-squares k1,k2 over a grid of in-frame pixels (an approximation for legacy consumers)."""
 function _cf_pinhole_view(lens,width,height)
