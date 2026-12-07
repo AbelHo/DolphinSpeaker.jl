@@ -110,7 +110,20 @@ end
 @testset "rig calibration setters" begin
     clear_rig_calibration!(); rx0 = rx_vect; c0 = c
     @test current_rig_calibration() === nothing
-    @test occursin("recording=", message(() -> set_rig_calibration!(RIG3; registry_location=REG3)))
+    # 2026-12-08: the rig alone (no recording): nothing active yet, each folder gets its calibration in the runner
+    p = set_rig_calibration!(RIG3; registry_location=REG3)
+    @test p.rig["rig_id"] == "synthetic_tri" && current_rig_calibration() === nothing && active_clicker_calibration() === nothing
+    @test rx_vect === rx0
+    clear_rig_calibration!(); @test _rs21_pending_2() === nothing
+    # pin the newest installed calibration of a setting, no recording needed
+    set_rig_calibration!(RIG3; setting="default", registry_location=REG3)
+    st = current_rig_calibration()
+    @test st !== nothing && !st.auto_selected && endswith(st.calibration_path, "synthetic_tri__default__20261129.json")
+    @test any(occursin("no recording was given", w) for w in st.warnings)
+    clear_rig_calibration!()
+    msg = message(() -> set_rig_calibration!(RIG3; setting="off", registry_location=REG3))
+    @test occursin("Installed settings: default", msg) && current_rig_calibration() === nothing
+    @test occursin("once", message(() -> set_rig_calibration!(RIG3; setting="a", setting_id="b", registry_location=REG3)))
     set_rig_calibration!(RIG3; recording=FOLDER3, registry_location=REG3)
     st = current_rig_calibration()
     @test st !== nothing && st.auto_selected && !st.forced && endswith(st.calibration_path, "synthetic_tri__default__20261129.json")
@@ -137,6 +150,28 @@ end
     msg = message(() -> set_rig_calibration!(RIG3; recording=FOLDER3, registry_location=wrong, force=true))
     @test occursin("640x240", msg) && occursin("force=true does not change that", msg) && current_rig_calibration() === nothing
     @test rx_vect !== nothing && active_clicker_calibration() === nothing
+end
+
+@testset "rig set once, calibration chosen per folder" begin
+    clear_rig_calibration!(); rx0 = rx_vect; c0 = c
+    res = joinpath(SCRATCH, "results_per_folder"); rm(res; recursive=true, force=true)
+    set_rig_calibration!(RIG3; registry_location=REG3)
+    out = run_contiguous_folders_multitdoa_2(FOLDER3; res_dir=res, methods=["Impulse1_minmax"], chunk_s=nothing)
+    used = CC.read_json(joinpath(out.res_dir2, "calibration_used.json"))
+    @test used["status"] == "completed" && used["chosen_by"] == "set_rig_calibration! (chosen for this folder)"
+    @test used["auto_selected"] && endswith(used["calibration_path"], "synthetic_tri__default__20261129.json")
+    @test used["selected_for"] == abspath(FOLDER3)
+    # afterwards: nothing active, every global back, the rig still set for the next folder
+    @test active_clicker_calibration() === nothing && current_rig_calibration() === nothing && rx_vect === rx0 && c == c0
+    @test _rs21_pending_2() !== nothing && _rs21_pending_2().rig["rig_id"] == "synthetic_tri"
+    # a folder whose calibration is refused: plain error, the rig stays set, nothing left active
+    late = joinpath(SCRATCH, "registry_late_pf"); install_profile(late, CC.validate_rig(rig_of("synthetic_tri", P3)); valid_from="2026-12-10")
+    set_rig_calibration!(RIG3; registry_location=late)
+    @test occursin("No calibration is installed", message(() -> run_contiguous_folders_multitdoa_2(FOLDER3; res_dir=res, methods=["Impulse1_minmax"])))
+    @test active_clicker_calibration() === nothing && _rs21_pending_2() !== nothing && rx_vect === rx0
+    # uncalibrated=true ignores the rig set without a recording
+    clear_rig_calibration!()
+    @test _rs21_pending_2() === nothing
 end
 
 @testset "run_contiguous_folders_multitdoa_2 (three hydrophones)" begin
@@ -176,10 +211,17 @@ end
     @test used["status_counts"] isa AbstractDict
     @test all(st.in_video)                      # the camera filmed every click train of the fixture
 
-    # automatic block choice: whole files while they fit in memory, 3-minute blocks otherwise, never for FLAC
+    # automatic block choice (2026-12-08): plain WAV always in blocks (3 min, or the whole file as ONE trimmed block
+    # when shorter than 225 s), whatever the free memory; nothing = whole file
     wavfile = joinpath(FOLDER3, "rec_0001.wav")
-    @test _mt2_chunk_for(wavfile, DUR, :auto, 0) === nothing
-    @test _mt2_chunk_for(wavfile, DUR, :auto, typemax(Int) ÷ 2) == 180.0
+    @test _mt2_chunk_for(wavfile, DUR, :auto, 0) == DUR + 1 && _mt2_chunk_for(wavfile, DUR, :auto, typemax(Int) ÷ 2) == DUR + 1
+    @test _mt2_chunk_for(wavfile, 600.0, :auto, 0) == 180.0
+    @test length(_mt2_blocks(round(Int, DUR * FS), FS, DUR + 1, 5.0)) == 1
+    # a file without click trains: the guard recognises the old colouring crash and pads rows to the coloured layout
+    @test _mt2_no_click_crash_2(BoundsError(Int[], (1,))) && !_mt2_no_click_crash_2(BoundsError(zeros(3, 3), (5, 1)))
+    @test !_mt2_no_click_crash_2(ErrorException("x"))
+    Pn = _mt2_neutral_colours_2([1.0 2.0; 3.0 4.0], "square")
+    @test size(Pn) == (2, 8) && Pn[1, 8] == "square" && Pn[2, 1] == 3.0 && size(_mt2_neutral_colours_2(zeros(0, 2), "circle")) == (0, 8)
     @test _mt2_chunk_for(wavfile, DUR, nothing, 0) === nothing && _mt2_chunk_for(wavfile, DUR, 14, 0) == 14.0
     @test _mt2_blocks(100, 1, 30, 5) == [(0, 30, 0, 35), (30, 60, 25, 65), (60, 90, 55, 95), (90, 100, 85, 100)]
     @test _mt2_blocks(95, 1, 30, 5)[end] == (60, 95, 55, 95)            # no tiny last block

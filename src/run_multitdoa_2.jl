@@ -209,7 +209,17 @@ Returns process_detections' fields (without the filtered data) plus `variants`
 """
 function process_detections_multitdoa_2(aufname, vidfname; res_dir=nothing, methods=MULTITDOA_VARIANTS,
         closure_max=1.0, flag_shape="triangle", kwargs...)
-    out = process_detections(aufname, vidfname; res_dir=res_dir, flag_return=true, flag_color=true, kwargs...)
+    out = try
+        process_detections(aufname, vidfname; res_dir=res_dir, flag_return=true, flag_color=true, kwargs...)
+    catch err
+        # 2026-12-08: process_detections (pre-2026-11-16, untouched) cannot colour a file without any click train
+        # (extract_clips on an empty index list). Such a file is processed without colours; its rows get a neutral one.
+        _mt2_no_click_crash_2(err) || rethrow()
+        @warn "$(basename(aufname)): no click train was found; processed without the frequency colours (neutral colour)"
+        o = process_detections(aufname, vidfname; res_dir=res_dir, flag_return=true, flag_color=false, kwargs...)
+        merge(o, NamedTuple(k => [getfield(o, k)[1], _mt2_neutral_colours_2(getfield(o, k)[2], occursin("tonal", string(k)) ? "square" : "circle")]
+            for k in keys(o) if startswith(string(k), "pixel_related_")))
+    end
     res = out.res
     d, pk, fs = res.res_impulse.data_filt, res.res_impulsetrain.pind_good, res.fs
     rx = rx_vect[:, get_relevant_channels(rx_vect)]
@@ -387,6 +397,18 @@ function _mt2_file_threshold(aufname, blocks)
     return quantile!(envelope, 0.75) * impulsive_autothreshold_median_ratio
 end
 
+"""The BoundsError process_detections raises when it colours a file with no click train (an empty index list)."""
+_mt2_no_click_crash_2(err) = err isa BoundsError && err.a isa AbstractVector && isempty(err.a)
+
+"""Pixel rows without colour columns (flag_color=false) as process_detections' coloured rows
+[px py radius r g b a shape], in a neutral grey."""
+function _mt2_neutral_colours_2(P, shape)
+    P isa AbstractMatrix || return P
+    size(P, 2) >= 8 && return P
+    n = size(P, 1)
+    return hcat(Matrix{Any}(P[:, 1:2]), fill(OVERLAY_RADIUS, n), fill(0.5, n, 3), fill(0.6, n), fill(shape, n))
+end
+
 """Block length (samples) trimmed so the tonal detector's last frame never reaches past the end: its clips start
 at a frame's centre and are a frame long (an end-of-file case process_detections does not guard)."""
 function _mt2_safe_length(n, fs)
@@ -476,8 +498,10 @@ function _mt2_process_chunked(aufname, vidfname; res_dir, chunk_s, overlap_s, me
         impulse_status=imp_status, tonal_status=ton_status, blocks=length(blocks))
 end
 
-"""Block length for one recorder file: `chunk_s` seconds, `nothing` = whole file, `:auto` = blocks of 180 s only
-when the whole file is not expected to fit in the free memory."""
+"""Block length for one recorder file: `chunk_s` seconds, `nothing` = whole file, `:auto` (2026-12-08) = blocks of
+180 s for any plain WAV longer than 225 s, else the file as ONE block. Blocks keep the memory near 8 GB, and every
+block is trimmed so the old detector never reads past the end of the file (whole-file runs could crash there: a
+BoundsError in its tonal clip). Files that cannot be cut (RF64, unreadable layout) run whole."""
 function _mt2_chunk_for(aufname, duration, chunk_s, margin_bytes)
     chunk_s === nothing && return nothing
     w = _mt2_wav_layout(aufname)
@@ -486,11 +510,7 @@ function _mt2_chunk_for(aufname, duration, chunk_s, margin_bytes)
         return nothing
     end
     if chunk_s === :auto
-        need = _mt2_estimated_gb(duration, w.channels, w.fs)
-        free = (available_memory_bytes() - margin_bytes) / 2^30
-        need <= free && return nothing
-        @warn "$(basename(aufname)) would need about $(round(need; digits=1)) GB of memory and $(round(max(free, 0); digits=1)) GB are free: processing it in 3-minute blocks"
-        return 180.0
+        return duration > 1.25 * 180 ? 180.0 : duration + 1.0     # one block = the whole file, trimmed at the end
     end
     return duration > 1.25 * chunk_s ? Float64(chunk_s) : nothing
 end
@@ -746,11 +766,21 @@ function run_contiguous_folders_multitdoa_2(folder::AbstractString; res_dir, met
     isempty(res_dir) && throw(ArgumentError("res_dir is required: give the folder where the results go."))
     unknown = setdiff(methods, MULTITDOA_VARIANTS)
     isempty(unknown) || throw(ArgumentError("Unknown method(s) $(join(unknown, ", ")). Choose from $(join(MULTITDOA_VARIANTS, ", "))."))
+    # 2026-12-08: a rig set without a recording (set_rig_calibration!(:A)) gets this folder's calibration now
+    pending = isdefined(@__MODULE__, :_rs21_pending_2) ? _rs21_pending_2() : nothing
+    if pending !== nothing && !uncalibrated && active_clicker_calibration() === nothing
+        return _rs21_with_folder_profile_2(pending, folder) do
+            run_contiguous_folders_multitdoa_2(folder; res_dir, methods, render, render_method, closure_max, flag_shape,
+                detection_types, max_parallel_files, adaptive_memory, memory_margin_gb, memory_safety, uncalibrated,
+                sync_refit, sync_spec, allow_constant_fallback, overlay_radius, chunk_s, chunk_overlap_s, video_lag_s)
+        end
+    end
     cal = active_clicker_calibration()
     cal isa ClickerCalibration21 || (cal === nothing && uncalibrated) || error(
         (cal === nothing ? "No rig calibration is active, so the dots would not be calibrated." :
                            "Another kind of clicker calibration is active; this runner needs a rig calibration.") *
-        " What to do: first run set_rig_calibration_auto!(folder) (or set_rig_calibration!(:A; recording=folder))." *
+        " What to do: first run set_rig_calibration!(:A) (the rig; each folder then gets its calibration), " *
+        "set_rig_calibration_auto!(folder) or set_rig_calibration!(:A; setting=\"off\")." *
         (cal === nothing ? " To run without a calibration on purpose, pass uncalibrated=true." : ""))
     N = length(get_relevant_channels(rx_vect))
     N == 3 || !any(_mt2_isgated, methods) || error(_mt2_gate_refusal(N))

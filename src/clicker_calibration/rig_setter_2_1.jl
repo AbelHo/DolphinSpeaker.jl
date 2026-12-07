@@ -8,6 +8,9 @@
 # warnings unchanged); the activation is T23's _activate_clicker_calibration_2_1!.
 
 isdefined(@__MODULE__, :RIG_CALIBRATION_STATE) || (RIG_CALIBRATION_STATE = nothing)
+# 2026-12-08: rig set without a recording = the calibration is chosen for each folder when a runner starts on it
+isdefined(@__MODULE__, :RIG_CALIBRATION_PENDING) || (RIG_CALIBRATION_PENDING = nothing)
+const _RS21_PER_FOLDER = "set_rig_calibration! (chosen for this folder)"
 
 _rs21_say(msg) = @info "Rig calibration: $msg"
 
@@ -297,12 +300,70 @@ function _rs21_clear()
     return true
 end
 
-function _set_rig_calibration!(rig; calibration_path=:auto, recording=nothing, c_m_s=nothing, setting_id=nothing,
+function _set_rig_calibration!(rig; calibration_path=:auto, recording=nothing, c_m_s=nothing, setting_id=nothing, setting=nothing,
         force=false, detection=:dolphin, registry_location=nothing, quiet=false, chosen_how="set_rig_calibration!")
     detection in (:dolphin, :clicker) || throw(ArgumentError("detection must be :dolphin or :clicker"))
+    setting_id === nothing || setting === nothing || string(setting_id) == string(setting) ||
+        throw(ArgumentError("give the setting once (setting or setting_id)"))
+    setting_id = setting_id === nothing ? (setting === nothing ? nothing : string(setting)) : string(setting_id)
     _ensure_clicker_module(); _c21_ensure_t17()
+    if calibration_path === :auto && recording === nothing
+        if setting_id === nothing      # the rig only: each folder gets its own calibration when a runner starts on it
+            return Base.invokelatest(_rs21_set_pending_2, rig, c_m_s, Bool(force), detection, registry_location, Bool(quiet))
+        end
+        # the newest installed calibration of this rig and setting, used like a file you gave
+        path = Base.invokelatest(_rs21_profile_for_setting_2, rig, setting_id, registry_location)
+        global RIG_CALIBRATION_PENDING = nothing
+        return Base.invokelatest(_rs21_set, rig, path, nothing, c_m_s, setting_id, Bool(force), detection,
+            registry_location, Bool(quiet), "set_rig_calibration!(setting=\"$(setting_id)\")")
+    end
+    if chosen_how != _RS21_PER_FOLDER
+        global RIG_CALIBRATION_PENDING = nothing     # an explicit choice replaces the per-folder mode
+    end
     return Base.invokelatest(_rs21_set, rig, calibration_path, recording, c_m_s, setting_id, Bool(force), detection,
         registry_location, Bool(quiet), chosen_how)
+end
+
+"""set_rig_calibration!(rig) without a recording: remember the rig; runners choose the calibration per folder."""
+function _rs21_set_pending_2(rigsrc, c_m_s, force, detection, registry_location, quiet)
+    rig = _rs21_load_rig(rigsrc)
+    _rs21_clear()                                   # a calibration chosen earlier is switched off
+    global RIG_CALIBRATION_PENDING = (; rig, c_m_s, force, detection, registry_location)
+    quiet || _rs21_say("rig $(rig["rig_id"]) set. The calibration is chosen for each folder when it is processed " *
+        "(its camera setting and recording date), and written to that folder's calibration_used.json. Active until " *
+        "clear_rig_calibration!() or another set_rig_calibration! call.")
+    return RIG_CALIBRATION_PENDING
+end
+
+"""The rig set without a recording (per-folder choice), or `nothing`."""
+_rs21_pending_2() = RIG_CALIBRATION_PENDING
+
+"""Path of the newest installed (not superseded) calibration of `rig` in setting `setting_id`."""
+function _rs21_profile_for_setting_2(rigsrc, setting_id, registry_location)
+    rig = _rs21_load_rig(rigsrc)
+    loc = registry_location === nothing ? _clicker_call(:default_registry_location_v2_1) : registry_location
+    mine = [e for e in _clicker_call(:load_registry_v2_1, loc) if e["rig_id"] == rig["rig_id"] &&
+            string(get(e, "status", "")) != "superseded"]
+    hits = [e for e in mine if string(e["setting_id"]) == setting_id]
+    isempty(hits) && error("No calibration of rig $(rig["rig_id"]) is installed for setting \"$setting_id\". " *
+        "Installed settings: $(isempty(mine) ? "none" : join(sort(unique(string.(getindex.(mine, "setting_id")))), ", ")). " *
+        "What to do: choose one of those, or call set_rig_calibration!(rig) and let each folder get its own.")
+    e = hits[argmax([string(x["valid_from"]) for x in hits])]
+    return abspath(joinpath(dirname(e["registry_path"]), e["file"]))
+end
+
+"""Run `f()` with the calibration chosen for `folder` from the rig set without a recording; afterwards the rig is
+set again (per-folder mode) and every global the calibration changed is back."""
+function _rs21_with_folder_profile_2(f, pending, folder)
+    global RIG_CALIBRATION_PENDING = nothing        # the runner inside sees an ordinary active calibration
+    try
+        _set_rig_calibration!(pending.rig; recording=folder, c_m_s=pending.c_m_s, force=pending.force,
+            detection=pending.detection, registry_location=pending.registry_location, chosen_how=_RS21_PER_FOLDER)
+        return f()
+    finally
+        _rs21_clear()
+        global RIG_CALIBRATION_PENDING = pending
+    end
 end
 
 function _rs21_set(rigsrc, calibration_path, recording, c_m_s, setting_id, force, detection, registry_location, quiet, chosen_how)
@@ -383,8 +444,9 @@ function _rs21_set(rigsrc, calibration_path, recording, c_m_s, setting_id, force
         _rs21_say("rig $(rig["rig_id"]), calibration $(basename(choice.path)) (setting $(get(profile, "setting_id", "?")), " *
                   "valid $(get(profile, "valid_from", "?")) to $(something(get(profile, "valid_until", nothing), "open")), " *
                   "sound speed $(cms) m/s), " *
-                  (calibration_path === :auto ? "chosen automatically" * (recording === nothing ? "" : " for $(abspath(String(recording)))") : "the file you gave") *
-                  ". Active until clear_rig_calibration!() or another set_device__ call.")
+                  (calibration_path === :auto ? "chosen automatically" * (recording === nothing ? "" : " for $(abspath(String(recording)))") :
+                   startswith(chosen_how, "set_rig_calibration!(setting=") ? "the newest installed one for this setting" : "the file you gave") *
+                  (chosen_how == _RS21_PER_FOLDER ? " (for this folder only)." : ". Active until clear_rig_calibration!() or another set_device__ call."))
         foreach(w -> @warn("Rig calibration: $w"), choice.warnings)
     end
     return state
@@ -420,7 +482,8 @@ function _set_rig_calibration_auto!(folder; rigs=(), kwargs...)
 end
 
 function _clear_rig_calibration!()
-    had = _rs21_clear()
+    had = _rs21_clear() | (RIG_CALIBRATION_PENDING !== nothing)
+    global RIG_CALIBRATION_PENDING = nothing
     had && _rs21_say("switched off")
     return nothing
 end
