@@ -1632,8 +1632,20 @@ class OnePortHandler(Handler):
     """The main server of make_server_2: the app, plus the forwarding to the internal servers."""
 
     def do_GET(self):
+        if urllib.parse.urlsplit(self.path).path in ("/", "/index.html") and not self._host_ok():
+            return self._unknown_name_2()
         if not self._proxy_2():
             super().do_GET()
+
+    def _unknown_name_2(self):
+        """The page was opened under a name this computer does not know (e.g. a router's DNS name): say how to fix it."""
+        name = str(self.headers.get("Host") or "").rpartition(":")[0] or str(self.headers.get("Host") or "")
+        ok_name = re.fullmatch(r"[A-Za-z0-9.\-\[\]:]{1,253}", name or "") is not None
+        shown = name if ok_name else "that name"
+        self._plain_2(403, f"Not allowed: the Calibration Assistant does not know the name '{shown}'. Stop it and start it "
+                           f"again with --allow-host {shown}, then open the address with ?key=... again. The port in the address "
+                           f"must be the assistant's own port ({self.server.server_address[1]}): forward the same port "
+                           f"number on the router.")
 
     def do_HEAD(self):
         if not self._proxy_2():
