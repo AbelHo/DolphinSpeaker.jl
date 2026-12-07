@@ -87,7 +87,7 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
   - "Check my data" before the full suite;
   - a final report;
   - automatic install that never overwrites (failing checks → provisional, but usable).
-- **AI pre-labels:** optional; default codex terra → claude haiku → manual; the user may choose harness, model
+- **AI pre-labels:** optional and OFF by default (since 2026-12-08); when chosen: codex terra → claude haiku → manual; the user may choose harness, model
   and effort. **No real AI annotation runs for testing** (token cost); not today either.
 - **Must run on Linux, macOS and Windows** (only Linux is tested so far — fine for now).
 - **The Nov-2026 A profiles are marked provisional** per acceptance_v1 (files unchanged, still selectable).

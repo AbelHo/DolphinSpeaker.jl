@@ -287,7 +287,7 @@ def test_full_simulated_flow_resume_and_review(tmp_path, data_root):
 
 
 def test_input_change_invalidation(tmp_path, data_root):
-    c = sim_campaign(tmp_path, data_root)
+    c = sim_campaign(tmp_path, data_root, prelabel="default")
     c.advance()
     fin = {s: c.stage(s).get("runs") for s in cr.STAGES}
     # an option that only S4 reads: S4 reruns, S0-S3 do not
@@ -419,7 +419,7 @@ def write_rig(tmp_path):
 
 
 def test_existing_prelabels_are_reused_without_ai(tmp_path, data_root):
-    c = sim_campaign(tmp_path, data_root)
+    c = sim_campaign(tmp_path, data_root, prelabel="default")
     c.advance(until="S3_prepare")
     sessions = c.stage("S3_prepare")["outputs"]["sessions"]
     (Path(sessions[0]["session_dir"]) / "prelabels.csv").write_text("frame_id,x,y,visibility\n")
@@ -867,3 +867,7 @@ def test_board_scan_option(tmp_path, monkeypatch):
             assert cmd[cmd.index("--scan"):cmd.index("--scan") + 3] == expect
         else:
             assert "--scan" not in cmd
+
+
+def test_ai_pre_marks_off_by_default():
+    assert cr.DEFAULT_OPTIONS["prelabel"] == "off"        # the user decides; no AI run unless chosen (2026-12-08)

@@ -356,7 +356,8 @@ def test_only_mount_changed_is_recognised():
 
 def test_ai_settings_without_any_ai_run(served, monkeypatch):
     d = served.get("/api/ai")
-    assert d["choice"] == "default" and "Codex" in d["default_message"]
+    assert d["choice"] == "off" and "Codex" in d["default_message"]      # AI off by default since 2026-12-08
+    assert served.post("/api/ai", {"choice": "default"})["ok"] and served.get("/api/ai")["choice"] == "default"
     assert served.post("/api/ai", {"choice": "off"})["ok"] and served.get("/api/ai")["choice"] == "off"
     assert served.post("/api/ai", {"choice": {"harness": "claude", "model": "haiku", "effort": ""}})["ok"]
     assert served.get("/api/ai")["choice"] == {"harness": "claude", "model": "haiku", "effort": None}
@@ -519,3 +520,49 @@ def test_windows_launcher_files_use_crlf():
     for name in ("Calibration Assistant.bat", "Create desktop shortcut (Windows).bat", "make_windows_shortcut.ps1"):
         data = (TOOLS / "launchers" / name).read_bytes()
         assert b"\r\n" in data and data.count(b"\n") == data.count(b"\r\n"), name
+
+
+# ---------------------------------------------------------------- network access (--host)
+
+def test_remote_host_checks_and_key(tmp_path):
+    """--host 0.0.0.0: another computer needs the ?key= address for the page, any allowed host name works, URLs use
+    the name the page used, and the custom AI command cannot be changed from another computer."""
+    app = app_mod.App(home=tmp_path / "home", demo=True)
+    server = app_mod.make_server(app, 0, host="0.0.0.0", allow_hosts=["reviewer-pc.lan"])
+    port = server.server_address[1]
+    try:
+        assert app.remote and "reviewer-pc.lan" in app.allowed_names
+        assert app.host_ok(f"reviewer-pc.lan:{port}", port) and app.url_host() == "reviewer-pc.lan"
+        assert app.files_url_base() == f"http://reviewer-pc.lan:{app.files_port}"
+        assert not app.host_ok(f"evil.example:{port}", port) and not app.host_ok("reviewer-pc.lan:1", port)
+        assert app.url_host() == "127.0.0.1"
+    finally:
+        server.server_close()
+        server.files_server.server_close()
+    local = app_mod.App(home=tmp_path / "home2", demo=True)
+    s2 = app_mod.make_server(local, 0)
+    try:
+        assert not local.remote and local.allowed_names == {"127.0.0.1", "localhost"}
+    finally:
+        s2.server_close()
+        s2.files_server.server_close()
+
+
+def test_remote_page_needs_key_and_command_is_local_only(tmp_path):
+    import types
+    app = app_mod.App(home=tmp_path / "home", demo=True)
+    app.bind_host = "0.0.0.0"
+    sent = []
+    h = types.SimpleNamespace(app=app, client_address=("192.168.1.20", 5555), path="/",
+                              send_bytes=lambda code, body, ctype, cache=False: sent.append(code),
+                              _host_ok=lambda: True, _file=None)
+    h._from_this_computer = lambda: app_mod.Handler._from_this_computer(h)
+    app_mod.Handler._get(h)
+    assert sent == [403]                                  # no key: refused
+    h.path = f"/?key={app.token}"
+    app_mod.Handler._get(h)
+    assert sent[-1] == 200
+    h.client_address = ("127.0.0.1", 5555)
+    h.path = "/"
+    app_mod.Handler._get(h)
+    assert sent[-1] == 200                                # this computer's own browser needs no key

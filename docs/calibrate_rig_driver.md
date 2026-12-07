@@ -69,7 +69,7 @@ after a crash) is marked `failed` on open with "Press Continue to run it again".
 | `campaign` | from the folder names | name of the campaign |
 | `pattern` | `None` (detected) | checkerboard inner corners, e.g. `"9x6"` |
 | `thresholds` | `None` (T22 defaults) | pre-check / coverage-gate thresholds, passed to T22 |
-| `prelabel` | `"default"` | `"default"` (codex terra → claude haiku → manual, T16's chain), `"off"`, or `{harness, model, effort}` |
+| `prelabel` | `"off"` | `"off"` (no AI; the default since 2026-12-08), `"default"` (codex terra → claude haiku → manual, T16's chain), or `{harness, model, effort}` |
 | `smoke` | `False` | S8, **optional**: a folder (a dolphin recording) or `{rig_id: folder}`; `True` = the first clicker folder of each rig; `False` = skip. CLI `--smoke [FOLDER]`; app: "Optional: test on a dolphin recording" on the Results tab. |
 | `smoke_mode` | `"spotcheck"` | `"spotcheck"`: calibrated multitdoa runner in 3-minute blocks, then a gallery of picked detections to tick (§3a). `"full"`: the whole `run_contiguous_folders_calibrated_2_1` run (slow, ~1.35 GB per minute of recording). CLI `--smoke-mode`. |
 | `smoke_method` | `"Impulse6_srpPhat"` | spot check: the localization method whose dots are judged (`--smoke-method`) |
@@ -313,3 +313,11 @@ julia --project=. --startup-file=no --threads=auto test/calibrate_rig/runtime/te
   needs a machine of that OS.
 - `test/calibrate_rig/driver/test_driver_real_dry_run.py`: discovery + S0 on the real A/B folders,
   read-only (it checks that the source folders are unchanged); skipped when the data is absent.
+
+## App network access (2026-12-08)
+
+`tools/calibrate_rig_app.py --host 0.0.0.0 [--allow-host NAME]` listens on the network (default 127.0.0.1).
+- The main page from another computer needs `?key=<app token>`; the printed address includes it.
+- Every server (app, files, review pages) binds the same host and checks the Host header against this computer's names
+  and addresses (plus `--allow-host`). URLs handed to a page use the host name that page used.
+- Changing the custom AI command is refused from other computers.

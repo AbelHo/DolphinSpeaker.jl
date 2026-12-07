@@ -27,6 +27,7 @@ import os
 import re
 import secrets
 import shutil
+import socket
 import string
 import subprocess
 import sys
@@ -410,6 +411,12 @@ class App:
         self.file_token = secrets.token_urlsafe(24)
         self.files_base = ""
         self.main_port = DEFAULT_PORT
+        # network: 127.0.0.1 by default; --host 0.0.0.0 (or a LAN address) lets another computer review. Requests are
+        # checked against allowed_names; URLs handed to a page use the host name that page used (per request thread)
+        self.bind_host = "127.0.0.1"
+        self.allowed_names = {"127.0.0.1", "localhost"}
+        self.files_port = None
+        self._req = threading.local()
         self.lock = threading.RLock()
         self.reviews = {}          # session_dir -> (server, handler class)
         self.found_cache = {}      # work_dir -> last "what was found"
@@ -431,7 +438,7 @@ class App:
         return self._driver
 
     def config(self) -> dict:
-        cfg = {"reviewer": "", "results_dir": None, "prelabel": "default", "recent": [], "parked": []}
+        cfg = {"reviewer": "", "results_dir": None, "prelabel": "off", "recent": [], "parked": []}
         cfg.update(read_json(self.home / "config.json", {}))
         return cfg
 
@@ -631,9 +638,31 @@ class App:
                 out["report_url"] = self.file_url(cid, c.work_dir, report)
         return out
 
+    # ------------------------------------------------------------ network access
+    @property
+    def remote(self) -> bool:
+        """Reachable from other computers (--host other than the loopback address)."""
+        return self.bind_host not in LOOPBACK_NAMES
+
+    def host_ok(self, header, port) -> bool:
+        """The request's Host header names this machine (allowed_names) and the server's port; remembers the name
+        for the URLs handed back to that page (another computer uses the LAN address, not 127.0.0.1)."""
+        name, sep, p = str(header or "").rpartition(":")
+        ok = bool(sep) and p == str(port) and name.lower() in self.allowed_names
+        self._req.host = name.lower() if ok else None
+        return ok
+
+    def url_host(self) -> str:
+        return getattr(self._req, "host", None) or local_host(self.bind_host)
+
+    def files_url_base(self) -> str:
+        if self.files_port and getattr(self._req, "host", None):
+            return f"http://{self._req.host}:{self.files_port}"
+        return self.files_base
+
     def file_url(self, cid, wd: Path, path: Path) -> str:
         rel = Path(path).resolve().relative_to(wd.resolve()).as_posix()
-        return f"{self.files_base}/files/{self.file_token}/{cid}/{urllib.parse.quote(rel)}"
+        return f"{self.files_url_base()}/files/{self.file_token}/{cid}/{urllib.parse.quote(rel)}"
 
     def reviews_data(self, c) -> list[dict]:
         out = []
@@ -1068,7 +1097,7 @@ class App:
         if key in self.reviews:
             server, handler = self.reviews[key]
             handler.reviewer = reviewer
-            return f"http://127.0.0.1:{server.server_address[1]}/"
+            return f"http://{self.url_host()}:{server.server_address[1]}/"
         (d / "review_work").mkdir(exist_ok=True)
         state = cs._load_state(d)
         if state.get("frames_sha256") != cs.sha(d / "frames.csv"):
@@ -1078,18 +1107,19 @@ class App:
         if not (d / "review_work" / "review_state.json").is_file():
             cs.atomic_json(d / "review_work" / "review_state.json", state)
 
+        app = self
+
         class Guarded(cs.ReviewHandler):
             session = d
             lock = threading.Lock()
 
             def _allowed(self, post=False):
                 port = self.server.server_address[1]
-                hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
-                ok = self.headers.get("Host") in hosts
+                ok = app.host_ok(self.headers.get("Host"), port)
                 if post:
                     origin = self.headers.get("Origin")
                     ok = ok and (self.headers.get("Content-Type") or "").startswith("application/json") and \
-                        (origin is None or origin.split("//")[-1] in hosts)
+                        (origin is None or app.host_ok(origin.split("//")[-1], port))
                 if not ok:
                     self._send(403, b"not allowed", "text/plain")
                 return ok
@@ -1103,11 +1133,11 @@ class App:
                     super().do_POST()
 
         Guarded.reviewer = reviewer
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Guarded)
+        server = ThreadingHTTPServer((self.bind_host, 0), Guarded)
         server.daemon_threads = True
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.reviews[key] = (server, Guarded)
-        return f"http://127.0.0.1:{server.server_address[1]}/"
+        return f"http://{self.url_host()}:{server.server_address[1]}/"
 
     def finish_review(self, cid, session_dir, reviewer) -> dict:
         with self.lock:
@@ -1298,8 +1328,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_bytes(code, json.dumps(obj, default=str).encode("utf-8"), "application/json")
 
     def _host_ok(self) -> bool:
-        port = self.server.server_address[1]
-        return self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}")
+        return self.app.host_ok(self.headers.get("Host"), self.server.server_address[1])
+
+    def _from_this_computer(self) -> bool:
+        return self.client_address[0] in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
 
     def _token_ok(self, value) -> bool:
         return hmac.compare_digest(str(value or "").encode(), self.app.token.encode())
@@ -1336,6 +1368,10 @@ class Handler(BaseHTTPRequestHandler):
         path = url.path
         query = {k: v[0] for k, v in urllib.parse.parse_qs(url.query).items()}
         if path in ("/", "/index.html"):
+            if self.app.remote and not self._from_this_computer() and \
+                    not hmac.compare_digest(str(query.get("key") or "").encode(), self.app.token.encode()):
+                return self.send_bytes(403, "Open the full address the Calibration Assistant printed when it started "
+                                            "(it ends with ?key=...).".encode("utf-8"), "text/plain; charset=utf-8")
             self.app.last_request = time.monotonic()
             page = (STATIC / "index.html").read_text(encoding="utf-8").replace("__TOKEN__", self.app.token)
             return self.send_bytes(200, page.encode("utf-8"), STATIC_TYPES[".html"])
@@ -1382,6 +1418,9 @@ class Handler(BaseHTTPRequestHandler):
         route = POST_ROUTES.get(path)
         if route is None:
             return self.send_json(404, {"error": "Unknown request.", "details": ""})
+        if path in ("/api/ai", "/api/ai/test") and body.get("command") and self.app.remote and not self._from_this_computer():
+            return self.send_json(403, {"error": "The custom AI command can only be changed on the computer that runs "
+                                                 "the Calibration Assistant.", "details": ""})
         try:
             result = route(self.app, body)
         except KeyError as e:
@@ -1395,7 +1434,8 @@ class FilesHandler(Handler):
 
     def _main_origins(self):
         port = self.app.main_port
-        return f"http://127.0.0.1:{port} http://localhost:{port}"
+        extra = f" http://{self.app.url_host()}:{port}" if self.app.remote else ""
+        return f"http://127.0.0.1:{port} http://localhost:{port}{extra}"
 
     def send_bytes(self, code, body: bytes, ctype: str, cache=False):
         self.send_response(code)
@@ -1451,18 +1491,48 @@ class Server(ThreadingHTTPServer):
         super().server_close()
 
 
-def make_server(app: App, port=DEFAULT_PORT) -> Server:
-    """The app server, plus the files server (another loopback port, started here) whose address goes into
-    app.files_base."""
+LOOPBACK_NAMES = ("127.0.0.1", "localhost", "::1")
+
+
+def local_host(bind_host: str) -> str:
+    """The address this computer's own browser uses."""
+    return "127.0.0.1" if bind_host in LOOPBACK_NAMES + ("0.0.0.0", "", "::") else bind_host
+
+
+def lan_addresses() -> list[str]:
+    """This computer's IPv4 addresses that another computer can use (best effort, no network traffic)."""
+    out = set()
+    try:
+        out |= {a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)}
+    except OSError:
+        pass
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.255.255.255", 1))        # UDP connect sends nothing; it only picks the outgoing interface
+            out.add(s.getsockname()[0])
+    except OSError:
+        pass
+    return sorted(a for a in out if not a.startswith("127."))
+
+
+def make_server(app: App, port=DEFAULT_PORT, host="127.0.0.1", allow_hosts=()) -> Server:
+    """The app server, plus the files server (another port, started here) whose address goes into app.files_base.
+    host = 127.0.0.1 (default) or 0.0.0.0 / a LAN address so another computer can review (needs the ?key= address)."""
+    app.bind_host = host
+    if app.remote:
+        app.allowed_names |= {n.lower() for n in (socket.gethostname(), socket.getfqdn(), *lan_addresses(), *allow_hosts)}
+        if host not in ("0.0.0.0", "", "::"):
+            app.allowed_names.add(host.lower())
     handler = type("BoundHandler", (Handler,), {"app": app})
     try:
-        server = Server(("127.0.0.1", port), handler)
+        server = Server((host, port), handler)
     except OSError:
-        server = Server(("127.0.0.1", 0), handler)
+        server = Server((host, 0), handler)
     app.main_port = server.server_address[1]
-    files = ThreadingHTTPServer(("127.0.0.1", 0), type("BoundFilesHandler", (FilesHandler,), {"app": app}))
+    files = ThreadingHTTPServer((host, 0), type("BoundFilesHandler", (FilesHandler,), {"app": app}))
     files.daemon_threads = True
-    app.files_base = f"http://127.0.0.1:{files.server_address[1]}"
+    app.files_port = files.server_address[1]
+    app.files_base = f"http://{local_host(host)}:{files.server_address[1]}"
     threading.Thread(target=files.serve_forever, daemon=True).start()
     server.files_server = files
     return server
@@ -1497,6 +1567,11 @@ def running_instance(home: Path) -> str | None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="network address to listen on; 0.0.0.0 lets another computer on the network open it (with the "
+                         "printed ?key= address)")
+    ap.add_argument("--allow-host", action="append", default=[], metavar="NAME",
+                    help="extra host name another computer uses to reach this one (with --host)")
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--demo", action="store_true", help="simulated mode: nothing is measured or installed")
     ap.add_argument("--home", help="settings folder (default ~/.calibration_assistant)")
@@ -1516,8 +1591,9 @@ def main(argv=None) -> int:
             webbrowser.open(already)
         return 0
     app = App(home=home, demo=args.demo)
-    server = make_server(app, args.port)
-    url = f"http://127.0.0.1:{server.server_address[1]}/"
+    server = make_server(app, args.port, host=args.host, allow_hosts=args.allow_host)
+    port = server.server_address[1]
+    url = f"http://{local_host(args.host)}:{port}/" + (f"?key={app.token}" if app.remote else "")
     write_json(home / "server.json", {"port": server.server_address[1], "token": app.token, "pid": os.getpid()})
     try:
         os.chmod(home / "server.json", 0o600)
@@ -1533,6 +1609,10 @@ def main(argv=None) -> int:
 
     threading.Thread(target=idle_watch, daemon=True).start()
     print(f"Calibration Assistant: {url}  (close this window or press 'Quit' in the page to stop)", flush=True)
+    if app.remote:
+        for ip in lan_addresses() or ["<this computer's address>"]:
+            print(f"  From another computer: http://{ip}:{port}/?key={app.token}", flush=True)
+        print("  Anyone with this address can use the assistant: share it only with the reviewer.", flush=True)
     if not args.no_browser:
         threading.Timer(0.3, webbrowser.open, args=(url,)).start()
     try:

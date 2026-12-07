@@ -102,7 +102,7 @@ DEFAULT_OPTIONS = {
     "campaign": None,          # campaign name (default: derived from the folder names)
     "pattern": None,           # checkerboard inner corners, e.g. "9x6" (None: detected)
     "thresholds": None,        # pre-check thresholds passed to T22 (None: T22 defaults)
-    "prelabel": "default",     # "default" | "off" | {"harness", "model", "effort"}
+    "prelabel": "off",         # "off" (default since 2026-12-08: AI only when chosen) | "default" (codex terra -> claude haiku -> manual) | {"harness", "model", "effort"}
     "smoke": False,            # S8 test on a recording, OPTIONAL. A folder or {rig_id: folder} = a dolphin recording to
                                # test; True = the first clicker folder of each rig; False = skip.
     "smoke_mode": "spotcheck", # "spotcheck": audio detection + about smoke_n video frames with their dots, ticked by a
