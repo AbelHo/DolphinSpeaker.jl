@@ -920,14 +920,14 @@
       "per_session": "gate, sound speed, sync, sealed split, blocks",
       "n_sessions": 2,
       "rules": {
-        "sha256": "41ad0cafa683687d2f793dacac961ff6a4873d49ee8770ffaa318f55cd4a0290",
+        "sha256": "cc59307533d61ea083f85e975d470d5096132494c5450a6c4599f5d8d0cd29a4",
         "id": "v8_merge",
         "path": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_records/preregistration/preregistration_v8_merge.json"
       },
       "shared": "one rotation (+ focal scale of the model ladder), one lens prior, one EIS convention"
     },
-    "selection_sha256": "d996a58f8fd312447102f2cd49897622558e9b5e8102b24a459eea59f80546a6",
-    "evaluation_sha256": "8f904058aa6c04c44c88d09d8676bd5caaed5eb214ab32ce5a9aac868719036e",
+    "selection_sha256": "ccba36ff0f74e10610cac80a3cb2632c975f3c6d1f15038a21ea4bac0e5f0653",
+    "evaluation_sha256": "8b8ae8f26a7c68fa2f6cb1c746f6166c93213d68d5f460ee8b18bb268117a4aa",
     "lens_prior": {
       "sha256": "01fd9e8811e5699dac190b2ce6e5806308028af921589bdb65e9b31e039de61a",
       "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/intrinsics/gopro_d3_A__hs_boost__0025db0add/gopro_d3_A/hs_boost/intrinsics.json"
@@ -1089,12 +1089,12 @@
     "status": "provisional",
     "setting_id": "hs_boost",
     "source": {
-      "sha256": "831dffca1bb0f45199d900cff2d0cc54ba513f4ec09e5a569eed199fa79a03d1",
-      "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_A__hs_boost__c09e7b51c8/fit/calibration_v2_1.json"
+      "sha256": "6b572515eeb146b9bd5a8fa7c557571b59cf98629d19254851040610415c8fb4",
+      "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits_superseded_t30e/gopro_d3_A__hs_boost__c09e7b51c8/fit/calibration_v2_1.json"
     },
     "acceptance": {
-      "sha256": "ab9ddfa26fba81fa1f2c7c2b084c2f7b444005ed476a005eb8c5c584b76e1d36",
-      "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_A__hs_boost__c09e7b51c8/acceptance.json"
+      "sha256": "cd2139440a6d840c5326fce4ec678968e8b7c765a952f401b742691d47b1a3ee",
+      "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits_superseded_t30e/gopro_d3_A__hs_boost__c09e7b51c8/acceptance.json"
     },
     "campaign": "campaign",
     "supersedes": [],
