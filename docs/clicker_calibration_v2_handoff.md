@@ -1,7 +1,10 @@
-# Camera–hydrophone calibration v2: hand-off (2026-11-30)
+# Camera–hydrophone calibration v2: hand-off (updated 2026-12-08)
 
-Wrap-up of the lead session that ran from 2026-11-16 to 2026-11-30: what was built, what was decided, where
-everything lives, and what is still open. Start here, then use:
+Wrap-up of the lead session that ran from 2026-11-16 to 2026-12-08: what was built, what was decided, where
+everything lives, and what is still open. §1–§6 describe the system and the conventions; §7–§10 record the work from
+2026-12-01 onwards (old device, new boards and clickers, merged fits, set-once usage). Start here, then use:
+- `src/clicker_calibration/calibrations/README.md`: every installed profile, how one is chosen, and usage examples
+  for A, B and the old device;
 - `docs/clicker_calibration_v2_quickstart.md`: how to use it;
 - `docs/clicker_calibration_v2_process.md`: results, history, change log;
 - `docs/calibrate_rig_driver.md`: the driver API;
@@ -38,12 +41,17 @@ nothing is valid.
 12–35% of clicks are > 15° off for v2 and the uncalibrated baseline alike. These are acoustic outliers, mostly
 pointing up (surface reflections?) — `calibration_records/fit_reports/outlier_study_20261129.md`.
 
-**Installed profiles**: table in quickstart §6. Briefly:
-- A HS Boost Sep-2025 → 2026-11-24: fitted (Feb session + 2025-09 board).
-- The Nov-2026 A profiles: **provisional** (board coverage LOW). Still usable.
-- All B profiles: provisional (A's lens; B checkerboards pending).
+**Installed profiles** (as of 2026-12-08): the full table is in `src/clicker_calibration/calibrations/README.md`
+(and quickstart §6). Briefly:
+- A HS Boost 2025-09-01 → 2026-11-24: fitted (Feb session + 2025-09 board).
+- 2026-11-25 → 2026-12-02 (A and B Off/HS EIS/HS Boost): provisional; B's used A's lens.
+- From 2026-12-03, merged 11-25 + 12-03 fits with each setting's newest board lens:
+  - **B Off and B HS EIS: fitted** (B's own lenses);
+  - A Off and A HS Boost: provisional.
+- Old device (`calf_hk_old`, uhd_20) from 2023-10-06: provisional.
 
-Registry: `src/clicker_calibration/calibrations/registry_v2.json` (1.0) + `registry_v2_1.json` (new installs).
+Registry: `src/clicker_calibration/calibrations/registry_v2.json` (1.0) + `registry_v2_1.json` (every install since the
+turnkey system). Superseded profiles live in `calibrations/archive/` (their entries name `archive/<file>`).
 
 **Turnkey system** (T15–T25):
 - **App.** "Calibration Assistant": a local web app (`tools/calibrate_rig_app.py`, launchers in
@@ -57,17 +65,32 @@ Registry: `src/clicker_calibration/calibrations/registry_v2.json` (1.0) + `regis
 - **Generality.** Any camera, any array of ≥ 3 channels (`rig.json`), any audio format, three sync methods
   (camera audio, marked clap(s) with a drift prior, an offset).
 - **Generic runtime.**
-  - `run_contiguous_folders_calibrated_2_1(folder, rig; res_dir)`, with per-detection status reasons;
-  - the user's multitdoa workflow, calibrated: `set_rig_calibration_auto!(folder)`, then
-    `run_contiguous_folders_multitdoa_2(folder; res_dir)` (quickstart §5).
+  - The user's multitdoa workflow, calibrated (2026-12-08): set the rig ONCE with `set_rig_calibration!(:A)` / `(:B)` /
+    `("rigs/calf_hk_old.json")`, no folder.
+    - Every `run_contiguous_folders_multitdoa_2(folder; res_dir)` then picks that folder's installed profile (camera
+      setting + date) and records it in `calibration_used.json`.
+    - `set_rig_calibration!(:A; setting="off")` pins one setting.
+    - Runnable examples: `src/run_multitdoa_3.jl` (loop) and `src/run_multitdoa_3.1.jl` (three explicit steps).
+  - `run_contiguous_folders_calibrated_2_1(folder, rig_file; res_dir)`: Impulse1 + tonal with video, per-detection
+    status reasons.
 - **End-to-end verified on the real A/B data** (T18). It reproduces the hand-made lenses, events, fits (rotation
   within 0.018°) and verdicts. Report: `calibration_records/fit_reports/t18_turnkey_e2e_20261130.md`.
 - **Speed** (T25): one configuration 119 → 21.8 min; the full A/B campaign 94 → 56 min.
-- **Defaults since 2026-11-30:**
+- **Defaults** (as of 2026-12-08):
   - checkerboard detection runs one fresh process per frame (bit-identical runs, ~3% slower;
     `--shared-board-detection` restores the old pool);
-  - S8 is off unless a dolphin recording is given.
-- **Tests:** `test/clicker_calibration/runtests_v2.jl` (Julia, ~67k checks),
+  - dense board scan with partial boards and a coverage/pose view picker (`board_scan="dense"`, since 2026-12-07);
+  - S8 is off unless a dolphin recording is given;
+  - **AI pre-marks OFF** (`prelabel="off"`, since 2026-12-07);
+  - review scope chosen in the app (everything or gated, per campaign or recording);
+  - merged multi-session fits for the D3 presets (`merge_sessions="auto"`, earlier sessions via `extra_sessions`);
+  - the runner processes plain WAV in 3-minute blocks (`chunk_s=:auto`, since 2026-12-08).
+- **App access from another computer:** `tools/calibrate_rig_app.py --host 0.0.0.0` (one public port; review pages and
+  campaign files go through it, with campaign files sandboxed; the page needs the printed `?key=` address).
+  `--allow-host NAME` locks the accepted names. Plain HTTP: over the internet, use a VPN or SSH tunnel.
+- **Tests:** `test/clicker_calibration/runtests_v2.jl` (Julia, ~67.4k checks; registry tests read the committed snapshot
+  `test/clicker_calibration/fixtures/registry_snapshot/` plus a generic live-registry check),
+  `test/calibrate_rig/runtime/*.jl`,
   `test/clicker_calibration/run_v2_python_tests.sh`, `tools/test_calibrate_rig*.py`, `test/calibrate_rig/`.
 
 **Clock drift study** (another session, committed): recorder–GoPro drift is +60…+67 ppm and stable per rig. A
@@ -95,11 +118,34 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
 - **Reproducible board detection is the default;** shared workers stay as an option.
 - **The results folder is chosen in the app** (default `~/CalibrationAssistant/calibrations` when `CALF_ROOT` is
   unset).
-- **S8:** no short-excerpt test (recordings start with set-up time). It is replaced by the multitdoa spot check
-  (in progress, §5). Meanwhile S8 is optional and off.
+- **S8:** no short-excerpt test (recordings start with set-up time). It is the multitdoa dolphin spot check, optional
+  and off by default.
 - **The machine freezes were local CPU hardware (i7-14700K machine-check errors), not code.** Code stays general
   and uses all cores. Only agents running heavy Julia on this machine prefix `taskset -c 16-27`.
-  `calibration_runs/crash_probe/REPORT.md`. The user's fix: BIOS update + Intel Default Settings.
+  `calibration_runs/crash_probe/REPORT.md`. The user's fix: BIOS update + Intel Default Settings (still pending on
+  2026-12-08). The faulty core is kernel core_id 24 = logical CPUs 12-13 (a P-core). On 2026-12-08 the user asked
+  for the TDA runs to use all cores without pinning (they completed).
+
+**Decisions from 2026-12-01 onwards:**
+- **Generic rigs** (plan `reviews/plans/calibrate-rig-generic-rigs-2026-12-01.md`): synthetic first, then the old
+  device. Amendments, each committed before the fits it governs:
+  - generic_v2: brown_conrady with fx ≠ fy allowed for non-GoPro cameras;
+  - generic_v3: the closure gate as a time, 2.6 µs;
+  - generic_v4: matched-filter sync bursts + camera picture lag estimated on training clicks, with the measured
+    +0.207 s as a check.
+- **Review scope:** only the gated clicks unless the user picks "everything"; chosen in the app per campaign or
+  recording. **AI pre-marks off by default**; the user marks by hand (old device, 2026-12-03 session).
+- **Merged fits** (preregistration_v8_merge, approved 2026-12-07): one rig, setting and mounting per fit; each session
+  keeps its gate, speed, sync and split. Rule 6: the partner rig is the one recorded at the same time, whatever its
+  camera setting (A Boost + B On are paired).
+- **Focal-bounds bug fix** approved and applied (ac45ecf). The amendment "always refine the focal length from the clicks
+  (M1)" is **not** agreed; discuss first. Instead: re-film B Off (and A Boost) boards with tilted views (§9).
+- **Commit the installed profiles** (A/B 2026-12-03 merged fits + old device): done (c20d2bf).
+  - Superseded profiles are moved to `calibrations/archive/`.
+  - The 2026-12-08 → 2026-12-07 approval-date typo in the v8 rules was fixed, and every recorded hash was carried
+    through without refitting (7491e36).
+- **Set the rig once:** the runner chooses the profile per folder (2026-12-08). App reachable from another computer
+  on one port with a key.
 
 ## 4. Working conventions (for the next lead or agent)
 
@@ -125,13 +171,22 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
     `herdr agent rename "$HERDR_PANE_ID" cal2-lead-1116`;
   - a patched hagent (state dir independent of the current folder; name restore; send retry) is in
     `ai_coder_stuff/.claude/skills/herdr-agent/hagent`, for the user to install;
-  - until it is installed, run hagent from the repo root.
+  - it appears to be installed now (it restores the lead's name by itself); still run hagent from the repo root.
 - **Data:**
   - the calf root moves between mounts (`$CALF_ROOT`, now `/media/spin/anas2/data/calf`);
   - source data is read-only;
   - large outputs go under `$CALF_ROOT/upload/results/calibrate_rig_dev/`, not the repo (disk nearly full).
 
 ## 5. Open items and next steps
+
+**Current state (2026-12-08):** all of §5's earlier items are done or superseded. Still open:
+- the tilted-board recording (§9);
+- deciding on "focal from clicks";
+- the user judging the spot-check galleries (Tutti, 2025 old device);
+- Windows/macOS runs;
+- B's remount date;
+- the leftover result folders `TT-shape/TDA_06022026_multitdoa_3_firstrun_errors` and
+  `TDA_06022026_multitdoa_3/B_stopped_partial` (deletable).
 
 1. **Done (T26, 2026-11-30):** `reviews/plans/calibrate-rig-multitdoa-spotcheck-2026-11-30.md`.
    - **Setters** in `config.jl`: `set_rig_calibration!` (explicit, `force=`), `set_rig_calibration_auto!`,
@@ -151,7 +206,8 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
        The user still has to judge them; no hit rate was decided.
    - **Open from T26:**
      - N ≠ 3 arrays have no closure gate (the gated methods are refused);
-     - a pre-existing `process_detections` BoundsError (tonal clip past the end of a file; the blocks avoid it);
+     - a pre-existing `process_detections` BoundsError (tonal clip past the end of a file): fixed 2026-12-08, since
+       every plain WAV now runs in trimmed blocks;
      - off-picture pixels can be huge in the CSVs;
      - picks can fall where the camera is above water;
      - the new Results card has not been looked at in a browser.
@@ -166,13 +222,8 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
    - Group B (the generic-rig promise: I03, I05, I06, I08, I12, I21, M02, plus T28's leftovers) is the draft plan
      `reviews/plans/calibrate-rig-generic-rigs-2026-12-01.md`, to finish before a non-D3 or non-GoPro rig is
      calibrated.
-4. **New recordings (the user):**
-   - B checkerboards (Off, other modes if they will be used);
-   - A Off/On checkerboards including the bottom third and middle-right;
-   - one new **Off** clicker session with A+B together, covering the top third and corners at 1–4 m.
-
-   Run them through the app. This gives B its own profiles, improves A Off, confirms Off, and gives the
-   untouched test for the gate and the level flag (preregistration v8).
+4. **New recordings:** recorded and processed (§8). The boards of 2026-12-01 and the A+B clicker session of
+   2026-12-03 gave B its own lenses and fitted Off/HS EIS profiles. Next recordings: the tilted-board routine in §9.
 5. **Later or optional:**
    - the B remount date;
    - one small real AI pre-label test;
@@ -180,13 +231,17 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
      `.venv/bin` defaults in `prepare_v2.jl`/`calibration_v2.jl`);
    - `brown_conrady` focal scaling for non-GoPro cameras (refused clearly today);
    - M3 offsets for arrays with N > 3 (diagnostic only);
-   - the full test run peaks at 22–24 GB per 15-min recording;
+   - the full test run peaked at 22–24 GB per 15-min recording; the block default (2026-12-08) keeps it at about
+     10–17 GB;
    - the guide's screenshots predate the one-card checklist.
 6. **Agents at hand-off:**
    - `cal2-t3-fit-1116`: compacted; the fitter author; for the B refit.
    - `cal2-t15-driver-1129`: compacted; the driver author.
    - Closed 2026-12-01 (work committed): T12, T16, T17, T22, T26, T27, T28.
-   - `cal2-t25-syncdrift-1130`: the user's drift-study agent.
+   - `cal2-t29-generic-1201`: closed 2026-12-07 (generic rigs + old device, §7).
+   - `cal2-t30-boards-1207` (claude opus): boards, clicker 2026-12-03, merged fits, one-port app, transfer analysis;
+     idle, its work committed.
+   - `cal2-t25-syncdrift-1130`, `sync-meas-1207`: the user's sync agents (drift study; old-device offset/drift).
 
 ## 7. Old device (2026-12-07, done; provisional)
 
@@ -212,7 +267,7 @@ Plan `reviews/plans/calibrate-rig-generic-rigs-2026-12-01.md` phase 2, rig `rigs
   driver fit results before 92b2d1b (fixed).
 - Details: `calibration_runs/lead_notes/t29_phase2_handoff.md` (local), `<t29_old>/compare_v4/comparison_v4.md`.
 
-## 8. New boards and clickers, merged fits (2026-12-07, waiting for the user's review)
+## 8. New boards and clickers, merged fits (2026-12-07, done)
 
 - **Boards** (5815611; `calibration_records/fit_reports/t30_boards_20261207.md`):
   - dense scan, partial boards and a smart view picker are the driver default;
@@ -264,3 +319,36 @@ warns when tilted views are missing.
 
 **Not agreed:** a lens amendment "always refine the focal from the clicks (M1)". Discuss with the user before writing it. M1 already
 competes under the current rule (after the `_cf_focal_bounds_2` fix).
+
+## 10. Using the profiles, app access, clean-up (2026-12-07 → 2026-12-08)
+
+- **Set the rig once** (87e0fe9).
+  - `set_rig_calibration!(rig)` with no folder; every `run_contiguous_folders_multitdoa_2(folder; res_dir)` then
+    selects that folder's profile (`_rs21_with_folder_profile_2` in `src/clicker_calibration/rig_setter_2_1.jl`) and
+    restores all globals afterwards.
+  - `set_rig_calibration!(rig; setting=...)` pins the newest installed profile of that setting.
+  - `recording=` / `calibration_path=` work as before.
+- **Runner fixes** (87e0fe9, `src/run_multitdoa_2.jl`):
+  - `chunk_s=:auto` = 3-minute blocks for any plain WAV longer than 225 s, else one trimmed block. This fixes the old
+    detector's end-of-file BoundsError and caps memory at about 10–17 GB (was 38.8 GB).
+  - A file with no click train is processed uncoloured (neutral colour) instead of crashing in `extract_clips`.
+- **Examples, verified on `TT-shape/TDA_06022026`**: `src/run_multitdoa_3.jl` and `src/run_multitdoa_3.1.jl`. Selected
+  profiles: A `clicker_20260209_A_v2`, B `clicker_20260209_B_v2`, Old `calf_hk_old__uhd_20__20231006__r2`.
+  - Every file completed; the two scripts' CSVs are byte-identical.
+  - Results in `$CALF_ROOT/upload/results/TT-shape/TDA_06022026_multitdoa_3{,.1}/`.
+  - Old device: each recording pair synced on its own (offset −0.49…−0.10 s; drift −39…−53 ppm from its own bursts;
+    the last short file borrowed the session's drift), plus the 0.207 s picture lag.
+  - A/B: one session-wide affine sync (+62.7 / +65.8 ppm). The overlay frame numbers include all of this
+    (`_mt2_video_time` → `_mt2_frames_2`, exact frame timestamps).
+- **App**:
+  - `--host 0.0.0.0` with a key, then one public port (ab1db44, 69729da, 511f643, 33fb764);
+  - AI pre-marks off by default;
+  - review scope in the UI (2c35dd1);
+  - final-report reading of driver fits fixed (92b2d1b).
+- **Profiles folder clean-up** (608ae23): superseded profiles in `calibrations/archive/` (README there); the main
+  `calibrations/README.md` lists every profile, selection and usage. Installs never reuse an archived name.
+- **Dates:**
+  - work dated 2026-12-08 in early notes really happened on 2026-12-07; reports renamed `_20261207` (759cdd8);
+  - the v8 rules' approval date was corrected and every hash re-recorded without a refit (7491e36; the
+    `registry_changes.log` "rehash" line lists the old → new sha256).
+
