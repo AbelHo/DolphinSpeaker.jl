@@ -211,3 +211,21 @@ Plan `reviews/plans/calibrate-rig-generic-rigs-2026-12-01.md` phase 2, rig `rigs
   has no click; needs a guard in the new runner); runtime Impulse5 vs fit prediction ~53 px; the report could not read
   driver fit results before 92b2d1b (fixed).
 - Details: `calibration_runs/lead_notes/t29_phase2_handoff.md` (local), `<t29_old>/compare_v4/comparison_v4.md`.
+
+## 8. New boards and clickers, merged fits (2026-12-08, waiting for the user's review)
+
+- **Boards** (5815611; `calibration_records/fit_reports/t30_boards_20261207.md`):
+  - dense scan, partial boards and a smart view picker are the driver default;
+  - B's own lenses: Off 1.46 px, HS EIS 1.40 px. B's focal length is 6% longer than A's, so B's profiles need a refit;
+  - A Off 1.49 px, with the bottom row covered.
+  - The user's earlier "0 usable pictures" was a CPU fault (kernel core_id 24 = CPUs 12-13) that killed the worker
+    pool. The pool now retries.
+- **Clicker 2026-12-03** (4633a2a; `.../t30_clicker_20261208.md`):
+  - A+B Off/Off and A Boost + B On, prepared in `$CALF_ROOT/upload/results/calibrate_rig_dev/t30_clicker/campaign`;
+  - the A/B offset search was widened to 60 s (12-03: 2.19 s).
+- **Merged fits** (a2e3851 v8 merge rules, 2c35dd1 code; `.../t30_merge_20261208.md`):
+  - one rotation per (rig, setting) from 2026-11-25 + 2026-12-03, with per-session held-out, mount check and transfer test;
+  - partner rig by simultaneous recording;
+  - review scope (everything / gated) chosen in the app per campaign or recording.
+  - The 11-25 sessions are the campaign's `extra_sessions`.
+- **Next:** the user reviews (scope and AI choice on step 3), then Continue runs the merged fits and installs.
