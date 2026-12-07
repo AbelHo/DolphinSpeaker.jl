@@ -870,4 +870,4 @@ def test_board_scan_option(tmp_path, monkeypatch):
 
 
 def test_ai_pre_marks_off_by_default():
-    assert cr.DEFAULT_OPTIONS["prelabel"] == "off"        # the user decides; no AI run unless chosen (2026-12-08)
+    assert cr.DEFAULT_OPTIONS["prelabel"] == "off"        # the user decides; no AI run unless chosen (2026-12-07)

@@ -87,7 +87,7 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
   - "Check my data" before the full suite;
   - a final report;
   - automatic install that never overwrites (failing checks → provisional, but usable).
-- **AI pre-labels:** optional and OFF by default (since 2026-12-08); when chosen: codex terra → claude haiku → manual; the user may choose harness, model
+- **AI pre-labels:** optional and OFF by default (since 2026-12-07); when chosen: codex terra → claude haiku → manual; the user may choose harness, model
   and effort. **No real AI annotation runs for testing** (token cost); not today either.
 - **Must run on Linux, macOS and Windows** (only Linux is tested so far — fine for now).
 - **The Nov-2026 A profiles are marked provisional** per acceptance_v1 (files unchanged, still selectable).
@@ -212,7 +212,7 @@ Plan `reviews/plans/calibrate-rig-generic-rigs-2026-12-01.md` phase 2, rig `rigs
   driver fit results before 92b2d1b (fixed).
 - Details: `calibration_runs/lead_notes/t29_phase2_handoff.md` (local), `<t29_old>/compare_v4/comparison_v4.md`.
 
-## 8. New boards and clickers, merged fits (2026-12-08, waiting for the user's review)
+## 8. New boards and clickers, merged fits (2026-12-07, waiting for the user's review)
 
 - **Boards** (5815611; `calibration_records/fit_reports/t30_boards_20261207.md`):
   - dense scan, partial boards and a smart view picker are the driver default;
@@ -220,24 +220,24 @@ Plan `reviews/plans/calibrate-rig-generic-rigs-2026-12-01.md` phase 2, rig `rigs
   - A Off 1.49 px, with the bottom row covered.
   - The user's earlier "0 usable pictures" was a CPU fault (kernel core_id 24 = CPUs 12-13) that killed the worker
     pool. The pool now retries.
-- **Clicker 2026-12-03** (4633a2a; `.../t30_clicker_20261208.md`):
+- **Clicker 2026-12-03** (4633a2a; `.../t30_clicker_20261207.md`):
   - A+B Off/Off and A Boost + B On, prepared in `$CALF_ROOT/upload/results/calibrate_rig_dev/t30_clicker/campaign`;
   - the A/B offset search was widened to 60 s (12-03: 2.19 s).
-- **Merged fits** (a2e3851 v8 merge rules, 2c35dd1 code; `.../t30_merge_20261208.md`):
+- **Merged fits** (a2e3851 v8 merge rules, 2c35dd1 code; `.../t30_merge_20261207.md`):
   - one rotation per (rig, setting) from 2026-11-25 + 2026-12-03, with per-session held-out, mount check and transfer test;
   - partner rig by simultaneous recording;
   - review scope (everything / gated) chosen in the app per campaign or recording.
   - The 11-25 sessions are the campaign's `extra_sessions`.
-- **Done 2026-12-08:** the user reviewed (gated scope, no AI); merged fits installed and committed (c20d2bf):
+- **Done 2026-12-07:** the user reviewed (gated scope, no AI); merged fits installed and committed (c20d2bf):
   B off FITTED (M1, 1.81 deg held-out), B hs_eis FITTED (2.63), A off provisional (1.76), A hs_boost provisional
   (2.32, not better than uncalibrated). Transfer analysis and the focal-bounds bug fix (ac45ecf):
-  `calibration_records/fit_reports/t30_transfer_20261208.md`. Registry tests now read a committed snapshot (8b1b173).
+  `calibration_records/fit_reports/t30_transfer_20261207.md`. Registry tests now read a committed snapshot (8b1b173).
   Profile table: quickstart §6.
 
-## 9. FOLLOW-UP when new checkerboard data arrive (agreed 2026-12-08)
+## 9. FOLLOW-UP when new checkerboard data arrive (agreed 2026-12-07)
 
 **Why:** the clicks and the board lenses disagree on the focal length (B Off +11%, B On +4%; A Boost board focal 1520 vs 1601
-px from the same clips), see `calibration_records/fit_reports/t30_transfer_20261208.md`. The lens tool's own check flags B Off
+px from the same clips), see `calibration_records/fit_reports/t30_transfer_20261207.md`. The lens tool's own check flags B Off
 (diagonal FOV 88.8 deg vs about 92.4 expected). 103 of B Off's 115 views came from 2 of its 11 clips, probably a narrow
 range of board angles. Square-on boards pin the distortion; only tilted boards pin the focal length.
 

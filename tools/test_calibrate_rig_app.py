@@ -356,7 +356,7 @@ def test_only_mount_changed_is_recognised():
 
 def test_ai_settings_without_any_ai_run(served, monkeypatch):
     d = served.get("/api/ai")
-    assert d["choice"] == "off" and "Codex" in d["default_message"]      # AI off by default since 2026-12-08
+    assert d["choice"] == "off" and "Codex" in d["default_message"]      # AI off by default since 2026-12-07
     assert served.post("/api/ai", {"choice": "default"})["ok"] and served.get("/api/ai")["choice"] == "default"
     assert served.post("/api/ai", {"choice": "off"})["ok"] and served.get("/api/ai")["choice"] == "off"
     assert served.post("/api/ai", {"choice": {"harness": "claude", "model": "haiku", "effort": ""}})["ok"]
