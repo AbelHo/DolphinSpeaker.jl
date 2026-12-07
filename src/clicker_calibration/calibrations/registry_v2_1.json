@@ -24,7 +24,7 @@
       "rig_id": "calf_hk_old",
       "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t29_old/campaign/fits/calf_hk_old__uhd_20__710c6f1c24/fit/calibration_v2_1.json",
       "setting_id": "uhd_20",
-      "file": "calf_hk_old__uhd_20__20231006.json",
+      "file": "archive/calf_hk_old__uhd_20__20231006.json",
       "superseded_utc": "2026-12-06T19:18:28.583Z",
       "installed": "2026-12-01T15:27:59.871Z",
       "acceptance_sha256": "381de893fa071922826d939d7ed72545af751c77b9b9e36723a729032777f6d0"
@@ -79,7 +79,7 @@
       "rig_id": "gopro_d3_A",
       "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_A__hs_boost__c09e7b51c8/fit/calibration_v2_1.json",
       "setting_id": "hs_boost",
-      "file": "gopro_d3_A__hs_boost__20261203.json",
+      "file": "archive/gopro_d3_A__hs_boost__20261203.json",
       "superseded_utc": "2026-12-07T11:42:21.692Z",
       "installed": "2026-12-07T11:05:00.751Z",
       "acceptance_sha256": "ab9ddfa26fba81fa1f2c7c2b084c2f7b444005ed476a005eb8c5c584b76e1d36"
@@ -106,7 +106,7 @@
       "rig_id": "gopro_d3_A",
       "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_A__off__79af8a972e/fit/calibration_v2_1.json",
       "setting_id": "off",
-      "file": "gopro_d3_A__off__20261203.json",
+      "file": "archive/gopro_d3_A__off__20261203.json",
       "superseded_utc": "2026-12-07T11:42:23.437Z",
       "installed": "2026-12-07T11:05:02.011Z",
       "acceptance_sha256": "98d1276e888134d16f754f70122e3e608c2df426eaa64ce9683ed16a40b0a235"
@@ -130,7 +130,7 @@
       "rig_id": "gopro_d3_B",
       "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_B__hs_eis__de4291cffe/fit/calibration_v2_1.json",
       "setting_id": "hs_eis",
-      "file": "gopro_d3_B__hs_eis__20261203.json",
+      "file": "archive/gopro_d3_B__hs_eis__20261203.json",
       "superseded_utc": "2026-12-07T11:42:23.457Z",
       "installed": "2026-12-07T11:05:02.037Z",
       "acceptance_sha256": "c76e29dd2907fd486465370ba1e52cae8a4cc54cb2dd3f3bc85963ff3b54f537"
@@ -154,7 +154,7 @@
       "rig_id": "gopro_d3_B",
       "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_B__off__929c5a9203/fit/calibration_v2_1.json",
       "setting_id": "off",
-      "file": "gopro_d3_B__off__20261203.json",
+      "file": "archive/gopro_d3_B__off__20261203.json",
       "superseded_utc": "2026-12-07T11:42:23.629Z",
       "installed": "2026-12-07T11:05:02.143Z",
       "acceptance_sha256": "ea31c6526c42ef1fbf29b7c42e6f06adc12e6588cd95584eab8c76880d8ed9ec"

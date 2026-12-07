@@ -147,6 +147,14 @@ v2_scratch() do root
         @test length(readdir(joinpath(reg, "registry_backups"))) == 3   # 1.0 once, 2.1 twice (T28/C01: close + new entry = one replace)
     end
 
+    @testset "a name retired to archive/ is never reused" begin
+        mkpath(joinpath(reg, "archive"))
+        retired = joinpath(reg, "archive", "gopro_d3_A__off__20270301.json"); write(retired, "{}"); rsha = C.sha256_file(retired)
+        r = C.install_profile_v2_1(cand; rig_id="gopro_d3_A", setting_id="off", camera_key=T17_CASN,
+            setting_match=Dict("eis_mode" => "N/A"), valid_from="2027-03-01", status="fitted", registry=reg, dry_run=true)
+        @test basename(r["profile_path"]) == "gopro_d3_A__off__20270301__r2.json" && C.sha256_file(retired) == rsha
+    end
+
     @testset "same campaign again: supersede its own entry only" begin
         reg3 = scratch_registry(joinpath(root, "reg3"))
         c(n) = t17_rotated(cand, n, joinpath(root, "camp_$n.json"))

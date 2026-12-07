@@ -72,6 +72,8 @@ end
             (f == "registry_v2.json" || f == "registry_v2_1.json" || (endswith(f, ".json") && (endswith(f, "_v2.json") || occursin("__", f)))) &&
                 cp(joinpath(CAL, f), joinpath(dir, f))
         end
+        # retired (superseded) profiles live in archive/; their entries name archive/<file>
+        isdir(joinpath(CAL, "archive")) && cp(joinpath(CAL, "archive"), joinpath(dir, "archive"))
         # the installed registry may already hold superseded entries (real re-installs): count relative to it
         inactive0 = count(x -> !C.registry_entry_active_v2_1(x), check_registry_dir(dir))
         cand = joinpath(t17_fit_dir(joinpath(root, "fit")), "calibration_v2.json")
