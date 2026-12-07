@@ -118,14 +118,19 @@ The app does the same on the **Results** screen ("Optional: test on a dolphin re
 (GoPro + D3) or `run_contiguous_folders_calibrated_2_1(folder, "path/to/rig.json"; res_dir)` (any rig). A
 per-detection status gives the reason (e.g. `impossible_tdoa` = the delays fit no direction, usually an echo or noise).
 
-## 6. Installed profiles today (2026-11-30)
+## 6. Installed profiles today (2026-12-08)
 
 | Rig | Setting | Profile | Status |
 |---|---|---|---|
 | A | HS Boost, 2025-09-01 → 2026-11-24 | `clicker_20260209_A_v2.json` (2025-09 board + Feb clicker) | fitted |
-| A | Off / HS EIS / HS Boost, from 2026-11-25 | `clicker_20261125_A_*_v2.json` | provisional (board coverage LOW; see reasons in the registry) |
+| A | Off / HS Boost 2026-11-25 → 2026-12-02; HS EIS from 2026-11-25 (open) | `clicker_20261125_A_*_v2.json` | provisional |
+| A | Off, from 2026-12-03 | `gopro_d3_A__off__20261203__r2.json` (11-25 + 12-03 merged, new A Off lens) | provisional (board bottom-right; held-out 1.76°) |
+| A | HS Boost, from 2026-12-03 | `gopro_d3_A__hs_boost__20261203__r2.json` (merged) | provisional (not better than uncalibrated) |
 | B | HS EIS, 2026-02-01 → 2026-11-24 | `clicker_20260209_B_v2.json` | provisional (A's lens) |
-| B | Off / HS EIS / HS Boost, from 2026-11-25 | `clicker_20261125_B_*_v2.json` | provisional (A's lens; B checkerboards pending) |
+| B | Off / HS EIS 2026-11-25 → 2026-12-02; HS Boost from 2026-11-25 (open) | `clicker_20261125_B_*_v2.json` | provisional (A's lens) |
+| B | Off, from 2026-12-03 | `gopro_d3_B__off__20261203__r2.json` (merged, B's own lens, M1) | **fitted** (held-out 1.81°) |
+| B | HS EIS, from 2026-12-03 | `gopro_d3_B__hs_eis__20261203__r2.json` (merged, B's own lens) | **fitted** (held-out 2.63°) |
+| Old device | uhd_20 (4K 20 fps), from 2023-10-06 | `calf_hk_old__uhd_20__20231006__r2.json` | provisional |
 
 Registry: `src/clicker_calibration/calibrations/registry_v2.json` (+ `registry_v2_1.json` for new installs).
 

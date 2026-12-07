@@ -228,7 +228,11 @@ Plan `reviews/plans/calibrate-rig-generic-rigs-2026-12-01.md` phase 2, rig `rigs
   - partner rig by simultaneous recording;
   - review scope (everything / gated) chosen in the app per campaign or recording.
   - The 11-25 sessions are the campaign's `extra_sessions`.
-- **Next:** the user reviews (scope and AI choice on step 3), then Continue runs the merged fits and installs.
+- **Done 2026-12-08:** the user reviewed (gated scope, no AI); merged fits installed and committed (c20d2bf):
+  B off FITTED (M1, 1.81 deg held-out), B hs_eis FITTED (2.63), A off provisional (1.76), A hs_boost provisional
+  (2.32, not better than uncalibrated). Transfer analysis and the focal-bounds bug fix (ac45ecf):
+  `calibration_records/fit_reports/t30_transfer_20261208.md`. Registry tests now read a committed snapshot (8b1b173).
+  Profile table: quickstart §6.
 
 ## 9. FOLLOW-UP when new checkerboard data arrive (agreed 2026-12-08)
 
