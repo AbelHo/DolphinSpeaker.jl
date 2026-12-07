@@ -1,0 +1,265 @@
+{
+  "schema_version": "clicker-profile-registry/2.1",
+  "profiles": [
+    {
+      "valid_until": null,
+      "source_sha256": "f4156f83922169995ebe5c1c3888f94357d4f65fe007ccdf9c7c11815270cb5a",
+      "camera_key": "||Old device IP camera",
+      "sha256": "5c2d5a74f0bb78c46420df8db408750158f6eb12b0293a1686b3d0b5d6793c05",
+      "status": "superseded",
+      "superseded_by": "calf_hk_old__uhd_20__20231006__r2.json",
+      "supersedes": [],
+      "reasons": [
+        "The checkerboard video does not cover these parts of the picture: bottom left.",
+        "The calibration is not more accurate than the uncalibrated array on the same clicks (2.44° vs 2.22°)."
+      ],
+      "setting_match": {
+        "height": 2160,
+        "width": 3840,
+        "fps": 20.0
+      },
+      "note": "calibrate_rig campaign campaign 2023-10-06",
+      "campaign": "campaign",
+      "valid_from": "2023-10-06",
+      "rig_id": "calf_hk_old",
+      "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t29_old/campaign/fits/calf_hk_old__uhd_20__710c6f1c24/fit/calibration_v2_1.json",
+      "setting_id": "uhd_20",
+      "file": "calf_hk_old__uhd_20__20231006.json",
+      "superseded_utc": "2026-12-06T19:18:28.583Z",
+      "installed": "2026-12-01T15:27:59.871Z",
+      "acceptance_sha256": "381de893fa071922826d939d7ed72545af751c77b9b9e36723a729032777f6d0"
+    },
+    {
+      "valid_until": null,
+      "source_sha256": "ebd90a53886d8cf0908a848ef0cf5e0412ccb17c8eed900beaa67231695233ea",
+      "camera_key": "||Old device IP camera",
+      "sha256": "82d75bb98f762addb5ceb87099c64a4b71ebc2ff72ac4784e79a616df9470d45",
+      "status": "provisional",
+      "supersedes": [
+        "calf_hk_old__uhd_20__20231006.json"
+      ],
+      "reasons": [
+        "The checkerboard video does not cover these parts of the picture: bottom left.",
+        "The calibration is not more accurate than the uncalibrated array on the same clicks (2.32° vs 2.17°).",
+        "The picture delay measured with the clicker (0 ms) disagrees with the camera's known delay (207 ms)."
+      ],
+      "setting_match": {
+        "height": 2160,
+        "width": 3840,
+        "fps": 20.0
+      },
+      "note": "calibrate_rig campaign campaign 2023-10-06",
+      "campaign": "campaign",
+      "valid_from": "2023-10-06",
+      "rig_id": "calf_hk_old",
+      "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t29_old/campaign/fits/calf_hk_old__uhd_20__78ac34cf25/fit/calibration_v2_1.json",
+      "setting_id": "uhd_20",
+      "file": "calf_hk_old__uhd_20__20231006__r2.json",
+      "installed": "2026-12-06T19:18:28.583Z",
+      "acceptance_sha256": "69eaa651f50d933ce94043a74665e172a28edecf46bcc043ffa8781771c4eed5"
+    },
+    {
+      "valid_until": null,
+      "source_sha256": "831dffca1bb0f45199d900cff2d0cc54ba513f4ec09e5a569eed199fa79a03d1",
+      "camera_key": "C3441325988007",
+      "sha256": "2fbf4f018097d710126447b66f0ac1e74a2173719731d80c6344c695a20fdc89",
+      "status": "superseded",
+      "superseded_by": "gopro_d3_A__hs_boost__20261203__r2.json",
+      "supersedes": [],
+      "reasons": [
+        "The calibration is not more accurate than the uncalibrated array on the same clicks (2.39° vs 2.15°)."
+      ],
+      "setting_match": {
+        "zfov_deg": 122.113,
+        "eis_mode": "HS Boost"
+      },
+      "note": "calibrate_rig campaign campaign 2026-12-03; merged fit of 2 sessions: /media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t25_full/sessions/hs_boost_01__3937b560ac/gopro_d3_A, /media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/sessions/hs_boost-hs_eis_01__229a73e321/gopro_d3_A",
+      "campaign": "campaign",
+      "valid_from": "2026-12-03",
+      "rig_id": "gopro_d3_A",
+      "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_A__hs_boost__c09e7b51c8/fit/calibration_v2_1.json",
+      "setting_id": "hs_boost",
+      "file": "gopro_d3_A__hs_boost__20261203.json",
+      "superseded_utc": "2026-12-07T11:42:21.692Z",
+      "installed": "2026-12-07T11:05:00.751Z",
+      "acceptance_sha256": "ab9ddfa26fba81fa1f2c7c2b084c2f7b444005ed476a005eb8c5c584b76e1d36"
+    },
+    {
+      "valid_until": null,
+      "source_sha256": "ed1d8bcd014a9765d46bddf447b2477462e09e88af51cf656733fda22bc6f160",
+      "camera_key": "C3441325988007",
+      "sha256": "a066a9be3bf4d9bea08c7a4982725f2e47d6a596ab55f5dad3a9e7d3bf579a9e",
+      "status": "superseded",
+      "superseded_by": "gopro_d3_A__off__20261203__r2.json",
+      "supersedes": [],
+      "reasons": [
+        "The checkerboard video does not cover these parts of the picture: bottom right.",
+        "The array-to-camera angle differs by 2.0° from the previous calibration (clicker_20261125_A_off_v2.json); it should be within 2.0°."
+      ],
+      "setting_match": {
+        "zfov_deg": 148.277,
+        "eis_mode": "Off"
+      },
+      "note": "calibrate_rig campaign campaign 2026-12-03; merged fit of 2 sessions: /media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t25_full/sessions/off_01__ec5104f50b/gopro_d3_A, /media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/sessions/off_01__4f0dc76199/gopro_d3_A",
+      "campaign": "campaign",
+      "valid_from": "2026-12-03",
+      "rig_id": "gopro_d3_A",
+      "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_A__off__79af8a972e/fit/calibration_v2_1.json",
+      "setting_id": "off",
+      "file": "gopro_d3_A__off__20261203.json",
+      "superseded_utc": "2026-12-07T11:42:23.437Z",
+      "installed": "2026-12-07T11:05:02.011Z",
+      "acceptance_sha256": "98d1276e888134d16f754f70122e3e608c2df426eaa64ce9683ed16a40b0a235"
+    },
+    {
+      "valid_until": null,
+      "source_sha256": "e76862ca508fdd20b615f21e56318321e80e77aaaaf15a42b8011d67feada3c9",
+      "camera_key": "C3441327549773",
+      "sha256": "e0be98f3577dc8fbb1a0baef96610769d6c673ccc85c6c9a3b693b37c0bca0b5",
+      "status": "superseded",
+      "superseded_by": "gopro_d3_B__hs_eis__20261203__r2.json",
+      "supersedes": [],
+      "reasons": [],
+      "setting_match": {
+        "zfov_deg": 138.034,
+        "eis_mode": "HS EIS"
+      },
+      "note": "calibrate_rig campaign campaign 2026-12-03; merged fit of 2 sessions: /media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t25_full/sessions/hs_eis_01__dff62f20ce/gopro_d3_B, /media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/sessions/hs_boost-hs_eis_01__229a73e321/gopro_d3_B",
+      "campaign": "campaign",
+      "valid_from": "2026-12-03",
+      "rig_id": "gopro_d3_B",
+      "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_B__hs_eis__de4291cffe/fit/calibration_v2_1.json",
+      "setting_id": "hs_eis",
+      "file": "gopro_d3_B__hs_eis__20261203.json",
+      "superseded_utc": "2026-12-07T11:42:23.457Z",
+      "installed": "2026-12-07T11:05:02.037Z",
+      "acceptance_sha256": "c76e29dd2907fd486465370ba1e52cae8a4cc54cb2dd3f3bc85963ff3b54f537"
+    },
+    {
+      "valid_until": null,
+      "source_sha256": "46f5afea93583c3f17c8a175e508b414bbb563eca23fed1372437b080e9350a5",
+      "camera_key": "C3441327549773",
+      "sha256": "a6f881138a0c1fb4882c1bd471826100053a240c026b00ceca7b613d8810c630",
+      "status": "superseded",
+      "superseded_by": "gopro_d3_B__off__20261203__r2.json",
+      "supersedes": [],
+      "reasons": [],
+      "setting_match": {
+        "zfov_deg": 148.277,
+        "eis_mode": "Off"
+      },
+      "note": "calibrate_rig campaign campaign 2026-12-03; merged fit of 2 sessions: /media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t25_full/sessions/off_01__ec5104f50b/gopro_d3_B, /media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/sessions/off_01__4f0dc76199/gopro_d3_B",
+      "campaign": "campaign",
+      "valid_from": "2026-12-03",
+      "rig_id": "gopro_d3_B",
+      "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_B__off__929c5a9203/fit/calibration_v2_1.json",
+      "setting_id": "off",
+      "file": "gopro_d3_B__off__20261203.json",
+      "superseded_utc": "2026-12-07T11:42:23.629Z",
+      "installed": "2026-12-07T11:05:02.143Z",
+      "acceptance_sha256": "ea31c6526c42ef1fbf29b7c42e6f06adc12e6588cd95584eab8c76880d8ed9ec"
+    },
+    {
+      "valid_until": null,
+      "source_sha256": "6e155a95345ea68ce4dff18520746b69730d35da6b59e09cc190b036d2193610",
+      "camera_key": "C3441325988007",
+      "sha256": "f960bf8ff45b0d1d4cbf09cc17fc60fd9d7109631e3f4921080d1ee55577017a",
+      "status": "provisional",
+      "supersedes": [
+        "gopro_d3_A__hs_boost__20261203.json"
+      ],
+      "reasons": [
+        "The calibration is not more accurate than the uncalibrated array on the same clicks (2.39° vs 2.15°)."
+      ],
+      "setting_match": {
+        "zfov_deg": 122.113,
+        "eis_mode": "HS Boost"
+      },
+      "note": "calibrate_rig campaign campaign 2026-12-03; merged fit of 2 sessions: /media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t25_full/sessions/hs_boost_01__3937b560ac/gopro_d3_A, /media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/sessions/hs_boost-hs_eis_01__229a73e321/gopro_d3_A",
+      "campaign": "campaign",
+      "valid_from": "2026-12-03",
+      "rig_id": "gopro_d3_A",
+      "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_A__hs_boost__c09e7b51c8/fit/calibration_v2_1.json",
+      "setting_id": "hs_boost",
+      "file": "gopro_d3_A__hs_boost__20261203__r2.json",
+      "installed": "2026-12-07T11:42:21.692Z",
+      "acceptance_sha256": "47dba94647c142f6b51d776dc22d0692b5698ddc21eb38a5179b52256a211019"
+    },
+    {
+      "valid_until": null,
+      "source_sha256": "1de802458d695d5d2d9f3a46ee39e31d7036c5b60fa35f1893a7d90eae06fad1",
+      "camera_key": "C3441325988007",
+      "sha256": "698b52496bd2a5fabea7e2a5657caf60dc24bc8c416bc1ded09eb2cc62a64d7c",
+      "status": "provisional",
+      "supersedes": [
+        "gopro_d3_A__off__20261203.json"
+      ],
+      "reasons": [
+        "The checkerboard video does not cover these parts of the picture: bottom right.",
+        "The array-to-camera angle differs by 2.0° from the previous calibration (clicker_20261125_A_off_v2.json); it should be within 2.0°."
+      ],
+      "setting_match": {
+        "zfov_deg": 148.277,
+        "eis_mode": "Off"
+      },
+      "note": "calibrate_rig campaign campaign 2026-12-03; merged fit of 2 sessions: /media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t25_full/sessions/off_01__ec5104f50b/gopro_d3_A, /media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/sessions/off_01__4f0dc76199/gopro_d3_A",
+      "campaign": "campaign",
+      "valid_from": "2026-12-03",
+      "rig_id": "gopro_d3_A",
+      "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_A__off__79af8a972e/fit/calibration_v2_1.json",
+      "setting_id": "off",
+      "file": "gopro_d3_A__off__20261203__r2.json",
+      "installed": "2026-12-07T11:42:23.437Z",
+      "acceptance_sha256": "cf38473d00471c07f023876a2dad10d0a0f00b3f96c4522292193ff30ac0dfc9"
+    },
+    {
+      "valid_until": null,
+      "source_sha256": "a35ea1a54ee59b8770144c5cee9d3ab957c45f0fc0586aa0b8a325dd08605d38",
+      "camera_key": "C3441327549773",
+      "sha256": "8e6529e69cd7c63f0e67a67b746e8712c15f78e7bda1ef40aa8b2bc3fb65254c",
+      "status": "fitted",
+      "supersedes": [
+        "gopro_d3_B__hs_eis__20261203.json"
+      ],
+      "reasons": [],
+      "setting_match": {
+        "zfov_deg": 138.034,
+        "eis_mode": "HS EIS"
+      },
+      "note": "calibrate_rig campaign campaign 2026-12-03; merged fit of 2 sessions: /media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t25_full/sessions/hs_eis_01__dff62f20ce/gopro_d3_B, /media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/sessions/hs_boost-hs_eis_01__229a73e321/gopro_d3_B",
+      "campaign": "campaign",
+      "valid_from": "2026-12-03",
+      "rig_id": "gopro_d3_B",
+      "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_B__hs_eis__de4291cffe/fit/calibration_v2_1.json",
+      "setting_id": "hs_eis",
+      "file": "gopro_d3_B__hs_eis__20261203__r2.json",
+      "installed": "2026-12-07T11:42:23.457Z",
+      "acceptance_sha256": "c74e20c3a07c93042803455f8897827c64f0fd3ead497ff310eb1ce83d55b4d1"
+    },
+    {
+      "valid_until": null,
+      "source_sha256": "ee41870f16ab473872d02883468f3dd593272da3ae2249ceb784ead27763315b",
+      "camera_key": "C3441327549773",
+      "sha256": "8cd05bc5afd6aa9e8516e42b0b4a20c5ef90916afb17968aea89d43b4735becf",
+      "status": "fitted",
+      "supersedes": [
+        "gopro_d3_B__off__20261203.json"
+      ],
+      "reasons": [],
+      "setting_match": {
+        "zfov_deg": 148.277,
+        "eis_mode": "Off"
+      },
+      "note": "calibrate_rig campaign campaign 2026-12-03; merged fit of 2 sessions: /media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t25_full/sessions/off_01__ec5104f50b/gopro_d3_B, /media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/sessions/off_01__4f0dc76199/gopro_d3_B",
+      "campaign": "campaign",
+      "valid_from": "2026-12-03",
+      "rig_id": "gopro_d3_B",
+      "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_B__off__929c5a9203/fit/calibration_v2_1.json",
+      "setting_id": "off",
+      "file": "gopro_d3_B__off__20261203__r2.json",
+      "installed": "2026-12-07T11:42:23.629Z",
+      "acceptance_sha256": "4727f83f462653f32724ca462e34e1bc64c5a962d54f3854ec2c0e52aae12f70"
+    }
+  ]
+}
+

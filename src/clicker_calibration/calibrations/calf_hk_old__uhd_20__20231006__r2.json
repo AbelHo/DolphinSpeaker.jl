@@ -1,0 +1,835 @@
+{
+  "metrics": {
+    "event_gate": {
+      "protocol": "clicker-constrained-v2-protocol/generic-4.0",
+      "residual_threshold_samples": 1.0,
+      "sound_speed_m_s": 1530.0,
+      "n_fail_closure": 0,
+      "n_train_pass": 183,
+      "n_heldout_pass": 28,
+      "residual_applies": false,
+      "n_heldout_eligible": 28,
+      "n_pass": 211,
+      "n_eligible": 211,
+      "n_fail_residual": 0,
+      "n_fail_direction": 0,
+      "rule": "direction_closure_residual_no_partner_rig",
+      "closure_threshold_samples": 1.3020833333333333,
+      "label_free": true,
+      "matches": null,
+      "closure_threshold_s": 2.6041666666666666e-6,
+      "n_train_eligible": 183,
+      "n_fail_match": 0
+    },
+    "video_lag": {
+      "criterion_median_deg": [
+        1.8702564276540277,
+        1.9036195682378008,
+        1.975799727314069,
+        2.0481928561727725,
+        2.120844355606552,
+        2.1938566109455615,
+        2.2599605581272524,
+        2.2523360635557976,
+        2.2462181204247704,
+        2.1651830926572537,
+        2.04695132944048,
+        1.8941350636908219,
+        1.8722311480422007,
+        1.896820207408147,
+        1.9524996984300982,
+        2.0403896557365098,
+        2.001977644785431,
+        1.9806604821760774,
+        1.9899695861482,
+        2.052001735119644,
+        2.0336450024481803,
+        2.0056984496528045,
+        2.098666540228901,
+        2.12100395839888,
+        2.2445145342260724,
+        2.3347524783541336,
+        2.427741315315444,
+        2.407067405992157,
+        2.3832097086239155,
+        2.361131511726704,
+        2.3540735009077682,
+        2.369328931873934,
+        2.3812843747045456,
+        2.389283620525247,
+        2.3922876099209716,
+        2.3879940610368506,
+        2.3704969503281816,
+        2.381157992632433,
+        2.4569195491022886,
+        2.574522424024096,
+        2.6557367484520853
+      ],
+      "criterion_at_estimate_deg": 1.8702564276540277,
+      "n_training_events": 183,
+      "check_bound_s": 0.081,
+      "prior": {
+        "video_lag_sd_s": 0.027,
+        "source": "picture minus camera-sound delay measured with clicks and an LED on the 2018 sync_test IP camera (5 recordings pooled, between-recording SD 0.027 s; <calf root>/sync_test/sync_report.md, scripts/av_sync_offset_drift.py); not measured on this camera: the clicker fit estimates it (preregistration_generic_v4)",
+        "video_lag_s": 0.207
+      },
+      "estimate_s": 0.0,
+      "n_events": 22,
+      "min_events": 20,
+      "frames_off": false,
+      "status": "estimated",
+      "preparation_lag_s": 0.207,
+      "within_check": false,
+      "grid_s": [
+        0.0,
+        0.01,
+        0.02,
+        0.03,
+        0.04,
+        0.05,
+        0.06,
+        0.07,
+        0.08,
+        0.09,
+        0.1,
+        0.11,
+        0.12,
+        0.13,
+        0.14,
+        0.15,
+        0.16,
+        0.17,
+        0.18,
+        0.19,
+        0.2,
+        0.21,
+        0.22,
+        0.23,
+        0.24,
+        0.25,
+        0.26,
+        0.27,
+        0.28,
+        0.29,
+        0.3,
+        0.31,
+        0.32,
+        0.33,
+        0.34,
+        0.35,
+        0.36,
+        0.37,
+        0.38,
+        0.39,
+        0.4
+      ],
+      "rule": "generic-4 video_lag",
+      "n_track_frames": 231,
+      "fallback": true,
+      "at_grid_edge": true,
+      "used_lag_s": 0.207,
+      "frame_interval_s": 0.05000000000000071,
+      "criterion_at_prior_grid_deg": 2.0056984496528045
+    },
+    "c_sensitivity": [
+      {
+        "in_sample_median_deg": 1.6173434522085406,
+        "sound_speed_m_s": 1499.3999999999999,
+        "rotation_change_vs_deployment_deg": 0.034990171293011206,
+        "focal_px": 3366.9505491095756
+      },
+      {
+        "in_sample_median_deg": 1.6694040458370403,
+        "sound_speed_m_s": 1530.0,
+        "rotation_change_vs_deployment_deg": 0.0,
+        "focal_px": 3293.2712481737303
+      },
+      {
+        "in_sample_median_deg": 1.7021185334118292,
+        "sound_speed_m_s": 1560.6000000000001,
+        "rotation_change_vs_deployment_deg": 0.036981206329038466,
+        "focal_px": 3222.4314553668355
+      }
+    ],
+    "selection_rule": {
+      "p90_tie_tolerance_deg": 0.1,
+      "minimum_deg": 2.717613505532542,
+      "tail_guard_window_deg": 0.25,
+      "selected": "M1/gcc",
+      "estimators_available": [
+        "gcc"
+      ],
+      "scores_equal_block_mean_median_deg": {
+        "M0/gcc": 3.227698863353702,
+        "M1/gcc": 2.717613505532542,
+        "M1/srp": null,
+        "M0/srp": null
+      },
+      "lowest_p90_deg": 3.7090648801898034,
+      "protocol_rule": "version 2 (tail guard)",
+      "order": [
+        "M0/gcc",
+        "M0/srp",
+        "M1/gcc",
+        "M1/srp"
+      ],
+      "lobo_pooled_p90_deg": {
+        "M0/gcc": 3.923047108942174,
+        "M1/gcc": 3.7090648801898034,
+        "M1/srp": null,
+        "M0/srp": null
+      },
+      "tail_guard_set": [
+        "M1/gcc"
+      ]
+    },
+    "fold_stability": {
+      "robust_scale_deg_range": [
+        2.260616236576018,
+        2.396091031656144
+      ],
+      "shape_range": null,
+      "n_folds": 13,
+      "max_pairwise_rotation_deg": 0.37235211480170144,
+      "n_focal_bound_hits": 0,
+      "interpretation": "fold-to-fold variation is a stability diagnostic, not a confidence interval",
+      "hfov_deg_range": [
+        67.01607223029788,
+        68.18726034206045
+      ],
+      "focal_px_range": [
+        3254.6268530574407,
+        3310.737464388672
+      ]
+    },
+    "eis": null,
+    "uncalibrated_in_sample": {
+      "p90_deg": 4.163901314244149,
+      "penalized_median_deg": 2.2251927631722808,
+      "coverage": 0.995260663507109,
+      "in_frame_coverage": 0.957345971563981,
+      "n_in_frame": 202,
+      "n_eligible": 211,
+      "n_valid": 210,
+      "p80_deg": 3.255830036932055,
+      "pct_within_10_deg": 98.10426540284361,
+      "median_px_in_frame": 127.19488684044819,
+      "p90_px_in_frame": 238.4253349728625,
+      "median_deg": 2.216245516571709,
+      "pct_within_5_deg": 94.31279620853081
+    },
+    "lens_coverage": {
+      "events_per_region": {
+        "bottom_centre": 30,
+        "top_left": 18,
+        "top_centre": 32,
+        "mid_right": 16,
+        "bottom_left": 34,
+        "centre": 31,
+        "top_right": 13,
+        "bottom_right": 23,
+        "mid_left": 14
+      },
+      "angles_covered": {
+        "p90_deg": 3.7163761339931742,
+        "penalized_median_deg": 1.7090349153756894,
+        "coverage": 1.0,
+        "in_frame_coverage": 0.0,
+        "n_in_frame": 0,
+        "n_eligible": 166,
+        "n_valid": 166,
+        "p80_deg": 2.6652477594603816,
+        "pct_within_10_deg": 96.98795180722891,
+        "median_px_in_frame": null,
+        "p90_px_in_frame": null,
+        "median_deg": 1.7090349153756894,
+        "pct_within_5_deg": 95.78313253012048
+      },
+      "n_in_thin_cell": 26,
+      "intrinsics": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t29_old/campaign/intrinsics/calf_hk_old__uhd_20__c85c4bcb0c/calf_hk_old/off/intrinsics.json",
+      "n_events": 211,
+      "n_under_covered_heldout": 0,
+      "note": "annotation pixels against the checkerboard corner coverage of the prior's intrinsics.json; descriptive, no exclusion",
+      "angles_under_covered": {
+        "p90_deg": 2.7475051729072155,
+        "penalized_median_deg": 1.511411344626823,
+        "coverage": 1.0,
+        "in_frame_coverage": 0.0,
+        "n_in_frame": 0,
+        "n_eligible": 45,
+        "n_valid": 45,
+        "p80_deg": 2.1271131711630487,
+        "pct_within_10_deg": 97.77777777777777,
+        "median_px_in_frame": null,
+        "p90_px_in_frame": null,
+        "median_deg": 1.511411344626823,
+        "pct_within_5_deg": 97.77777777777777
+      },
+      "n_in_failing_region": 34,
+      "n_under_covered": 45,
+      "regions": {
+        "bottom_centre": {
+          "cells": 24,
+          "ok": true,
+          "covered_cells": 23,
+          "corners": 688
+        },
+        "top_left": {
+          "cells": 12,
+          "ok": true,
+          "covered_cells": 10,
+          "corners": 229
+        },
+        "top_centre": {
+          "cells": 24,
+          "ok": true,
+          "covered_cells": 24,
+          "corners": 1197
+        },
+        "mid_right": {
+          "cells": 12,
+          "ok": true,
+          "covered_cells": 12,
+          "corners": 355
+        },
+        "bottom_left": {
+          "cells": 12,
+          "ok": false,
+          "covered_cells": 7,
+          "corners": 126
+        },
+        "centre": {
+          "cells": 24,
+          "ok": true,
+          "covered_cells": 24,
+          "corners": 1348
+        },
+        "top_right": {
+          "cells": 12,
+          "ok": true,
+          "covered_cells": 11,
+          "corners": 281
+        },
+        "bottom_right": {
+          "cells": 12,
+          "ok": true,
+          "covered_cells": 9,
+          "corners": 201
+        },
+        "mid_left": {
+          "cells": 12,
+          "ok": true,
+          "covered_cells": 11,
+          "corners": 241
+        }
+      }
+    },
+    "baseline_kind": "identity mounting through the prior lens, c = 1530.0 m/s",
+    "fit_estimator": "gcc",
+    "temporal_consensus_pm3s": {
+      "heldout_unflagged": {
+        "p90_deg": 3.7983387704450893,
+        "penalized_median_deg": 2.3018469717774646,
+        "coverage": 1.0,
+        "in_frame_coverage": 0.8695652173913043,
+        "n_in_frame": 20,
+        "n_eligible": 23,
+        "n_valid": 23,
+        "p80_deg": 3.2498275009336988,
+        "pct_within_10_deg": 100.0,
+        "median_px_in_frame": 119.91980387193084,
+        "p90_px_in_frame": 218.40732065847013,
+        "median_deg": 2.3018469717774646,
+        "pct_within_5_deg": 100.0
+      },
+      "n_flagged": 57
+    },
+    "heldout_reused_training_only": {
+      "p90_deg": 3.8259633042398855,
+      "penalized_median_deg": 2.3182516127937323,
+      "coverage": 1.0,
+      "in_frame_coverage": 0.8571428571428571,
+      "n_in_frame": 24,
+      "n_eligible": 28,
+      "n_valid": 28,
+      "p80_deg": 3.3258437380338095,
+      "pct_within_10_deg": 96.42857142857143,
+      "median_px_in_frame": 129.6231028516691,
+      "p90_px_in_frame": 217.62208461308248,
+      "median_deg": 2.3182516127937323,
+      "pct_within_5_deg": 96.42857142857143
+    },
+    "lobo_equal_block_mean_median_deg": 2.717613505532542,
+    "deployment_in_sample": {
+      "p90_deg": 3.5830978225701546,
+      "penalized_median_deg": 1.66940404583704,
+      "coverage": 0.995260663507109,
+      "in_frame_coverage": 0.8767772511848341,
+      "n_in_frame": 185,
+      "n_eligible": 211,
+      "n_valid": 210,
+      "p80_deg": 2.5956186119566267,
+      "pct_within_10_deg": 97.1563981042654,
+      "median_px_in_frame": 92.07254369368329,
+      "p90_px_in_frame": 173.04769414534775,
+      "median_deg": 1.65939283221814,
+      "pct_within_5_deg": 96.2085308056872
+    },
+    "heldout_uncalibrated_baseline": {
+      "p90_deg": 4.613174178330444,
+      "penalized_median_deg": 2.174574344790954,
+      "coverage": 1.0,
+      "in_frame_coverage": 0.9642857142857143,
+      "n_in_frame": 27,
+      "n_eligible": 28,
+      "n_valid": 28,
+      "p80_deg": 3.7817394513568052,
+      "pct_within_10_deg": 96.42857142857143,
+      "median_px_in_frame": 128.43026205089137,
+      "p90_px_in_frame": 266.89636103783494,
+      "median_deg": 2.174574344790954,
+      "pct_within_5_deg": 89.28571428571429
+    },
+    "transfer": [],
+    "angular_error_definition": "predicted pixel and annotated pixel back-projected through the SAME reference lens (the lens of the compared v2 model: fold lens for leave-block-out, training-only lens for held-out, deployment lens for in-sample) and the angle between the rays; a prediction without a pixel is invalid; pixel errors only for in-frame predictions; v1, v2 and the uncalibrated D3 baseline use identical events"
+  },
+  "method": "agnostic",
+  "sound_speed_role": "runtime_environment",
+  "event_gate": {
+    "protocol": "clicker-constrained-v2-protocol/generic-4.0",
+    "residual_threshold_samples": 1.0,
+    "sound_speed_m_s": 1530.0,
+    "n_fail_closure": 0,
+    "n_train_pass": 183,
+    "n_heldout_pass": 28,
+    "residual_applies": false,
+    "n_heldout_eligible": 28,
+    "n_pass": 211,
+    "n_eligible": 211,
+    "n_fail_residual": 0,
+    "n_fail_direction": 0,
+    "rule": "direction_closure_residual_no_partner_rig",
+    "closure_threshold_samples": 1.3020833333333333,
+    "label_free": true,
+    "matches": null,
+    "closure_threshold_s": 2.6041666666666666e-6,
+    "n_train_eligible": 183,
+    "n_fail_match": 0
+  },
+  "sound_speed_m_s": 1530.0,
+  "rig": {
+    "label": "Old device: IP camera (3840x2160, 20 fps) on the NI recorder's 0.4 m triangle (set_device__calf_hk)",
+    "sound_speed_m_s": null,
+    "medium": "water",
+    "rig_sha256": "b3995fda8145fcb65309c598deb192915579344e53c13ceee7204c64541ac3bf",
+    "mount": {
+      "remount_declared": false,
+      "mounted_on": "2023-03-01"
+    },
+    "camera": {
+      "video_lag_sd_s": 0.027,
+      "name": "Old device IP camera",
+      "settings": [
+        {
+          "label": "3840x2160, 20 fps",
+          "id": "uhd_20",
+          "match": {
+            "height": 2160,
+            "width": 3840,
+            "fps": 20.0
+          }
+        }
+      ],
+      "video_lag_source": "picture minus camera-sound delay measured with clicks and an LED on the 2018 sync_test IP camera (5 recordings pooled, between-recording SD 0.027 s; <calf root>/sync_test/sync_report.md, scripts/av_sync_offset_drift.py); not measured on this camera: the clicker fit estimates it (preregistration_generic_v4)",
+      "match": {},
+      "video_lag_s": 0.207
+    },
+    "rig_id": "calf_hk_old",
+    "sync": {
+      "timing": "matched_filter",
+      "method": "sync_tone",
+      "recorder_channel": 4,
+      "band_hz": [
+        2900,
+        3100
+      ],
+      "mode": "per_recording",
+      "end_band_hz": [
+        1900,
+        2100
+      ]
+    },
+    "frames": {
+      "camera": "x_right_y_up_z_forward",
+      "array": "x_right_y_up_z_forward"
+    },
+    "source": {
+      "kind": "clicker",
+      "threshold": null,
+      "band_hz": null,
+      "min_spacing_s": null
+    },
+    "array": {
+      "sensors": [
+        {
+          "recorder_channel": 1,
+          "position_m": [
+            -0.2,
+            0.115470053838,
+            0.0
+          ],
+          "id": "h1"
+        },
+        {
+          "recorder_channel": 2,
+          "position_m": [
+            0.0,
+            -0.230940107676,
+            0.0
+          ],
+          "id": "h2"
+        },
+        {
+          "recorder_channel": 3,
+          "position_m": [
+            0.2,
+            0.115470053838,
+            0.0
+          ],
+          "id": "h3"
+        }
+      ],
+      "recorder": {
+        "name": "NI recorder (FLAC, 4 channels)",
+        "n_channels": 4,
+        "sample_rate_hz": 500000
+      },
+      "reference": "h3",
+      "array_id": "calf_hk_triangle_0p4",
+      "front_hint": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "position_uncertainty_m": 0.002
+    },
+    "schema_version": "calibrate_rig/rig/1"
+  },
+  "camera_identity": {
+    "name": "Old device IP camera",
+    "source": "user",
+    "gpmf": null,
+    "container": {
+      "codec": "hevc",
+      "model": null,
+      "has_audio": true,
+      "nb_frames": null,
+      "fps": 20.0,
+      "height": 2160,
+      "make": null,
+      "width": 3840,
+      "rotation_deg": 0,
+      "serial": null,
+      "pix_fmt": "yuvj420p"
+    }
+  },
+  "valid_until": null,
+  "provenance": {
+    "lens_family": "brown_conrady",
+    "fit_v2_1_source_sha256": {
+      "array_model.jl": "f66c85a71652c81e8e46da7b3b0adf01686f42d8fd5877c9fb5c05f7ea52899d",
+      "fit_v2_1.jl": "0b9e387a4723a97e7a06969a4409395fc890f371a1091c7f05a14cf83ecf1ee7",
+      "calibration_v2_1.jl": "6627ead6e899cf9bf4e415a9ef746a8b375c0d6cfdb85b3db73458dfcdfe0448"
+    },
+    "rig": {
+      "rig_id": "calf_hk_old",
+      "sha256": "b3995fda8145fcb65309c598deb192915579344e53c13ceee7204c64541ac3bf",
+      "array": "ArrayModel(N=3, planar, ref=h3, aperture=0.4 m)"
+    },
+    "source_sha256": {
+      "source/constrained_fit.jl": "63262c0ed48e2c4316f851c5548c89bb231f8d14c53158a87fa61ff509d783d9",
+      "source/calibration_v2.jl": "29e5c4af52d7f62c9911940f48c19beef3ae5c0596dcb92c9ea13324398da89e",
+      "source/support.jl": "7289415e166c3a2560ada07c8bf9335dce014d9bb49cee5d9b64745a1f6b27d7",
+      "source/srp_review.jl": "bfc26d970ade528d8e375c23ac69e0ea6ef9481ddede6376223fe67b7c7a797e",
+      "source/physical_fit.jl": "ea429cbc34fbdac3f96044f6acec4256988fae3314185f36cb54021306bf3b8d",
+      "source/prepare.jl": "46c778b6021ff762fa9bfe33b17e84d537d5936304bf4eeca9136b5b867605ff",
+      "source/method_refinement.jl": "fef3befdc165c2ce86e467e3cf5c87f05ba3041cf613456b53d3ae6644e86b55"
+    },
+    "software": {
+      "Julia": "1.12.6",
+      "Optim": "1.13.3"
+    },
+    "estimators_available": [
+      "gcc"
+    ],
+    "image_circle_required": false,
+    "selection_sha256": "b2cf9a9e39d08f3396ae612fdbbfeab92a5e620f4611ddff4cd387c2d6270fd8",
+    "evaluation_sha256": "8ded2f24716185132b3420c71fb393578caed69032f78e618bd8242716ee4325",
+    "lens_prior": {
+      "sha256": "3f31feaad249b9a32a63b084f4b048cd762a572a8eaea5f40cd1aff757e6c155",
+      "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t29_old/campaign/intrinsics/calf_hk_old__uhd_20__c85c4bcb0c/calf_hk_old/off/intrinsics.json"
+    },
+    "created_utc": "2026-12-06T19:17:54.357Z",
+    "preregistration": {
+      "sha256": "70e5832e006e4e1f1b2271e4768a47ba941ed90350669a6570b5a6ff86dcd6c2",
+      "path": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_records/preregistration/preregistration_generic_v4.json"
+    },
+    "image_circle_source": "none",
+    "input_hashes": {
+      "support_source_sha256": "7289415e166c3a2560ada07c8bf9335dce014d9bb49cee5d9b64745a1f6b27d7",
+      "session.json": "01a9036a75d68b04b2cc801900ac1e9c2082024e0030342152972ca3ea385b35",
+      "annotations_complete_sha256": "3e3dd1991ab62d7fa7735afa397bc6b08e222a0cf4bfcc042b3405093b2093a0",
+      "events_sha256": "ca75fa43425aa6bb8f98e8eb02c16713961c511840078850112989893866dbd2",
+      "physical_fit_source_sha256": "ea429cbc34fbdac3f96044f6acec4256988fae3314185f36cb54021306bf3b8d",
+      "fit_v2_1_source_sha256": "0b9e387a4723a97e7a06969a4409395fc890f371a1091c7f05a14cf83ecf1ee7",
+      "annotations_sha256": "3460088f7f540bc61f9ef772c2d1ef9558cb6b3809ed03d9b42510e364cdaa7d",
+      "frames_sha256": "c0b88999942160be3a3e6ce5b39da211b30f4c79a1c633a65f761ac7e069f310",
+      "split.json": "3287603e39af71a1e0351e33e0e782f6d47361c46af7d27b151c7c83184ca252",
+      "estimator_review.csv": "34bcd7d2e024845f73cc0d02ed17664179dcbd6638906ea97151b10307e2039b"
+    },
+    "protocol_kind": "generic",
+    "git_commit": "be73bfbd342cd88b18a509cf49f6a7128ad99f03",
+    "session": {
+      "date": null,
+      "eis_mode": "Off"
+    },
+    "stabilisation_source": "assumed off (no stabilisation metadata)",
+    "sound_speed": {
+      "m_s": 1530.0,
+      "source": "site default CLICKER_SITE_SOUND_SPEED_M_S"
+    },
+    "session_dir": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t29_old/campaign/sessions/uhd_20_01__c9d47d56cb/calf_hk_old"
+  },
+  "reference_physical_channel": 3,
+  "height": 2160,
+  "zfov_deg": null,
+  "eis_correction": {
+    "selected": "none",
+    "selection": "not applicable (no IORI)",
+    "best_selectable_convention": null,
+    "applied": false,
+    "evaluated": false
+  },
+  "device": null,
+  "model_ladder_choice": "M1",
+  "lens": {
+    "family": "brown_conrady",
+    "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t29_old/campaign/intrinsics/calf_hk_old__uhd_20__c85c4bcb0c/calf_hk_old/off/intrinsics.json sha256:3f31feaad249b9a32a63b084f4b048cd762a572a8eaea5f40cd1aff757e6c155",
+    "params": {
+      "cy": 1131.129648416407,
+      "k3": -0.10265407243145915,
+      "fx": 3293.2712481737303,
+      "p2": 0.0009093420713963831,
+      "fy": 3273.042933878446,
+      "p1": 0.0003380193144689337,
+      "k1": -0.363028152508445,
+      "k2": 0.22913332802153757,
+      "cx": 2033.4870497999748
+    }
+  },
+  "camera_chain": null,
+  "deployment_fit": {
+    "focal_scale": 1.0618538504132513,
+    "shape_at_bound": false,
+    "model": "M1",
+    "objective": 0.3708984744370654,
+    "log_focal_scale": 0.06001629603629317,
+    "focal_px": 3293.2712481737303,
+    "shape": null,
+    "offsets_s": [
+      0.0,
+      0.0
+    ],
+    "lens": {
+      "family": "brown_conrady",
+      "source": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t29_old/campaign/intrinsics/calf_hk_old__uhd_20__c85c4bcb0c/calf_hk_old/off/intrinsics.json sha256:3f31feaad249b9a32a63b084f4b048cd762a572a8eaea5f40cd1aff757e6c155",
+      "params": {
+        "cy": 1131.129648416407,
+        "k3": -0.10265407243145915,
+        "fx": 3293.2712481737303,
+        "p2": 0.0009093420713963831,
+        "fy": 3273.042933878446,
+        "p1": 0.0003380193144689337,
+        "k1": -0.363028152508445,
+        "k2": 0.22913332802153757,
+        "cx": 2033.4870497999748
+      }
+    },
+    "at_focal_lower_bound": false,
+    "rotation_start": "base_weight_wahba",
+    "irls_converged": true,
+    "extra": {},
+    "rotation_array_to_camera": [
+      [
+        0.9996565999142784,
+        -0.013714920617749135,
+        0.022328976695606274
+      ],
+      [
+        0.013789108195936012,
+        0.9998998947549212,
+        -0.003171902309077379
+      ],
+      [
+        -0.022283239059545462,
+        0.0034787097531123815,
+        0.9997456455696467
+      ]
+    ],
+    "rotation_euler_xyz_rad": [
+      0.0034795807604110144,
+      0.022285083568494284,
+      0.013792970250988865
+    ],
+    "n_used": 211,
+    "scale_history_deg": [
+      2.9877912129012216,
+      2.493636890637753,
+      2.487663438586194
+    ],
+    "n_population": 211,
+    "n_lost": 0,
+    "at_focal_upper_bound": false,
+    "vfov_deg": 37.92987112447488,
+    "hfov_deg": 67.37618950975825,
+    "robust_scale_deg": 2.493636890637753
+  },
+  "install": {
+    "rig_id": "calf_hk_old",
+    "status": "provisional",
+    "setting_id": "uhd_20",
+    "source": {
+      "sha256": "ebd90a53886d8cf0908a848ef0cf5e0412ccb17c8eed900beaa67231695233ea",
+      "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t29_old/campaign/fits/calf_hk_old__uhd_20__78ac34cf25/fit/calibration_v2_1.json"
+    },
+    "acceptance": {
+      "sha256": "69eaa651f50d933ce94043a74665e172a28edecf46bcc043ffa8781771c4eed5",
+      "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t29_old/campaign/fits/calf_hk_old__uhd_20__78ac34cf25/acceptance.json"
+    },
+    "campaign": "campaign",
+    "supersedes": [
+      "calf_hk_old__uhd_20__20231006.json"
+    ],
+    "installed_utc": "2026-12-06T19:18:28.583Z",
+    "reasons": [
+      "The checkerboard video does not cover these parts of the picture: bottom left.",
+      "The calibration is not more accurate than the uncalibrated array on the same clicks (2.32° vs 2.17°).",
+      "The picture delay measured with the clicker (0 ms) disagrees with the camera's known delay (207 ms)."
+    ]
+  },
+  "eis_mode": "Off",
+  "timing": {
+    "prior": {
+      "video_lag_sd_s": 0.027,
+      "source": "picture minus camera-sound delay measured with clicks and an LED on the 2018 sync_test IP camera (5 recordings pooled, between-recording SD 0.027 s; <calf root>/sync_test/sync_report.md, scripts/av_sync_offset_drift.py); not measured on this camera: the clicker fit estimates it (preregistration_generic_v4)",
+      "video_lag_s": 0.207
+    },
+    "estimate_s": 0.0,
+    "n_events": 22,
+    "video_lag_s": 0.207,
+    "frames_off": false,
+    "status": "prior (estimate fell back)",
+    "preparation_lag_s": 0.207,
+    "within_check": false,
+    "rule": "generic-4 video_lag",
+    "definition": "picture time minus camera-audio time (s); the runtime maps a click to the frame shown at camera-audio time + video_lag_s",
+    "video_lag_sd_s": 0.027
+  },
+  "estimator_spec": {
+    "method": "agnostic",
+    "sample_rate_hz": 500000.0
+  },
+  "fov_degrees": [
+    67.37618950975825,
+    37.92987112447488
+  ],
+  "deployment_fit_scope": "selected candidate refit on all eligible events after the frozen selection and the single held-out replay",
+  "camera": {
+    "cy": 1131.129648416407,
+    "fx": 3293.2712572346645,
+    "fy": 3273.042930459269,
+    "k1": -0.33849257670527994,
+    "k2": 0.1212513805161043,
+    "cx": 2033.4870497999748
+  },
+  "physical_channels": [
+    1,
+    2,
+    3
+  ],
+  "valid_from": "2023-10-06",
+  "rotation_array_to_camera": [
+    [
+      0.9996565999142784,
+      -0.013714920617749135,
+      0.022328976695606274
+    ],
+    [
+      0.013789108195936012,
+      0.9998998947549212,
+      -0.003171902309077379
+    ],
+    [
+      -0.022283239059545462,
+      0.0034787097531123815,
+      0.9997456455696467
+    ]
+  ],
+  "rotation_euler_xyz_rad": [
+    0.0034795807604110144,
+    0.022285083568494284,
+    0.013792970250988865
+  ],
+  "width": 3840,
+  "reference_channel": 3,
+  "lens_mode": null,
+  "rig_id": "calf_hk_old",
+  "relative_delay_offsets_s": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "setting_id": "uhd_20",
+  "array": {
+    "reference_index": 3,
+    "planar": true,
+    "recorder_channels": [
+      1,
+      2,
+      3
+    ],
+    "array_id": "calf_hk_triangle_0p4",
+    "reference_sensor": "h3",
+    "normal_array": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "aperture_m": 0.4000000000001945,
+    "sensor_ids": [
+      "h1",
+      "h2",
+      "h3"
+    ]
+  },
+  "schema_version": "clicker-physical-calibration/2.1",
+  "geometry_m": [
+    [
+      -0.2,
+      0.115470053838,
+      0.0
+    ],
+    [
+      0.0,
+      -0.230940107676,
+      0.0
+    ],
+    [
+      0.2,
+      0.115470053838,
+      0.0
+    ]
+  ],
+  "fit_status": "fitted_constrained_session"
+}
+
