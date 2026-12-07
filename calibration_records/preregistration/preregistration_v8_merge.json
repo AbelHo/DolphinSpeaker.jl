@@ -1,7 +1,7 @@
 {
  "schema_version": "clicker-merge-preregistration/1.0",
  "id": "v8_merge",
- "status": "Rules 1-5 approved by the user on 2026-12-08; rule 6 (pairing by simultaneous recording) added on the user's decision the same day. Committed by the lead after this amendment.",
+ "status": "Rules 1-5 approved by the user on 2026-12-07; rule 6 (pairing by simultaneous recording) added on the user's decision the same day. Committed by the lead after this amendment.",
  "declared_at_utc": "2026-12-07T02:35:35Z",
  "declared_before": "any fit of the 2026-12-03 clicker sessions (not reviewed yet) and any merged fit",
  "reason": "User request: merge the new calibration session with the previous calibration dataset. Each (rig, setting) is fitted with all its reviewed sessions of the same mounting (A off, A hs_boost, B off, B hs_eis: 2026-11-25 + 2026-12-03).",
@@ -35,7 +35,7 @@
   "9_transfer_test": "Reported check: the installed profile of the same rig and setting from before this campaign (the 2026-11-25 profiles) is applied without refit to every session (runner transfer_previous_profile). Its numbers on the 2026-12-03 session are the untouched transfer test (that profile never saw those clicks). Nothing is selected or accepted on it.",
   "10_not_merged": "A HS Boost Feb 2026 (lens from the 2025-09 board, another lens prior) and B Feb 2026 (re-mount date unknown, rotation 3.1-3.6 deg different) are not merged; they may be given as transfer profiles only.",
   "11_install": "The merged profile is installed by the never-overwrite rule with the campaign's validity start (the newest session's date); the earlier entry stays in force before it. Provenance and the registry note list every session.",
-  "12_partner_by_simultaneous_recording": "Rule (6), user decision 2026-12-08: the partner rig of a session is any session of ANOTHER rig whose recording overlaps it in time, whatever the camera settings. Both are prepared in one folder, cross-checked by the same clock-offset match (window +-60 s, prepare_generic PG_CROSS_PRIOR_S_2) and the base protocol's gate then requires 'heard by both rigs' for each (cross_device_matches.csv: side a = the first rig folder, e.g. gopro_d3_A). Applies to the 2026-12-03 A HS Boost + B HS On pair (before: closure-only gate). Pairing never joins two sessions of the same rig."
+  "12_partner_by_simultaneous_recording": "Rule (6), user decision 2026-12-07: the partner rig of a session is any session of ANOTHER rig whose recording overlaps it in time, whatever the camera settings. Both are prepared in one folder, cross-checked by the same clock-offset match (window +-60 s, prepare_generic PG_CROSS_PRIOR_S_2) and the base protocol's gate then requires 'heard by both rigs' for each (cross_device_matches.csv: side a = the first rig folder, e.g. gopro_d3_A). Applies to the 2026-12-03 A HS Boost + B HS On pair (before: closure-only gate). Pairing never joins two sessions of the same rig."
  },
  "single_session_identity": "With one session the merged-fit code reproduces fit_constrained_v2_1_session exactly (T30c identity check on the 2026-11-25 A Off session); the runner keeps the single-session function for one session.",
  "disclosures": [

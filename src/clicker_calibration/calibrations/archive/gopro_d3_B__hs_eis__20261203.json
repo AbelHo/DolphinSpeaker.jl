@@ -920,14 +920,14 @@
       "per_session": "gate, sound speed, sync, sealed split, blocks",
       "n_sessions": 2,
       "rules": {
-        "sha256": "41ad0cafa683687d2f793dacac961ff6a4873d49ee8770ffaa318f55cd4a0290",
+        "sha256": "cc59307533d61ea083f85e975d470d5096132494c5450a6c4599f5d8d0cd29a4",
         "id": "v8_merge",
         "path": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_records/preregistration/preregistration_v8_merge.json"
       },
       "shared": "one rotation (+ focal scale of the model ladder), one lens prior, one EIS convention"
     },
-    "selection_sha256": "30c17b55b1faddca86535fd1e4fa964488a812a767b4c11029aa793ac6b76cee",
-    "evaluation_sha256": "d9da5d7cf712eef5724b20c76eebea049d7baf828065eca674a474cbc6d6853d",
+    "selection_sha256": "621db774072bf23584031c391321715a10f6963abe1e3ecd6ebf74aacace738c",
+    "evaluation_sha256": "952679a45b8ccf8d85d4df6250aeb19fa9ce2d00b7d60a3c803fe973dd4f26b8",
     "lens_prior": {
       "sha256": "e53245525dd770c1510544c98efc9e70299d2146bb350b69a952170fc844685c",
       "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/intrinsics/gopro_d3_B__hs_eis__c271485e15/gopro_d3_B/hs_eis/intrinsics.json"
@@ -1089,12 +1089,12 @@
     "status": "fitted",
     "setting_id": "hs_eis",
     "source": {
-      "sha256": "e76862ca508fdd20b615f21e56318321e80e77aaaaf15a42b8011d67feada3c9",
-      "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_B__hs_eis__de4291cffe/fit/calibration_v2_1.json"
+      "sha256": "0741a80825e68473fd0e087df5e637bb7b41aad2293890ff647c7654c43bd5e0",
+      "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits_superseded_t30e/gopro_d3_B__hs_eis__de4291cffe/fit/calibration_v2_1.json"
     },
     "acceptance": {
-      "sha256": "c76e29dd2907fd486465370ba1e52cae8a4cc54cb2dd3f3bc85963ff3b54f537",
-      "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_B__hs_eis__de4291cffe/acceptance.json"
+      "sha256": "c8b04d1f799ac536ce804a139d6b952e4fddbcfb8cf7bbc1cecdc57e854c7364",
+      "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits_superseded_t30e/gopro_d3_B__hs_eis__de4291cffe/acceptance.json"
     },
     "campaign": "campaign",
     "supersedes": [],

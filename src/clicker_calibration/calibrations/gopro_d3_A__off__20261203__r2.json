@@ -932,14 +932,14 @@
       "per_session": "gate, sound speed, sync, sealed split, blocks",
       "n_sessions": 2,
       "rules": {
-        "sha256": "41ad0cafa683687d2f793dacac961ff6a4873d49ee8770ffaa318f55cd4a0290",
+        "sha256": "cc59307533d61ea083f85e975d470d5096132494c5450a6c4599f5d8d0cd29a4",
         "id": "v8_merge",
         "path": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_records/preregistration/preregistration_v8_merge.json"
       },
       "shared": "one rotation (+ focal scale of the model ladder), one lens prior, one EIS convention"
     },
-    "selection_sha256": "5635094fe069341468921a7e9cf5765abc527d15790fb6813c098820bfd4c9e5",
-    "evaluation_sha256": "7585c8d6d37ee3d96560ae9f0f98eca792cb492e48204c109c1cf65e08dc7bb2",
+    "selection_sha256": "3c848ef1c78d8f6fda9d164db46633f23b82e7370ca37ec4302780a97598925a",
+    "evaluation_sha256": "4c11b81e5e03276d55ae0898c51d7577ab90b292131c6ebacea18fea5faf8b73",
     "lens_prior": {
       "sha256": "0d0ea68e67dfd30db134b05b08b466ae7f4b880f25984132a36580b49253b150",
       "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/intrinsics/gopro_d3_A__off__f4b4d31240/gopro_d3_A/off/intrinsics.json"
@@ -1111,12 +1111,12 @@
     "status": "provisional",
     "setting_id": "off",
     "source": {
-      "sha256": "1de802458d695d5d2d9f3a46ee39e31d7036c5b60fa35f1893a7d90eae06fad1",
-      "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_A__off__79af8a972e/fit/calibration_v2_1.json"
+      "sha256": "24ec9f44acb33a2daa76938af3354b51b70f9e0b3279671bd1e1e3c0cd877e96",
+      "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_A__off__ca9304a10e/fit/calibration_v2_1.json"
     },
     "acceptance": {
-      "sha256": "cf38473d00471c07f023876a2dad10d0a0f00b3f96c4522292193ff30ac0dfc9",
-      "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_A__off__79af8a972e/acceptance.json"
+      "sha256": "d3b253dcd17903fa2d621da605a1554b8c58a2c3d289fe332e3d83839128ebc0",
+      "path": "/media/spin/anas2/data/calf/upload/results/calibrate_rig_dev/t30_clicker/campaign/fits/gopro_d3_A__off__ca9304a10e/acceptance.json"
     },
     "campaign": "campaign",
     "supersedes": [
