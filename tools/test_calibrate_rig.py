@@ -725,6 +725,16 @@ def test_failed_board_check_card_and_item():
     assert items[0]["level"] == "FAIL" and "Check my data again" in items[0]["action"]
 
 
+def test_card_before_data_check_trusts_found_boards():
+    """T30b: before the data check, only a setting without a board video (S0.no_board item) is told to film one."""
+    C = cr.cards
+    found = C.build_card("cam_a/off", "GoPro A", "Off", items=[])
+    assert found["card"]["actions"] == [C.CONTINUE]
+    missing = C.build_card("cam_a/on", "GoPro A", "On", items=[{"id": "S0.no_board.cam_a/on", "stage": "S0_discover",
+                                                                 "level": "MISSING", "title": "No checkerboard video"}])
+    assert missing["card"]["actions"] == [C.board_own("GoPro A"), C.CONTINUE]
+
+
 def test_board_scan_option(tmp_path, monkeypatch):
     """T30: the dense board scan is the default (data check and lens); 'sampled' restores the 3 frames/s sampling."""
     from types import SimpleNamespace
