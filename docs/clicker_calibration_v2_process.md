@@ -207,7 +207,7 @@ Any camera and any array of 3 or more channels (rig file `rig.json`, contract `d
   `tools/launchers/SETUP.md`).
 - **Driver:** `tools/calibrate_rig.py` (API: `docs/calibrate_rig_driver.md`). Stages S0 discover → S1 board
   coverage → S2 intrinsics (+ the image circle when detected) → S3 prepare (generic) + coverage gate →
-  S4 AI pre-labels (optional; default codex terra → claude haiku → manual) → S5 human review → S6 fit +
+  S4 AI pre-labels (optional, off by default; when on: codex terra → claude haiku → manual) → S5 human review → S6 fit +
   acceptance → S7 auto-install → S8 optional dolphin spot check (off unless a recording is given: about 30 video frames with the `Impulse6_srpPhat` dot, ticked by a person) → S9 final report.
 - **"Check my data" (pre-check):** coverage maps, galleries of every detected frame, and a per-setting
   sufficient / marginal / insufficient verdict with recording instructions (`tools/calibrate_rig_reports.py`).

@@ -41,6 +41,12 @@ accurate on clean clicks: 1.4–1.5°), to be confirmed with the next Off sessio
 Double-click **Calibration Assistant** (Linux `.desktop`, macOS `.command`, Windows `.bat`, in
 [`tools/launchers/`](../tools/launchers/); setup in [`tools/launchers/SETUP.md`](../tools/launchers/SETUP.md)). It opens in the browser; nothing needs a terminal.
 
+**Reviewing from another computer** on the same network: start it with
+`.venv/bin/python -I tools/calibrate_rig_app.py --host 0.0.0.0` (add `--port N` if needed). It prints an address like
+`http://192.168.1.12:8765/?key=...`; open that on the other computer. The `?key=` part is needed, so share the address
+only with the reviewer. The review pages and reports then open on the other computer too. The custom AI command can only
+be changed on the computer that runs the app.
+
 ## 3. Check my data first
 
 Choose the recording folders (any file types; folder names don't matter). Press **Check my data**. For
@@ -56,7 +62,7 @@ Nothing is fitted or installed in this step.
 1. **Start / Continue.** The lens is measured from the checkerboards, then the clicker sessions are prepared.
 2. **Review.** When asked, the review page opens. Click the clicker in each frame (drag sets the radius), or
    leave the frame unmarked if the clicker isn't there. Type your name and press **Finish review**.
-   Optional: AI pre-marks (default codex terra, then claude haiku, then none) can be chosen or switched off
+   Optional: AI pre-marks are off by default; they can be switched on (codex terra, then claude haiku, then none)
    in the AI settings.
 3. **Continue.** The fit and checks run, and the profile is **installed automatically**:
    - *fitted* when it passes every check;
