@@ -887,6 +887,10 @@ function pg_project(cam, R, u)
     (x=x, y=y, status=inside ? "ok" : "outside_image")
 end
 
+# T30b: search window (s) for the clock offset between two rigs' cameras in the cross-check. The chapter creation
+# times are whole seconds from unsynchronised camera clocks: on 2026-12-03 they differed by 2.19 s, outside the
+# former 2 s, and only 5% of the clicks matched (86% with this window; the 2026-11-25 offsets are unchanged).
+const PG_CROSS_PRIOR_S_2 = 60.0
 const PG_GATE_RULE = "gate_pass = rough_status ok AND single-rig quality (|GCC pair closure| < {closure} samples, non-finite fails (preregistration protocol 5; generic arrays: preregistration_generic_v1); arrays with redundancy (planar N >= 4, non-planar): also the delay-fit residual <= {residual} samples) AND, when another rig recorded the same session, heard by both rigs (cross-device match)"
 
 """The closure threshold of the pre-registered event gate (protocol 5: |closure| < 0.5 samples)."""
@@ -1320,7 +1324,7 @@ function prepare_sessions_generic(specs; output_root=nothing, cross_check=true, 
             length(ds) == 2 || continue
             (a, sa), (b, sb) = ds
             cross = try
-                p2_cross_device_match(a, b; out_dir=dirname(a) == dirname(b) ? dirname(a) : a)
+                p2_cross_device_match(a, b; out_dir=dirname(a) == dirname(b) ? dirname(a) : a, prior_s=PG_CROSS_PRIOR_S_2)
             catch e
                 Dict{String,Any}("status"=>"unavailable","reason"=>sprint(showerror, e)[1:min(end,300)])
             end
@@ -1522,7 +1526,7 @@ function prepare_sessions_generic_2(specs; output_root=nothing, cross_check=true
             length(ds) == 2 || continue
             (a, sa), (b, sb) = ds
             cross = try
-                p2_cross_device_match(a, b; out_dir=dirname(a) == dirname(b) ? dirname(a) : a)
+                p2_cross_device_match(a, b; out_dir=dirname(a) == dirname(b) ? dirname(a) : a, prior_s=PG_CROSS_PRIOR_S_2)
             catch e
                 Dict{String,Any}("status"=>"unavailable","reason"=>sprint(showerror, e)[1:min(end,300)])
             end

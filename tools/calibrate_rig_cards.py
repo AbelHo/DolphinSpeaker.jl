@@ -154,8 +154,10 @@ def build_card(key, camera, setting, *, items, precheck=None, acceptance=None, i
     clicker_low = ((pc.get("clicker") or {}).get("thin_regions") or []) if not acceptance else \
         ((fail.get("clicker_regions") or {}).get("value") or {}).get("thin_regions") or []
     # its own lens: measured (S2), or (before any fit) a checkerboard video the data check found
+    # T30b: before the data check, a setting is not told to film a board that discovery found (no S0.no_board item)
     own_board = lens_run is not None or (not (acceptance or install) and
-                                         (pc.get("checkerboard") or {}).get("status") not in (None, "missing"))
+                                         ((pc.get("checkerboard") or {}).get("status") not in (None, "missing") or
+                                          (not pc and not any(i["id"].startswith("S0.no_board.") for i in items))))
     rec = dict(camera=camera, own_board=own_board, board_low=board_low, clicker_low=clicker_low,
                clicker_new=bool({"heldout_accuracy", "beats_baseline"} & set(fail)), no_clicker=not has_clicker,
                mount="rotation_stability" in fail)
