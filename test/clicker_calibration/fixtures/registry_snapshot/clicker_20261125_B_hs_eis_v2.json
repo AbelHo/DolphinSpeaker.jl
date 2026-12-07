@@ -1,0 +1,627 @@
+{
+  "mount_note": "B remount date between 2026-02 and 2026-11 unknown (rotation differs by 3.1-3.6 deg); provisional: A lens shape until B checkerboard",
+  "metrics": {
+    "event_gate": {
+      "n_fail_closure": 83,
+      "n_train_pass": 39,
+      "n_heldout_pass": 17,
+      "n_heldout_eligible": 41,
+      "n_pass": 56,
+      "n_eligible": 139,
+      "rule": "cross_device_match_and_closure",
+      "closure_threshold_samples": 0.5,
+      "label_free": true,
+      "matches": {
+        "sha256": "e00ef947c3f2b395275afd6342380f57ad1571d633fe376529c7bf26ae9f9bf3",
+        "path": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_runs/clicker_20261125/prepare_v2/On/cross_device_matches.csv"
+      },
+      "n_train_eligible": 98,
+      "n_fail_match": 2
+    },
+    "c_sensitivity": [
+      {
+        "in_sample_median_deg": 2.450266934922303,
+        "sound_speed_m_s": 1500.0,
+        "rotation_change_vs_deployment_deg": 0.8366317652756174,
+        "focal_px": 1333.7357776345095
+      },
+      {
+        "in_sample_median_deg": 2.589914308020769,
+        "sound_speed_m_s": 1530.0,
+        "rotation_change_vs_deployment_deg": 0.0,
+        "focal_px": 1333.7357776345095
+      },
+      {
+        "in_sample_median_deg": 2.8149859797266616,
+        "sound_speed_m_s": 1560.0,
+        "rotation_change_vs_deployment_deg": 0.5677666746571276,
+        "focal_px": 1333.7357776345095
+      }
+    ],
+    "d3_baseline_in_sample": {
+      "p90_deg": 47.25610688599884,
+      "penalized_median_deg": 5.272288770937032,
+      "coverage": 1.0,
+      "in_frame_coverage": 0.9107142857142857,
+      "n_in_frame": 51,
+      "n_eligible": 56,
+      "n_valid": 56,
+      "p80_deg": 21.56369374319263,
+      "pct_within_10_deg": 58.92857142857143,
+      "median_px_in_frame": 198.0815723844418,
+      "p90_px_in_frame": 1113.5276501540864,
+      "median_deg": 5.272288770937032,
+      "pct_within_5_deg": 46.42857142857143
+    },
+    "selection_rule": {
+      "lowest_p90_deg": 41.97882901924938,
+      "tail_guard_window_deg": 0.25,
+      "selected": "M0/srp",
+      "protocol_rule": "version 2 (tail guard)",
+      "order": [
+        "M0/gcc",
+        "M0/srp",
+        "M1/gcc",
+        "M1/srp"
+      ],
+      "lobo_pooled_p90_deg": {
+        "M0/gcc": 33.145265362923645,
+        "M1/gcc": 33.3302511413855,
+        "M1/srp": 42.06884394789263,
+        "M0/srp": 41.97882901924938
+      },
+      "p90_tie_tolerance_deg": 0.8395765803849876,
+      "tail_guard_set": [
+        "M0/srp",
+        "M1/srp"
+      ],
+      "scores_equal_block_mean_median_deg": {
+        "M0/gcc": 11.020814242185466,
+        "M1/gcc": 11.02581659555435,
+        "M1/srp": 8.195212957258779,
+        "M0/srp": 8.254146315768569
+      },
+      "minimum_deg": 8.195212957258779
+    },
+    "fold_stability": {
+      "robust_scale_deg_range": [
+        3.9718027686614117,
+        5.757352226302847
+      ],
+      "shape_range": null,
+      "n_folds": 10,
+      "max_pairwise_rotation_deg": 2.2381092336452246,
+      "n_focal_bound_hits": 0,
+      "interpretation": "fold-to-fold variation is a stability diagnostic, not a confidence interval",
+      "hfov_deg_range": [
+        78.34052961822357,
+        78.34052961822357
+      ],
+      "focal_px_range": [
+        1333.7357776345095,
+        1333.7357776345095
+      ]
+    },
+    "eis": {
+      "selected": {
+        "convention": "none",
+        "p90_deg": 53.64273595796875,
+        "penalized_median_deg": 3.127147741483578,
+        "coverage": 1.0,
+        "in_frame_coverage": 1.0,
+        "n_in_frame": 17,
+        "n_eligible": 17,
+        "n_valid": 17,
+        "p80_deg": 33.392369473713146,
+        "pct_within_10_deg": 52.94117647058823,
+        "median_px_in_frame": 129.67142223863482,
+        "p90_px_in_frame": 1566.2450559985982,
+        "median_deg": 3.127147741483578,
+        "pct_within_5_deg": 52.94117647058823
+      },
+      "selected_convention": "none",
+      "best_selectable_convention": {
+        "convention": "wxyz/s+1/(x,y,z)",
+        "p90_deg": 53.655953645657604,
+        "penalized_median_deg": 3.140606612154444,
+        "coverage": 1.0,
+        "in_frame_coverage": 1.0,
+        "n_in_frame": 17,
+        "n_eligible": 17,
+        "n_valid": 17,
+        "p80_deg": 33.41169043677759,
+        "pct_within_10_deg": 52.94117647058823,
+        "median_px_in_frame": 129.76928383539396,
+        "p90_px_in_frame": 1566.7261950349487,
+        "median_deg": 3.140606612154444,
+        "pct_within_5_deg": 52.94117647058823
+      },
+      "without_eis": {
+        "convention": "none",
+        "p90_deg": 53.64273595796875,
+        "penalized_median_deg": 3.127147741483578,
+        "coverage": 1.0,
+        "in_frame_coverage": 1.0,
+        "n_in_frame": 17,
+        "n_eligible": 17,
+        "n_valid": 17,
+        "p80_deg": 33.392369473713146,
+        "pct_within_10_deg": 52.94117647058823,
+        "median_px_in_frame": 129.67142223863482,
+        "p90_px_in_frame": 1566.2450559985982,
+        "median_deg": 3.127147741483578,
+        "pct_within_5_deg": 52.94117647058823
+      }
+    },
+    "lens_coverage": {
+      "events_per_region": {
+        "bottom_centre": 15,
+        "top_left": 0,
+        "top_centre": 1,
+        "mid_right": 7,
+        "bottom_left": 6,
+        "centre": 17,
+        "top_right": 0,
+        "bottom_right": 4,
+        "mid_left": 6
+      },
+      "angles_covered": {
+        "p90_deg": 26.570160131006432,
+        "penalized_median_deg": 2.8209645270019266,
+        "coverage": 1.0,
+        "in_frame_coverage": 0.0,
+        "n_in_frame": 0,
+        "n_eligible": 31,
+        "n_valid": 31,
+        "p80_deg": 18.448675816390658,
+        "pct_within_10_deg": 64.51612903225806,
+        "median_px_in_frame": null,
+        "p90_px_in_frame": null,
+        "median_deg": 2.8209645270019266,
+        "pct_within_5_deg": 54.83870967741935
+      },
+      "n_in_thin_cell": 15,
+      "intrinsics": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_runs/intrinsics/A/hs_eis/intrinsics.json",
+      "n_events": 56,
+      "n_under_covered_heldout": 13,
+      "note": "annotation pixels against the checkerboard corner coverage of the prior's intrinsics.json; descriptive, no exclusion",
+      "angles_under_covered": {
+        "p90_deg": 54.4070349019168,
+        "penalized_median_deg": 2.5595603185581726,
+        "coverage": 1.0,
+        "in_frame_coverage": 0.0,
+        "n_in_frame": 0,
+        "n_eligible": 25,
+        "n_valid": 25,
+        "p80_deg": 37.872342539873884,
+        "pct_within_10_deg": 64.0,
+        "median_px_in_frame": null,
+        "p90_px_in_frame": null,
+        "median_deg": 2.5595603185581726,
+        "pct_within_5_deg": 64.0
+      },
+      "n_in_failing_region": 25,
+      "n_under_covered": 25,
+      "regions": {
+        "bottom_centre": {
+          "cells": 24,
+          "ok": false,
+          "covered_cells": 12,
+          "corners": 156
+        },
+        "top_left": {
+          "cells": 12,
+          "ok": true,
+          "covered_cells": 12,
+          "corners": 277
+        },
+        "top_centre": {
+          "cells": 24,
+          "ok": true,
+          "covered_cells": 24,
+          "corners": 936
+        },
+        "mid_right": {
+          "cells": 12,
+          "ok": true,
+          "covered_cells": 8,
+          "corners": 156
+        },
+        "bottom_left": {
+          "cells": 12,
+          "ok": false,
+          "covered_cells": 7,
+          "corners": 78
+        },
+        "centre": {
+          "cells": 24,
+          "ok": true,
+          "covered_cells": 24,
+          "corners": 940
+        },
+        "top_right": {
+          "cells": 12,
+          "ok": true,
+          "covered_cells": 9,
+          "corners": 188
+        },
+        "bottom_right": {
+          "cells": 12,
+          "ok": false,
+          "covered_cells": 2,
+          "corners": 12
+        },
+        "mid_left": {
+          "cells": 12,
+          "ok": true,
+          "covered_cells": 12,
+          "corners": 296
+        }
+      }
+    },
+    "fit_estimator": "srp",
+    "temporal_consensus_pm3s": {
+      "heldout_unflagged": {
+        "p90_deg": 25.110959574051535,
+        "penalized_median_deg": 3.034008536980541,
+        "coverage": 1.0,
+        "in_frame_coverage": 1.0,
+        "n_in_frame": 9,
+        "n_eligible": 9,
+        "n_valid": 9,
+        "p80_deg": 16.896757746731183,
+        "pct_within_10_deg": 55.55555555555556,
+        "median_px_in_frame": 75.72349447101811,
+        "p90_px_in_frame": 739.304769915934,
+        "median_deg": 3.034008536980541,
+        "pct_within_5_deg": 55.55555555555556
+      },
+      "n_flagged": 18
+    },
+    "heldout_d3_baseline": {
+      "p90_deg": 54.80829940315178,
+      "penalized_median_deg": 6.50047526220994,
+      "coverage": 1.0,
+      "in_frame_coverage": 0.9411764705882353,
+      "n_in_frame": 16,
+      "n_eligible": 17,
+      "n_valid": 17,
+      "p80_deg": 35.63657105730761,
+      "pct_within_10_deg": 52.94117647058823,
+      "median_px_in_frame": 289.28753682432335,
+      "p90_px_in_frame": 1655.0466246412293,
+      "median_deg": 6.50047526220994,
+      "pct_within_5_deg": 29.41176470588235
+    },
+    "heldout_reused_training_only": {
+      "p90_deg": 53.64273595796875,
+      "penalized_median_deg": 3.127147741483578,
+      "coverage": 1.0,
+      "in_frame_coverage": 1.0,
+      "n_in_frame": 17,
+      "n_eligible": 17,
+      "n_valid": 17,
+      "p80_deg": 33.392369473713146,
+      "pct_within_10_deg": 52.94117647058823,
+      "median_px_in_frame": 129.67142223863482,
+      "p90_px_in_frame": 1566.2450559985982,
+      "median_deg": 3.127147741483578,
+      "pct_within_5_deg": 52.94117647058823
+    },
+    "lobo_equal_block_mean_median_deg": 8.254146315768569,
+    "deployment_in_sample": {
+      "p90_deg": 39.79915145366734,
+      "penalized_median_deg": 2.5899143080207705,
+      "coverage": 0.9642857142857143,
+      "in_frame_coverage": 0.9285714285714286,
+      "n_in_frame": 52,
+      "n_eligible": 56,
+      "n_valid": 54,
+      "p80_deg": 21.020319466314483,
+      "pct_within_10_deg": 64.28571428571429,
+      "median_px_in_frame": 73.65036692591016,
+      "p90_px_in_frame": 1001.8151632634774,
+      "median_deg": 2.539087775095066,
+      "pct_within_5_deg": 58.92857142857143
+    },
+    "transfer": [
+      {
+        "profile": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/src/clicker_calibration/calibrations/clicker_20260209_B_v2.json",
+        "sha256": "1ce3f83ca7393a57917ad46c6a44d75f9f83c9b992e49d654a6cc5ba54f7ff42",
+        "eis_convention": "none",
+        "heldout_ref_v2_training_lens": {
+          "p90_deg": 52.639577320651775,
+          "penalized_median_deg": 5.9795676007071155,
+          "coverage": 1.0,
+          "in_frame_coverage": 0.7647058823529411,
+          "n_in_frame": 13,
+          "n_eligible": 17,
+          "n_valid": 17,
+          "p80_deg": 32.27746777504318,
+          "pct_within_10_deg": 58.8235294117647,
+          "median_px_in_frame": 289.9988878358336,
+          "p90_px_in_frame": 1750.3921467959615,
+          "median_deg": 5.9795676007071155,
+          "pct_within_5_deg": 11.764705882352942
+        },
+        "rotation_vs_this_session_deg": 3.1220194502988807,
+        "all_eligible_ref_v2_deploy_lens": {
+          "p90_deg": 38.368650324440374,
+          "penalized_median_deg": 5.749055145231959,
+          "coverage": 0.9642857142857143,
+          "in_frame_coverage": 0.7678571428571429,
+          "n_in_frame": 43,
+          "n_eligible": 56,
+          "n_valid": 54,
+          "p80_deg": 21.199102310414638,
+          "pct_within_10_deg": 62.5,
+          "median_px_in_frame": 177.19260322287437,
+          "p90_px_in_frame": 1068.8922024951107,
+          "median_deg": 5.609356664088027,
+          "pct_within_5_deg": 37.5
+        }
+      }
+    ],
+    "angular_error_definition": "predicted pixel and annotated pixel back-projected through the SAME reference lens (the lens of the compared v2 model: fold lens for leave-block-out, training-only lens for held-out, deployment lens for in-sample) and the angle between the rays; a prediction without a pixel is invalid; pixel errors only for in-frame predictions; v1, v2 and the uncalibrated D3 baseline use identical events"
+  },
+  "method": "agnostic",
+  "sound_speed_role": "runtime_environment",
+  "event_gate": {
+    "n_fail_closure": 83,
+    "n_train_pass": 39,
+    "n_heldout_pass": 17,
+    "n_heldout_eligible": 41,
+    "n_pass": 56,
+    "n_eligible": 139,
+    "rule": "cross_device_match_and_closure",
+    "closure_threshold_samples": 0.5,
+    "label_free": true,
+    "matches": {
+      "sha256": "e00ef947c3f2b395275afd6342380f57ad1571d633fe376529c7bf26ae9f9bf3",
+      "path": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_runs/clicker_20261125/prepare_v2/On/cross_device_matches.csv"
+    },
+    "n_train_eligible": 98,
+    "n_fail_match": 2
+  },
+  "sound_speed_m_s": 1530.0,
+  "camera_identity": {
+    "LINF": "LKO2032804403377",
+    "CASN": "C3441327549773",
+    "CAME": null
+  },
+  "valid_until": null,
+  "provenance": {
+    "source_sha256": {
+      "source/constrained_fit.jl": "4a7c95d55ebcedf69a9e749019fe0c0a44a31b213866fd1aa83782e27e4528bd",
+      "source/calibration_v2.jl": "29e5c4af52d7f62c9911940f48c19beef3ae5c0596dcb92c9ea13324398da89e",
+      "source/support.jl": "1ec9c64a6f903ee5c014c8fdc88e94b1f4a08165a33c9cc43afd84231d142691",
+      "source/srp_review.jl": "bfc26d970ade528d8e375c23ac69e0ea6ef9481ddede6376223fe67b7c7a797e",
+      "source/physical_fit.jl": "ea429cbc34fbdac3f96044f6acec4256988fae3314185f36cb54021306bf3b8d",
+      "source/prepare.jl": "46c778b6021ff762fa9bfe33b17e84d537d5936304bf4eeca9136b5b867605ff",
+      "source/method_refinement.jl": "fef3befdc165c2ce86e467e3cf5c87f05ba3041cf613456b53d3ae6644e86b55"
+    },
+    "software": {
+      "Julia": "1.12.6",
+      "Optim": "1.13.3"
+    },
+    "selection_sha256": "b68478d760f02ba9accd08de6ef28ccc207fa889d0940d79962abafa9ee7e33a",
+    "evaluation_sha256": "a658e986e27d9bf0fb9028b6e0c5be274d0d7e8ef25ff08690e5f82ff88c4004",
+    "lens_prior": {
+      "sha256": "6475adf7e194f6eb8d042b98ebe5ace3cb0839c32b37da261474970a27827ece",
+      "path": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_runs/intrinsics/A/hs_eis/intrinsics.json"
+    },
+    "created_utc": "2026-11-28T14:09:50.113Z",
+    "preregistration": {
+      "sha256": "c13ce87f3e50939cbe91a886c3ca173105c9b5c88652730f23bbca4cf367e1b2",
+      "path": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_runs/clicker_20260209/constrained_v2/preregistration_v6.json"
+    },
+    "input_hashes": {
+      "support_source_sha256": "1ec9c64a6f903ee5c014c8fdc88e94b1f4a08165a33c9cc43afd84231d142691",
+      "session.json": "4935c069c5aeb741486321f0480301ad78a62571ecae351992a619c4ab6d1ddd",
+      "annotations_complete_sha256": "15dd606b7463a9ba810c3b0d3bcaa218c05579c3b2c360a177c1a46d9664d571",
+      "events_sha256": "4a8392816021e654fa46495b9926ba6a08a4d1a9336fb45012686584a02c76cf",
+      "physical_fit_source_sha256": "ea429cbc34fbdac3f96044f6acec4256988fae3314185f36cb54021306bf3b8d",
+      "event_iori.csv": "6a63eebc2dc7401093de95c908926839beecaff18cac5c2785b67e0ca7a35228",
+      "annotations_sha256": "6241efcbeb708b25106348a0352ae193f9ee91e46e6e2a1abbf8e615144878cb",
+      "frames_sha256": "89e265c2ddf8e472a20acb0f359edad3deab5bdc5e45822d372328fb0fd68ee6",
+      "split.json": "bcefca805c69372451ab5eab1723ab75d3757c4a0c08f92b1be8d0854be0db67",
+      "estimator_review.csv": "f0ce7f8cefaea35c9242c23729c186724a5ee8e4b14655033e77085957ec7933"
+    },
+    "session": {
+      "date": "2026-11-25",
+      "eis_mode": "HS EIS"
+    },
+    "git_commit": "727faa5457ed573899d24a43ba040dcfb7e10713",
+    "session_dir": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_runs/clicker_20261125/prepare_v2/On/B"
+  },
+  "reference_physical_channel": 5,
+  "height": 1520,
+  "zfov_deg": 138.0339813232422,
+  "eis_correction": {
+    "selected": "none",
+    "selection": "protocol 4 stage B, training leave-block-out",
+    "best_selectable_convention": "wxyz/s+1/(x,y,z)",
+    "applied": false,
+    "evaluated": true
+  },
+  "device": "B",
+  "model_ladder_choice": "M0",
+  "lens": {
+    "family": "superview2d",
+    "source": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_runs/intrinsics/A/hs_eis/intrinsics.json sha256:6475adf7e194f6eb8d042b98ebe5ace3cb0839c32b37da261474970a27827ece",
+    "params": {
+      "inner_family": "pinhole",
+      "vremap_coeffs": [
+        -0.148658142010416,
+        0.053069921833399473
+      ],
+      "remap_coeffs": [
+        0.7708464902517362,
+        0.09804372266150771
+      ],
+      "sensor_width_px": 2026.6666666666665,
+      "output_width_px": 2704.0,
+      "output_height_px": 1520.0,
+      "inner": {
+        "cy": 735.2261439211684,
+        "fx": 1333.7357776345095,
+        "fy": 1333.7357776345095,
+        "k1": 0.029852088943884518,
+        "k2": 0.05320789723946259,
+        "cx": 997.844102057004
+      },
+      "remap_y2_coeff": -0.023650692893026647
+    }
+  },
+  "camera_chain": "beta_0059-0133",
+  "deployment_fit": {
+    "focal_scale": 1.0,
+    "shape_at_bound": false,
+    "model": "M0",
+    "objective": 1.1798742392967048,
+    "log_focal_scale": 0.0,
+    "focal_px": 1333.7357776345095,
+    "shape": null,
+    "offsets_s": [
+      0.0,
+      0.0
+    ],
+    "lens": {
+      "family": "superview2d",
+      "source": "/home/spin/Documents/GitHub/DolphinSpeaker.jl/calibration_runs/intrinsics/A/hs_eis/intrinsics.json sha256:6475adf7e194f6eb8d042b98ebe5ace3cb0839c32b37da261474970a27827ece",
+      "params": {
+        "inner_family": "pinhole",
+        "vremap_coeffs": [
+          -0.148658142010416,
+          0.053069921833399473
+        ],
+        "remap_coeffs": [
+          0.7708464902517362,
+          0.09804372266150771
+        ],
+        "sensor_width_px": 2026.6666666666665,
+        "output_width_px": 2704.0,
+        "output_height_px": 1520.0,
+        "inner": {
+          "cy": 735.2261439211684,
+          "fx": 1333.7357776345095,
+          "fy": 1333.7357776345095,
+          "k1": 0.029852088943884518,
+          "k2": 0.05320789723946259,
+          "cx": 997.844102057004
+        },
+        "remap_y2_coeff": -0.023650692893026647
+      }
+    },
+    "at_focal_lower_bound": false,
+    "rotation_start": "base_weight_wahba",
+    "irls_converged": true,
+    "extra": {},
+    "rotation_array_to_camera": [
+      [
+        0.9996615510192268,
+        -0.025625301502266246,
+        -0.0044863500478853485
+      ],
+      [
+        0.025514969614238478,
+        0.999406829354734,
+        -0.023129543114846163
+      ],
+      [
+        0.005076390392660161,
+        0.023007245859402614,
+        0.9997224099211471
+      ]
+    ],
+    "rotation_euler_xyz_rad": [
+      0.023009572623096365,
+      -0.005076412195789267,
+      0.025518067728417353
+    ],
+    "n_used": 56,
+    "scale_history_deg": [
+      4.052857624409921
+    ],
+    "n_population": 56,
+    "n_lost": 0,
+    "at_focal_upper_bound": false,
+    "vfov_deg": 63.81893015277308,
+    "hfov_deg": 78.34052961822357,
+    "robust_scale_deg": 4.052857624409921
+  },
+  "eis_mode": "HS EIS",
+  "estimator_spec": {
+    "method": "agnostic",
+    "sample_rate_hz": 192000.0
+  },
+  "fov_degrees": [
+    78.34052961822357,
+    63.81893015277308
+  ],
+  "deployment_fit_scope": "selected candidate refit on all eligible events after the frozen selection and the single held-out replay",
+  "camera": {
+    "cy": 735.2298236824539,
+    "fx": 1371.7808169531054,
+    "fy": 1333.129334170735,
+    "k1": 0.07452560569281451,
+    "k2": 0.09563467577904661,
+    "cx": 1336.084056284056
+  },
+  "physical_channels": [
+    3,
+    4,
+    5
+  ],
+  "valid_from": "2026-11-25",
+  "rotation_array_to_camera": [
+    [
+      0.9996615510192268,
+      -0.025625301502266246,
+      -0.0044863500478853485
+    ],
+    [
+      0.025514969614238478,
+      0.999406829354734,
+      -0.023129543114846163
+    ],
+    [
+      0.005076390392660161,
+      0.023007245859402614,
+      0.9997224099211471
+    ]
+  ],
+  "rotation_euler_xyz_rad": [
+    0.023009572623096365,
+    -0.005076412195789267,
+    0.025518067728417353
+  ],
+  "width": 2704,
+  "reference_channel": 3,
+  "lens_mode": "S",
+  "relative_delay_offsets_s": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "schema_version": "clicker-physical-calibration/2.0",
+  "geometry_m": [
+    [
+      0.09000000000000001,
+      -0.05196152422706631,
+      0.0
+    ],
+    [
+      6.363451432349441e-18,
+      0.10392304845413264,
+      0.0
+    ],
+    [
+      -0.09,
+      -0.05196152422706633,
+      0.0
+    ]
+  ],
+  "fit_status": "provisional_A_derived_lens_shape"
+}
+
