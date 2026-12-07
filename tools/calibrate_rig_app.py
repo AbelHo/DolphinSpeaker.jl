@@ -5,7 +5,8 @@ Start it with the launcher in tools/launchers/ (double-click), or:
 
     .venv/bin/python -I tools/calibrate_rig_app.py [--demo] [--port N] [--no-browser]
 
-A small server listens on 127.0.0.1 only and the browser opens. Everything goes through the Python API of
+A small server listens on 127.0.0.1 (or --host 0.0.0.0 for review from another computer: one port, T30d) and the
+browser opens. Everything goes through the Python API of
 tools/calibrate_rig.py (T15); long work runs in a separate process (cr.launch), so closing the app does
 not stop it. The review screen is T21's (tools/clicker_session_v2.py), served from inside this app.
 --demo uses the driver's simulated mode: nothing is measured or installed.
@@ -1089,7 +1090,8 @@ class App:
                     return {"demo": True, "url": None,
                             "message": "Demo mode has no pictures. Press 'Finish review' to go on."}
                 raise AppError("This session has no pictures to review. Run the preparation again.")
-            return {"url": self._review_server(d, reviewer), "demo": False}
+            serve = self._review_server_2 if self.one_port else self._review_server
+            return {"url": serve(d, reviewer), "demo": False}
 
     def _review_server(self, d: Path, reviewer: str) -> str:
         import clicker_session_v2 as cs
@@ -1138,6 +1140,75 @@ class App:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.reviews[key] = (server, Guarded)
         return f"http://{self.url_host()}:{server.server_address[1]}/"
+
+    # T30d: one port. The review server listens on 127.0.0.1 only (never --host); the page reaches it through the
+    # main port at /review/<review key>/ (OnePortHandler). The review key is random and handed out only through the
+    # API (app token), so it is the review page's pass.
+    one_port = False
+    files_port_2 = None        # the files server's internal port (make_server_2)
+
+    def _review_server_2(self, d: Path, reviewer: str) -> str:
+        """Like _review_server, but the server binds 127.0.0.1 and the URL is a path on the main port."""
+        import clicker_session_v2 as cs
+        keys = self.__dict__.setdefault("review_keys", {})          # review key -> session key (str(d))
+        key = str(d)
+        if key in self.reviews:
+            server, handler = self.reviews[key]
+            handler.reviewer = reviewer
+            for rk, sk in keys.items():
+                if sk == key:
+                    return f"/review/{rk}/"
+        else:
+            (d / "review_work").mkdir(exist_ok=True)
+            state = cs._load_state(d)
+            if state.get("frames_sha256") != cs.sha(d / "frames.csv"):
+                raise AppError("The pictures of this session changed after an earlier review was saved. Send this to "
+                               "the maintainer: the old marks are kept and must not be mixed with the new pictures.",
+                               str(d / "review_work" / "review_state.json"))
+            if not (d / "review_work" / "review_state.json").is_file():
+                cs.atomic_json(d / "review_work" / "review_state.json", state)
+
+            class Guarded(cs.ReviewHandler):
+                session = d
+                lock = threading.Lock()
+
+                def _allowed(self, post=False):
+                    # only the main port's proxy talks to this server: it rewrites Host and Origin to this address
+                    port = self.server.server_address[1]
+                    hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+                    ok = self.headers.get("Host") in hosts
+                    if post:
+                        origin = self.headers.get("Origin")
+                        ok = ok and (self.headers.get("Content-Type") or "").startswith("application/json") and \
+                            (origin is None or origin.split("//")[-1] in hosts)
+                    if not ok:
+                        self._send(403, b"not allowed", "text/plain")
+                    return ok
+
+                def do_GET(self):
+                    if self._allowed():
+                        super().do_GET()
+
+                def do_POST(self):
+                    if self._allowed(post=True):
+                        super().do_POST()
+
+            Guarded.reviewer = reviewer
+            server = ThreadingHTTPServer(("127.0.0.1", 0), Guarded)
+            server.daemon_threads = True
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.reviews[key] = (server, Guarded)
+        rk = secrets.token_urlsafe(18)
+        keys[rk] = key
+        return f"/review/{rk}/"
+
+    def review_port_2(self, review_key: str) -> int | None:
+        """The internal port behind /review/<review key>/, or None (unknown key, or the review was closed)."""
+        for rk, sk in list(self.__dict__.get("review_keys", {}).items()):
+            if hmac.compare_digest(rk.encode(), str(review_key).encode()):
+                entry = self.reviews.get(sk)
+                return entry[0].server_address[1] if entry else None
+        return None
 
     def finish_review(self, cid, session_dir, reviewer) -> dict:
         with self.lock:
@@ -1538,6 +1609,188 @@ def make_server(app: App, port=DEFAULT_PORT, host="127.0.0.1", allow_hosts=()) -
     return server
 
 
+# ====================================================================== one port (T30d)
+# Only the main port is reachable from other computers. The files server and the review servers keep their own random
+# ports but bind 127.0.0.1; the main server forwards to them:
+#   /review/<review key>/...      -> that session's review server (trusted app page, same origin, needs its fetches)
+#   /files/<file token>/<cid>/... -> the files server; served with a sandbox CSP (no allow-same-origin), so campaign
+#                                    HTML runs in an opaque origin and cannot read the app page, its token or the API
+#   POST /api/spotcheck/answer with the FILE token (from a sandboxed gallery, Origin "null") -> the files server's tick
+
+HOP_BY_HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "proxy-connection", "te",
+              "trailer", "trailers", "transfer-encoding", "upgrade"}
+FILES_SANDBOX = "sandbox allow-scripts allow-popups allow-forms allow-downloads"
+PROXY_TIMEOUT_S = 120
+PROXY_MAX_BODY = 20_000_000
+PROXY_GONE = {"review": "This review page is no longer open. Go back to the Calibration Assistant and press the button "
+                        "that opens the review again.",
+              "files": "The Calibration Assistant cannot show this file right now. Close this tab, reload the "
+                       "assistant's page and try again."}
+
+
+class OnePortHandler(Handler):
+    """The main server of make_server_2: the app, plus the forwarding to the internal servers."""
+
+    def do_GET(self):
+        if not self._proxy_2():
+            super().do_GET()
+
+    def do_HEAD(self):
+        if not self._proxy_2():
+            self._guarded(self._get)
+
+    def do_POST(self):
+        if not self._proxy_2():
+            super().do_POST()
+
+    def do_OPTIONS(self):
+        # CORS preflight of the spot-check tick from a sandboxed gallery (Origin "null"); nothing else is answered
+        if self._host_ok() and urllib.parse.urlsplit(self.path).path == "/api/spotcheck/answer" and \
+                self.headers.get("Origin") == "null":
+            self.send_response(204)
+            self.send_header("Access-Control-Allow-Origin", "null")
+            self.send_header("Access-Control-Allow-Methods", "POST")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-CA-Token")
+            self.send_header("Access-Control-Max-Age", "600")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        self.send_bytes(403, b"not allowed", "text/plain")
+
+    def _plain_2(self, code, text):
+        self.send_bytes(code, text.encode("utf-8"), "text/plain; charset=utf-8")
+
+    def _proxy_2(self) -> bool:
+        """Forward the request if it is for an internal server; True when it was answered here."""
+        url = urllib.parse.urlsplit(self.path)
+        path = url.path
+        if path.startswith("/review/"):
+            kind = "review"
+        elif path.startswith("/files/"):
+            kind = "files"
+        elif path == "/api/spotcheck/answer" and self.command == "POST" and \
+                hmac.compare_digest(str(self.headers.get("X-CA-Token") or "").encode(), self.app.file_token.encode()):
+            kind = "tick"
+        else:
+            return False
+        try:
+            if not self._host_ok():
+                self._plain_2(403, "not allowed")
+                return True
+            if kind == "review":
+                rk, sep, rest = path[len("/review/"):].partition("/")
+                port = self.app.review_port_2(rk)
+                if port is None:
+                    self._plain_2(404, "This review address is no longer valid. Go back to the Calibration Assistant "
+                                       "and open the review again.")
+                    return True
+                if not sep:                                   # the page's relative links need the trailing slash
+                    self.send_response(301)
+                    self.send_header("Location", f"/review/{rk}/")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return True
+                if self.command == "POST":
+                    origin = self.headers.get("Origin")
+                    if origin is not None and not self.app.host_ok(origin.split("//")[-1], self.server.server_address[1]):
+                        self._plain_2(403, "not allowed")
+                        return True
+                self._forward_2(port, "/" + rest + (f"?{url.query}" if url.query else ""), kind)
+            else:
+                port = self.app.files_port_2
+                if port is None:
+                    self._plain_2(502, PROXY_GONE["files"])
+                    return True
+                self._forward_2(port, self.path, kind)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        return True
+
+    def _forward_2(self, port: int, target: str, kind: str):
+        import http.client
+        body = None
+        if self.command == "POST":
+            if self.headers.get("Transfer-Encoding"):
+                return self._plain_2(411, "Bad request.")
+            length = int(self.headers.get("Content-Length") or 0)
+            if length > PROXY_MAX_BODY:
+                return self._plain_2(413, "Too much data.")
+            body = self.rfile.read(length)
+        drop = HOP_BY_HOP | {h.strip().lower() for h in (self.headers.get("Connection") or "").split(",")} | \
+            {"host", "origin", "content-length"}
+        headers = {k: v for k, v in self.headers.items() if k.lower() not in drop}
+        headers["Host"] = f"127.0.0.1:{port}"
+        if kind == "review" and self.headers.get("Origin") is not None:
+            headers["Origin"] = f"http://127.0.0.1:{port}"          # checked against the main port above
+        if body is not None:
+            headers["Content-Length"] = str(len(body))
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=PROXY_TIMEOUT_S)
+        try:
+            try:
+                # HEAD is sent as GET (the internal servers answer GET only) and the body is not passed on
+                conn.request("GET" if self.command == "HEAD" else self.command, target, body=body, headers=headers)
+                resp = conn.getresponse()
+            except OSError:
+                return self._plain_2(502, PROXY_GONE["review" if kind == "review" else "files"])
+            self.send_response(resp.status)
+            skip = HOP_BY_HOP | {"server", "date"}
+            if kind != "review":
+                skip |= {"content-security-policy", "cache-control", "x-content-type-options", "access-control-allow-origin"}
+            has_length = False
+            for k, v in resp.getheaders():
+                if k.lower() in skip:
+                    continue
+                has_length |= k.lower() == "content-length"
+                self.send_header(k, v)
+            if kind == "review":
+                self.send_header("X-Content-Type-Options", "nosniff")
+            else:
+                self.send_header("Content-Security-Policy",
+                                 f"{FILES_SANDBOX}; frame-ancestors 'self' http://{self.headers.get('Host')}")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Cache-Control", "no-store")
+                if self.headers.get("Origin") == "null":       # the sandboxed page's own fetches (answers.json, tick)
+                    self.send_header("Access-Control-Allow-Origin", "null")
+            if not has_length:
+                self.close_connection = True
+            self.end_headers()
+            if self.command == "HEAD":
+                return
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+        finally:
+            conn.close()
+
+
+def make_server_2(app: App, port=DEFAULT_PORT, host="127.0.0.1", allow_hosts=()) -> Server:
+    """T30d: the app server on `port` (bound to `host`), and the files server on a random port bound to 127.0.0.1;
+    every URL handed to a page is a path on the main port (one port to open or forward). Review servers also bind
+    127.0.0.1 (App._review_server_2)."""
+    app.bind_host = host
+    app.one_port = True
+    if app.remote:
+        app.allowed_names |= {n.lower() for n in (socket.gethostname(), socket.getfqdn(), *lan_addresses(), *allow_hosts)}
+        if host not in ("0.0.0.0", "", "::"):
+            app.allowed_names.add(host.lower())
+    handler = type("BoundOnePortHandler", (OnePortHandler,), {"app": app})
+    try:
+        server = Server((host, port), handler)
+    except OSError:
+        server = Server((host, 0), handler)
+    app.main_port = server.server_address[1]
+    files = ThreadingHTTPServer(("127.0.0.1", 0), type("BoundFilesHandler", (FilesHandler,), {"app": app}))
+    files.daemon_threads = True
+    app.files_port_2 = files.server_address[1]
+    app.files_port = None             # file URLs are paths on the main port (files_url_base() -> files_base = "")
+    app.files_base = ""
+    threading.Thread(target=files.serve_forever, daemon=True).start()
+    server.files_server = files
+    return server
+
+
 # ====================================================================== start
 
 def apply_environment(home: Path) -> None:
@@ -1591,7 +1844,7 @@ def main(argv=None) -> int:
             webbrowser.open(already)
         return 0
     app = App(home=home, demo=args.demo)
-    server = make_server(app, args.port, host=args.host, allow_hosts=args.allow_host)
+    server = make_server_2(app, args.port, host=args.host, allow_hosts=args.allow_host)    # T30d: one port
     port = server.server_address[1]
     url = f"http://{local_host(args.host)}:{port}/" + (f"?key={app.token}" if app.remote else "")
     write_json(home / "server.json", {"port": server.server_address[1], "token": app.token, "pid": os.getpid()})
