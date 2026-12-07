@@ -1,7 +1,8 @@
 # S6/S7 of calibrate_rig: fit -> acceptance -> install for ONE (rig, setting) (T17).
 #   julia --project=. --startup-file=no --threads=auto tools/run_clicker_fit_install_v2.jl CONFIG.json [CONFIG.json ...]
 # CONFIG (schema "calibrate_rig/fit_install_config/1"; docs/calibrate_rig_contract.md, section sent by T17):
-#   rig_path, rig_id, setting_id, device?, campaign, campaign_date, sessions [one dir], lens_prior | intrinsics_dir,
+#   rig_path, rig_id, setting_id, device?, campaign, campaign_date, sessions [one dir, or several of one mounting: T30c
+#   merged fit, needs rig_path], lens_prior | intrinsics_dir, merge_preregistration?, sound_speeds_m_s? (one per session),
 #   fit_preregistration?, event_gate?, transfer_profiles?, precheck_verdict?, lens_coverage_verdict?, clicker_coverage?,
 #   remount_declared?, out_dir, stages? | install?, redo?, registry?, valid_from?, note?, dry_run?
 # Writes <out_dir>/fit/, acceptance.json, install.json and fit_install_log.json. Exit code 0 when the stages ran
@@ -60,16 +61,24 @@ function fit_install_config(cfg::AbstractDict, base::AbstractString)
     device = get(cfg, "device", nothing)
     device === nothing && (m = match(r"^gopro_d3_([AB])$", rig_id); m === nothing || (device = m.captures[1]))
     sessions = [_abs(s, base) for s in cfg["sessions"]]
-    length(sessions) == 1 || plain("This step fits one recording session at a time, but $(length(sessions)) were given. " *
-        "Make one settings file per session (pooling several sessions is not supported yet).")
-    isdir(only(sessions)) || plain("The clicker session folder $(only(sessions)) does not exist.")
+    isempty(sessions) && plain("The settings file lists no clicker session (\"sessions\").")
+    length(unique(sessions)) == length(sessions) || plain("The same clicker session folder is listed twice in \"sessions\". List each session once.")
+    for s in sessions
+        isdir(s) || plain("The clicker session folder $s does not exist.")
+    end
+    # T30c: several sessions of one mounting are fitted together (generic array fit only)
+    length(sessions) > 1 && rig_path === nothing && plain("Fitting several sessions together needs the rig file (rig_path).")
+    speeds = get(cfg, "sound_speeds_m_s", nothing)
+    speeds === nothing || length(speeds) == length(sessions) || plain("Give one sound speed per session in \"sound_speeds_m_s\".")
     lens = _abs(get(cfg, "lens_prior", nothing), base)
     lens === nothing && get(cfg, "intrinsics_dir", nothing) !== nothing && (lens = joinpath(_abs(cfg["intrinsics_dir"], base), "intrinsics.json"))
     stages = haskey(cfg, "stages") ? String.(cfg["stages"]) : get(cfg, "install", true) === false ? ["fit", "acceptance"] : ["fit", "acceptance", "install"]
     all(in(("fit", "acceptance", "install")), stages) || plain("Unknown stage in \"stages\": $(join(stages, ", ")).")
     remount = get(cfg, "remount_declared", nothing)
     remount === nothing && (remount = rig === nothing ? false : get(something(get(rig, "mount", nothing), Dict()), "remount_declared", false) === true)
-    return (; cfg, rig, rig_path, rig_id=String(rig_id), device, setting_id=String(cfg["setting_id"]), session=only(sessions),
+    return (; cfg, rig, rig_path, rig_id=String(rig_id), device, setting_id=String(cfg["setting_id"]), session=first(sessions), sessions,
+        merge_prereg=something(_abs(get(cfg, "merge_preregistration", nothing), base), C.default_merge_preregistration_2()),
+        sound_speeds=speeds,
         lens_prior=lens, out_dir=_abs(cfg["out_dir"], base), stages, remount_declared=remount === true,
         campaign=get(cfg, "campaign", nothing), campaign_date=C._v2_registry_date(cfg["campaign_date"]),
         valid_from=C._v2_registry_date(something(get(cfg, "valid_from", nothing), cfg["campaign_date"])),
@@ -77,6 +86,7 @@ function fit_install_config(cfg::AbstractDict, base::AbstractString)
         sound_speed=get(cfg, "sound_speed_m_s", nothing),
         event_gate=Symbol(something(get(cfg, "event_gate", nothing), "primary")),
         transfer=[_abs(p, base) for p in something(get(cfg, "transfer_profiles", nothing), String[])],
+        transfer_prev=get(cfg, "transfer_previous_profile", false) === true,
         precheck=_abs(get(cfg, "precheck_verdict", nothing), base), lens_cov=_abs(get(cfg, "lens_coverage_verdict", nothing), base),
         clicker_cov=_abs(get(cfg, "clicker_coverage", nothing), base), registry=_abs(get(cfg, "registry", nothing), base),
         note=string(something(get(cfg, "note", nothing), "")), dry_run=get(cfg, "dry_run", false) === true,
@@ -99,10 +109,36 @@ function fit_inputs_mismatch(c, fit_dir)
     rec(k) = get(something(get(inp, k, nothing), Dict()), "sha256", nothing)
     r = rec("preregistration"); r === nothing || r == _sha_or_nothing(c.fit_prereg) || push!(out, "the fit protocol (preregistration)")
     r = rec("lens_prior"); r === nothing || r == _sha_or_nothing(c.lens_prior) || push!(out, "the lens measurement")
+    recorded = get(inp, "sessions", nothing)        # T30c: a merged fit records every session
+    if recorded isa AbstractVector
+        [string(get(x, "session_dir", "")) for x in recorded] == c.sessions || push!(out, "the list of sessions")
+        for x in recorded, (name, sha) in something(get(x, "input_hashes", nothing), Dict())
+            p = joinpath(string(get(x, "session_dir", "")), string(name))
+            sha isa AbstractString && isfile(p) && C.sha256_file(p) != sha && push!(out, "the session file $(name) of $(basename(dirname(p)))")
+        end
+        return out
+    end
+    length(c.sessions) == 1 || push!(out, "the list of sessions")
     for (name, sha) in something(get(inp, "input_hashes", nothing), Dict())
         p = joinpath(c.session, string(name))
         sha isa AbstractString && isfile(p) && C.sha256_file(p) != sha && push!(out, "the session file $(name)")
     end
+    return out
+end
+
+"""
+T30c: the transfer profiles of a fit: the configured ones, plus (`transfer_previous_profile`) the installed profile of the
+same rig and setting valid the day before this campaign (e.g. the 2026-11-25 profile for a 2026-12-03 campaign). Its
+numbers on the new session are the transfer test of the merge rules (preregistration_v8_merge.json); no refit.
+"""
+function transfer_profiles_2(c)
+    out = copy(c.transfer)
+    c.transfer_prev || return out
+    m = c.rig === nothing ? Dict() : get(get(c.rig, "camera", Dict()), "match", Dict())
+    key = something(get(m, "casn", nothing), get(m, "serial", nothing), Some(nothing))
+    p = C.previous_profile_v2_1(; rig_id=c.rig_id, setting_id=c.setting_id, camera_key=key, before=c.valid_from, registry=c.registry)
+    p === nothing && return out
+    get(C.validate_calibration_2_1(C.read_json(p)).data, "setting_id", nothing) == c.setting_id && !(p in out) && push!(out, p)
     return out
 end
 
@@ -119,6 +155,12 @@ function stage_fit(c, fit_dir)
     isempty(have) || plain("The folder $fit_dir holds an unfinished fit ($(join(have, ", "))). Move it away, then run this step again.")
     c.lens_prior !== nothing && isfile(c.lens_prior) || plain("No lens measurement (intrinsics.json) was found for this setting: " *
         "$(something(c.lens_prior, "none given")). Run the checkerboard step for this camera setting first.")
+    if length(c.sessions) > 1
+        C.fit_constrained_v2_1_sessions_2(c.sessions; rig=c.rig_path, setting_id=c.setting_id, out_dir=fit_dir, preregistration=c.fit_prereg,
+            lens_prior=c.lens_prior, merge_rules=c.merge_prereg, transfer_profiles=transfer_profiles_2(c), event_gate=c.event_gate,
+            sound_speeds_m_s=c.sound_speeds !== nothing ? c.sound_speeds : c.sound_speed === nothing ? nothing : fill(c.sound_speed, length(c.sessions)))
+        return "fitted $(length(c.sessions)) sessions together (merged fit, fit_constrained_v2_1_sessions_2)"
+    end
     if c.rig_path !== nothing && isdefined(C, :fit_constrained_v2_1_session)
         getfield(C, :fit_constrained_v2_1_session)(c.session; rig=c.rig_path, setting_id=c.setting_id, out_dir=fit_dir,
             preregistration=c.fit_prereg, lens_prior=c.lens_prior, transfer_profiles=c.transfer, event_gate=c.event_gate,
@@ -224,6 +266,7 @@ function stage_install(c, fit_dir, acc_path, path)
     a = C.read_json(acc_path)
     key, match_ = camera_key_and_match(c, C.read_json(candidate))
     note = isempty(c.note) ? "calibrate_rig campaign $(something(c.campaign, "?")) $(c.campaign_date)" : c.note
+    length(c.sessions) > 1 && (note *= "; merged fit of $(length(c.sessions)) sessions: " * join(c.sessions, ", "))   # T30c provenance
     r = C.install_profile_v2_1(candidate; rig_id=c.rig_id, setting_id=c.setting_id, camera_key=key, setting_match=match_,
         valid_from=c.valid_from, status=a["status"], reasons=String.(a["reasons"]), note=note, campaign=c.campaign, acceptance_path=acc_path,
         registry=c.registry, dry_run=c.dry_run, out_path=nothing)

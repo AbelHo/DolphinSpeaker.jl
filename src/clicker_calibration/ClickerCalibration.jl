@@ -36,6 +36,8 @@ include("calibration_v2_1.jl")
 include("profile_registry_v2_1.jl")
 include("fit_v2_1.jl")
 include("fit_generic_2.jl")    # T29: generic-rig fit protocol (preregistration_generic_v1) and gate
+include("fit_multi_2.jl")      # T30c: merged multi-session fit (several sealed sessions, one mounting)
+export fit_constrained_v2_1_sessions_2
 export constrained_v2_protocol_generic_v1, preregister_generic_v1, constrained_v2_protocol_generic_v2, preregister_generic_v2,
     constrained_v2_protocol_generic_v3, preregister_generic_v3,
     constrained_v2_protocol_generic_v4, preregister_generic_v4

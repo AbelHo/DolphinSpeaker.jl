@@ -21,10 +21,13 @@ from pathlib import Path
 import numpy as np
 
 _here = Path(__file__).resolve().parent
-_spec = importlib.util.spec_from_file_location("checkerboard_intrinsics", _here / "checkerboard_intrinsics.py")
-ci = importlib.util.module_from_spec(_spec)
-sys.modules["checkerboard_intrinsics"] = ci
-_spec.loader.exec_module(ci)
+# one module object per test run: process-pool workers pickle its functions by name (T30b)
+ci = sys.modules.get("checkerboard_intrinsics")
+if ci is None:
+    _spec = importlib.util.spec_from_file_location("checkerboard_intrinsics", _here / "checkerboard_intrinsics.py")
+    ci = importlib.util.module_from_spec(_spec)
+    sys.modules["checkerboard_intrinsics"] = ci
+    _spec.loader.exec_module(ci)
 
 W, H = ci.W_DEFAULT, ci.H_DEFAULT
 WS = 4.0 / 3.0 * H
