@@ -9,14 +9,17 @@ include(joinpath(V2_REPO_ROOT, "tools", "run_clicker_fit_install_v2.jl"))
 @testset "install_v2" begin
 C = ClickerCalibration
 CAL = joinpath(V2_REPO_ROOT, "src", "clicker_calibration", "calibrations")
-installed = Dict(e["file"] => e for e in C.load_registry_v2(joinpath(CAL, "registry_v2.json")))
+# T30e: the Feb and Nov profiles and their entries come from the committed snapshot (the registry as of 089feaa), not from
+# the live registry, which real installs change (e.g. they close the Nov entries).
+SNAPSHOT = joinpath(V2_REPO_ROOT, "test", "clicker_calibration", "fixtures", "registry_snapshot")
+installed = Dict(e["file"] => e for e in C.load_registry_v2(joinpath(SNAPSHOT, "registry_v2.json")))
 FEB, NOV = "clicker_20260209_A_v2.json", "clicker_20261125_A_hs_boost_v2.json"
 installed_before = C.sha256_file(joinpath(CAL, "registry_v2.json"))
 
 """A scratch registry dir with the Feb A (closed) and Nov A HS Boost (open-ended) profiles in a 1.0 registry."""
 function scratch_registry(dir)
     mkpath(dir)
-    for f in (FEB, NOV); cp(joinpath(CAL, f), joinpath(dir, f)); end
+    for f in (FEB, NOV); cp(joinpath(SNAPSHOT, f), joinpath(dir, f)); end
     C.write_json(joinpath(dir, "registry_v2.json"), Dict("schema_version" => "clicker-profile-registry/1.0",
         "profiles" => [installed[FEB], installed[NOV]]))
     return dir

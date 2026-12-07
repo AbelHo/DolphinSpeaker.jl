@@ -25,10 +25,43 @@ function run_contiguous_folders_2(folder;res_dir,sync,flag_return,kwargs...)
 end
 end
 
+# T30e: the registry tests read a committed snapshot (fixtures/registry_snapshot, the registry as of 089feaa), not the
+# live registry, so a real install into src/clicker_calibration/calibrations/ does not change what they expect. The
+# live registry gets the light check below, which holds for any future install. default_registry_path_v2 is pointed
+# at the snapshot for this file only (also in the bridge's own copy of the module) and restored at the end.
+registry_snapshot_dir=joinpath(@__DIR__,"fixtures","registry_snapshot")
+live_registry_v2=ClickerCalibration.default_registry_path_v2()
+
+@testset "live registry is valid" begin
+    C=ClickerCalibration
+    E=C.registry_entries_v2_1(dirname(live_registry_v2))        # 1.0 and 2.1 registries (schemas checked on load)
+    @test !isempty(E)
+    for x in E
+        @test isfile(x.path)
+        @test isfile(x.path) && C.sha256_file(x.path)==x.lifted["sha256"]
+        if !C.registry_entry_active_v2_1(x)                       # superseded: by an entry that exists
+            @test any(y->y.lifted["file"]==x.lifted["superseded_by"],E)
+        end
+    end
+    @test isempty(C.registry_overlaps_v2_1(E))                  # at most one active entry per selection key and date
+    for e in C.load_registry_v2(live_registry_v2)                # 1.0 profiles load and agree with their entries
+        p=C.load_calibration_2(joinpath(dirname(live_registry_v2),e["file"]);device=e["device"])
+        @test p["eis_mode"]==e["eis_mode"] && p["zfov_deg"]==e["zfov_deg"] && p["camera_identity"]["CASN"]==e["CASN"]
+    end
+end
+
+RegistryRunnerTest._ensure_clicker_module()
+registry_modules=(ClickerCalibration,RegistryRunnerTest.ClickerCalibration)
+registry_live_paths=[M.default_registry_path_v2() for M in registry_modules]
+for M in registry_modules
+    Core.eval(M,:(default_registry_path_v2()=$(joinpath(registry_snapshot_dir,"registry_v2.json"))))
+end
+
 @testset "profile registry" begin
 C=ClickerCalibration
-caldir=joinpath(@__DIR__,"../../src/clicker_calibration/calibrations")
+caldir=registry_snapshot_dir
 registry=C.default_registry_path_v2()
+@test registry==joinpath(registry_snapshot_dir,"registry_v2.json")
 entries=C.load_registry_v2()
 casn=Dict("A"=>"C3441325988007","B"=>"C3441327549773")
 zfov=Dict("N/A"=>148.27685546875,"HS EIS"=>138.0339813232422,"HS Boost"=>122.11277770996094)
@@ -228,3 +261,8 @@ end
     end
 end
 end
+
+for (M,path) in zip(registry_modules,registry_live_paths)       # the live registry path again, for the other test files
+    Core.eval(M,:(default_registry_path_v2()=$path))
+end
+@test ClickerCalibration.default_registry_path_v2()==live_registry_v2

@@ -1,0 +1,127 @@
+{
+ "schema_version": "clicker-profile-registry/1.0",
+ "profiles": [
+  {
+   "device": "A",
+   "eis_mode": "HS Boost",
+   "zfov_deg": 122.113,
+   "CASN": "C3441325988007",
+   "valid_from": "2025-09-01",
+   "valid_until": "2026-11-24",
+   "file": "clicker_20260209_A_v2.json",
+   "sha256": "73ce62b113f447f51677e4e846cfc2515a3632d2167d58b9b120a0ec74e0dcb2",
+   "status": "fitted",
+   "note": "Feb-2026 session fit (A hs_boost__2025-09 checkerboard lens); era before the 2026-11-25 session"
+  },
+  {
+   "device": "B",
+   "eis_mode": "HS EIS",
+   "zfov_deg": 138.034,
+   "CASN": "C3441327549773",
+   "valid_from": "2026-02-01",
+   "valid_until": "2026-11-24",
+   "file": "clicker_20260209_B_v2.json",
+   "sha256": "ad87fb08ca5c87e7e9dc8ab9655b51b7e93ff30453facfbe4f845481d412d394",
+   "status": "provisional",
+   "note": "Feb-2026 session fit with A's HS EIS lens shape; provisional until B checkerboard"
+  },
+  {
+   "device": "A",
+   "eis_mode": "N/A",
+   "zfov_deg": 148.27685546875,
+   "CASN": "C3441325988007",
+   "valid_from": "2026-11-25",
+   "valid_until": null,
+   "file": "clicker_20261125_A_off_v2.json",
+   "sha256": "236c278bc0ec234b057d4ed6122a030cc2e580d3c5db17d8afb941d28601a647",
+   "status": "provisional",
+   "note": "Nov-2026 gated, marked-only fit with image circle; stabilisation Off (GPMF EISA \"N/A\"); held-out dominated by one acoustic anomaly",
+   "source": "calibration_runs/clicker_20261125/constrained_v2_gated_r2/Off/A/calibration_v2.json",
+   "source_sha256": "236c278bc0ec234b057d4ed6122a030cc2e580d3c5db17d8afb941d28601a647",
+   "status_source": "acceptance_v1 (calibration_records/preregistration/acceptance_v1.md), downgraded 2026-11-30 at the user's request; profile file unchanged and still selectable",
+   "reasons": [
+    "checkerboard coverage LOW (bottom third, middle-right)",
+    "held-out spoiled by one acoustic-anomaly block (leave-block-out 3.15 deg)"
+   ]
+  },
+  {
+   "device": "A",
+   "eis_mode": "HS EIS",
+   "zfov_deg": 138.0339813232422,
+   "CASN": "C3441325988007",
+   "valid_from": "2026-11-25",
+   "valid_until": null,
+   "file": "clicker_20261125_A_hs_eis_v2.json",
+   "sha256": "333efcfca8bb2162dbfeaa4e6164460978e48de465585c4aa65224de2db86d2c",
+   "status": "provisional",
+   "note": "Nov-2026 gated, marked-only fit",
+   "source": "calibration_runs/clicker_20261125/constrained_v2_gated_r2/On/A/calibration_v2.json",
+   "source_sha256": "333efcfca8bb2162dbfeaa4e6164460978e48de465585c4aa65224de2db86d2c",
+   "status_source": "acceptance_v1 (calibration_records/preregistration/acceptance_v1.md), downgraded 2026-11-30 at the user's request; profile file unchanged and still selectable",
+   "reasons": [
+    "checkerboard coverage LOW (bottom row)"
+   ]
+  },
+  {
+   "device": "A",
+   "eis_mode": "HS Boost",
+   "zfov_deg": 122.11277770996094,
+   "CASN": "C3441325988007",
+   "valid_from": "2026-11-25",
+   "valid_until": null,
+   "file": "clicker_20261125_A_hs_boost_v2.json",
+   "sha256": "38e8681125e79e8b7a51a19948990b0d3868852e03bc2be5420eed57d3b7db22",
+   "status": "provisional",
+   "note": "Nov-2026 gated, marked-only fit",
+   "source": "calibration_runs/clicker_20261125/constrained_v2_gated_r2/Boost/A/calibration_v2.json",
+   "source_sha256": "38e8681125e79e8b7a51a19948990b0d3868852e03bc2be5420eed57d3b7db22",
+   "status_source": "acceptance_v1 (calibration_records/preregistration/acceptance_v1.md), downgraded 2026-11-30 at the user's request; profile file unchanged and still selectable",
+   "reasons": [
+    "checkerboard coverage LOW (top-left, bottom-right)",
+    "no better than the uncalibrated baseline"
+   ]
+  },
+  {
+   "device": "B",
+   "eis_mode": "N/A",
+   "zfov_deg": 148.27685546875,
+   "CASN": "C3441327549773",
+   "valid_from": "2026-11-25",
+   "valid_until": null,
+   "file": "clicker_20261125_B_off_v2.json",
+   "sha256": "f5bfad37186f684f29bceb8898ffe994f5bd2864b35423f6b2ecfe4d45d66e3c",
+   "status": "provisional",
+   "note": "Nov-2026 gated, marked-only fit; A's lens shape and image circle; stabilisation Off (GPMF EISA \"N/A\"); provisional until B checkerboard",
+   "source": "calibration_runs/clicker_20261125/constrained_v2_gated_r2/Off/B/calibration_v2.json",
+   "source_sha256": "457a52c39e5d6f4473602fbf81007a3b775dd216663f7d40f1f1964cad558458"
+  },
+  {
+   "device": "B",
+   "eis_mode": "HS EIS",
+   "zfov_deg": 138.0339813232422,
+   "CASN": "C3441327549773",
+   "valid_from": "2026-11-25",
+   "valid_until": null,
+   "file": "clicker_20261125_B_hs_eis_v2.json",
+   "sha256": "5a634a6f8721f5c94a8ca214b3563c7bfdad7d6ec47b833d5a26f541a1a2f707",
+   "status": "provisional",
+   "note": "Nov-2026 gated, marked-only fit; A's lens shape; provisional until B checkerboard",
+   "source": "calibration_runs/clicker_20261125/constrained_v2_gated_r2/On/B/calibration_v2.json",
+   "source_sha256": "89708b77ac3ee4a7c295092b3e16d9ec6549b81a6c021d3c1adcaed2b649ab44"
+  },
+  {
+   "device": "B",
+   "eis_mode": "HS Boost",
+   "zfov_deg": 122.11277770996094,
+   "CASN": "C3441327549773",
+   "valid_from": "2026-11-25",
+   "valid_until": null,
+   "file": "clicker_20261125_B_hs_boost_v2.json",
+   "sha256": "3162198b04148d6701ff9755ac3b0e3fdf5b318454a4c42acb658624837e8e5d",
+   "status": "provisional",
+   "note": "Nov-2026 gated, marked-only fit; A's lens shape; provisional until B checkerboard",
+   "source": "calibration_runs/clicker_20261125/constrained_v2_gated_r2/Boost/B/calibration_v2.json",
+   "source_sha256": "c4e2da811894c1e49e7eeefa7db4154649a368ab7e88f7e4761f1f0dac62f5da"
+  }
+ ]
+}
