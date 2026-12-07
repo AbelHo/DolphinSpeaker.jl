@@ -45,7 +45,8 @@ Double-click **Calibration Assistant** (Linux `.desktop`, macOS `.command`, Wind
 `.venv/bin/python -I tools/calibrate_rig_app.py --host 0.0.0.0` (add `--port N` if needed). It prints an address like
 `http://192.168.1.12:8765/?key=...`; open that on the other computer. The `?key=` part is needed, so share the address
 only with the reviewer. The review pages and reports then open on the other computer too, all through that ONE port
-(8765, or the `--port` you gave): to reach it through a firewall or a router, open or forward only that port. The custom
+(8765, or the `--port` you gave): to reach it through a firewall or a router, open or forward only that port. Any name or address that reaches the computer works (for example a router's DNS name); add
+`--allow-host NAME` (repeatable) to allow only those names. The custom
 AI command can only be changed on the computer that runs the app.
 
 ## 3. Check my data first
@@ -133,6 +134,7 @@ per-detection status gives the reason (e.g. `impossible_tdoa` = the delays fit n
 | Old device | uhd_20 (4K 20 fps), from 2023-10-06 | `calf_hk_old__uhd_20__20231006__r2.json` | provisional |
 
 Registry: `src/clicker_calibration/calibrations/registry_v2.json` (+ `registry_v2_1.json` for new installs).
+Every profile, how one is chosen, and usage examples for A, B and the old device: [`src/clicker_calibration/calibrations/README.md`](../src/clicker_calibration/calibrations/README.md). Retired profiles: its `archive/` folder.
 
 ## 7. Notes
 

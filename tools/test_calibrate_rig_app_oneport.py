@@ -241,7 +241,8 @@ def test_remote_only_the_main_port_is_reachable(tmp_path, monkeypatch):
         host = {"Host": f"{ip}:{port}"}
         assert call(ip, port, "GET", "/", headers=host)[0] == 403                                   # page needs the key
         assert call(ip, port, "GET", f"/?key={app.token}", headers=host)[0] == 200
-        assert call(ip, port, "GET", f"/?key={app.token}", headers={"Host": f"evil.example:{port}"})[0] == 403
+        # no --allow-host: any name works (a router's DNS name, a forwarded port of another number), with the key
+        assert call(ip, port, "GET", f"/?key={app.token}", headers={"Host": "dolphin.example.org:9999"})[0] == 200
         code, _, page = call(ip, port, "GET", url, headers=host)
         assert code == 200 and b"api/items" in page
         assert call(ip, port, "GET", url + "api/items", headers=host)[0] == 200
@@ -255,3 +256,62 @@ def test_remote_only_the_main_port_is_reachable(tmp_path, monkeypatch):
                 socket.create_connection((ip, internal), timeout=3).close()
     finally:
         stop(app, server)
+
+
+# ---------------------------------------------------------------- host names: open by default, locked by --allow-host
+
+def remote_app(tmp_path, monkeypatch, **kw):
+    monkeypatch.setattr(pr, "detect_all", lambda registry=None: FAKE_AI)
+    app = app_mod.App(home=tmp_path / "home", demo=True)
+    return app, start(app, host="0.0.0.0", **kw)
+
+
+def test_any_host_name_by_default(tmp_path, monkeypatch):
+    app, server = remote_app(tmp_path, monkeypatch)
+    port = server.server_address[1]
+    try:
+        assert app.any_host
+        key = f"/?key={app.token}"
+        for name in ("dolphin.example.org:9999", "dolphin.example.org", f"192.168.7.7:{port}", "[fe80::1]:8080"):
+            assert call("127.0.0.1", port, "GET", key, headers={"Host": name})[0] == 200, name
+        for bad in ("", "a b:1", "<x>:1"):
+            assert call("127.0.0.1", port, "GET", key, headers={"Host": bad})[0] == 403, bad
+        # the page holds the token: under any name but 127.0.0.1/localhost it needs the key, even from this computer
+        # (a web page that points its own DNS name here must not get the token)
+        code, _, msg = call("127.0.0.1", port, "GET", "/", headers={"Host": "rebind.example:%d" % port})
+        assert code == 403 and b"?key=" in msg
+        assert call("127.0.0.1", port, "GET", "/", headers={"Host": f"localhost:{port}"})[0] == 200
+        # the API still needs the app token under any name
+        h = {"Host": "dolphin.example.org:9999"}
+        assert call("127.0.0.1", port, "GET", "/api/home", headers=h)[0] == 403
+        assert call("127.0.0.1", port, "GET", "/api/home", headers={**h, "X-CA-Token": app.token})[0] == 200
+        # a review save must come from the page's own address
+        url = app._review_server_2(session_dir(tmp_path), "Ana")
+        body = json.dumps({"decisions": {"f0": {"vis": "absent", "medium": "unknown"}}}).encode()
+        js = {**h, "Content-Type": "application/json"}
+        assert call("127.0.0.1", port, "POST", url + "api/save", body, {**js, "Origin": "http://dolphin.example.org:9999"})[0] == 200
+        assert call("127.0.0.1", port, "POST", url + "api/save", body, {**js, "Origin": "http://evil.example"})[0] == 403
+    finally:
+        stop(app, server)
+
+
+def test_allow_host_locks_the_names(tmp_path, monkeypatch):
+    app, server = remote_app(tmp_path, monkeypatch, allow_hosts=["Reviewer-PC.lan"])
+    port = server.server_address[1]
+    try:
+        assert not app.any_host and app.allowed_names == {"127.0.0.1", "localhost", "reviewer-pc.lan"}
+        key = f"/?key={app.token}"
+        assert call("127.0.0.1", port, "GET", key, headers={"Host": f"reviewer-pc.lan:{port}"})[0] == 200
+        assert call("127.0.0.1", port, "GET", "/", headers={"Host": f"localhost:{port}"})[0] == 200     # this computer
+        code, _, msg = call("127.0.0.1", port, "GET", key, headers={"Host": f"192.168.7.7:{port}"})
+        assert code == 403 and b"--allow-host" in msg                     # a LAN address not listed: refused, says why
+        assert call("127.0.0.1", port, "GET", key, headers={"Host": "reviewer-pc.lan:9999"})[0] == 403   # other port
+    finally:
+        stop(app, server)
+
+
+def test_loopback_only_by_default(served1):
+    port = main_port(served1)
+    assert not served1.app.any_host and not served1.app.remote
+    code, _, msg = call("127.0.0.1", port, "GET", f"/?key={served1.app.token}", headers={"Host": "dolphin.example.org:9999"})
+    assert code == 403 and b"--host 0.0.0.0" in msg

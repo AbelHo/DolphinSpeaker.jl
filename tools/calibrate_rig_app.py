@@ -649,6 +649,14 @@ class App:
         """The request's Host header names this machine (allowed_names) and the server's port; remembers the name
         for the URLs handed back to that page (another computer uses the LAN address, not 127.0.0.1)."""
         name, sep, p = str(header or "").rpartition(":")
+        if self.any_host:
+            # --host without --allow-host: any name that reaches this computer (a LAN address, a router's DNS name, a
+            # forwarded port of another number). The ?key= address and the app token remain the protection.
+            if not sep or not p.isdigit():
+                name = str(header or "")
+            ok = re.fullmatch(r"[A-Za-z0-9.\-]{1,253}|\[[0-9A-Fa-f:.]{2,45}\]", name) is not None
+            self._req.host = name.lower() if ok else None
+            return ok
         ok = bool(sep) and p == str(port) and name.lower() in self.allowed_names
         self._req.host = name.lower() if ok else None
         return ok
@@ -1145,6 +1153,7 @@ class App:
     # main port at /review/<review key>/ (OnePortHandler). The review key is random and handed out only through the
     # API (app token), so it is the review page's pass.
     one_port = False
+    any_host = False           # make_server_2: remote without --allow-host accepts any host name
     files_port_2 = None        # the files server's internal port (make_server_2)
 
     def _review_server_2(self, d: Path, reviewer: str) -> str:
@@ -1632,20 +1641,37 @@ class OnePortHandler(Handler):
     """The main server of make_server_2: the app, plus the forwarding to the internal servers."""
 
     def do_GET(self):
-        if urllib.parse.urlsplit(self.path).path in ("/", "/index.html") and not self._host_ok():
+        url = urllib.parse.urlsplit(self.path)
+        if url.path in ("/", "/index.html") and not self._host_ok():
             return self._unknown_name_2()
+        if url.path in ("/", "/index.html") and self.app.any_host and not self._loopback_name_2() and \
+                not hmac.compare_digest(str(urllib.parse.parse_qs(url.query).get("key", [""])[0]).encode(), self.app.token.encode()):
+            # any host name is accepted, so the page (it holds the token) needs the key under every name except
+            # 127.0.0.1/localhost, even from this computer: a web page that points its own DNS name at this computer
+            # (DNS rebinding) must not get the token
+            return self.send_bytes(403, "Open the full address the Calibration Assistant printed when it started "
+                                        "(it ends with ?key=...).".encode("utf-8"), "text/plain; charset=utf-8")
         if not self._proxy_2():
             super().do_GET()
+
+    def _loopback_name_2(self) -> bool:
+        name = str(self.headers.get("Host") or "").rpartition(":")[0] or str(self.headers.get("Host") or "")
+        return name.lower() in ("127.0.0.1", "localhost", "[::1]")
 
     def _unknown_name_2(self):
         """The page was opened under a name this computer does not know (e.g. a router's DNS name): say how to fix it."""
         name = str(self.headers.get("Host") or "").rpartition(":")[0] or str(self.headers.get("Host") or "")
         ok_name = re.fullmatch(r"[A-Za-z0-9.\-\[\]:]{1,253}", name or "") is not None
         shown = name if ok_name else "that name"
-        self._plain_2(403, f"Not allowed: the Calibration Assistant does not know the name '{shown}'. Stop it and start it "
-                           f"again with --allow-host {shown}, then open the address with ?key=... again. The port in the address "
-                           f"must be the assistant's own port ({self.server.server_address[1]}): forward the same port "
-                           f"number on the router.")
+        if self.app.remote:
+            msg = (f"Not allowed: this Calibration Assistant was started with --allow-host, which allows only the names "
+                   f"given there, and '{shown}' is not one of them. Start it again with --allow-host {shown} added (or "
+                   f"without any --allow-host to allow every name), then open the address with ?key=... again. With "
+                   f"--allow-host the port in the address must be the assistant's own port ({self.server.server_address[1]}).")
+        else:
+            msg = (f"Not allowed: this Calibration Assistant only answers this computer (127.0.0.1). To review from "
+                   f"another computer, start it with --host 0.0.0.0 and open the address it prints (with ?key=...).")
+        self._plain_2(403, msg)
 
     def do_HEAD(self):
         if not self._proxy_2():
@@ -1704,7 +1730,9 @@ class OnePortHandler(Handler):
                     return True
                 if self.command == "POST":
                     origin = self.headers.get("Origin")
-                    if origin is not None and not self.app.host_ok(origin.split("//")[-1], self.server.server_address[1]):
+                    same = origin is not None and origin.split("//")[-1].lower() == str(self.headers.get("Host") or "").lower()
+                    if origin is not None and not (same if self.app.any_host else
+                                                   self.app.host_ok(origin.split("//")[-1], self.server.server_address[1])):
                         self._plain_2(403, "not allowed")
                         return True
                 self._forward_2(port, "/" + rest + (f"?{url.query}" if url.query else ""), kind)
@@ -1784,9 +1812,13 @@ def make_server_2(app: App, port=DEFAULT_PORT, host="127.0.0.1", allow_hosts=())
     app.bind_host = host
     app.one_port = True
     if app.remote:
-        app.allowed_names |= {n.lower() for n in (socket.gethostname(), socket.getfqdn(), *lan_addresses(), *allow_hosts)}
-        if host not in ("0.0.0.0", "", "::"):
-            app.allowed_names.add(host.lower())
+        if allow_hosts:     # locked: only the names given (and this computer's own loopback names)
+            app.allowed_names = {"127.0.0.1", "localhost"} | {n.lower() for n in allow_hosts}
+        else:               # default: any name that reaches this computer works
+            app.any_host = True
+            app.allowed_names |= {n.lower() for n in (socket.gethostname(), socket.getfqdn(), *lan_addresses())}
+            if host not in ("0.0.0.0", "", "::"):
+                app.allowed_names.add(host.lower())
     handler = type("BoundOnePortHandler", (OnePortHandler,), {"app": app})
     try:
         server = Server((host, port), handler)
@@ -1836,7 +1868,9 @@ def main(argv=None) -> int:
                     help="network address to listen on; 0.0.0.0 lets another computer on the network open it (with the "
                          "printed ?key= address)")
     ap.add_argument("--allow-host", action="append", default=[], metavar="NAME",
-                    help="extra host name another computer uses to reach this one (with --host)")
+                    help="with --host: allow ONLY these host names (repeatable; this computer's own 127.0.0.1/localhost "
+                         "always work). Without it, any name or address that reaches this computer works (the ?key= "
+                         "address is still needed)")
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--demo", action="store_true", help="simulated mode: nothing is measured or installed")
     ap.add_argument("--home", help="settings folder (default ~/.calibration_assistant)")
@@ -1875,8 +1909,15 @@ def main(argv=None) -> int:
     threading.Thread(target=idle_watch, daemon=True).start()
     print(f"Calibration Assistant: {url}  (close this window or press 'Quit' in the page to stop)", flush=True)
     if app.remote:
-        for ip in lan_addresses() or ["<this computer's address>"]:
-            print(f"  From another computer: http://{ip}:{port}/?key={app.token}", flush=True)
+        if app.any_host:
+            for ip in lan_addresses() or ["<this computer's address>"]:
+                print(f"  From another computer: http://{ip}:{port}/?key={app.token}", flush=True)
+            print("  Any other name or address that reaches this computer works too (e.g. a router's name with a "
+                  "forwarded port), with the same ?key= part.", flush=True)
+        else:
+            for name in args.allow_host:
+                print(f"  From another computer: http://{name}:{port}/?key={app.token}", flush=True)
+            print("  Only these names are allowed (--allow-host).", flush=True)
         print("  Anyone with this address can use the assistant: share it only with the reviewer.", flush=True)
     if not args.no_browser:
         threading.Timer(0.3, webbrowser.open, args=(url,)).start()

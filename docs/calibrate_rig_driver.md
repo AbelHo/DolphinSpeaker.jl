@@ -319,7 +319,14 @@ julia --project=. --startup-file=no --threads=auto test/calibrate_rig/runtime/te
 
 `tools/calibrate_rig_app.py --host 0.0.0.0 [--allow-host NAME]` listens on the network (default 127.0.0.1).
 - The main page from another computer needs `?key=<app token>`; the printed address includes it.
-- The app checks the Host header against this computer's names and addresses (plus `--allow-host`).
+- Host names (2026-12-08):
+  - Default (127.0.0.1): only 127.0.0.1 and localhost.
+  - `--host` without `--allow-host`: ANY host name or address works, including a router's DNS name and a forwarded
+    port of another number. The protection is the `?key=` page address and the app token. In this mode the page,
+    which holds the token, needs `?key=` under every name except 127.0.0.1/localhost, even from this computer
+    (DNS rebinding). A review save must carry the page's own Origin.
+  - `--allow-host NAME` (repeatable) locks the names to the ones given, plus 127.0.0.1/localhost, and the port must be
+    the app's own. Any other name gets a plain message that says which option to change.
 - ONE port (T30d, `make_server_2`): only the app's port binds `--host`. The files server and each review server keep
   their own random port but bind 127.0.0.1 only; the app forwards to them, so only the app's port has to be opened or
   forwarded (firewall, router). Every URL handed to a page is a path on the app's port:
