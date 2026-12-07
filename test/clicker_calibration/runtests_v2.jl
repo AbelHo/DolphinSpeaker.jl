@@ -36,6 +36,7 @@ const V2_TEST_FILES=[
     ("test_t29_v4.jl",true),         # T29 v4: matched-filter sync bursts, picture lag, generic-4 protocol and lag estimate
     ("test_t30_cross_prior.jl",true), # T30b: cross-check window for camera clock offsets > 2 s
     ("test_t30_merge.jl",true),      # T30c: merged multi-session fit, runner with several sessions
+    ("test_t30_focal_bounds.jl",true), # T30e: M1 focal bounds when the image circle clips the frame edge
 ]
 
 """Include `path` in a fresh module, so that globals and constants of the test files cannot collide."""

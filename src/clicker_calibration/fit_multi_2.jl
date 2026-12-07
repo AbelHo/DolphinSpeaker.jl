@@ -191,7 +191,7 @@ function fit_constrained_v2_1_sessions_2(dirs; rig, out_dir, preregistration, le
             S = merge(S, (c=c_ref, c_sensitivity=c_ref .* (1 .+ Float64.(P["generic"]["sound_speed"]["c_sensitivity_relative"]))))
         end
         log_bounds = kind === :generic ? Tuple(log.(Float64.(P["generic"]["model_ladder"]["focal_scale_bounds"]))) :
-            _cf_focal_bounds(base, W, H, S.hfov_bounds)
+            _cf_focal_bounds_2(base, W, H, S.hfov_bounds)      # T30e: Off-mode circle-safe HFOV
         timing = _cf21_timing_block_2(nothing, rig_lag.record)
 
         # ---- merge: session-qualified blocks, offset times, one event vector per estimator ---------------------------
