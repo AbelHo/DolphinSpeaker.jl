@@ -199,13 +199,19 @@ end
 #  clicker_calibration/rig_setter_2_1.jl. Stays on until clear_rig_calibration!() or another set_device__ call.
 include("clicker_calibration/rig_setter_2_1.jl")
 """
-    set_rig_calibration!(rig; calibration_path=:auto, recording=nothing, c_m_s=nothing, setting_id=nothing,
+    set_rig_calibration!(rig; calibration_path=:auto, recording=nothing, setting=nothing, c_m_s=nothing,
                          force=false, detection=:dolphin, registry_location=nothing)
 
-Switch on the D3-style detector settings plus the calibration of `rig` (:A, :B, "gopro_d3_A", a rig.json path or
-a Dict). `calibration_path=:auto` picks the installed calibration for `recording` (folder or video) from its camera,
-setting and date; refusals are `select_profile_v2_1`'s. `force=true` uses it although it was refused (recorded as a
-warning), never with another video size, sample rate, channel count or camera.
+Choose the rig (:A, :B, "gopro_d3_A", a rig.json path such as rigs/calf_hk_old.json, or a Dict) and its calibration.
+- `set_rig_calibration!(:A)`: the rig only. Every later `run_contiguous_folders_multitdoa_2(folder; ...)` picks the
+  installed calibration for THAT folder (camera setting + recording date) and writes it to calibration_used.json; no
+  need to set it again per folder.
+- `set_rig_calibration!(:A; setting="off")`: pin the newest installed calibration of that setting (`setting_id` works
+  too); each folder is still checked, with a warning when another calibration would be the installed choice.
+- `set_rig_calibration!(:A; recording=folder)`: choose now for that folder (as before).
+- `calibration_path=<file>`: pin that file.
+`force=true` uses a calibration although it was refused (recorded as a warning), never with another video size, sample
+rate, channel count or camera. Active until `clear_rig_calibration!()` or another `set_rig_calibration!` call.
 """
 set_rig_calibration!(rig; kwargs...) = _set_rig_calibration!(rig; kwargs...)
 
@@ -215,7 +221,8 @@ set_rig_calibration_auto!(folder; kwargs...) = _set_rig_calibration_auto!(folder
 """Switch the rig calibration off and restore the settings it changed."""
 clear_rig_calibration!() = _clear_rig_calibration!()
 
-"""The active rig calibration set by `set_rig_calibration!`, or `nothing`."""
+"""The active rig calibration set by `set_rig_calibration!`, or `nothing` (also when only the rig is set: then each
+folder's calibration is active only while that folder runs)."""
 current_rig_calibration() = _current_rig_calibration()
 
 function set_device__aspod2()

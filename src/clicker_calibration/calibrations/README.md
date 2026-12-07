@@ -88,8 +88,17 @@ These are refused, with a plain message:
 
 ## 3. Using a profile on real recordings
 
-Run Julia from the repository's `src/` folder (the scripts include each other by relative path). `res_dir` is where the
-results go; it must not be inside the recording folder.
+**Set the rig once; every folder then gets its own profile.** `set_rig_calibration!(rig)` needs no folder. Each
+`run_contiguous_folders_multitdoa_2(folder; res_dir)` picks the installed profile for that folder (its camera setting
+and recording date), records it in `<res_dir>/<folder>/calibration_used.json`, and puts every setting back afterwards.
+So one call covers any number of folders, even with mixed settings and dates. A folder with no valid profile is refused
+on its own, with the reason.
+
+A complete, runnable example for all three devices is [`src/run_multitdoa_3.jl`](../../run_multitdoa_3.jl):
+`julia --project=. --threads=auto src/run_multitdoa_3.jl [A] [B] [Old] [data folder] [results folder]`.
+
+Interactive use: run Julia from the repository's `src/` folder (the scripts include each other by relative path).
+`res_dir` is where the results go; it must not be inside a recording folder.
 
 ```julia
 cd("/path/to/DolphinSpeaker.jl/src")
@@ -100,59 +109,69 @@ res_dir = "/path/to/results"
 
 ### Rig A or B (GoPro + D3)
 
-The rig is recognised from the camera serial, the profile from setting and date:
-
 ```julia
-folder = "/media/spin/anas2/data/calf/upload/<session>/A"     # one rig's videos + its recorder files
-set_rig_calibration_auto!(folder)        # prints the rig, profile and warnings; the setting stays on
-current_rig_calibration().calibration_path                     # optional: which profile was chosen
-res = run_contiguous_folders_multitdoa_2(folder; res_dir=res_dir)   # Impulse1–6 + gated twins, one overlay CSV each
-clear_rig_calibration!()
+set_rig_calibration!(:A)                                   # or :B — once
+for folder in ["/media/spin/anas2/data/calf/upload/<session1>/A", "/media/spin/anas2/data/calf/upload/<session2>/A"]
+    run_contiguous_folders_multitdoa_2(folder; res_dir=res_dir)   # Impulse1–6 + gated twins, one overlay CSV each
+end
+clear_rig_calibration!()                                   # optional: until then the rig stays set
 ```
 
-- **Naming the rig yourself** (same result for an A or B folder): `set_rig_calibration!(:A; recording=folder)` or
-  `set_rig_calibration!(:B; recording=folder)`.
 - **Outputs** (in `res_dir/<folder name>/`):
   - the per-method overlay CSVs and the Audacity labels, as with `run_contiguous_folders_multitdoa`;
   - `<method>_status.csv` (why a click has no dot);
-  - `calibration_used.json`, `sync_affine.json`.
+  - `calibration_used.json` (which profile, why, warnings), `sync_affine.json`.
 
   The joined and overlay videos are made only with `render=true`.
 - **Preferred method:** `Impulse6_srpPhat`.
-
-Checked on 2026-12-07 with the 2026-12-03 folders. Automatic selection on the Off/Off folders picked
-`gopro_d3_A__off__20261203__r2.json` and `gopro_d3_B__off__20261203__r2.json`. Naming the rig on the Boost/On folders
-picked `gopro_d3_A__hs_boost__20261203__r2.json` (A) and `gopro_d3_B__hs_eis__20261203__r2.json` (B).
+- **Rig from the camera serial instead:** `set_rig_calibration_auto!(folder)` recognises A or B from a folder and chooses
+  for that folder now.
 
 ### Old device (IP camera + NI recorder)
 
-Name its rig file; everything else is automatic, including:
-- each recording synced on its own;
-- the 0.207 s picture lag (from the profile);
-- audio processed in blocks when memory needs it.
+Its camera has no serial, so name its rig file. Everything else is automatic:
+- each recording pair is synced on its own;
+- the 0.207 s picture lag comes from the profile;
+- the date comes from the file names;
+- audio is processed in blocks when memory needs it.
 
 ```julia
-folder = "/path/to/folder_with_only_the_recordings"   # pairs like 20251006_14.27.56_log.mkv + .flac
-set_rig_calibration!(joinpath(REPO, "rigs", "calf_hk_old.json"); recording=folder)
-res = run_contiguous_folders_multitdoa_2(folder; res_dir=res_dir)
-clear_rig_calibration!()
+set_rig_calibration!(joinpath(REPO, "rigs", "calf_hk_old.json"))                 # once
+run_contiguous_folders_multitdoa_2("/path/to/folder_with_only_the_recordings"; res_dir=res_dir)
 ```
 
-**Subfolders are included**, so point at a folder that holds only the recordings. For example,
-`Two-way/Two-way_2males_06_10_2025/Old_device` also contains `UW taptest/`: make a folder of links to the six
-`*_log.mkv` / `*_log.flac` pairs, or move the extra folder out.
+**Subfolders are included**, so point at a folder that holds only the recordings (pairs like
+`20251006_14.27.56_log.mkv` + `.flac`). For example, `Two-way/Two-way_2males_06_10_2025/Old_device` also contains
+`UW taptest/`: make a folder of links to the six pairs, or move the extra folder out.
 
-Checked on 2026-12-07 on the six 2025-10-06 pairs: it picked `calf_hk_old__uhd_20__20231006__r2.json` (provisional), with
-the date from the file names.
+### Pinning one profile instead
+
+- **By setting:** `set_rig_calibration!(:A; setting="off")` uses the newest installed A Off profile for every folder.
+  - Settings: `off`, `hs_eis`, `hs_boost`; `uhd_20` for the old device.
+  - Each folder is still checked: a warning when another profile would be the installed choice for its date; a refusal
+    when the folder is in another setting, picture size, sample rate or camera.
+- **By file:** `set_rig_calibration!(:A; calibration_path=joinpath(REPO, "src", "clicker_calibration", "calibrations",
+  "gopro_d3_A__off__20261203__r2.json"))`.
+- **For one folder, chosen now:** `set_rig_calibration!(:A; recording=folder)` (the earlier way; still works).
+
+**Checked on 2026-12-08**, on `TT-shape/TDA_06022026`, with one `set_rig_calibration!` per device (see
+`run_multitdoa_3.jl`):
+
+| Device | Profile chosen | Status |
+|---|---|---|
+| A | `clicker_20260209_A_v2.json` (HS Boost) | fitted |
+| B | `clicker_20260209_B_v2.json` (HS EIS) | provisional, with a warning that B's remount date is unknown |
+| Old | `calf_hk_old__uhd_20__20231006__r2.json` | provisional |
+
+Earlier checks (2026-12-07): on the 2026-12-03 folders it picks the `gopro_d3_*__20261203__r2.json` profiles; on the
+2025-10-06 old-device pairs it picks `calf_hk_old__uhd_20__20231006__r2.json`.
 
 ### Other options
 
 - **Force a refused profile** (e.g. a recording just outside a validity window, same camera and mounting):
-  `set_rig_calibration!(:B; recording=folder, force=true)`.
+  `set_rig_calibration!(:B; force=true)` (or with `recording=folder`).
   - The refusal is recorded as a warning in `calibration_used.json`.
   - A different camera, picture size, sample rate or channel count is never forced.
-- **Pin one file:** `set_rig_calibration!(:A; recording=folder, calibration_path=joinpath(REPO, "src", "clicker_calibration",
-  "calibrations", "gopro_d3_A__off__20261203__r2.json"))`.
 - **Standard overlay** (Impulse1 + tonal, with video), any rig and the same selection. It takes a rig file:
   - A: `run_contiguous_folders_calibrated_2_1(folder, joinpath(REPO, "src", "clicker_calibration", "rigs", "gopro_d3_A.json"); res_dir)`
     (B: `gopro_d3_B.json`);

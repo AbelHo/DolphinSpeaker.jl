@@ -82,12 +82,14 @@ The right profile is picked automatically from the camera, its setting and the r
 **Your usual way (one overlay CSV per method), calibrated:** set the rig like a `set_device__…` preset, then run.
 ```julia
 include("run_example.jl"); include("run_multitdoa_2.jl")
-set_rig_calibration_auto!(folder)                     # rig from the camera; or set_rig_calibration!(:A; recording=folder)
-res = run_contiguous_folders_multitdoa_2(folder; res_dir=res_dir)
+set_rig_calibration!(:A)          # once: :A, :B, or "rigs/calf_hk_old.json" for the old device
+res = run_contiguous_folders_multitdoa_2(folder; res_dir=res_dir)   # each folder gets its own installed calibration
 ```
-- The setting stays on until `clear_rig_calibration!()` or another `set_device__…` call; `current_rig_calibration()`
-  shows it. A rig of your own: `set_rig_calibration!("path/to/rig.json"; recording=folder)`, or
-  `set_rig_calibration_auto!(folder; rigs=["path/to/rig.json"])`.
+- The rig stays set until `clear_rig_calibration!()` or another `set_rig_calibration!` call; every folder you run gets
+  the installed calibration for its camera setting and date (no need to set it again). Pin one instead with
+  `set_rig_calibration!(:A; setting="off")`. All options, every installed profile and a runnable example for A, B and the
+  old device: [`src/clicker_calibration/calibrations/README.md`](../src/clicker_calibration/calibrations/README.md),
+  [`src/run_multitdoa_3.jl`](../src/run_multitdoa_3.jl).
 - **Refused** (no installed calibration for this date or setting)? The message says why. `force=true` uses it anyway:
   `set_rig_calibration!(:B; recording=folder, force=true)`. It is recorded in `calibration_used.json`. Only do this
   if the camera and hydrophones have not moved. Another video size, sample rate, channel count or camera is never forced.
@@ -98,8 +100,11 @@ res = run_contiguous_folders_multitdoa_2(folder; res_dir=res_dir)
   folder. `render=true` also makes the joined and overlay videos.
 - Impulse5/6 go through the calibration too: impossible delays get no dot (`impossible_tdoa`) instead of being
   moved to the edge.
-- **Memory:** about 1.35 GB per minute of recording plus 2 GB. When that does not fit, files are processed in
-  3-minute blocks (`chunk_s=180` asks for it; `chunk_s=nothing` forbids it).
+- **Memory and blocks (2026-12-08):** recorder files are processed in 3-minute blocks by default (shorter files as
+  one block), about 8 GB whatever the recording length; each block is trimmed so the old detector never reads past
+  the end of a file. `chunk_s=nothing` forces whole files (about 1.35 GB per minute of recording plus 2 GB).
+- A recorder file with no click train at all is processed without the frequency colours (its tonal rows get a
+  neutral colour) instead of stopping with a BoundsError.
 - Other arrays than three hydrophones: leave out the "gated" methods (`methods=[...]`).
 - Recorder files in any sound format (T29): the folder's sound files are found by what they are (ffprobe), not by
   their extension; FLAC, AIFF, ... are decoded once into WAV under `<res_dir>/<folder>/decoded_audio/` (removed after
