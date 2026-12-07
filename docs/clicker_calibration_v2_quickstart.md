@@ -44,8 +44,9 @@ Double-click **Calibration Assistant** (Linux `.desktop`, macOS `.command`, Wind
 **Reviewing from another computer** on the same network: start it with
 `.venv/bin/python -I tools/calibrate_rig_app.py --host 0.0.0.0` (add `--port N` if needed). It prints an address like
 `http://192.168.1.12:8765/?key=...`; open that on the other computer. The `?key=` part is needed, so share the address
-only with the reviewer. The review pages and reports then open on the other computer too. The custom AI command can only
-be changed on the computer that runs the app.
+only with the reviewer. The review pages and reports then open on the other computer too, all through that ONE port
+(8765, or the `--port` you gave): to reach it through a firewall or a router, open or forward only that port. The custom
+AI command can only be changed on the computer that runs the app.
 
 ## 3. Check my data first
 

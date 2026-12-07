@@ -171,8 +171,9 @@ lands is never used; picks outside the picture are listed separately with counts
 time, frame and its PTS, the dot, the profile file and sha256): a rebuilt gallery whose row shows something else
 gets a new id, and answers of pictures that are gone move to `answers_archive.json`. A runner result with failed
 recorder files gives `complete: false`, `failed_files` and a warning in the gallery, and an `S8.<rig>.incomplete`
-WARN item. In the app, campaign files (reports, galleries) are served by a second loopback server (another port =
-another origin) with their own file token; that origin answers only file reads and the spot-check tick. `hit_rate(out)` gives the line of the final report; new ticks make S9 rerun
+WARN item. In the app, campaign files (reports, galleries) are served by a second server with their own file token,
+reached through the app's port (T30d, see "App network access") with a sandbox CSP: they run in an opaque origin and
+can only read campaign files and save the spot-check tick. `hit_rate(out)` gives the line of the final report; new ticks make S9 rerun
 on the next Continue. Nothing is judged automatically.
 
 ## 4. Checklist: one card per camera setting
@@ -318,6 +319,22 @@ julia --project=. --startup-file=no --threads=auto test/calibrate_rig/runtime/te
 
 `tools/calibrate_rig_app.py --host 0.0.0.0 [--allow-host NAME]` listens on the network (default 127.0.0.1).
 - The main page from another computer needs `?key=<app token>`; the printed address includes it.
-- Every server (app, files, review pages) binds the same host and checks the Host header against this computer's names
-  and addresses (plus `--allow-host`). URLs handed to a page use the host name that page used.
+- The app checks the Host header against this computer's names and addresses (plus `--allow-host`).
+- ONE port (T30d, `make_server_2`): only the app's port binds `--host`. The files server and each review server keep
+  their own random port but bind 127.0.0.1 only; the app forwards to them, so only the app's port has to be opened or
+  forwarded (firewall, router). Every URL handed to a page is a path on the app's port:
+  - `/review/<review key>/...` -> that session's review server. The review key is random, handed out only through the
+    API (`/api/review/open`, app token); the page uses relative URLs. Trusted app code, same origin. A POST's Origin
+    must be the app's address; the app rewrites Host and Origin to the internal address.
+  - `/files/<file token>/<campaign id>/...` -> the files server. Every response gets
+    `Content-Security-Policy: sandbox allow-scripts allow-popups allow-forms allow-downloads; frame-ancestors 'self'
+    http://<host>` (no allow-same-origin), `nosniff` and `no-store`: campaign HTML (reports, data-check pages,
+    galleries) runs in an opaque origin and cannot read the app page, its token, its storage, or call the API.
+  - `POST /api/spotcheck/answer` with the FILE token (the gallery's tick, Origin `null`) -> the files server; the CORS
+    preflight (`OPTIONS`, Origin `null`) is answered for that route only, and file responses to an Origin `null`
+    request carry `Access-Control-Allow-Origin: null` (the gallery reads its `answers.json`). With the app token the
+    same path is the app's own route.
+  - Forwarding: GET/HEAD/POST, responses streamed in 64 KB pieces, status and content type passed on, hop-by-hop
+    headers dropped, 120 s timeout, a plain 502 message when the internal server is gone, 404 for an unknown review key.
+  `make_server` (separate ports on the same host, T28/I17) is kept for its tests; `main()` uses `make_server_2`.
 - Changing the custom AI command is refused from other computers.
