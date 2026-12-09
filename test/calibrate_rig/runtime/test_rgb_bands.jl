@@ -152,4 +152,23 @@ colours_of(out) = Float64.(vcat(out.pixel_related_impulsive[2][:, 4:6], out.pixe
         run_pd(d2; rgb_bands=bad, rgb_bands_tonal=[[2000, 8000], [8000, 14000], [14000, 24000]])
         @test length(readlines(joinpath(d2, "error.txt"))) == 1
     end
+
+    @testset "commit 3: per-device bands from the setters and set_rig_calibration! (the last one set wins)" begin
+        A_B = [[1000, 30000], [30000, 60000], [60000, 96000]]; OLD = [[1000, 30000], [30000, 60000], [60000, 160000]]
+        @test ANALYSIS_SETTINGS_BY_RIG["gopro_d3_A"].rgb_bands == A_B && ANALYSIS_SETTINGS_BY_RIG["gopro_d3_B"].rgb_bands == A_B
+        @test ANALYSIS_SETTINGS_BY_RIG["calf_hk_old"].rgb_bands == OLD
+        set_device__calf_hk(); @test rgb_bands == OLD
+        set_device__ophk_acoustic_D3(); @test rgb_bands == A_B
+        clear_rig_calibration!()
+        set_rig_calibration!(joinpath(REPO, "rigs", "calf_hk_old.json")); @test rgb_bands == OLD
+        set_rig_calibration!(:A); @test rgb_bands == A_B
+        set_rig_calibration!(joinpath(REPO, "rigs", "calf_hk_old.json"))
+        mine = [[1000, 20000], [20000, 50000], [50000, 120000]]
+        global rgb_bands = mine                                        # set after the setter: it is the one used
+        @test rgb_bands == mine
+        clear_rig_calibration!(); @test rgb_bands == mine              # clear leaves the bands as they are
+        @test apply_analysis_settings!("some_other_rig") === nothing && rgb_bands == mine
+        global rgb_bands = rgb_bands_fallback()
+    end
 end
+

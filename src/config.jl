@@ -62,6 +62,13 @@ pt_config = [((1,0,0),63), ((1,1,0),58), ((0,1,0),53), ((1,0,1),48), ((1,1,1),33
 # others, or pass rgb_bands= to the runner for one run. rgb_bands_tonal = nothing: whistles use rgb_bands.
 rgb_bands = [[1000,30000], [30000,60000], [60000,96000]]
 rgb_bands_tonal = nothing
+# per-device analysis settings that set_rig_calibration!(rig) applies for its rig (by rig_id). Analysis only, never
+# calibration (that stays in the rig and profile files). Moving these to a settings file is planned (KIV,
+# config/analysis_settings.template.json).
+ANALYSIS_SETTINGS_BY_RIG = Dict(
+    "gopro_d3_A"  => (; rgb_bands=[[1000,30000], [30000,60000], [60000,96000]]),
+    "gopro_d3_B"  => (; rgb_bands=[[1000,30000], [30000,60000], [60000,96000]]),
+    "calf_hk_old" => (; rgb_bands=[[1000,30000], [30000,60000], [60000,160000]]))
 DETECTION_TYPES = 1:2
 OVERLAY_DEFAULT_ALPHA = 0.5
 OVERLAY_RADIUS = 32
@@ -136,6 +143,7 @@ function set_device__calf_hk()
     #~ overlay parameters
     global DETECTION_TYPES = 1:1
     global OVERLAY_DEFAULT_ALPHA = 0.3
+    global rgb_bands = [[1000,30000], [30000,60000], [60000,160000]]   # 500 kHz recorder: blue up to 160 kHz
     global CHANNELS_RELEVANT = findall(eachcol(rx_vect) .|> x-> !any(isnan.(x)))
 end
 
@@ -217,10 +225,37 @@ Choose the rig (:A, :B, "gopro_d3_A", a rig.json path such as rigs/calf_hk_old.j
 `force=true` uses a calibration although it was refused (recorded as a warning), never with another video size, sample
 rate, channel count or camera. Active until `clear_rig_calibration!()` or another `set_rig_calibration!` call.
 """
-set_rig_calibration!(rig; kwargs...) = _set_rig_calibration!(rig; kwargs...)
+function set_rig_calibration!(rig; kwargs...)
+    out = _set_rig_calibration!(rig; kwargs...)
+    apply_analysis_settings!(_rig_id_now())        # e.g. the dot colour bands of this rig
+    return out
+end
+
+"""The rig id of the rig set by set_rig_calibration! (set once or chosen for a folder), or `nothing`."""
+function _rig_id_now()
+    p = isdefined(@__MODULE__, :RIG_CALIBRATION_PENDING) ? RIG_CALIBRATION_PENDING : nothing
+    p === nothing || return string(p.rig["rig_id"])
+    st = isdefined(@__MODULE__, :RIG_CALIBRATION_STATE) ? RIG_CALIBRATION_STATE : nothing
+    return st === nothing ? nothing : string(something(get(st.info, "rig_id", nothing), ""))
+end
+
+"""Set the analysis globals listed for `rig_id` in ANALYSIS_SETTINGS_BY_RIG (nothing happens for other rigs)."""
+function apply_analysis_settings!(rig_id)
+    s = rig_id === nothing ? nothing : get(ANALYSIS_SETTINGS_BY_RIG, rig_id, nothing)
+    s === nothing && return nothing
+    for (k, v) in pairs(s)
+        setglobal!(@__MODULE__, k, v)
+    end
+    @info "Analysis settings for $rig_id: " * join(["$k = $v" for (k, v) in pairs(s)], "; ")
+    return s
+end
 
 """`set_rig_calibration!` with the rig recognised from the camera of the recording in `folder` (extra rig files: `rigs=[...]`)."""
-set_rig_calibration_auto!(folder; kwargs...) = _set_rig_calibration_auto!(folder; kwargs...)
+function set_rig_calibration_auto!(folder; kwargs...)
+    out = _set_rig_calibration_auto!(folder; kwargs...)
+    apply_analysis_settings!(_rig_id_now())
+    return out
+end
 
 """Switch the rig calibration off and restore the settings it changed."""
 clear_rig_calibration!() = _clear_rig_calibration!()
