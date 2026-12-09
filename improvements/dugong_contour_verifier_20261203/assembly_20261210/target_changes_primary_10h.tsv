@@ -1,0 +1,362 @@
+fit	method	profile	iou	change	recording	reference_selection	type	date	strata	candidate_id
+box-only	representative	review_10	0.3	gained	D1_080426/20260409_150000.flac	107	chirp	20260409		36
+box-only	representative	review_10	0.3	gained	D1_080426/20260410_140000.flac	208	chirp	20260410	isolated	284
+box-only	representative	review_10	0.3	gained	D1_080426/20260411_010000.flac	277	trill	20260411	isolated	4296
+box-only	representative	review_10	0.3	gained	D1_080426/20260411_010000.flac	294	trill	20260411	isolated	34
+box-only	representative	review_10	0.3	gained	D1_080426/20260411_020000.flac	309	chirp	20260411		542
+box-only	representative	review_10	0.3	gained	D1_080426/20260411_020000.flac	361	chirp	20260411		727
+box-only	representative	review_10	0.3	gained	D1_080426/20260411_020000.flac	363	chirp	20260411		37
+box-only	representative	review_10	0.3	gained	D1_080426/20260411_020000.flac	374	chirp	20260411		2993
+box-only	representative	review_10	0.3	gained	D1_080426/20260411_020000.flac	502	chirp	20260411		34
+box-only	representative	review_10	0.3	gained	D1_080426/20260411_020000.flac	572	chirp	20260411		107
+box-only	representative	review_10	0.3	gained	D1_080426/20260411_020000.flac	606	chirp	20260411		181
+box-only	representative	review_10	0.3	gained	D1_120426/20260412_150000.flac	106	trill	20260412		220
+box-only	representative	review_10	0.3	gained	D1_120426/20260412_150000.flac	111	trill	20260412		1065
+box-only	representative	review_10	0.3	gained	D1_120426/20260412_150000.flac	64	trill	20260412		4000
+box-only	representative	review_10	0.3	gained	D1_120426/20260412_150000.flac	88	trill	20260412		218
+box-only	representative	review_10	0.3	gained	D1_120426/20260412_150000.flac	90	trill	20260412		1894
+box-only	representative	review_10	0.3	gained	D1_120426/20260413_200000.flac	156	chirp	20260413	faint	149
+box-only	representative	review_10	0.3	gained	D1_120426/20260413_200000.flac	176	chirp	20260413		1682
+box-only	representative	review_10	0.3	gained	D1_120426/20260413_200000.flac	224	chirp	20260413		1078
+box-only	representative	review_10	0.3	gained	D1_120426/20260413_200000.flac	238	chirp	20260413		598
+box-only	representative	review_10	0.3	gained	D1_120426/20260413_200000.flac	252	trill	20260413		31
+box-only	representative	review_10	0.3	gained	D1_120426/20260413_200000.flac	261	chirp	20260413		139
+box-only	representative	review_10	0.3	gained	D1_120426/20260413_200000.flac	265	trill	20260413		155
+box-only	representative	review_10	0.3	gained	D1_120426/20260413_200000.flac	304	chirp	20260413		520
+box-only	representative	review_10	0.3	gained	D1_120426/20260414_030000.flac	470	chirp	20260414		3946
+box-only	representative	review_10	0.3	gained	D1_120426/20260414_030000.flac	478	chirp	20260414		3586
+box-only	representative	review_10	0.3	gained	D1_120426/20260414_030000.flac	498	trill	20260414	isolated	84
+box-only	representative	review_10	0.3	gained	D1_120426/20260415_020000.flac	568	chirp	20260415		1330
+box-only	representative	review_10	0.3	gained	D1_120426/20260415_020000.flac	580	chirp	20260415		87
+box-only	representative	review_10	0.3	gained	D1_120426/20260415_020000.flac	581	chirp	20260415		5
+box-only	representative	review_10	0.3	gained	D1_120426/20260415_020000.flac	598	chirp	20260415		124
+box-only	representative	review_10	0.3	gained	D1_120426/20260415_020000.flac	613	chirp	20260415		1184
+box-only	representative	review_10	0.3	gained	D1_120426/20260415_020000.flac	617	chirp	20260415		725
+box-only	representative	review_10	0.3	gained	D1_120426/20260415_060000.flac	728	chirp	20260415		53
+box-only	representative	review_10	0.3	gained	D1_120426/20260415_060000.flac	730	chirp	20260415		244
+box-only	representative	review_10	0.3	gained	D1_120426/20260415_060000.flac	742	chirp	20260415		2734
+box-only	representative	review_10	0.3	gained	D1_120426/20260415_060000.flac	744	trill	20260415		3141
+box-only	representative	review_10	0.3	lost	D1_080426/20260408_110000.flac	8	trill	20260408	isolated	45
+box-only	representative	review_10	0.3	lost	D1_120426/20260415_110000.flac	791	trill	20260415		301
+box-only	representative	review_10	0.5	gained	D1_080426/20260409_150000.flac	107	chirp	20260409		36
+box-only	representative	review_10	0.5	gained	D1_080426/20260411_010000.flac	277	trill	20260411	isolated	4296
+box-only	representative	review_10	0.5	gained	D1_080426/20260411_010000.flac	294	trill	20260411	isolated	34
+box-only	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	361	chirp	20260411		727
+box-only	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	363	chirp	20260411		37
+box-only	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	374	chirp	20260411		2993
+box-only	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	485	chirp	20260411		81
+box-only	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	502	chirp	20260411		34
+box-only	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	520	chirp	20260411		322
+box-only	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	522	chirp	20260411		129
+box-only	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	572	chirp	20260411		107
+box-only	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	606	chirp	20260411		181
+box-only	representative	review_10	0.5	gained	D1_120426/20260412_150000.flac	90	trill	20260412		1894
+box-only	representative	review_10	0.5	gained	D1_120426/20260412_150000.flac	99	trill	20260412	isolated	259
+box-only	representative	review_10	0.5	gained	D1_120426/20260413_200000.flac	156	chirp	20260413	faint	149
+box-only	representative	review_10	0.5	gained	D1_120426/20260413_200000.flac	176	chirp	20260413		1682
+box-only	representative	review_10	0.5	gained	D1_120426/20260413_200000.flac	182	chirp	20260413		264
+box-only	representative	review_10	0.5	gained	D1_120426/20260413_200000.flac	238	chirp	20260413		598
+box-only	representative	review_10	0.5	gained	D1_120426/20260413_200000.flac	252	trill	20260413		31
+box-only	representative	review_10	0.5	gained	D1_120426/20260413_200000.flac	265	trill	20260413		155
+box-only	representative	review_10	0.5	gained	D1_120426/20260413_200000.flac	304	chirp	20260413		520
+box-only	representative	review_10	0.5	gained	D1_120426/20260414_030000.flac	478	chirp	20260414		3586
+box-only	representative	review_10	0.5	gained	D1_120426/20260414_030000.flac	498	trill	20260414	isolated	84
+box-only	representative	review_10	0.5	gained	D1_120426/20260415_020000.flac	568	chirp	20260415		1330
+box-only	representative	review_10	0.5	gained	D1_120426/20260415_020000.flac	580	chirp	20260415		87
+box-only	representative	review_10	0.5	gained	D1_120426/20260415_020000.flac	581	chirp	20260415		5
+box-only	representative	review_10	0.5	gained	D1_120426/20260415_020000.flac	598	chirp	20260415		124
+box-only	representative	review_10	0.5	gained	D1_120426/20260415_060000.flac	713	chirp	20260415		37
+box-only	representative	review_10	0.5	gained	D1_120426/20260415_060000.flac	728	chirp	20260415		53
+box-only	representative	review_10	0.5	gained	D1_120426/20260415_060000.flac	742	chirp	20260415		2734
+box-only	representative	review_10	0.5	lost	D1_080426/20260411_020000.flac	510	trill	20260411		21
+box-only	representative	review_10	0.5	lost	D1_080426/20260411_030000.flac	664	chirp	20260411	isolated	49
+box-only	representative	review_10	0.5	lost	D1_120426/20260412_150000.flac	109	trill	20260412		3757
+box-only	representative	review_10	0.5	lost	D1_120426/20260413_200000.flac	258	trill	20260413		3168
+box-only	representative	review_10	0.5	lost	D1_120426/20260414_030000.flac	363	trill	20260414	isolated	1201
+box-only	extent	review_10	0.3	gained	D1_080426/20260409_010000.flac	53	trill	20260409		278
+box-only	extent	review_10	0.3	gained	D1_080426/20260409_150000.flac	107	chirp	20260409		36
+box-only	extent	review_10	0.3	gained	D1_080426/20260410_040000.flac	160	trill	20260410		3664
+box-only	extent	review_10	0.3	gained	D1_080426/20260410_140000.flac	208	chirp	20260410	isolated	284
+box-only	extent	review_10	0.3	gained	D1_080426/20260410_160000.flac	220	trill	20260410	isolated	3302
+box-only	extent	review_10	0.3	gained	D1_080426/20260411_010000.flac	277	trill	20260411	isolated	4296
+box-only	extent	review_10	0.3	gained	D1_080426/20260411_010000.flac	279	trill	20260411	faint,isolated	583
+box-only	extent	review_10	0.3	gained	D1_080426/20260411_010000.flac	294	trill	20260411	isolated	34
+box-only	extent	review_10	0.3	gained	D1_080426/20260411_020000.flac	309	chirp	20260411		542
+box-only	extent	review_10	0.3	gained	D1_080426/20260411_020000.flac	361	chirp	20260411		727
+box-only	extent	review_10	0.3	gained	D1_080426/20260411_020000.flac	363	chirp	20260411		37
+box-only	extent	review_10	0.3	gained	D1_080426/20260411_020000.flac	374	chirp	20260411		2993
+box-only	extent	review_10	0.3	gained	D1_080426/20260411_020000.flac	502	chirp	20260411		34
+box-only	extent	review_10	0.3	gained	D1_080426/20260411_020000.flac	572	chirp	20260411		107
+box-only	extent	review_10	0.3	gained	D1_080426/20260411_020000.flac	606	chirp	20260411		181
+box-only	extent	review_10	0.3	gained	D1_080426/20260411_060000.flac	684	trill	20260411		28
+box-only	extent	review_10	0.3	gained	D1_120426/20260412_150000.flac	102	trill	20260412		3122
+box-only	extent	review_10	0.3	gained	D1_120426/20260412_150000.flac	106	trill	20260412		220
+box-only	extent	review_10	0.3	gained	D1_120426/20260412_150000.flac	111	trill	20260412		1065
+box-only	extent	review_10	0.3	gained	D1_120426/20260412_150000.flac	64	trill	20260412		4000
+box-only	extent	review_10	0.3	gained	D1_120426/20260412_150000.flac	88	trill	20260412		218
+box-only	extent	review_10	0.3	gained	D1_120426/20260412_150000.flac	90	trill	20260412		1894
+box-only	extent	review_10	0.3	gained	D1_120426/20260412_160000.flac	120	trill	20260412	isolated	3171
+box-only	extent	review_10	0.3	gained	D1_120426/20260413_200000.flac	156	chirp	20260413	faint	149
+box-only	extent	review_10	0.3	gained	D1_120426/20260413_200000.flac	176	chirp	20260413		1682
+box-only	extent	review_10	0.3	gained	D1_120426/20260413_200000.flac	224	chirp	20260413		1078
+box-only	extent	review_10	0.3	gained	D1_120426/20260413_200000.flac	238	chirp	20260413		598
+box-only	extent	review_10	0.3	gained	D1_120426/20260413_200000.flac	252	trill	20260413		31
+box-only	extent	review_10	0.3	gained	D1_120426/20260413_200000.flac	261	chirp	20260413		139
+box-only	extent	review_10	0.3	gained	D1_120426/20260413_200000.flac	264	trill	20260413		775
+box-only	extent	review_10	0.3	gained	D1_120426/20260413_200000.flac	265	trill	20260413		155
+box-only	extent	review_10	0.3	gained	D1_120426/20260413_200000.flac	304	chirp	20260413		520
+box-only	extent	review_10	0.3	gained	D1_120426/20260414_030000.flac	470	chirp	20260414		3946
+box-only	extent	review_10	0.3	gained	D1_120426/20260414_030000.flac	478	chirp	20260414		3586
+box-only	extent	review_10	0.3	gained	D1_120426/20260414_030000.flac	489	trill	20260414		123
+box-only	extent	review_10	0.3	gained	D1_120426/20260414_030000.flac	498	trill	20260414	isolated	84
+box-only	extent	review_10	0.3	gained	D1_120426/20260415_020000.flac	568	chirp	20260415		1330
+box-only	extent	review_10	0.3	gained	D1_120426/20260415_020000.flac	580	chirp	20260415		87
+box-only	extent	review_10	0.3	gained	D1_120426/20260415_020000.flac	581	chirp	20260415		5
+box-only	extent	review_10	0.3	gained	D1_120426/20260415_020000.flac	598	chirp	20260415		124
+box-only	extent	review_10	0.3	gained	D1_120426/20260415_020000.flac	613	chirp	20260415		1184
+box-only	extent	review_10	0.3	gained	D1_120426/20260415_020000.flac	617	chirp	20260415		725
+box-only	extent	review_10	0.3	gained	D1_120426/20260415_060000.flac	728	chirp	20260415		53
+box-only	extent	review_10	0.3	gained	D1_120426/20260415_060000.flac	730	chirp	20260415		244
+box-only	extent	review_10	0.3	gained	D1_120426/20260415_060000.flac	742	chirp	20260415		2734
+box-only	extent	review_10	0.3	gained	D1_120426/20260415_060000.flac	744	trill	20260415		3141
+box-only	extent	review_10	0.3	lost	D1_120426/20260413_200000.flac	153	chirp	20260413		48
+box-only	extent	review_10	0.5	gained	D1_080426/20260409_010000.flac	53	trill	20260409		278
+box-only	extent	review_10	0.5	gained	D1_080426/20260409_150000.flac	107	chirp	20260409		36
+box-only	extent	review_10	0.5	gained	D1_080426/20260410_140000.flac	208	chirp	20260410	isolated	284
+box-only	extent	review_10	0.5	gained	D1_080426/20260410_140000.flac	209	chirp	20260410	isolated	126
+box-only	extent	review_10	0.5	gained	D1_080426/20260411_010000.flac	277	trill	20260411	isolated	4296
+box-only	extent	review_10	0.5	gained	D1_080426/20260411_010000.flac	279	trill	20260411	faint,isolated	583
+box-only	extent	review_10	0.5	gained	D1_080426/20260411_010000.flac	294	trill	20260411	isolated	34
+box-only	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	361	chirp	20260411		727
+box-only	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	363	chirp	20260411		37
+box-only	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	374	chirp	20260411		2993
+box-only	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	485	chirp	20260411		81
+box-only	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	502	chirp	20260411		34
+box-only	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	520	chirp	20260411		322
+box-only	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	522	chirp	20260411		129
+box-only	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	572	chirp	20260411		107
+box-only	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	606	chirp	20260411		181
+box-only	extent	review_10	0.5	gained	D1_080426/20260411_060000.flac	683	trill	20260411		2614
+box-only	extent	review_10	0.5	gained	D1_080426/20260411_060000.flac	688	trill	20260411		50
+box-only	extent	review_10	0.5	gained	D1_120426/20260412_150000.flac	111	trill	20260412		1065
+box-only	extent	review_10	0.5	gained	D1_120426/20260412_150000.flac	89	trill	20260412		3291
+box-only	extent	review_10	0.5	gained	D1_120426/20260412_150000.flac	90	trill	20260412		1894
+box-only	extent	review_10	0.5	gained	D1_120426/20260412_150000.flac	99	trill	20260412	isolated	259
+box-only	extent	review_10	0.5	gained	D1_120426/20260413_200000.flac	156	chirp	20260413	faint	149
+box-only	extent	review_10	0.5	gained	D1_120426/20260413_200000.flac	161	trill	20260413		351
+box-only	extent	review_10	0.5	gained	D1_120426/20260413_200000.flac	176	chirp	20260413		1682
+box-only	extent	review_10	0.5	gained	D1_120426/20260413_200000.flac	182	chirp	20260413		264
+box-only	extent	review_10	0.5	gained	D1_120426/20260413_200000.flac	252	trill	20260413		31
+box-only	extent	review_10	0.5	gained	D1_120426/20260413_200000.flac	261	chirp	20260413		139
+box-only	extent	review_10	0.5	gained	D1_120426/20260413_200000.flac	265	trill	20260413		155
+box-only	extent	review_10	0.5	gained	D1_120426/20260414_030000.flac	475	trill	20260414		3822
+box-only	extent	review_10	0.5	gained	D1_120426/20260414_030000.flac	478	chirp	20260414		3586
+box-only	extent	review_10	0.5	gained	D1_120426/20260414_030000.flac	491	trill	20260414		5094
+box-only	extent	review_10	0.5	gained	D1_120426/20260414_030000.flac	498	trill	20260414	isolated	84
+box-only	extent	review_10	0.5	gained	D1_120426/20260415_000000.flac	540	trill	20260415		972
+box-only	extent	review_10	0.5	gained	D1_120426/20260415_020000.flac	568	chirp	20260415		1330
+box-only	extent	review_10	0.5	gained	D1_120426/20260415_020000.flac	580	chirp	20260415		87
+box-only	extent	review_10	0.5	gained	D1_120426/20260415_020000.flac	581	chirp	20260415		5
+box-only	extent	review_10	0.5	gained	D1_120426/20260415_020000.flac	598	chirp	20260415		124
+box-only	extent	review_10	0.5	gained	D1_120426/20260415_060000.flac	713	chirp	20260415		37
+box-only	extent	review_10	0.5	gained	D1_120426/20260415_060000.flac	728	chirp	20260415		53
+box-only	extent	review_10	0.5	gained	D1_120426/20260415_060000.flac	742	chirp	20260415		2734
+box-only	extent	review_10	0.5	gained	D1_120426/20260415_060000.flac	744	trill	20260415		3141
+box-only	extent	review_10	0.5	gained	D1_120426/20260415_110000.flac	791	trill	20260415		2873
+box-only	extent	review_10	0.5	lost	D1_080426/20260411_020000.flac	486	chirp	20260411		127
+box-only	extent	review_10	0.5	lost	D1_080426/20260411_020000.flac	531	chirp	20260411		414
+box-only	extent	review_10	0.5	lost	D1_080426/20260411_020000.flac	569	chirp	20260411		433
+box-only	extent	review_10	0.5	lost	D1_080426/20260411_020000.flac	596	chirp	20260411		264
+box-only	extent	review_10	0.5	lost	D1_080426/20260411_030000.flac	664	chirp	20260411	isolated	49
+box-only	extent	review_10	0.5	lost	D1_120426/20260413_200000.flac	163	chirp	20260413		87
+box-only	extent	review_10	0.5	lost	D1_120426/20260413_200000.flac	306	chirp	20260413		245
+box-only	extent	review_10	0.5	lost	D1_120426/20260413_200000.flac	312	chirp	20260413		1004
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_080426/20260410_040000.flac	155	trill	20260410		5683
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_080426/20260410_170000.flac	228	trill	20260410		209
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_080426/20260411_020000.flac	361	chirp	20260411		727
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_080426/20260411_020000.flac	423	chirp	20260411		729
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_080426/20260411_020000.flac	490	chirp	20260411		1559
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_080426/20260411_020000.flac	534	chirp	20260411		3849
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_080426/20260411_020000.flac	537	chirp	20260411		18
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_080426/20260411_020000.flac	550	chirp	20260411		226
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_080426/20260411_020000.flac	605	chirp	20260411		860
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_080426/20260411_020000.flac	618	chirp	20260411		196
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_080426/20260411_020000.flac	627	chirp	20260411		182
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_080426/20260411_020000.flac	652	chirp	20260411		215
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_080426/20260411_040000.flac	665	trill	20260411	isolated	397
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260412_150000.flac	74	trill	20260412		3842
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260413_200000.flac	155	chirp	20260413	high_band	2937
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260413_200000.flac	172	chirp	20260413		77
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260413_200000.flac	173	chirp	20260413		99
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260413_200000.flac	181	chirp	20260413		4851
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260413_200000.flac	260	chirp	20260413		3169
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260413_200000.flac	343	chirp	20260413		1122
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260414_030000.flac	367	chirp	20260414		265
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260414_030000.flac	377	chirp	20260414		770
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260414_030000.flac	383	chirp	20260414	faint	3339
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260414_030000.flac	403	chirp	20260414		1091
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260414_030000.flac	418	chirp	20260414		148
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260414_030000.flac	428	chirp	20260414		826
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260414_030000.flac	439	chirp	20260414		1297
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260414_030000.flac	472	chirp	20260414		3147
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260414_030000.flac	478	chirp	20260414		3586
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260414_030000.flac	487	trill	20260414		1850
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260415_020000.flac	574	chirp	20260415	faint	378
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260415_020000.flac	580	chirp	20260415		87
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260415_020000.flac	591	chirp	20260415		225
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260415_020000.flac	653	chirp	20260415		48
+raven-20261209-corrected	representative	review_10	0.3	gained	D1_120426/20260415_020000.flac	656	chirp	20260415		108
+raven-20261209-corrected	representative	review_10	0.3	lost	D1_080426/20260411_010000.flac	280	trill	20260411	isolated	477
+raven-20261209-corrected	representative	review_10	0.3	lost	D1_080426/20260411_010000.flac	291	trill	20260411		719
+raven-20261209-corrected	representative	review_10	0.3	lost	D1_120426/20260412_150000.flac	118	trill	20260412	faint	1855
+raven-20261209-corrected	representative	review_10	0.3	lost	D1_120426/20260413_200000.flac	258	trill	20260413		3168
+raven-20261209-corrected	representative	review_10	0.3	lost	D1_120426/20260414_030000.flac	475	trill	20260414		5
+raven-20261209-corrected	representative	review_10	0.3	lost	D1_120426/20260415_110000.flac	791	trill	20260415		301
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_080426/20260410_040000.flac	155	trill	20260410		5683
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_080426/20260410_170000.flac	228	trill	20260410		209
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	361	chirp	20260411		727
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	383	chirp	20260411		146
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	442	chirp	20260411		283
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	483	chirp	20260411		118
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	490	chirp	20260411		1559
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	534	chirp	20260411		3849
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	537	chirp	20260411		18
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	550	chirp	20260411		226
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	605	chirp	20260411		860
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	618	chirp	20260411		196
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	627	chirp	20260411		182
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_080426/20260411_020000.flac	652	chirp	20260411		215
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_080426/20260411_040000.flac	665	trill	20260411	isolated	397
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_080426/20260411_060000.flac	689	trill	20260411		42
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_120426/20260412_150000.flac	62	trill	20260412		179
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_120426/20260413_200000.flac	155	chirp	20260413	high_band	2937
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_120426/20260413_200000.flac	166	chirp	20260413		327
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_120426/20260413_200000.flac	172	chirp	20260413		77
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_120426/20260413_200000.flac	173	chirp	20260413		99
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_120426/20260414_030000.flac	367	chirp	20260414		265
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_120426/20260414_030000.flac	377	chirp	20260414		770
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_120426/20260414_030000.flac	418	chirp	20260414		148
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_120426/20260414_030000.flac	428	chirp	20260414		826
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_120426/20260414_030000.flac	439	chirp	20260414		1297
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_120426/20260414_030000.flac	472	chirp	20260414		3147
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_120426/20260414_030000.flac	478	chirp	20260414		3586
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_120426/20260414_030000.flac	487	trill	20260414		1850
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_120426/20260415_020000.flac	574	chirp	20260415	faint	378
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_120426/20260415_020000.flac	580	chirp	20260415		87
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_120426/20260415_020000.flac	591	chirp	20260415		225
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_120426/20260415_020000.flac	613	chirp	20260415		46
+raven-20261209-corrected	representative	review_10	0.5	gained	D1_120426/20260415_020000.flac	653	chirp	20260415		48
+raven-20261209-corrected	representative	review_10	0.5	lost	D1_080426/20260411_010000.flac	280	trill	20260411	isolated	477
+raven-20261209-corrected	representative	review_10	0.5	lost	D1_080426/20260411_010000.flac	291	trill	20260411		719
+raven-20261209-corrected	representative	review_10	0.5	lost	D1_080426/20260411_020000.flac	509	trill	20260411		748
+raven-20261209-corrected	representative	review_10	0.5	lost	D1_120426/20260412_150000.flac	109	trill	20260412		448
+raven-20261209-corrected	representative	review_10	0.5	lost	D1_120426/20260412_150000.flac	118	trill	20260412	faint	1855
+raven-20261209-corrected	representative	review_10	0.5	lost	D1_120426/20260412_150000.flac	92	trill	20260412		555
+raven-20261209-corrected	representative	review_10	0.5	lost	D1_120426/20260413_200000.flac	258	trill	20260413		3168
+raven-20261209-corrected	representative	review_10	0.5	lost	D1_120426/20260414_030000.flac	475	trill	20260414		5
+raven-20261209-corrected	representative	review_10	0.5	lost	D1_120426/20260415_060000.flac	729	trill	20260415		86
+raven-20261209-corrected	representative	review_10	0.5	lost	D1_120426/20260415_060000.flac	744	trill	20260415		289
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260409_010000.flac	53	trill	20260409		278
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260410_040000.flac	155	trill	20260410		5683
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260410_170000.flac	228	trill	20260410		209
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260411_010000.flac	279	trill	20260411	faint,isolated	583
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260411_010000.flac	289	trill	20260411		203
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260411_020000.flac	361	chirp	20260411		727
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260411_020000.flac	423	chirp	20260411		729
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260411_020000.flac	490	chirp	20260411		1559
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260411_020000.flac	534	chirp	20260411		3849
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260411_020000.flac	537	chirp	20260411		18
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260411_020000.flac	550	chirp	20260411		226
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260411_020000.flac	605	chirp	20260411		860
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260411_020000.flac	618	chirp	20260411		196
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260411_020000.flac	627	chirp	20260411		182
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260411_020000.flac	652	chirp	20260411		215
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260411_040000.flac	665	trill	20260411	isolated	397
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260411_060000.flac	680	trill	20260411	isolated	365
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260411_060000.flac	683	trill	20260411		2614
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_080426/20260411_060000.flac	684	trill	20260411		485
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260412_150000.flac	114	trill	20260412		3868
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260412_150000.flac	74	trill	20260412		3842
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260413_200000.flac	155	chirp	20260413	high_band	2937
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260413_200000.flac	172	chirp	20260413		77
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260413_200000.flac	173	chirp	20260413		99
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260413_200000.flac	181	chirp	20260413		4851
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260413_200000.flac	249	trill	20260413		3687
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260413_200000.flac	260	chirp	20260413		3169
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260413_200000.flac	264	trill	20260413		775
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260413_200000.flac	343	chirp	20260413		1122
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260414_030000.flac	367	chirp	20260414		265
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260414_030000.flac	377	chirp	20260414		770
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260414_030000.flac	383	chirp	20260414	faint	3339
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260414_030000.flac	403	chirp	20260414		1091
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260414_030000.flac	418	chirp	20260414		148
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260414_030000.flac	428	chirp	20260414		826
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260414_030000.flac	439	chirp	20260414		1297
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260414_030000.flac	472	chirp	20260414		3147
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260414_030000.flac	478	chirp	20260414		3586
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260414_030000.flac	487	trill	20260414		1850
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260415_020000.flac	574	chirp	20260415	faint	378
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260415_020000.flac	580	chirp	20260415		87
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260415_020000.flac	591	chirp	20260415		225
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260415_020000.flac	653	chirp	20260415		48
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260415_020000.flac	656	chirp	20260415		108
+raven-20261209-corrected	extent	review_10	0.3	gained	D1_120426/20260415_110000.flac	790	trill	20260415		144
+raven-20261209-corrected	extent	review_10	0.3	lost	D1_080426/20260409_230000.flac	141	trill	20260409	faint	1175
+raven-20261209-corrected	extent	review_10	0.3	lost	D1_120426/20260413_200000.flac	153	chirp	20260413		48
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260409_010000.flac	53	trill	20260409		278
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260410_040000.flac	155	trill	20260410		5683
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260410_170000.flac	228	trill	20260410		209
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260410_220000.flac	244	chirp	20260410	isolated	2454
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260411_010000.flac	279	trill	20260411	faint,isolated	583
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	361	chirp	20260411		727
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	383	chirp	20260411		146
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	442	chirp	20260411		283
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	483	chirp	20260411		118
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	490	chirp	20260411		1559
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	510	trill	20260411		681
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	534	chirp	20260411		3849
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	537	chirp	20260411		18
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	550	chirp	20260411		226
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	605	chirp	20260411		860
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	618	chirp	20260411		196
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	627	chirp	20260411		182
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260411_020000.flac	652	chirp	20260411		215
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260411_040000.flac	665	trill	20260411	isolated	397
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260411_060000.flac	680	trill	20260411	isolated	365
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260411_060000.flac	683	trill	20260411		2614
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_080426/20260411_060000.flac	689	trill	20260411		42
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260412_150000.flac	111	trill	20260412		1065
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260412_150000.flac	62	trill	20260412		179
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260412_150000.flac	89	trill	20260412		3655
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260413_200000.flac	155	chirp	20260413	high_band	2937
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260413_200000.flac	161	trill	20260413		540
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260413_200000.flac	166	chirp	20260413		327
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260413_200000.flac	172	chirp	20260413		77
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260413_200000.flac	173	chirp	20260413		99
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260413_200000.flac	261	chirp	20260413		139
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260413_200000.flac	263	chirp	20260413		3275
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260414_030000.flac	367	chirp	20260414		265
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260414_030000.flac	377	chirp	20260414		770
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260414_030000.flac	418	chirp	20260414		148
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260414_030000.flac	428	chirp	20260414		826
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260414_030000.flac	439	chirp	20260414		1297
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260414_030000.flac	472	chirp	20260414		3147
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260414_030000.flac	478	chirp	20260414		3586
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260414_030000.flac	487	trill	20260414		1850
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260414_030000.flac	491	trill	20260414		5094
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260415_000000.flac	540	trill	20260415		1554
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260415_020000.flac	574	chirp	20260415	faint	378
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260415_020000.flac	580	chirp	20260415		87
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260415_020000.flac	591	chirp	20260415		225
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260415_020000.flac	613	chirp	20260415		46
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260415_020000.flac	653	chirp	20260415		48
+raven-20261209-corrected	extent	review_10	0.5	gained	D1_120426/20260415_110000.flac	791	trill	20260415		2873
+raven-20261209-corrected	extent	review_10	0.5	lost	D1_080426/20260410_040000.flac	163	chirp	20260410		1997
+raven-20261209-corrected	extent	review_10	0.5	lost	D1_080426/20260411_010000.flac	292	chirp	20260411	isolated	1745
+raven-20261209-corrected	extent	review_10	0.5	lost	D1_080426/20260411_020000.flac	476	chirp	20260411		302
+raven-20261209-corrected	extent	review_10	0.5	lost	D1_120426/20260412_150000.flac	118	trill	20260412	faint	1855
+raven-20261209-corrected	extent	review_10	0.5	lost	D1_120426/20260413_200000.flac	163	chirp	20260413		87
+raven-20261209-corrected	extent	review_10	0.5	lost	D1_120426/20260413_200000.flac	238	chirp	20260413		598
+raven-20261209-corrected	extent	review_10	0.5	lost	D1_120426/20260413_200000.flac	304	chirp	20260413		520
+raven-20261209-corrected	extent	review_10	0.5	lost	D1_120426/20260413_200000.flac	306	chirp	20260413		245
+raven-20261209-corrected	extent	review_10	0.5	lost	D1_120426/20260415_060000.flac	729	trill	20260415		86
