@@ -101,6 +101,17 @@ res = run_contiguous_folders_multitdoa_2(folder; res_dir=res_dir)   # each folde
   (`..._overlaid.mkv_DYnormalized-audio.mp4`). Since 2026-12-09 that sound is placed exactly like the CSV frames
   (per-recording sync, clock drift, picture lag), so a click is heard on the frame where its dot is drawn; frame k
   of the video is `frame` k of the CSVs. Details: `calibration_used.json` → `render`.
+- **Dot colours (2026-12-10).** Each dot's colour comes from three frequency bands: red, green and blue.
+  - **Defaults per device:** A and B use 1–30 / 30–60 / 60–96 kHz. The old device uses 1–30 / 30–60 / 60–160 kHz, since its recorder runs at 500 kHz.
+  - **Whistle squares** use the same bands unless you set `rgb_bands_tonal`.
+  - **Where they are set:** `set_rig_calibration!` sets them per device (`ANALYSIS_SETTINGS_BY_RIG` in `src/config.jl`), and the old device setters do too.
+  - **To change them for the rest of the session**, set them after the setter:
+    `set_rig_calibration!(:A); global rgb_bands = [[1000,25000],[25000,45000],[45000,80000]]`.
+  - **For one run only:** `run_contiguous_folders_multitdoa_2(folder; res_dir, rgb_bands=[...], rgb_bands_tonal=[...])`.
+  - **Bands that don't fit the recording** (above half the sample rate, or empty) are cut or left out. You get a yellow warning and a line in `<results>/error.txt`; the run goes on.
+  - **Record:** `calibration_used.json` → `colour_bands` shows what was used.
+  - **To compare band sets** on your own clicks, use `tools/analysis/rgb_bands_click_colours.ipynb`.
+  - **All analysis settings** are listed in `config/analysis_settings.template.json` (documentation only).
 - Impulse5/6 go through the calibration too: impossible delays get no dot (`impossible_tdoa`) instead of being
   moved to the edge.
 - **Memory and blocks (2026-12-08):** recorder files are processed in 3-minute blocks by default (shorter files as
