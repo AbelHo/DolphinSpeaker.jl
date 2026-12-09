@@ -420,7 +420,7 @@ end
 `process_detections_multitdoa_2` on consecutive blocks of one WAV file, merged by time: a detection belongs to
 the block whose core holds its time (tonal segments: its start), so the overlaps are not counted twice.
 """
-function _mt2_process_chunked(aufname, vidfname; res_dir, chunk_s, overlap_s, methods, closure_max, flag_shape)
+function _mt2_process_chunked(aufname, vidfname; res_dir, chunk_s, overlap_s, methods, closure_max, flag_shape, kwargs...)
     w = _mt2_wav_layout(aufname)
     blocks = _mt2_blocks(w.samples, w.fs, chunk_s, overlap_s)
     stem = splitext(basename(aufname))[1]
@@ -442,7 +442,8 @@ function _mt2_process_chunked(aufname, vidfname; res_dir, chunk_s, overlap_s, me
         dir = joinpath(work, "block$(lpad(k, 3, '0'))"); mkpath(dir)
         n = _mt2_safe_length(rb - ra, w.fs)
         wav = _mt2_write_block(aufname, w, ra + 1, ra + n, joinpath(dir, "$(stem)__block$(lpad(k, 3, '0')).WAV"))
-        r = process_detections_multitdoa_2(wav, vidfname; res_dir=dir, methods, closure_max, flag_shape)
+        # colour-band warnings go to the run's folder (the block folders are removed)
+        r = process_detections_multitdoa_2(wav, vidfname; res_dir=dir, methods, closure_max, flag_shape, rgb_report_dir=res_dir, kwargs...)
         rm(wav)
         t0 = ra / w.fs; lo = a / w.fs; hi = k == length(blocks) ? Inf : b / w.fs
         inside(t) = lo <= t < hi
@@ -1001,13 +1002,15 @@ combined audacity labels, `calibration_used.json`, `sync_affine.json`, `frame_ma
 `render=true` also joins the videos, draws `render_method` on them and adds the recorder sound placed like the CSVs'
 frames (sync pieces, drift, picture lag): `<joined>_overlaid.mkv_DYnormalized-audio.mp4`, details in
 calibration_used.json `render`. `uncalibrated=true` allows a run without a
-rig calibration. Returns `(; results, res_dir2, summary, calibration_used, sync_model, vidlist, audlist)`.
+rig calibration. `rgb_bands` / `rgb_bands_tonal`: dot colour bands for this run only (default: the globals that
+config.jl, the device setters and set_rig_calibration! set; recorded in calibration_used.json `colour_bands`).
+Returns `(; results, res_dir2, summary, calibration_used, sync_model, vidlist, audlist)`.
 """
 function run_contiguous_folders_multitdoa_2(folder::AbstractString; res_dir, methods=MULTITDOA_VARIANTS, render=false,
         render_method="Impulse6_srpPhat", closure_max=1.0, flag_shape="triangle", detection_types=1:2,
         max_parallel_files=nothing, adaptive_memory=true, memory_margin_gb=nothing, memory_safety=1.25,
         uncalibrated=false, sync_refit=false, sync_spec=nothing, allow_constant_fallback=false, overlay_radius=32,
-        chunk_s=:auto, chunk_overlap_s=5.0, video_lag_s=nothing)
+        chunk_s=:auto, chunk_overlap_s=5.0, video_lag_s=nothing, rgb_bands=nothing, rgb_bands_tonal=nothing)
     chunk_s === nothing || chunk_s === :auto || (chunk_s isa Real && chunk_s > 2chunk_overlap_s) ||
         throw(ArgumentError("chunk_s must be :auto, nothing (whole files) or a block length in seconds above $(2chunk_overlap_s)"))
     isempty(res_dir) && throw(ArgumentError("res_dir is required: give the folder where the results go."))
@@ -1019,7 +1022,8 @@ function run_contiguous_folders_multitdoa_2(folder::AbstractString; res_dir, met
         return _rs21_with_folder_profile_2(pending, folder) do
             run_contiguous_folders_multitdoa_2(folder; res_dir, methods, render, render_method, closure_max, flag_shape,
                 detection_types, max_parallel_files, adaptive_memory, memory_margin_gb, memory_safety, uncalibrated,
-                sync_refit, sync_spec, allow_constant_fallback, overlay_radius, chunk_s, chunk_overlap_s, video_lag_s)
+                sync_refit, sync_spec, allow_constant_fallback, overlay_radius, chunk_s, chunk_overlap_s, video_lag_s,
+                rgb_bands, rgb_bands_tonal)
         end
     end
     cal = active_clicker_calibration()
@@ -1034,12 +1038,13 @@ function run_contiguous_folders_multitdoa_2(folder::AbstractString; res_dir, met
     _ensure_clicker_module(); _c21_ensure_t17()
     return Base.invokelatest(_run_multitdoa_2, String(rstrip(folder, ['/', '\\'])), res_dir, collect(String, methods), render,
         render_method, closure_max, flag_shape, detection_types, max_parallel_files, adaptive_memory, memory_margin_gb,
-        memory_safety, sync_refit, sync_spec, allow_constant_fallback, overlay_radius, chunk_s, chunk_overlap_s, video_lag_s)
+        memory_safety, sync_refit, sync_spec, allow_constant_fallback, overlay_radius, chunk_s, chunk_overlap_s, video_lag_s,
+        rgb_bands, rgb_bands_tonal)
 end
 
 function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closure_max, flag_shape, detection_types,
         max_parallel_files, adaptive_memory, memory_margin_gb, memory_safety, sync_refit, sync_spec, allow_constant_fallback, overlay_radius,
-        chunk_s, chunk_overlap_s, video_lag_s=nothing)
+        chunk_s, chunk_overlap_s, video_lag_s=nothing, rgb_bands_kw=nothing, rgb_bands_tonal_kw=nothing)
     T0 = time()
     cal = active_clicker_calibration()
     state = current_rig_calibration()
@@ -1108,11 +1113,22 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         record["block_s"] = blocks; record["block_overlap_s"] = any(!isnothing, blocks) ? chunk_overlap_s : nothing
         any(!isnothing, blocks) && push!(warnings, "long recorder files were processed in blocks: the click threshold is the whole file's, " *
             "the tonal noise level adapts per block, so the detections can differ slightly from a whole-file run (chunk_s=nothing)")
+        # 2026-12-10: dot colour bands: the runner keywords for this run, else the globals (config.jl, setters)
+        bands = something(rgb_bands_kw, rgb_bands)
+        bands_tonal = rgb_bands_tonal_kw !== nothing ? rgb_bands_tonal_kw : something(rgb_bands_tonal, bands)
+        fs1 = _mt2_audio_rate_2(audlist[1])
+        record["colour_bands"] = Dict{String,Any}("clicks" => bands, "whistles" => bands_tonal,
+            "from" => rgb_bands_kw === nothing ? "global rgb_bands (config.jl / device setter / set_rig_calibration! / yours)" : "runner keyword rgb_bands",
+            "whistles_from" => rgb_bands_tonal_kw !== nothing ? "runner keyword rgb_bands_tonal" :
+                rgb_bands_tonal === nothing ? "same as the click bands" : "global rgb_bands_tonal",
+            "problems" => vcat(last(check_rgb_bands(bands, fs1; clip_len=100, kind="clicks")),
+                               last(check_rgb_bands(bands_tonal, fs1; kind="whistles"))))
+        colour = (; rgb_bands=bands, rgb_bands_tonal=bands_tonal)
         process_one(i) = try
             results[i] = blocks[i] === nothing ?
-                process_detections_multitdoa_2(audwork[i], vidlist[1]; res_dir=results_dir, methods, closure_max, flag_shape) :
+                process_detections_multitdoa_2(audwork[i], vidlist[1]; res_dir=results_dir, methods, closure_max, flag_shape, colour...) :
                 _mt2_process_chunked(audwork[i], vidlist[1]; res_dir=results_dir, chunk_s=blocks[i], overlap_s=chunk_overlap_s,
-                    methods, closure_max, flag_shape)
+                    methods, closure_max, flag_shape, colour...)
         catch err
             @error "process_detections_multitdoa_2 failed for $(audlist[i])" exception=(err, catch_backtrace())
             errors[basename(audlist[i])] = first(sprint(showerror, err), 2000)

@@ -188,17 +188,17 @@ function report_rgb_bands(msgs, res_dir, aufname)
 end
 
 function process_detections(aufname, vidfname; res_dir=nothing, flag_color=true, default_radius=OVERLAY_RADIUS, flag_return=false,
-        rgb_bands=rgb_bands, rgb_bands_tonal=rgb_bands_tonal, kwargs...)
+        rgb_bands=rgb_bands, rgb_bands_tonal=rgb_bands_tonal, rgb_report_dir=res_dir, kwargs...)
     # 2026-12-10: dot colour bands from the config.jl globals (or these keywords); whistles use rgb_bands when
     # rgb_bands_tonal is nothing. Bands that do not fit the recording are cut or skipped, with a warning and a line
-    # in <res_dir>/error.txt (report_rgb_bands); the colours themselves never become NaN (sig2rgb).
+    # in <rgb_report_dir>/error.txt (default res_dir; report_rgb_bands); the colours themselves never become NaN (sig2rgb).
     processed_skip_flag = false
     @info aufname
     data, fs, nbits, opt, timestamp = readAudio(aufname)
     bands_tonal = something(rgb_bands_tonal, rgb_bands)
     if flag_color
-        report_rgb_bands(last(check_rgb_bands(rgb_bands, fs; clip_len=100, kind="clicks")), res_dir, aufname)
-        report_rgb_bands(last(check_rgb_bands(bands_tonal, fs; kind="whistles")), res_dir, aufname)
+        report_rgb_bands(last(check_rgb_bands(rgb_bands, fs; clip_len=100, kind="clicks")), rgb_report_dir, aufname)
+        report_rgb_bands(last(check_rgb_bands(bands_tonal, fs; kind="whistles")), rgb_report_dir, aufname)
     end
     res = detect_impulseNtonal((aufname, data, fs, timestamp), res_dir; threshold_tonal=nothing, processed_skip_flag=processed_skip_flag, return_datafilt=true);
     # isnothing(res) && (@info("___no results found!..."); return nothing)
