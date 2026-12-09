@@ -1,0 +1,25 @@
+{
+  "packet": "april-b409d89fc5282a9d",
+  "export_sha256": "c9e1517bb08b4d381e6fb18a73492ab98bf64c446f431adb34674bbd12d18e55",
+  "source": "Owner clarification in conversation, 2026-12-10",
+  "clarifications": [
+    {
+      "display": 2,
+      "case_id": "case-08",
+      "recording": "D1_120426/20260413_170000.flac",
+      "candidate_id": 478,
+      "export_detail": "Diffuse noise",
+      "owner_sound_source": "water sound",
+      "scope": "selected detector box"
+    },
+    {
+      "display": 5,
+      "case_id": "case-10",
+      "recording": "D1_120426/20260413_090000.flac",
+      "candidate_id": 5547,
+      "export_detail": "Diffuse noise",
+      "owner_sound_source": "water sound",
+      "scope": "selected detector box"
+    }
+  ]
+}
