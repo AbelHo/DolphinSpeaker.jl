@@ -101,6 +101,12 @@ res = run_contiguous_folders_multitdoa_2(folder; res_dir=res_dir)   # each folde
   (`..._overlaid.mkv_DYnormalized-audio.mp4`). Since 2026-12-09 that sound is placed exactly like the CSV frames
   (per-recording sync, clock drift, picture lag), so a click is heard on the frame where its dot is drawn; frame k
   of the video is `frame` k of the CSVs. Details: `calibration_used.json` → `render`.
+- **Sync and labels in video time (2026-12-10).**
+  - **`sync_delay.csv`** has one row per recorder file:
+    - The first columns are the old ones: `foldername,delay_s,confidence`. Video time = recorder time + `delay_s`, so old scripts keep working.
+    - The extra columns rebuild the exact sync: picture time = `offset_s` + (1 + `drift_ppm`/1e6) × recorder time + `video_lag_s`, for the row's `recorder_from_s`–`recorder_to_s`, on its `video_file` (`*` = the camera files joined).
+  - **`combined_*__audacity_video.txt`:** the click, click-train and whistle labels in video time, ready to use on the joined video. Labels the camera did not film are left out.
+  - **With `render=true`:** also `combined_*__audacity_rendered.txt`, in the rendered video's time.
 - **Dot colours (2026-12-10).** Each dot's colour comes from three frequency bands: red, green and blue.
   - **Defaults per device:** A and B use 1–30 / 30–60 / 60–96 kHz. The old device uses 1–30 / 30–60 / 60–160 kHz, since its recorder runs at 500 kHz.
   - **Whistle squares** use the same bands unless you set `rgb_bands_tonal`.
