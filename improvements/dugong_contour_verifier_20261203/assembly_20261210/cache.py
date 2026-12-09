@@ -83,7 +83,7 @@ def assembly_freeze(artifacts, out, inventory):
             calibrated[rotation][tag] = dict(sha256=digest(path), model_sha256=digest(model),
                 selected=c["selected"], f2=c["arms"][c["selected"]]["cutoffs"]["f2"])
     spec = dict(schema="dugong-assembly-freeze-v1", sources=source_hashes(), archive_protocol=digest(PROTOCOL),
-                floor=FLOOR, methods=METHODS, feature_names=NAMES, roles=CONFIG["rotations"],
+                floor=FLOOR, methods=list(METHODS), feature_names=list(NAMES), roles=CONFIG["rotations"],
                 calibration_inputs=calibrated, inventory_sha256=receipt(inventory))
     verify_or_write(out/"INFERENCE_FREEZE.json", spec)
     return digest(out/"INFERENCE_FREEZE.json")
