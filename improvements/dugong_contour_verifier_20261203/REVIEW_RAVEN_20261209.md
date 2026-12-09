@@ -76,3 +76,4 @@ the earlier stopped prep run.
 - [Split-safe fitting overlay](artifacts/review/raven-20261209-corrected/overlay.json)
 - [Owner adjudication](review_adjudication_20261209.json)
 - [Corrected trial log](runs/april_raven_review_corrected.log)
+- [Verified paired held results](REVIEW_COMPARISON_20261209.md)
