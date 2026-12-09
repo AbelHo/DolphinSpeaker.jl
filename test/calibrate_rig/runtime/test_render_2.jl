@@ -143,4 +143,41 @@ no_overlap(segs) = all(segs[k].out_s + segs[k].rate * (segs[k].to_s - segs[k].fr
         probe = read(`ffprobe -v error -show_entries stream=codec_type,codec_name,duration -of csv=p=0 $final`, String)
         @test occursin("video", probe) && occursin("aac", probe)
     end
+
+    @testset "2026-12-10: sync_delay.csv and Audacity labels in video time (per-recording sync, drift, lag)" begin
+        fps = 20.0; pts = [collect(0.0:0.05:4.95), collect(0.0:0.05:4.95)]
+        tl = [(global_start_s=0.0, audio_start_s=0.0, first_pts_s=0.0, n_frames=100, cum_before=0),
+              (global_start_s=5.08, audio_start_s=0.0, first_pts_s=0.0, n_frames=100, cum_before=100)]
+        vids = ["/x/a.mkv", "/x/b.mkv"]
+        info = Dict("status" => "valid", "pieces" => [
+            Dict("recorder_start_s" => 0.0, "offset_s" => -0.3, "scale" => 1 - 50e-6, "video_file" => "/x/a.mkv"),
+            Dict("recorder_start_s" => 5.0, "offset_s" => 0.4, "scale" => 1 - 40e-6, "video_file" => "/x/b.mkv")])
+        m = _mt2_with_lag_2(_mt2_with_pieces_2((scale=1 - 50e-6, offset=-0.3, mode=:affine, timeline=tl), info, vids), 0.207)
+        d = joinpath(SCRATCH, "syncdelay"); mkpath(d)
+        _mt2_sync_delay_csv_2(joinpath(d, "sync_delay.csv"), "/data/Old", info, m, ["/r/a.flac", "/r/b.flac"], vids, [0.0, 5.0], [5.0, 4.0])
+        sd = CSV.read(joinpath(d, "sync_delay.csv"), DataFrame)
+        @test names(sd)[1:3] == ["foldername", "delay_s", "confidence"] && nrow(sd) == 2 && sd.foldername == ["Old", "Old"]
+        @test sd.video_file == ["a.mkv", "b.mkv"] && sd.recorder_file == ["a.flac", "b.flac"] && all(sd.video_lag_s .== 0.207)
+        @test sd.delay_s[1] == -0.3 && sd.delay_s[2] ≈ 0.4 - 40e-6 * 5.0                 # video = recorder + delay at the file start
+        # the columns rebuild the sync exactly: picture time = offset + (1 + drift/1e6) t + lag
+        for t in (0.7, 3.3, 5.2, 8.9)
+            r = sd[findlast(<=(t), sd.recorder_from_s), :]
+            @test r.offset_s + (1 + r.drift_ppm / 1e6) * t + r.video_lag_s ≈ only(_mt2_video_time(m, [t])) atol = 1e-9
+        end
+        # one affine (A/B): one row per recorder file, the same offset and drift, video_file "*"
+        one = (scale=1 + 60e-6, offset=-38.0, mode=:affine, timeline=tl)
+        _mt2_sync_delay_csv_2(joinpath(d, "sync_one.csv"), "/data/B", Dict("status" => "valid"), one, ["/r/1.WAV", "/r/2.WAV"], vids, [0.0, 745.0], [745.0, 745.0])
+        s1 = CSV.read(joinpath(d, "sync_one.csv"), DataFrame)
+        @test s1.delay_s[1] == -38.0 && s1.delay_s[2] ≈ -38.0 + 60e-6 * 745 && all(s1.video_file .== "*") && all(s1.offset_s .== -38.0)
+        # Audacity labels in video time: mapped with drift, offsets and lag; unfilmed labels left out
+        open(joinpath(d, "combined_impulse__audacity.txt"), "w") do io
+            for (a, b, k) in ((0.1, 0.1, 1), (1.0, 1.0, 2), (5.05, 5.05, 3), (7.5, 7.6, 4)); println(io, "$a\t$b\t$k"); end
+        end
+        c = _mt2_audacity_video_2(d, m, fps, pts, 200)
+        v = CSV.read(joinpath(d, "combined_impulse__audacity_video.txt"), DataFrame; header=false, delim='\t')
+        f = _mt2_frames_2(m, [0.1, 1.0, 5.05, 7.5], fps, pts, 200)
+        @test c["combined_impulse__audacity.txt"]["in_video"] == count(f.filmed) == nrow(v)
+        @test v[!, 1] ≈ _mt2_video_time(m, [0.1, 1.0, 5.05, 7.5][f.filmed]) && v[!, 3] == [1, 2, 3, 4][f.filmed]
+    end
 end
+

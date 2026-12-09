@@ -264,6 +264,14 @@ end
     @test any(contains("overlaid"), files)
     # 2026-12-09: the final video holds the recorder sound placed like the CSV frames (the recorder started VSTART s
     # before the camera: its first VSTART s are left out, the rest starts at the video's start)
+    # 2026-12-10: the compact sync and the labels in video time (recorder started VSTART s before the camera)
+    sd = read_csv(joinpath(outr.res_dir2, "sync_delay.csv"))
+    @test CC.nrow(sd) == 1 && abs(sd.delay_s[1] + VSTART) < 0.01 && sd.video_file[1] == "*" && abs(sd.drift_ppm[1]) < 1
+    lab = CSV.read(joinpath(outr.res_dir2, "combined_impulse__audacity.txt"), DataFrame; header=false, delim='\t')
+    labv = CSV.read(joinpath(outr.res_dir2, "combined_impulse__audacity_video.txt"), DataFrame; header=false, delim='\t')
+    labr = CSV.read(joinpath(outr.res_dir2, "combined_impulse__audacity_rendered.txt"), DataFrame; header=false, delim='\t')
+    @test CC.nrow(labv) == CC.nrow(lab) && maximum(abs.(labv[!, 1] .- (lab[!, 1] .- VSTART))) < 0.01
+    @test CC.nrow(labr) == CC.nrow(lab) && maximum(abs.(labr[!, 1] .- labv[!, 1])) < 0.01
     rr = outr.calibration_used["render"]
     @test outr.calibration_used["status"] == "completed" && isfile(rr["final_video"]) && rr["final_video"] == outr.calibration_used["rendered_video"]
     seg = rr["render_audio"]["segments"]

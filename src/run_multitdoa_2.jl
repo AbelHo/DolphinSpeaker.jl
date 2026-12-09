@@ -741,6 +741,83 @@ function _mt2_audacity(res_dir2, results, audlist, before)
     end
 end
 
+# ---- 2026-12-10: sync_delay.csv (compact, as the old runner's) and Audacity labels in video time ------------------
+
+"""
+    _mt2_sync_delay_csv_2(path, folder, info, model, audlist, vidlist, starts, durations)
+
+`sync_delay.csv`, the compact sync: one row per recorder file. The first three columns are those of the old runner
+(`foldername,delay_s,confidence`; old scripts read `delay_s` of the first row): video time = recorder time + `delay_s`,
+here at the start of that file. Everything to put the recordings back together exactly:
+- video time (camera sound, files joined) = `offset_s` + (1 + `drift_ppm`/1e6) x recorder time, both on the joined
+  timelines, for recorder times from `recorder_from_s` to `recorder_to_s`;
+- the picture of that moment is `video_lag_s` later;
+- `video_file` is the recording's own video file (per-recording sync), or `*` (the camera files joined).
+`confidence` is left empty (the old score has no counterpart; the fit quality is in sync_affine.json).
+"""
+function _mt2_sync_delay_csv_2(path, folder, info, model, audlist, vidlist, starts, durations)
+    lag = hasproperty(model, :video_lag_s) ? model.video_lag_s : 0.0
+    pieces = hasproperty(model, :pieces) ? model.pieces : nothing
+    pstarts = pieces === nothing ? Float64[] : [p.start for p in pieces]
+    open(path, "w") do io
+        println(io, "foldername,delay_s,confidence,recorder_file,video_file,recorder_from_s,recorder_to_s,offset_s,drift_ppm,video_lag_s")
+        for (i, a) in enumerate(audlist)
+            t0 = starts[i]
+            p = pieces === nothing ? (offset=model.offset, scale=model.scale, chapter=0) :
+                pieces[clamp(searchsortedlast(pstarts, t0), 1, length(pieces))]
+            vid = hasproperty(p, :chapter) && p.chapter > 0 ? basename(vidlist[p.chapter]) : "*"
+            delay = p.offset + (p.scale - 1) * t0
+            println(io, join([basename(folder), repr(delay), "", basename(a), vid, repr(t0), repr(t0 + durations[i]),
+                repr(p.offset), repr((p.scale - 1) * 1e6), repr(lag)], ','))
+        end
+    end
+    return path
+end
+
+const _MT2_AUDACITY_FILES = ("combined_impulse__audacity.txt", "combined_tonal__audacity.txt", "combined_impulsetrain__audacity.txt")
+
+"""Read an Audacity label file (start, end, label; tab-separated) or `nothing`."""
+_mt2_read_labels(path) = isfile(path) && filesize(path) > 0 ? CSV.read(path, DataFrame; header=false, delim='\t') : nothing
+
+"""
+    _mt2_audacity_video_2(res_dir2, model, fps, pts, total_frames) -> Dict
+
+The combined Audacity labels (recorder time) also in VIDEO time, `combined_*__audacity_video.txt`: start and end are
+the times of the pictures that show them in the camera files joined (the sync with drift, per-recording offsets and
+picture lag). A label whose start or end the camera did not film is left out. Returns counts per file.
+"""
+function _mt2_audacity_video_2(res_dir2, model, fps, pts, total_frames)
+    counts = Dict{String,Any}()
+    for name in _MT2_AUDACITY_FILES
+        df = _mt2_read_labels(joinpath(res_dir2, name)); df === nothing && continue
+        a = Float64.(df[!, 1]); b = Float64.(df[!, 2])
+        keep = _mt2_frames_2(model, a, fps, pts, total_frames).filmed .& _mt2_frames_2(model, b, fps, pts, total_frames).filmed
+        lab = ncol(df) >= 3 ? df[!, 3] : collect(1:nrow(df))
+        out = DataFrame(start=_mt2_video_time(model, a)[keep], stop=_mt2_video_time(model, b)[keep], label=lab[keep])
+        CSV.write(joinpath(res_dir2, replace(name, "__audacity.txt" => "__audacity_video.txt")), out; writeheader=false, delim='\t')
+        counts[name] = Dict("labels" => nrow(df), "in_video" => count(keep))
+    end
+    return counts
+end
+
+"""The combined Audacity labels in the time of the RENDERED video (`combined_*__audacity_rendered.txt`), from the
+sound segments of `_mt2_output_map_2`; labels whose sound is not in the video are left out."""
+function _mt2_audacity_rendered_2(res_dir2, segs, starts)
+    file_of(t) = clamp(searchsortedlast(starts, t), 1, length(starts))
+    out_time(t) = _mt2_out_time_2(segs, starts, file_of(t), t)
+    counts = Dict{String,Any}()
+    for name in _MT2_AUDACITY_FILES
+        df = _mt2_read_labels(joinpath(res_dir2, name)); df === nothing && continue
+        a = out_time.(Float64.(df[!, 1])); b = out_time.(Float64.(df[!, 2]))
+        keep = isfinite.(a) .& isfinite.(b)
+        CSV.write(joinpath(res_dir2, replace(name, "__audacity.txt" => "__audacity_rendered.txt")),
+            DataFrame(start=a[keep], stop=b[keep], label=(ncol(df) >= 3 ? df[!, 3] : collect(1:nrow(df)))[keep]);
+            writeheader=false, delim='\t')
+        counts[name] = Dict("labels" => nrow(df), "in_rendered_video" => count(keep))
+    end
+    return counts
+end
+
 """render=true: the joined video (as run_contiguous_folders_multitdoa makes) and an overlay of `render_method`."""
 function _mt2_render(res_dir2, vidlist, audlist, delays, rows_by_method, method; overlay_radius)
     list = joinpath(res_dir2, "temp_filelist.txt")
@@ -980,6 +1057,7 @@ function _mt2_add_sound_2(combined, over, vidlist, audlist, starts, durations, s
         rm(part; force=true)
     end
     out["final_video"] = final
+    out["audacity_rendered"] = _mt2_audacity_rendered_2(dirname(over), segs, starts)
     out["render_audio"] = Dict{String,Any}(
         "rule" => "the recorder sound is placed with the CSVs' frame mapping (sync pieces, drift, picture lag), so a click " *
             "is heard on the frame where its marker is drawn; sound from times the camera did not film is left out",
@@ -1052,6 +1130,9 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
     results_dir = joinpath(res_dir, basename(folder))
     _clicker_call(:assert_output_outside_sources_2, results_dir, [folder])   # T28/I18: never write into the recordings
     mkpath(results_dir)
+    # 2026-12-10: error.txt (colour-band problems) describes THIS run: start it afresh and say each problem again
+    rm(joinpath(results_dir, "error.txt"); force=true)
+    isdefined(@__MODULE__, :RGB_BANDS_REPORTED) && filter!(x -> x[1] != abspath(results_dir), RGB_BANDS_REPORTED)
     used_path = joinpath(results_dir, "calibration_used.json")
     record = state === nothing ? Dict{String,Any}("schema" => "calibrate_rig/calibration_used/2.1",
         "chosen_by" => cal === nothing ? "uncalibrated=true" : "active calibration (not set by set_rig_calibration!)",
@@ -1148,6 +1229,9 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         summary, rows_by_method = _mt2_write(results_dir, results, audlist, starts, methods, detection_types, sync_model, fps, pts,
             total_frames, cal, flag_shape, record, warnings)
         _mt2_audacity(results_dir, results, audlist, starts)
+        # 2026-12-10: the compact sync (as the old runner's sync_delay.csv) and the labels in video time
+        _mt2_sync_delay_csv_2(joinpath(results_dir, "sync_delay.csv"), folder, info, sync_model, audlist, vidlist, starts, durations)
+        record["audacity_video"] = _mt2_audacity_video_2(results_dir, sync_model, fps, pts, total_frames)
         render_failed = false
         if render     # 2026-12-09: _mt2_render_2 (sound placed like the CSV frames); a failure here keeps the CSV results
             try
