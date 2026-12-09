@@ -40,11 +40,17 @@ def owner_geometry(rows, ids, marks):
     left, = [m["sample"]/SR for m in marks if m["tool"] == "Call start"]
     right, = [m["sample"]/SR for m in marks if m["tool"] == "Call end"]
     quality = iou_matrix(np.array([[left,right]]), rows[:,:2])[0]
-    def key(i):
-        check = geometric_case(rows[i],marks)
-        return (quality[i], sum(v["contained"] for v in check["segments"]), -int(ids[i]))
-    best = max(range(len(rows)),key=key)
-    return dict(id=int(ids[best])+1, **geometric_case(rows[best], marks))
+    candidates = [dict(id=int(ids[i])+1, **geometric_case(rows[i], marks))
+                  for i in np.flatnonzero(quality > 0)]
+
+    def points(x):
+        return sum(v["contained"] for v in x["segments"])
+
+    def key(x):
+        return (x["owner_time_iou"], points(x), -x["id"])
+
+    return dict(time_only=max(candidates,key=key),
+                with_marked_band=max((x for x in candidates if points(x)),key=key,default=None))
 
 
 def owner_cases(records, inventory, frozen):

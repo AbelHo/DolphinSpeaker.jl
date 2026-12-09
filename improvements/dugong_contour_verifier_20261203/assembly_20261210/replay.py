@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 import csv
 from dataclasses import dataclass
 import gzip
+from pathlib import Path
 import time
 
 import numpy as np
@@ -112,7 +113,7 @@ def matched_recall(curve, hits, exact=False):
     return min(eligible, key=lambda row: (row["fp"], row["detections"], -row["cutoff"]), default=None)
 
 
-def calibrate_all(records, regions, inventory, artifacts, out, inference_sha):
+def calibrate_all(records, regions, inventory, artifacts, out, inference_sha, prior=None):
     calibration = {}
     for tag in TAGS:
         calibration[tag] = {}
@@ -137,6 +138,11 @@ def calibrate_all(records, regions, inventory, artifacts, out, inference_sha):
             print(f"calibrated {tag}/{rotation} on {group}", flush=True)
     frozen = dict(schema="dugong-assembly-calibration-v1", inference_sha256=inference_sha, cuts=calibration,
                   replay_sha256=digest(HERE/"replay.py"))
+    if prior is not None:
+        original = read(prior)
+        if original["inference_sha256"] != inference_sha or original["cuts"] != frozen["cuts"]:
+            raise ValueError("Recovery did not reproduce all original calibration results")
+        frozen["prior_calibration_sha256"] = digest(prior)
     verify_or_write(out/"CALIBRATION_FREEZE.json", frozen)
     return frozen
 
@@ -231,7 +237,7 @@ def summarize(files, masks, threshold):
             timing[t.kind].append(error)
         eligible, related = neighborhood(truth, rows, threshold)
         counts = eligible.sum(axis=0)
-        diagnoses["unused_time_band_eligible"] += sum(n > 0 and j not in right for j,n in enumerate(counts))
+        diagnoses["unused_time_band_eligible"] += sum(1 for j,n in enumerate(counts) if n > 0 and j not in right)
         diagnoses["references_with_multiple_time_band_eligible_outputs"] += int((eligible.sum(axis=1) > 1).sum())
         diagnoses["references_with_multiple_partial_or_whole_outputs"] += int((related.sum(axis=1) > 1).sum())
         diagnoses["outputs_covering_at_least_half_of_shorter_interval_on_multiple_references"] += int(
@@ -373,15 +379,17 @@ def held_all(records, regions, inventory, artifacts, out, frozen):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("stage", choices=("calibrate", "held", "both"))
-    p.add_argument("--artifacts", type=type(ARTIFACTS), default=ARTIFACTS)
-    p.add_argument("--output", type=type(OUT), default=OUT)
+    p.add_argument("--artifacts", type=Path, default=ARTIFACTS)
+    p.add_argument("--output", type=Path, default=OUT)
+    p.add_argument("--verify-calibration-against", type=Path)
     args = p.parse_args()
     try:
         records, regions, inventory = april(args.artifacts)
         start = time.monotonic()
         inference_sha = assembly_freeze(args.artifacts, args.output, inventory)
         if args.stage in ("calibrate", "both"):
-            calibrate_all(records, regions, inventory, args.artifacts, args.output, inference_sha)
+            calibrate_all(records, regions, inventory, args.artifacts, args.output, inference_sha,
+                          args.verify_calibration_against)
         if args.stage in ("held", "both"):
             frozen = read(args.output/"CALIBRATION_FREEZE.json")
             if frozen["inference_sha256"] != inference_sha or frozen["replay_sha256"] != digest(HERE/"replay.py"):
