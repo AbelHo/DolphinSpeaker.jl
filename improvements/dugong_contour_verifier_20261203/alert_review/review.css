@@ -1,0 +1,280 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f4f4ed;
+  color: #152d31;
+  font: 16px/1.45 "Inter",Arial,sans-serif;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: 14px max(3vw,calc((100vw - 1240px)/2));
+  background: #16383a;
+  color: #fff;
+  flex-wrap: wrap;
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.12rem;
+  margin-right: auto;
+  white-space: nowrap;
+}
+
+.brand span {
+  font-size: 1.8rem;
+  color: #a8dac1;
+  vertical-align: middle;
+  margin-right: .3rem;
+}
+
+.progress {
+  display: grid;
+  gap: 4px;
+  font-size: .8rem;
+  margin-right: .8rem;
+}
+
+progress {
+  height: 5px;
+  width: 105px;
+  accent-color: #90d8b0;
+}
+
+button,select {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #b6c5bf;
+  border-radius: 6px;
+  background: #fff;
+  padding: .42rem .75rem;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled),select:hover {
+  border-color: #287568;
+}
+
+button:focus-visible,select:focus-visible,summary:focus-visible {
+  outline: 3px solid #408dd3;
+  outline-offset: 2px;
+}
+
+header button {
+  font-size: .88rem;
+  color: #183b36;
+}
+
+button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+main {
+  max-width: 1260px;
+  margin: auto;
+  padding: 18px 24px 38px;
+}
+
+nav,.plotbar,.audio,.choices,.smallrow,#tools,footer {
+  display: flex;
+  gap: .65rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+nav {
+  justify-content: space-between;
+  font-size: .9rem;
+}
+
+nav label, .audio label {
+  color: #49615d;
+}
+
+h1 {
+  font: 600 clamp(1.6rem,3vw,2.4rem)/1.15 "Spectral",Georgia,serif;
+  margin: 18px 0 4px;
+}
+
+p {
+  margin: .35rem 0 .8rem;
+}
+
+#instruction {
+  color: #45615c;
+}
+
+.sound,.decision {
+  border: 1px solid #cbd5cc;
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.plotbar,.audio,.decision {
+  padding: 12px 16px;
+}
+
+.plotbar {
+  justify-content: flex-start;
+}
+
+.plotbar label {
+  font-size: .88rem;
+}
+
+.plotbar #views {
+  margin-right: auto;
+  display: flex;
+  gap: 3px;
+}
+
+.legend {
+  padding: 7px 18px 2px;
+  background: #10202c;
+  color: #d2dfe2;
+  display: flex;
+  gap: 20px;
+  font-size: .8rem;
+}
+
+.legend [hidden] {
+  display: none;
+}
+
+.focuskey {
+  color: #ffbd53;
+}
+
+#peerKey {
+  color: #a3d6f4;
+}
+
+#refKey {
+  color: #c7aaff;
+}
+
+.pointsKey {
+  color: #68f6d2;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: clamp(215px,32vh,365px);
+  background: #10202c;
+  touch-action: manipulation;
+}
+
+button[aria-pressed=true],.play {
+  background: #155b50;
+  color: white;
+  border-color: #155b50;
+}
+
+.audio {
+  background: #fcfcf9;
+}
+
+.audio audio {
+  flex: 1;
+  min-width: 150px;
+  height: 36px;
+}
+
+.decision {
+  margin-top: 12px;
+}
+
+h2 {
+  font-size: 1.16rem;
+  margin: 0 0 9px;
+}
+
+#follow p {
+  font-weight: 600;
+  margin-top: 13px;
+}
+
+.choices button {
+  padding: .55rem .9rem;
+}
+
+details {
+  margin-top: 14px;
+  border-top: 1px solid #dde4df;
+  padding-top: 9px;
+}
+
+summary {
+  cursor: pointer;
+  color: #286358;
+}
+
+#tools,.smallrow {
+  margin: 8px 0;
+  font-size: .88rem;
+}
+
+footer {
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: .82rem;
+  color: #45615c;
+}
+
+small {
+  overflow-wrap: anywhere;
+}
+
+#markHelp {
+  font-size: .9rem;
+}
+
+button,input {
+  accent-color: #155b50;
+}
+
+@media(max-width:660px) {
+  main {
+    padding: 12px 9px;
+  }
+  header {
+    padding: 9px;
+  }
+  .brand {
+    width: 100%;
+  }
+  .progress {
+    margin-right: auto;
+  }
+  nav div {
+    display: flex;
+  }
+  .plotbar {
+    gap: .4rem;
+    padding: 9px;
+  }
+  .plotbar #views {
+    width: 100%;
+  }
+  nav select {
+    max-width: 155px;
+  }
+  .audio audio {
+    flex-basis: 100%;
+  }
+  .choices {
+    gap: 5px;
+  }
+  .legend {
+    gap: 7px;
+    font-size: .71rem;
+  }
+}
