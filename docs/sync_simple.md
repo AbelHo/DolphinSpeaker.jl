@@ -2,7 +2,8 @@
 
 Two numbers, an **offset** and a **drift**, are enough to lay recorder sound on video. For rigs A and B one pair
 covers the whole session; for the old device each recording has its own pair. Both come from `sync_delay.csv` in
-the results folder. The full table and a browser-player algorithm are in [sync_delay.md](sync_delay.md).
+the results folder. The full table and a browser-player algorithm are in [sync_delay.md](sync_delay.md). A ready JavaScript
+player: [sync_browser.md](sync_browser.md).
 
 In all cases, with `k = 1 + drift_ppm / 1e6`:
 
