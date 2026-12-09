@@ -8,6 +8,9 @@ needs to put the camera files and the recorder files back together, with no othe
 
 This page gives the formulas and the player algorithm.
 
+Short version for joining files with ffmpeg (two numbers per session for A/B, per recording for the old
+device): [sync_simple.md](sync_simple.md).
+
 > **No sync needed?** Use the rendered video (`render=true`, `..._DYnormalized-audio.mp4`): its recorder sound is
 > already placed this way.
 
