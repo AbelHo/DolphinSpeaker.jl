@@ -1,8 +1,9 @@
-# Camera–hydrophone calibration v2: hand-off (updated 2026-12-08)
+# Camera–hydrophone calibration v2: hand-off (updated 2026-12-09)
 
 Wrap-up of the lead session that ran from 2026-11-16 to 2026-12-08: what was built, what was decided, where
 everything lives, and what is still open. §1–§6 describe the system and the conventions; §7–§10 record the work from
-2026-12-01 onwards (old device, new boards and clickers, merged fits, set-once usage). Start here, then use:
+2026-12-01 onwards (old device, new boards and clickers, merged fits, set-once usage, rendered video sound).
+Start here, then use:
 - `src/clicker_calibration/calibrations/README.md`: every installed profile, how one is chosen, and usage examples
   for A, B and the old device;
 - `docs/clicker_calibration_v2_quickstart.md`: how to use it;
@@ -179,14 +180,16 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
 
 ## 5. Open items and next steps
 
-**Current state (2026-12-08):** all of §5's earlier items are done or superseded. Still open:
+**Current state (2026-12-09):** all of §5's earlier items are done or superseded. Still open:
 - the tilted-board recording (§9);
 - deciding on "focal from clicks";
 - the user judging the spot-check galleries (Tutti, 2025 old device);
 - Windows/macOS runs;
 - B's remount date;
 - the leftover result folders `TT-shape/TDA_06022026_multitdoa_3_firstrun_errors` and
-  `TDA_06022026_multitdoa_3/B_stopped_partial` (deletable).
+  `TDA_06022026_multitdoa_3/B_stopped_partial` (deletable);
+- the user watching the rendered TDA videos (§11) in `TT-shape/TDA_06022026_render_2/{Old,B}` (41 GB with the joined and
+  overlay copies; deletable afterwards).
 
 1. **Done (T26, 2026-11-30):** `reviews/plans/calibrate-rig-multitdoa-spotcheck-2026-11-30.md`.
    - **Setters** in `config.jl`: `set_rig_calibration!` (explicit, `force=`), `set_rig_calibration_auto!`,
@@ -351,4 +354,52 @@ competes under the current rule (after the `_cf_focal_bounds_2` fix).
   - work dated 2026-12-08 in early notes really happened on 2026-12-07; reports renamed `_20261207` (759cdd8);
   - the v8 rules' approval date was corrected and every hash re-recorded without a refit (7491e36; the
     `registry_changes.log` "rehash" line lists the old → new sha256).
+
+## 11. Rendered video: sound placed like the CSV frames (2026-12-09)
+
+Plan: `reviews/plans/wondrous-splashing-snail-of-3fd959ff-547f-48f5-aff1-46d2aa223a67.md`. Code in
+`src/run_multitdoa_2.jl`; `_mt2_render` (kept, no longer called) is replaced by `_mt2_render_2`.
+- **What was wrong with `render=true`.** The markers were on the right frames (they come from the CSVs), but:
+  - the old device's join failed: its camera's mu-law sound cannot be copied into MP4;
+  - the recorder files were glued end to end and shifted by ONE offset (`combine_vidau(...; vidau_syncdiff)`). That
+    ignored drift (A/B +63/+66 ppm, ~0.1 s by the end of the 26-minute TDA video), the old device's per-recording
+    offsets (−0.49 … 3.05 s: recording 5's sound ~3.5 s early) and the 0.207 s picture lag;
+  - the record pointed at the joined copy; a full joined copy of the recorder audio stayed in the results folder.
+- **Now.**
+  - `_mt2_join_video_2`: picture only, and it checks that every camera frame is in the joined video.
+  - The overlay is drawn as before (`overlay_annotations_on_video`, untouched), only with rows within one dot radius of
+    the image. Flagged directions far outside the picture project to pixels like 1e10, which stopped rig B's overlay.
+  - `_mt2_add_sound_2` lays the recorder sound on the overlay video with `_mt2_output_map_2`: the same mapping as the
+    CSV frames (sync pieces, drift, lag, exact chapters), measured on the overlay's own frame times.
+    - Each (recorder file × sync piece × chapter) stretch is cut by samples and speed-corrected (`asetrate`,
+      rounded to 1 Hz: ≤ 1 ms over a 9-minute chapter).
+    - Each stretch is placed at its exact sample (`adelay`) and mixed. Sound the camera did not film is left out.
+    - Loudness normalised as before; output AAC at ≤ 96 kHz, all recorder channels.
+  - Frame k of the final video = `frame` k of the CSVs.
+  - `calibration_used.json` → `render`: final video, segments, lag, rounding. A render failure no longer fails the run:
+    `render_error`, status `completed_with_errors`.
+  - Full ffmpeg threading: no `-filter_threads 1` as in `combine_vidau`. That workaround was likely the CPU fault below.
+- **CSV guard** (`_mt2_with_pieces_2`): each per-recording sync piece knows its own video file. A sound recorded after
+  its own video ended is now "not filmed" instead of landing on the next recording's first frames. TDA did not have
+  such sounds: recomputing every TDA frame gives identical frames and `in_video` for A, B and Old.
+- **Verified on `TT-shape/TDA_06022026`** (results in `$CALF_ROOT/upload/results/TT-shape/TDA_06022026_render_2/{Old,B}`).
+  29 loud clicks per device, spread over the session; the recorder sound was cross-correlated with the final video's
+  sound at the expected time:
+
+  | Device | Misalignment | One frame | Click time inside its CSV frame |
+  |---|---|---|---|
+  | Old | median −0.03 ms, max 0.28 ms | 50 ms | 29/29 |
+  | B | median 0.44 ms, max 1.02 ms | 16.7 ms | 29/29 |
+
+  - B's overlay writer added 2 blank frames at the end. Camera frame k = overlay frame k was checked at frames 100,
+    40000 and 95000; the run records a warning about it.
+  - Run times: detection as before (B ~17–23 min, Old ~25 min); join + overlay 15–45 min; sound step 16–20 min.
+  - Local check scripts (not in git): `calibration_runs/render_check_20261209/`.
+- **This machine.** The first unpinned render attempts crashed inside ffmpeg (libx264, libswresample) on logical
+  CPUs 12–13, with kernel machine-check errors, and the machine crashed once. That is the local CPU fault
+  (`calibration_runs/crash_probe/REPORT.md`), not the code; retries completed.
+- **Tests:**
+  - `test/calibrate_rig/runtime/test_render_2.jl` (32026 checks): a click is heard during its marker's frame, with drift,
+    lag, chapters, per-recording pieces and the guard; an ffmpeg end-to-end test places clicks to the sample;
+  - `test_multitdoa_2.jl` render checks the record and the sound stream.
 
