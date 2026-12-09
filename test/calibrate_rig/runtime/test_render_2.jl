@@ -154,21 +154,43 @@ no_overlap(segs) = all(segs[k].out_s + segs[k].rate * (segs[k].to_s - segs[k].fr
             Dict("recorder_start_s" => 5.0, "offset_s" => 0.4, "scale" => 1 - 40e-6, "video_file" => "/x/b.mkv")])
         m = _mt2_with_lag_2(_mt2_with_pieces_2((scale=1 - 50e-6, offset=-0.3, mode=:affine, timeline=tl), info, vids), 0.207)
         d = joinpath(SCRATCH, "syncdelay"); mkpath(d)
-        _mt2_sync_delay_csv_2(joinpath(d, "sync_delay.csv"), "/data/Old", info, m, ["/r/a.flac", "/r/b.flac"], vids, [0.0, 5.0], [5.0, 4.0])
+        aud = ["/r/a.flac", "/r/b.flac"]; starts = [0.0, 5.0]; durs = [5.0, 4.0]
+        _mt2_sync_delay_csv_2(joinpath(d, "sync_delay.csv"), "/data/Old", info, m, aud, vids, starts, durs, pts, fps)
         sd = CSV.read(joinpath(d, "sync_delay.csv"), DataFrame)
         @test names(sd)[1:3] == ["foldername", "delay_s", "confidence"] && nrow(sd) == 2 && sd.foldername == ["Old", "Old"]
         @test sd.video_file == ["a.mkv", "b.mkv"] && sd.recorder_file == ["a.flac", "b.flac"] && all(sd.video_lag_s .== 0.207)
-        @test sd.delay_s[1] == -0.3 && sd.delay_s[2] ≈ 0.4 - 40e-6 * 5.0                 # video = recorder + delay at the file start
-        # the columns rebuild the sync exactly: picture time = offset + (1 + drift/1e6) t + lag
-        for t in (0.7, 3.3, 5.2, 8.9)
-            r = sd[findlast(<=(t), sd.recorder_from_s), :]
-            @test r.offset_s + (1 + r.drift_ppm / 1e6) * t + r.video_lag_s ≈ only(_mt2_video_time(m, [t])) atol = 1e-9
+        @test sd.recorder_file_start_s == starts && sd.video_file_start_s == [0.0, 5.08]
+        # old meaning of delay_s (joined timelines, camera sound): video = recorder + delay_s at the row's start
+        for r in eachrow(sd)
+            t = r.recorder_file_start_s + r.recorder_from_s
+            @test t + r.delay_s ≈ only(_mt2_video_time(m, [t])) - 0.207 atol = 1e-9
         end
-        # one affine (A/B): one row per recorder file, the same offset and drift, video_file "*"
-        one = (scale=1 + 60e-6, offset=-38.0, mode=:affine, timeline=tl)
-        _mt2_sync_delay_csv_2(joinpath(d, "sync_one.csv"), "/data/B", Dict("status" => "valid"), one, ["/r/1.WAV", "/r/2.WAV"], vids, [0.0, 745.0], [745.0, 745.0])
+        # the file-local formula gives the picture time in the video file, for every recorder moment of the row;
+        # recorder moments outside every row were not filmed
+        filmed_rows = 0
+        for t in range(0.0, 8.99; length=400)
+            i = t < 5 ? 1 : 2; r = t - starts[i]
+            row = findfirst(k -> sd.recorder_file[k] == basename(aud[i]) && sd.recorder_from_s[k] <= r < sd.recorder_to_s[k], 1:nrow(sd))
+            f = _mt2_frames_2(m, [t], fps, pts, 200)
+            if row === nothing
+                @test !f.filmed[1] || abs(only(_mt2_video_time(m, [t])) - (f.chapter[1] == 1 ? 5.0 : 10.08)) < 0.06   # edge frames
+            else
+                filmed_rows += 1
+                x = sd[row, :]
+                v = x.offset_s + (1 + x.drift_ppm / 1e6) * r + x.video_lag_s
+                @test v ≈ only(_mt2_video_time(m, [t])) - x.video_file_start_s atol = 1e-9
+                @test f.filmed[1] && f.chapter[1] == (x.video_file == "a.mkv" ? 1 : 2)
+            end
+        end
+        @test filmed_rows > 300
+        # one sync over chapters (A/B): one row per (recorder file, video file) pair, all with the same drift
+        one = (scale=1 + 60e-6, offset=-0.5, mode=:affine, timeline=tl)
+        _mt2_sync_delay_csv_2(joinpath(d, "sync_one.csv"), "/data/B", Dict("status" => "valid"), one, ["/r/1.WAV", "/r/2.WAV"],
+            vids, [0.0, 6.0], [6.0, 6.0], pts, fps)
         s1 = CSV.read(joinpath(d, "sync_one.csv"), DataFrame)
-        @test s1.delay_s[1] == -38.0 && s1.delay_s[2] ≈ -38.0 + 60e-6 * 745 && all(s1.video_file .== "*") && all(s1.offset_s .== -38.0)
+        @test s1.recorder_file == ["1.WAV", "1.WAV", "2.WAV"] && s1.video_file == ["a.mkv", "b.mkv", "b.mkv"]
+        @test all(isapprox.(s1.drift_ppm, 60; atol=1e-6)) && s1.offset_s[1] ≈ -0.5 && s1.offset_s[2] ≈ -0.5 - 5.08
+        @test s1.offset_s[3] ≈ -0.5 + (1 + 60e-6) * 6.0 - 5.08 && s1.delay_s[1] ≈ -0.5 + 60e-6 * s1.recorder_from_s[1]
         # Audacity labels in video time: mapped with drift, offsets and lag; unfilmed labels left out
         open(joinpath(d, "combined_impulse__audacity.txt"), "w") do io
             for (a, b, k) in ((0.1, 0.1, 1), (1.0, 1.0, 2), (5.05, 5.05, 3), (7.5, 7.6, 4)); println(io, "$a\t$b\t$k"); end

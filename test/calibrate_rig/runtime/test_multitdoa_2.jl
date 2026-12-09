@@ -266,7 +266,8 @@ end
     # before the camera: its first VSTART s are left out, the rest starts at the video's start)
     # 2026-12-10: the compact sync and the labels in video time (recorder started VSTART s before the camera)
     sd = read_csv(joinpath(outr.res_dir2, "sync_delay.csv"))
-    @test CC.nrow(sd) == 1 && abs(sd.delay_s[1] + VSTART) < 0.01 && sd.video_file[1] == "*" && abs(sd.drift_ppm[1]) < 1
+    @test CC.nrow(sd) == 1 && abs(sd.delay_s[1] + VSTART) < 0.01 && sd.video_file[1] == "cam_0001.mp4" && abs(sd.drift_ppm[1]) < 1
+    @test abs(sd.offset_s[1] + VSTART) < 0.01 && abs(sd.recorder_from_s[1] - VSTART) < 0.01 && sd.video_file_start_s[1] == 0
     lab = CSV.read(joinpath(outr.res_dir2, "combined_impulse__audacity.txt"), DataFrame; header=false, delim='\t')
     labv = CSV.read(joinpath(outr.res_dir2, "combined_impulse__audacity_video.txt"), DataFrame; header=false, delim='\t')
     labr = CSV.read(joinpath(outr.res_dir2, "combined_impulse__audacity_rendered.txt"), DataFrame; header=false, delim='\t')
