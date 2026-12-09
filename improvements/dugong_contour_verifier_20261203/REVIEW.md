@@ -38,3 +38,27 @@ The normalized JSON is `{"schema":"dugong-review-overlay-v1","items":[...]}`. Ea
 The split command requires fit and excluded groups to partition A,B,C,D; it retains only recordings and every acquisition group within the fit groups. It keeps the lexicographically first display of each repeat, recording the number omitted, so repeats cannot overweight a training example. Review disagreements should be inspected via the agreement output and unresolved examples masked; repeat observations are retained in the original overlay. Agreement reports completed repeat pairs, class-set agreement and individual class disagreements, not an inter-rater statistic or evidence of population accuracy. Incomplete responses remain absent.
 
 The generated packet was checked for 64 displays, 56 unique items, eight repeat pairs and matching WAV/image counts. Synthetic intervals and gap-separated contour points on all 64 mappings converted from clip time to recording samples and back exactly, with frequency preserved. A C+D fit excluding A+B retained 12 unique split-clean control/window items from the synthetic complete response; all learned candidate-acquired reviews were excluded. Eight synthetic repeat pairs were recovered. These are software checks, not actual reviewer agreement.
+
+## Import a Raven table from the review WAVs
+
+You can annotate the original `public/audio/*.wav` review clips in Raven
+or a compatible annotator. For the current returned batch, the verified
+import uses the selection table and its companion session JSON, which
+records the order and sample lengths of the virtually concatenated clips.
+
+```bash
+run=improvements/dugong_contour_verifier_20261203
+review="$run/artifacts/review"
+python "$run/import_review_raven.py" \
+  "$review/public/human_annotation/20261209_171730.txt" \
+  --out "$review/raven-20261209"
+python "$run/experiment.py" run --tag raven-20261209 \
+  --overlay "$review/raven-20261209/overlay.json" --no-freeze --rotations C A B D
+```
+
+The import checks clip PCM, row geometry, original annotation overlaps
+and repeat agreement before producing the fitting overlay. Give each
+selection a single clip. In the returned batch, boat-engine sound,
+vocalization harmonics and uncertain biotic sounds are diagnostic labels.
+The audit retains differences in event class and segmentation for review.
+[December 9 return and adjudication details](REVIEW_RAVEN_20261209.md).

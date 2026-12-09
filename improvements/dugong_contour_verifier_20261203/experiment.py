@@ -134,6 +134,8 @@ def cli():
         stage.add_argument("--wait", action="store_true", help="wait for required generator shards")
         stage.add_argument("--rotations", nargs="+", choices=GROUPS, default=list(GROUPS))
         stage.add_argument("--fit-only", action="store_true", help="fit weights without opening calibration scores")
+        if name == "run":
+            stage.add_argument("--no-freeze", action="store_true", help="finish after the held comparison")
     return parser.parse_args()
 
 
@@ -170,7 +172,7 @@ def main():
     if args.action in ("evaluation", "run"):
         metrics = held(args.output, *data, args.floor, args.tag, device)
     frozen = None
-    if args.action in ("freeze", "run"):
+    if args.action == "freeze" or (args.action == "run" and not args.no_freeze):
         frozen = freeze_command(args, data, device)
     if metrics is not None:
         print(report(args.output, args.floor, args.tag, metrics, frozen), flush=True)
