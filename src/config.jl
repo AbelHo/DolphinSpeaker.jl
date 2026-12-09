@@ -57,7 +57,11 @@ DEFAULT_bin_channels = 4
 
 #~ video overlay parameters
 pt_config = [((1,0,0),63), ((1,1,0),58), ((0,1,0),53), ((1,0,1),48), ((1,1,1),33)]
-# rgb_bands=[[1000,30000], [30000,60000], [60000,96000]]
+# dot colours (2026-12-10): the frequency bands (Hz) that give the red, green and blue of each overlay dot. Device
+# setters and set_rig_calibration! set them per device; set `global rgb_bands = ...` yourself after the setter to use
+# others, or pass rgb_bands= to the runner for one run. rgb_bands_tonal = nothing: whistles use rgb_bands.
+rgb_bands = [[1000,30000], [30000,60000], [60000,96000]]
+rgb_bands_tonal = nothing
 DETECTION_TYPES = 1:2
 OVERLAY_DEFAULT_ALPHA = 0.5
 OVERLAY_RADIUS = 32
