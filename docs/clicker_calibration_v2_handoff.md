@@ -189,7 +189,9 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
 - the leftover result folders `TT-shape/TDA_06022026_multitdoa_3_firstrun_errors` and
   `TDA_06022026_multitdoa_3/B_stopped_partial` (deletable);
 - the user watching the rendered TDA videos (§11) in `TT-shape/TDA_06022026_render_2/{Old,B}` (41 GB with the joined and
-  overlay copies; deletable afterwards).
+  overlay copies; deletable afterwards);
+- the old device's video with the new colour bands (§12) in `TT-shape/TDA_06022026_render_3/Old`; the check run
+  `TT-shape/TDA_06022026_rgb_check/B` is deletable.
 
 1. **Done (T26, 2026-11-30):** `reviews/plans/calibrate-rig-multitdoa-spotcheck-2026-11-30.md`.
    - **Setters** in `config.jl`: `set_rig_calibration!` (explicit, `force=`), `set_rig_calibration_auto!`,
@@ -448,4 +450,9 @@ Plan: `reviews/plans/rgb-bands-analysis-setting-2026-12-10.md` (first draft `_v0
   - `test/calibrate_rig/runtime/test_rgb_bands.jl`;
   - colour checks in `test_multitdoa_2.jl`;
   - the synthetic runner CSVs are byte-identical to before (73 files).
+- **Verified on TDA 2026-02-06** (full CPU; Julia v2 suite 67422 pass).
+  - B rerun: all 22 CSVs byte-identical to `TDA_06022026_multitdoa_3.1/B`, no `error.txt`.
+  - Old rerun with `render=true` in `$CALF_ROOT/upload/results/TT-shape/TDA_06022026_render_3/Old`: its 67,792
+    click dots went from R 26 / G 43 / B 32 % to R 27 / G 53 / B 20 %. The notebook predicted 27 / 53 / 19 %. No
+    `error.txt`. The final video ends in `_DYnormalized-audio.mp4`.
 
