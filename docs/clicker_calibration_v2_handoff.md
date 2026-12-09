@@ -357,7 +357,7 @@ competes under the current rule (after the `_cf_focal_bounds_2` fix).
 
 ## 11. Rendered video: sound placed like the CSV frames (2026-12-09)
 
-Plan: `reviews/plans/wondrous-splashing-snail-of-3fd959ff-547f-48f5-aff1-46d2aa223a67.md`. Code in
+Plan: `reviews/plans/render-sound-sync-drift-lag-2026-12-09.md`. Code in
 `src/run_multitdoa_2.jl`; `_mt2_render` (kept, no longer called) is replaced by `_mt2_render_2`.
 - **What was wrong with `render=true`.** The markers were on the right frames (they come from the CSVs), but:
   - the old device's join failed: its camera's mu-law sound cannot be copied into MP4;

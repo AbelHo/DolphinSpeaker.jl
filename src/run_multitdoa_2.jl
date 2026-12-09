@@ -767,7 +767,7 @@ function _mt2_render(res_dir2, vidlist, audlist, delays, rows_by_method, method;
 end
 
 # ---- 2026-12-09: the rendered video with the recorder sound where the CSV puts the frames -------------------------
-# (plan reviews/plans/wondrous-splashing-snail-of-3fd959ff-547f-48f5-aff1-46d2aa223a67.md). _mt2_render (kept) shifted
+# (plan reviews/plans/render-sound-sync-drift-lag-2026-12-09.md). _mt2_render (kept) shifted
 # the joined recorder files by one constant: no drift, no per-recording offsets, no picture lag, and the old device's
 # join failed (its camera sound cannot be copied into MP4). Here the video keeps the camera's frames (frame k of the
 # rendered video = `frame` k of the CSVs) and every stretch of recorder sound is placed with the CSVs' own mapping, so a
