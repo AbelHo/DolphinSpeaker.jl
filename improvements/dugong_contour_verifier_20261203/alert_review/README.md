@@ -1,0 +1,9 @@
+# April alert review
+
+Open **April alert review.html** in a browser. It contains the 12 local audio clips, three spectrogram scales per case, and the original held-run detector coordinates. Use **Play alert** for the box with 0.1 s of padding on each side, or **Play context** for the surrounding recording. One verdict completes a case. Subtype, nuisance identity, boundaries and sparse contour points are optional. Switching spectrogram scale preserves annotations. Sequence covers the whole clip within the selected frequency band. Wide band shows at least 0–16 kHz.
+
+Browser storage remembers answers on this device. **Export review** creates a portable JSON backup at any time. **Restore** accepts backups from this packet and asks before replacing conflicting answers. Contour coordinates and boundaries are stored on the original recording sample clock at 48 kHz. The export includes the file, fit, exact proposal ID, source-table hash and whether the reviewer opened the Raven overlay. A target absent from the amber box is a judgment about this proposal alone. This focused, detector-visible review is for diagnosis; it cannot establish deployment precision.
+
+The 12 archived alerts were selected from the December 9 morphology audit to cover three review questions. They include both reviewed-fit and box-only alerts and retain the originating run. The Raven overlay is optional. Nearby alerts are from the same fit as the focus alert. Only canonical April chirp and trill boxes appear in the Raven layer. Quiet surrounding time and missing reference boxes have no assumed label.
+
+To rebuild from the local April archive, run `python build_packet.py` in this folder. That writes the self-contained HTML plus the media and metadata used by the smaller `index.html` entry point. The generated assets stay local.

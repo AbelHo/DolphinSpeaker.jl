@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>April acoustic review</title><link rel="stylesheet" href="review.css">
+<header><div class="brand"><span aria-hidden="true">≋</span> April acoustic review</div><div class="progress"><span id="count"></span><progress id="progress"></progress></div><button id="export">Export review</button><button id="restore">Restore</button><input hidden id="upload" type="file" accept=".json"></header>
+<main>
+<nav><label>Review case <select id="list"></select></label><div><button id="prev" aria-label="Previous case">← Previous</button> <button id="next">Next case →</button></div></nav>
+<h1 id="title"></h1><p id="instruction"></p>
+<section class="sound">
+<div class="plotbar"><div role="group" aria-label="Spectrogram scale" id="views"></div><label><input type="checkbox" id="others"> Nearby alerts <span id="nOthers"></span></label><label><input type="checkbox" id="raven"> Raven reference</label></div>
+<div class="legend"><b class="focuskey" id="alertLabel">━ Selected alert</b><span id="peerKey" hidden>┄ Nearby alerts</span><span id="refKey" hidden>┄ Raven call boxes</span><span class="pointsKey" id="pointKey" hidden>● Your marks</span></div>
+<svg id="plot" viewBox="0 0 1000 320" preserveAspectRatio="none" aria-label="Spectrogram with the selected detector box"></svg>
+<div class="audio"><button class="play" id="play">▶ Play alert</button><button id="context">Play context</button><label>Speed <select id="speed"><option value="1">1×</option><option value="0.5">0.5×</option><option value="0.25">0.25×</option></select></label><audio id="audio" controls preload="metadata"></audio></div>
+</section>
+<section class="decision"><h2 id="question"></h2><div id="answers" class="choices"></div><div id="follow"></div>
+<details id="markPanel"><summary>Mark a boundary or trace on the spectrogram</summary><p id="markHelp">Choose a tool, then click the spectrogram. Use Sequence to mark beyond the selected box.</p>
+<div id="tools"></div><div class="smallrow"><button id="gap">Start new trace segment</button><button id="undo">Undo last mark</button><span id="marks"></span></div></details></section>
+<footer><span id="save" role="status"></span><small id="source"></small></footer>
+</main><script src="packet.js"></script><script src="review.js"></script></html>
