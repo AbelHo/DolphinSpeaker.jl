@@ -162,10 +162,44 @@ end
 # aufname = "/Users/abel/Documents/data/calf/coop/20231128/20231128_15.16.48_log.flac"
 # vidfname = splitext(aufname)[1]*".mkv"
 # res_dir = "/Users/abel/Documents/data_res/calf/coop/20231128_test-20231215_tt2"
-function process_detections(aufname, vidfname; res_dir=nothing, flag_color=true, default_radius=OVERLAY_RADIUS, flag_return=false, kwargs...)
+# 2026-12-10: problems with the dot colour bands are said once per results folder: a yellow warning in the log and a
+# line in <res_dir>/error.txt. A Set of (folder, message) pairs already said, kept across calls (files, blocks).
+isdefined(@__MODULE__, :RGB_BANDS_REPORTED) || (RGB_BANDS_REPORTED = Set{Tuple{String,String}}())
+
+"""Warn about colour-band problems `msgs` (from `check_rgb_bands`) once per results folder and add them to
+`<res_dir>/error.txt`; the run goes on (the colours are cut or set to 0, never NaN)."""
+function report_rgb_bands(msgs, res_dir, aufname)
+    folder = res_dir === nothing || isempty(res_dir) ? "" : abspath(res_dir)
+    for m in msgs
+        (folder, m) in RGB_BANDS_REPORTED && continue
+        push!(RGB_BANDS_REPORTED, (folder, m))
+        @warn "Dot colours: $m"
+        isempty(folder) && continue
+        try
+            mkpath(folder)
+            open(joinpath(folder, "error.txt"), "a") do io
+                println(io, "$(Dates.format(Dates.now(), "yyyy-mm-dd HH:MM:SS"))  $(basename(string(aufname)))  dot colours: $m")
+            end
+        catch err
+            @warn "could not write error.txt in $folder" exception=err
+        end
+    end
+    return nothing
+end
+
+function process_detections(aufname, vidfname; res_dir=nothing, flag_color=true, default_radius=OVERLAY_RADIUS, flag_return=false,
+        rgb_bands=rgb_bands, rgb_bands_tonal=rgb_bands_tonal, kwargs...)
+    # 2026-12-10: dot colour bands from the config.jl globals (or these keywords); whistles use rgb_bands when
+    # rgb_bands_tonal is nothing. Bands that do not fit the recording are cut or skipped, with a warning and a line
+    # in <res_dir>/error.txt (report_rgb_bands); the colours themselves never become NaN (sig2rgb).
     processed_skip_flag = false
     @info aufname
     data, fs, nbits, opt, timestamp = readAudio(aufname)
+    bands_tonal = something(rgb_bands_tonal, rgb_bands)
+    if flag_color
+        report_rgb_bands(last(check_rgb_bands(rgb_bands, fs; clip_len=100, kind="clicks")), res_dir, aufname)
+        report_rgb_bands(last(check_rgb_bands(bands_tonal, fs; kind="whistles")), res_dir, aufname)
+    end
     res = detect_impulseNtonal((aufname, data, fs, timestamp), res_dir; threshold_tonal=nothing, processed_skip_flag=processed_skip_flag, return_datafilt=true);
     # isnothing(res) && (@info("___no results found!..."); return nothing)
 
@@ -214,7 +248,7 @@ function process_detections(aufname, vidfname; res_dir=nothing, flag_color=true,
     #~ adding colors based on frequency bands
     if flag_color
         clips = extract_clips(res.res_impulse.data_filt, res.res_impulsetrain.pind_good, 100)
-        coloring = sig2rgb.(clips; fs=fs, rgb_bands=[[1000,30000], [30000,60000], [60000,96000]])
+        coloring = sig2rgb.(clips; fs=fs, rgb_bands=rgb_bands)
         colorings = hcat( (coloring .|> x-> x[1][1:3,argmax(x[1][end,:])])...)' #.* 255
         pow = @pipe extrema.(clips; dims=1) .|> reduce.(-, _) .|> minimum .|> log10(-_)
         alphas = stretch(pow, 0.4, 0.8)
@@ -277,7 +311,7 @@ function process_detections(aufname, vidfname; res_dir=nothing, flag_color=true,
     #~ adding colors based on frequency bands
     if flag_color
         clips = extract_clips(data_filt, windows_tonal)
-        coloring = sig2rgb.(clips; fs=fs, rgb_bands=[[1000,30000], [30000,60000], [60000,96000]])
+        coloring = sig2rgb.(clips; fs=fs, rgb_bands=bands_tonal)
         colorings = hcat( (coloring .|> x-> x[1][1:3,argmax(x[1][end,:])])...)' #.* 255
         alphas = stretch(res_new.ppeak, 0.4, 0.8)
         @debug size(p_pixels_tonal), size(colorings), size(alphas)
@@ -330,7 +364,7 @@ function process_detections(aufname, vidfname; res_dir=nothing, flag_color=true,
     if flag_color
         nfft = nextfastfft(round(Int, nfft_inS*res_new.fs))
         clips = extract_clips(data_filt, res_new.pind_good .+ [0 nfft-1])
-        coloring = sig2rgb.(clips; fs=fs, rgb_bands=[[1000,30000], [30000,60000], [60000,96000]])
+        coloring = sig2rgb.(clips; fs=fs, rgb_bands=bands_tonal)
         colorings = hcat( (coloring .|> x-> x[1][1:3,argmax(x[1][end,:])])...)' #.* 255
         alphas = stretch(res_new.ppeak, 0.4, 0.8)
         @debug size(p_pixels_tonal), size(colorings), size(alphas)
