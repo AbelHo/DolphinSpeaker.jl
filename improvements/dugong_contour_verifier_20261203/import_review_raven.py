@@ -11,7 +11,7 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 import soundfile as sf
 
-from common import ARTIFACTS, GROUPS, KINDS, ROOT, SR, digest, dump
+from common import ARTIFACTS, GROUPS, HERE, KINDS, ROOT, SR, digest, dump
 
 REVIEW = ARTIFACTS / "review"
 LABELS = {"chirp": "chirp", "trill": "trill", "engine": "boat engine", "harmonics": "vocal harmonics",
@@ -186,6 +186,57 @@ def classify(observations, original):
                 row.update(disposition="possible_segmentation_difference", use="excluded")
 
 
+def apply_clip_adjudications(observations, adjudication, positions, clips):
+    by_selection = {row["selection"]: row for row in observations}
+    for selection, ident in adjudication["clip_corrections"].items():
+        row = by_selection[selection]
+        name = f"{ident}.wav"
+        original_file = f"{row['item_id']}.wav"
+        if row["disposition"] != "cross_clip" or name != row["end_file"]:
+            raise ValueError(f"Selection {selection} does not end in confirmed clip {ident}")
+        part_start = positions[original_file][0]
+        session_start = part_start + samples(row["clip_start_s"])
+        session_stop = part_start + samples(row["clip_stop_s"])
+        first, last = positions[name]
+        start, stop = max(first, session_start)-first, min(last, session_stop)-first
+        if start >= stop:
+            raise ValueError(f"Selection {selection} has no samples in confirmed clip {ident}")
+        clip = clips[ident]
+        origin = clip["clip_start_sample"]
+        row.pop("disposition")
+        row.pop("use")
+        row.update(source_begin_file=original_file, owner_confirmed_clip=ident, item_id=ident,
+                   unique_id=clip["unique_id"], category=clip["category"], group=clip["group"],
+                   recording=clip["recording"], acquisition_groups=clip["acquisition_groups"],
+                   clip_start_s=start/SR, clip_stop_s=stop/SR,
+                   start_sample=origin+start, end_sample=origin+stop)
+
+    if adjudication["engine_scope"] != "approximate full marked clip":
+        raise ValueError("Unsupported scope for engine observations")
+    for row in observations:
+        if row["label"] == "boat engine":
+            clip = clips[row["item_id"]]
+            row.update(engine_scope=adjudication["engine_scope"],
+                       approximate_start_sample=clip["clip_start_sample"],
+                       approximate_end_sample=clip["clip_end_sample"])
+
+
+def apply_type_adjudications(observations, adjudication):
+    by_selection = {row["selection"]: row for row in observations}
+    for selection, approved in adjudication["confirmed_types"].items():
+        row = by_selection[selection]
+        original = [m for m in row["original_matches"]
+                    if m["selection"] == approved["original_selection"]
+                    and m["label"] == approved["original_label"] and m["time_iou"] >= .30]
+        if (row["disposition"] != "class_conflict" or row["label"] != approved["label"]
+                or row["item_id"] != approved["clip"] or len(original) != 1):
+            raise ValueError(f"Confirmed subtype does not match the audit for selection {selection}")
+        row.update(disposition="owner_confirmed_subtype",
+                   supersedes={k: original[0][k] for k in ("table", "selection", "label")})
+        if set(row["acquisition_groups"]) == {row["group"]}:
+            row["use"] = "eligible"
+
+
 def deduplicate(observations, clips):
     displayed, marks = defaultdict(list), defaultdict(list)
     for ident, clip in clips.items():
@@ -241,6 +292,8 @@ def make_overlay(observations, clips):
                 low_hz=row["low_hz"], high_hz=row["high_hz"], classes=[row["label"]],
                 confidence="high", visibility="partial", points=[],
                 reviewer_confidence=None, raven_selection=row["selection"]))
+            if "supersedes" in row:
+                accepted[row["item_id"]][-1]["supersedes"] = row["supersedes"]
     return {"schema":"dugong-review-overlay-v1","items":[dict(
         item_id=ident, unique_id=clip["unique_id"], recording=clip["recording"],
         group=clip["group"], reviewed_start_sample=clip["clip_start_sample"],
@@ -255,6 +308,7 @@ def main():
     parser.add_argument("raven", type=Path)
     parser.add_argument("--session", type=Path)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--adjudication", type=Path)
     parser.add_argument("--key", type=Path, default=REVIEW/"private/key.json")
     parser.add_argument("--clips", type=Path, default=REVIEW/"public/audio")
     parser.add_argument("--original", type=Path, default=ARTIFACTS/"annotations.json")
@@ -264,9 +318,19 @@ def main():
     session = read(session_path)
     positions, verified = timeline(session, clips, args.clips)
     observations = parse_table(args.raven, session, positions, clips)
+    adjudication = read(args.adjudication) if args.adjudication else None
+    if adjudication is not None:
+        if adjudication["source_sha256"] != digest(args.raven):
+            raise ValueError("Adjudication does not match this Raven export")
+        apply_clip_adjudications(observations, adjudication, positions, clips)
     classify(observations, read(args.original))
+    if adjudication is not None:
+        apply_type_adjudications(observations, adjudication)
     repeats = deduplicate(observations, clips)
     overlay = make_overlay(observations, clips)
+    if adjudication is not None:
+        overlay.update(adjudication_sha256=digest(args.adjudication),
+                       reference_code_sha256=digest(HERE/"review_reference.py"))
     eligible = [r for r in observations if r["use"] == "eligible"]
     if not eligible:
         raise ValueError("No verified, split-safe marks were eligible for supervision")
@@ -279,6 +343,9 @@ def main():
                   eligible_by_group={g:dict(Counter(r["label"] for r in eligible if r["group"] == g))
                                      for g in GROUPS},
                   repeats=repeats, observations=observations)
+    if adjudication is not None:
+        result["adjudication_sha256"] = digest(args.adjudication)
+        result["approximate_engine_clips"] = len({r["unique_id"] for r in observations if "engine_scope" in r})
     dump(args.out/"overlay.json", overlay)
     dump(args.out/"annotation_audit.json", result)
     print(f"{len(observations)} Raven rows, {len(eligible)} eligible marks, "

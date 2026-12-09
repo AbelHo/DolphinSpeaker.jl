@@ -25,3 +25,37 @@ def test_raven_import_accepts_unsorted_markers_and_isolates_clip_seams(tmp_path)
     assert start["label"] == "boat engine"
     assert (start["start_sample"], start["end_sample"]) == (246000, 264000)
     assert seam["disposition"] == "cross_clip" and "start_sample" not in seam
+
+
+def test_confirmed_clip_and_type_are_applied_only_to_their_fitting_group(tmp_path):
+    import json
+    from pathlib import Path
+
+    from common import HERE, TABLES, digest
+    from corpus import Recording
+    from import_review_raven import apply_clip_adjudications
+    from labels import Label
+    from review_reference import adjudicated_records
+
+    seam = {"selection":"17", "item_id":"I016", "end_file":"I017.wav", "label":"chirp",
+            "disposition":"cross_clip", "use":"excluded", "clip_start_s":.875, "clip_stop_s":1.125}
+    positions = {"I016.wav":(0,48000), "I017.wav":(48000,96000)}
+    clip = dict(clip_start_sample=240000, clip_end_sample=288000, group="D", acquisition_groups=["D"],
+                unique_id="test", category="control", recording="D1_080426/20260411_000000.flac")
+    apply_clip_adjudications([seam], {"clip_corrections":{"17":"I017"},
+                             "engine_scope":"approximate full marked clip"}, positions, {"I017":clip})
+    assert (seam["item_id"], seam["start_sample"], seam["end_sample"]) == ("I017",240000,246000)
+
+    path = Path(clip["recording"])
+    original = Label(path.name, "271", 5., 5.125, 2600., 5200., "trill", False, "trill")
+    records = {clip["recording"]:Recording(path, 480000, 1, [original])}
+    overlay = tmp_path/"review.json"
+    overlay.write_text(json.dumps({
+        "reference_code_sha256":digest(HERE/"review_reference.py"),
+        "items":[{"recording":clip["recording"], "group":"D", "acquisition_groups":["D"],
+                   "annotations":[{"classes":["chirp"], "supersedes":{"label":"trill",
+                    "selection":"271", "table":TABLES["D1_080426"]}}]}]}))
+    assert adjudicated_records(records, overlay, "AB") is records
+    revised = adjudicated_records(records, overlay, "AD")
+    assert revised[clip["recording"]].targets[0].kind == "chirp"
+    assert records[clip["recording"]].targets[0] == original
