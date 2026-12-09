@@ -106,6 +106,7 @@ res = run_contiguous_folders_multitdoa_2(folder; res_dir=res_dir)   # each folde
     - The first columns are the old ones: `foldername,delay_s,confidence`, so old scripts keep working (approximately).
     - The other columns give the exact link in each file's own time: picture time in `video_file` = `offset_s` + (1 + `drift_ppm`/1e6) × recorder file time + `video_lag_s`, for `recorder_from_s`–`recorder_to_s`.
     - **How to play raw video and recorder files in sync** (formulas and player algorithm): [docs/sync_delay.md](sync_delay.md).
+    - **Short version, two numbers** (join the GoPro chapters and Zoom files and merge; the old device per recording): [docs/sync_simple.md](sync_simple.md).
   - **`combined_*__audacity_video.txt`:** the click, click-train and whistle labels in video time, ready to use on the joined video. Labels the camera did not film are left out.
   - **With `render=true`:** also `combined_*__audacity_rendered.txt`, in the rendered video's time.
 - **Dot colours (2026-12-10).** Each dot's colour comes from three frequency bands: red, green and blue.
