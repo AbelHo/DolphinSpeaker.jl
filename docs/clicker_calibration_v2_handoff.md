@@ -456,18 +456,20 @@ Plan: `reviews/plans/rgb-bands-analysis-setting-2026-12-10.md` (first draft `_v0
     click dots went from R 26 / G 43 / B 32 % to R 27 / G 53 / B 20 %. The notebook predicted 27 / 53 / 19 %. No
     `error.txt`. The final video ends in `_DYnormalized-audio.mp4`.
 
-### 12b. sync_delay.csv again, and Audacity labels in video time (2026-12-10, d7c18ea)
+### 12b. sync_delay.csv again, and Audacity labels in video time (2026-12-10)
 - **Why.** The old runner (`run_contiguous_folders`) wrote `sync_delay.csv` (one delay per folder). The new runner
   wrote only `sync_affine.json`, so `add_offset_to_audacity_file(...; offset=:auto)` (`run_hydromoth.jl`) and the web
   UI frame offset (`compare_tdoa.jl`) found nothing.
-- **`sync_delay.csv` now** has one row per recorder file:
-  - the old columns first (`delay_s` at the start of that file; video time = recorder time + `delay_s`, without the
-    picture lag, as before);
-  - then `recorder_file`, `video_file` (`*` = joined camera files), `recorder_from_s`, `recorder_to_s`, `offset_s`,
-    `drift_ppm`, `video_lag_s`, which rebuild the exact sync;
-  - `confidence` is left empty.
-  - TDA: Old has 5 rows with per-recording offsets −0.49 … 3.05 s, drift −39 … −53 ppm and lag 0.207 s; B has 3 rows
-    with one shared sync (−38.67 s, +65.8 ppm).
+- **`sync_delay.csv` now** has one row per stretch of a recorder file that one video file filmed. These are the
+  stretches of `_mt2_output_map_2`, the CSV frames' own mapping.
+  - The old columns come first (`delay_s` on the joined timelines at the row's start, as before; `confidence` empty).
+  - Then `recorder_file`, `video_file`, `recorder_from_s`, `recorder_to_s`, `offset_s`, `drift_ppm` and
+    `video_lag_s`, all in file-local time: picture time in `video_file` = `offset_s` + (1 + `drift_ppm`/1e6) ×
+    recorder file time + `video_lag_s`.
+  - Then `recorder_file_start_s` and `video_file_start_s`, the files' starts on the joined timelines.
+  - Player algorithm and worked example: `docs/sync_delay.md`.
+  - TDA: Old has 5 rows, each recording with its own video file, offset and drift, and lag 0.207 s. B has 5 rows,
+    one per (recorder file, GoPro chapter) pair, with one drift (+65.8 ppm).
 - **`combined_*__audacity_video.txt`** (picture time in the joined camera files) and, with render,
   **`combined_*__audacity_rendered.txt`**.
   - TDA Old: all 67,792 click labels map into both.
