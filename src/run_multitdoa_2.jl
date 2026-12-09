@@ -744,31 +744,38 @@ end
 # ---- 2026-12-10: sync_delay.csv (compact, as the old runner's) and Audacity labels in video time ------------------
 
 """
-    _mt2_sync_delay_csv_2(path, folder, info, model, audlist, vidlist, starts, durations)
+    _mt2_sync_delay_csv_2(path, folder, info, model, audlist, vidlist, starts, durations, pts, fps)
 
-`sync_delay.csv`, the compact sync: one row per recorder file. The first three columns are those of the old runner
-(`foldername,delay_s,confidence`; old scripts read `delay_s` of the first row): video time = recorder time + `delay_s`,
-here at the start of that file. Everything to put the recordings back together exactly:
-- video time (camera sound, files joined) = `offset_s` + (1 + `drift_ppm`/1e6) x recorder time, both on the joined
-  timelines, for recorder times from `recorder_from_s` to `recorder_to_s`;
-- the picture of that moment is `video_lag_s` later;
-- `video_file` is the recording's own video file (per-recording sync), or `*` (the camera files joined).
-`confidence` is left empty (the old score has no counterpart; the fit quality is in sync_affine.json).
+`sync_delay.csv`, the compact sync, with one row per stretch of a recorder file that one video file filmed (docs/sync_delay.md):
+- `foldername,delay_s,confidence`: the old runner's columns (old scripts read `delay_s` of the first row): on the joined
+  timelines, video time = recorder time + `delay_s` at the start of the row; `confidence` is left empty;
+- `recorder_file`, `video_file`, `recorder_from_s`, `recorder_to_s`: in that recorder file, from .. to (s, file time)
+  the sound was filmed by that video file;
+- `offset_s`, `drift_ppm`, `video_lag_s`: video file time (s, its own clock, first frame at its first time stamp) of
+  the camera sound = `offset_s` + (1 + `drift_ppm`/1e6) x recorder file time; the picture of that moment is
+  `video_lag_s` later;
+- `recorder_file_start_s`, `video_file_start_s`: where the two files start on the joined timelines (for joined
+  recordings and the `combined_*__audacity_video.txt` labels).
+The stretches are those of `_mt2_output_map_2` (the CSV frames' and the rendered sound's own mapping).
 """
-function _mt2_sync_delay_csv_2(path, folder, info, model, audlist, vidlist, starts, durations)
+function _mt2_sync_delay_csv_2(path, folder, info, model, audlist, vidlist, starts, durations, pts, fps)
     lag = hasproperty(model, :video_lag_s) ? model.video_lag_s : 0.0
-    pieces = hasproperty(model, :pieces) ? model.pieces : nothing
-    pstarts = pieces === nothing ? Float64[] : [p.start for p in pieces]
+    pieces = hasproperty(model, :pieces) ? model.pieces : [(start=-Inf, offset=model.offset, scale=model.scale)]
+    total = sum(length, pts)
+    segs = sort(_mt2_output_map_2(model, starts, durations, pts, fps, total); by=s -> (s.file, s.from_s))
     open(path, "w") do io
-        println(io, "foldername,delay_s,confidence,recorder_file,video_file,recorder_from_s,recorder_to_s,offset_s,drift_ppm,video_lag_s")
-        for (i, a) in enumerate(audlist)
-            t0 = starts[i]
-            p = pieces === nothing ? (offset=model.offset, scale=model.scale, chapter=0) :
-                pieces[clamp(searchsortedlast(pstarts, t0), 1, length(pieces))]
-            vid = hasproperty(p, :chapter) && p.chapter > 0 ? basename(vidlist[p.chapter]) : "*"
-            delay = p.offset + (p.scale - 1) * t0
-            println(io, join([basename(folder), repr(delay), "", basename(a), vid, repr(t0), repr(t0 + durations[i]),
-                repr(p.offset), repr((p.scale - 1) * 1e6), repr(lag)], ','))
+        println(io, "foldername,delay_s,confidence,recorder_file,video_file,recorder_from_s,recorder_to_s,offset_s,drift_ppm," *
+            "video_lag_s,recorder_file_start_s,video_file_start_s")
+        for g in segs
+            p = pieces[g.piece]; R = starts[g.file]
+            G, A = model.timeline === nothing ? (0.0, 0.0) :
+                (Float64(model.timeline[g.chapter].global_start_s), Float64(model.timeline[g.chapter].audio_start_s))
+            vstart = G - A                                     # the video file's time 0 on the joined video timeline
+            vname = model.timeline === nothing ? "*" : basename(vidlist[g.chapter])
+            t = R + g.from_s
+            println(io, join([basename(folder), repr(p.offset + (p.scale - 1) * t), "", basename(audlist[g.file]), vname,
+                repr(g.from_s), repr(g.to_s), repr(p.offset + p.scale * R - vstart), repr((p.scale - 1) * 1e6), repr(lag),
+                repr(R), repr(vstart)], ','))
         end
     end
     return path
@@ -1230,7 +1237,8 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
             total_frames, cal, flag_shape, record, warnings)
         _mt2_audacity(results_dir, results, audlist, starts)
         # 2026-12-10: the compact sync (as the old runner's sync_delay.csv) and the labels in video time
-        _mt2_sync_delay_csv_2(joinpath(results_dir, "sync_delay.csv"), folder, info, sync_model, audlist, vidlist, starts, durations)
+        _mt2_sync_delay_csv_2(joinpath(results_dir, "sync_delay.csv"), folder, info, sync_model, audlist, vidlist, starts,
+            durations, pts, fps)
         record["audacity_video"] = _mt2_audacity_video_2(results_dir, sync_model, fps, pts, total_frames)
         render_failed = false
         if render     # 2026-12-09: _mt2_render_2 (sound placed like the CSV frames); a failure here keeps the CSV results
