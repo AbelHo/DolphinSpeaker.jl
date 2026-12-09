@@ -167,7 +167,14 @@ colours_of(out) = Float64.(vcat(out.pixel_related_impulsive[2][:, 4:6], out.pixe
         global rgb_bands = mine                                        # set after the setter: it is the one used
         @test rgb_bands == mine
         clear_rig_calibration!(); @test rgb_bands == mine              # clear leaves the bands as they are
-        @test apply_analysis_settings!("some_other_rig") === nothing && rgb_bands == mine
+        global rgb_bands_tonal = mine
+        apply_analysis_settings!("some_other_rig")                   # a rig not in the table: the defaults
+        @test rgb_bands == A_B && rgb_bands_tonal === nothing
+        set_device__calf_hk(); @test rgb_bands == OLD                # (config.jl applies this setter when it loads)
+        set_rig_calibration!(joinpath(SCRATCH, "rig_other.json") |> p -> (write(p, replace(read(joinpath(REPO, "rigs",
+            "calf_hk_old.json"), String), "\"calf_hk_old\"" => "\"some_other_rig\"")); p))
+        @test rgb_bands == A_B
+        clear_rig_calibration!()
         global rgb_bands = rgb_bands_fallback()
     end
 end
