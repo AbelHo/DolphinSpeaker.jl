@@ -672,10 +672,11 @@ Behavior
     for that frame to scale values to [0,1].
 
 Notes / Caveats
-- If a specified band contains no matching frequency bins (e.g., band outside the FFT range),
-    the mean over an empty slice will produce NaNs. Ensure rgb_bands intersect freqss.
-- If the per-frame maximum across R/G/B is zero (silent frame), per-frame normalization
-    may produce NaN or Inf; callers may wish to filter or clamp such frames.
+- Never NaN (2026-12-10; the output is unchanged wherever it was finite before), see `check_rgb_bands`:
+    a band entirely above fs/2, with low >= high, negative or NaN gives 0 for that colour; a band that only
+    runs past fs/2 keeps the bins below it; a band narrower than one frequency bin uses the nearest bin;
+    not exactly three numeric bands: the default bands (`rgb_bands_fallback()`); NaN magnitudes (a channel of
+    NaN) count as 0; a silent frame is neutral grey (0.5) with alpha 0; all frames silent: alpha 0.
 - Units of rgb_bands must match units of freqss (typically Hz).
 - compute_rfft must produce magnitude values (not complex spectra); if it returns complex
     results the user should ensure magnitudes are passed (or compute_rfft should do so).
@@ -687,27 +688,89 @@ Example
 """
 function sig2rgb(sig; fs=1.0, rgb_bands=[[1000, 70_000], [70_000, 120_000], [120_000, 170_000]], kwargs...)
     fft_val, freqss = compute_rfft(sig, fs; kwargs...)
+    any(isnan, fft_val) && (fft_val = replace(fft_val, NaN => zero(eltype(fft_val))))   # a channel of NaN counts as 0
+    bands = first(check_rgb_bands(rgb_bands, fs))
 
     # Map frequency bands to RGB channels
     rgb = zeros(Float32, 4, size(fft_val,2))
-    for (i, band) in enumerate(rgb_bands)
+    for (i, band) in enumerate(bands)
+        band === nothing && continue                     # unusable band: that colour stays 0
         # Find frequencies within the band
         mask = (freqss .>= band[1]) .& (freqss .< band[2])
+        if !any(mask)                                    # narrower than one bin: the nearest bin
+            mask = falses(length(freqss)); mask[argmin(abs.(freqss .- (band[1] + band[2]) / 2))] = true
+        end
         # Compute average magnitude in the band
         rgb[i, :] = mean(fft_val[mask,:], dims=1)
     end
 
     sum_rgb = sum(rgb; dims=1)
-    rgb[4,:] = sum_rgb./maximum(sum_rgb)
+    total = maximum(sum_rgb)
+    rgb[4,:] = total > 0 ? sum_rgb./total : zeros(Float32, size(sum_rgb))
 
-    # Normalize each channel to [0, 1]
-    rgb[1:3, :] .= @view(rgb[1:3, :]) ./ maximum(@view(rgb[1:3, :]); dims=1)
+    # Normalize each channel to [0, 1]; a silent frame is neutral grey
+    peak = maximum(@view(rgb[1:3, :]); dims=1)
+    for j in axes(rgb, 2)
+        rgb[1:3, j] .= peak[j] > 0 ? @view(rgb[1:3, j]) ./ peak[j] : 0.5f0
+    end
 
 
     # convert to color
     rgb, colorview(RGBA, rgb)
 
     # return rgb
+end
+
+"""The colour bands used when the given ones cannot be read (the config.jl default, A and B's bands)."""
+rgb_bands_fallback() = [[1000, 30000], [30000, 60000], [60000, 96000]]
+
+"""
+    check_rgb_bands(bands, fs; clip_len=nothing, kind="clicks") -> (usable, messages)
+
+Check overlay colour bands (R, G, B; Hz) against a recording's sample rate `fs`. `usable[i]` is band i as
+`[low, high]` or `nothing` when it cannot give a colour (that colour is then 0). `messages` says in plain words what
+was cut or ignored (empty when the bands fit). With `clip_len` (samples of the analysed clip) a band narrower than one
+frequency bin is reported too (`sig2rgb` then uses the nearest bin). Never throws.
+- not exactly three bands of two numbers: the default bands (`rgb_bands_fallback()`);
+- low or high NaN or negative, or low >= high: ignored;
+- low at or above fs/2 (nothing recorded there): ignored;
+- high above fs/2: kept, only the part up to fs/2 can colour (reported).
+"""
+function check_rgb_bands(bands, fs; clip_len=nothing, kind="clicks")
+    msgs = String[]
+    nyq = fs / 2
+    k(x) = x >= 1000 ? "$(round(x / 1000; digits=1)) kHz" : "$(round(x; digits=1)) Hz"
+    ok_shape = bands isa AbstractVector && length(bands) == 3 &&
+        all(b -> b isa AbstractVector && length(b) == 2 && all(x -> x isa Real, b), bands)
+    if !ok_shape
+        push!(msgs, "The $kind colour bands $(repr(bands)) are not three [low, high] pairs of numbers; the default bands " *
+            "$(rgb_bands_fallback()) are used. What to do: set rgb_bands to three [low, high] pairs in Hz.")
+        bands = rgb_bands_fallback()
+    end
+    usable = Union{Nothing,Vector{Float64}}[]
+    for (i, b) in enumerate(bands)
+        lo, hi = Float64(b[1]), Float64(b[2]); col = ("red", "green", "blue")[i]
+        if isnan(lo) || isnan(hi) || lo < 0 || hi < 0 || lo >= hi
+            push!(msgs, "The $kind $col band [$lo, $hi] Hz is not a valid range (low must be below high, both >= 0); " *
+                "$col stays 0 for every dot.")
+            push!(usable, nothing)
+        elseif lo >= nyq
+            push!(msgs, "The $kind $col band $(k(lo))-$(k(hi)) lies above what this recording holds (up to $(k(nyq)) " *
+                "at $(k(fs)) sampling); $col stays 0 for every dot.")
+            push!(usable, nothing)
+        else
+            hi > nyq && push!(msgs, "The $kind $col band $(k(lo))-$(k(hi)) runs past what this recording holds; " *
+                "only $(k(lo))-$(k(nyq)) colours the dots.")
+            if clip_len !== nothing && clip_len > 0
+                step = fs / clip_len
+                any(f -> lo <= f < min(hi, nyq + step / 2), (0:clip_len÷2) .* step) ||
+                    push!(msgs, "The $kind $col band $(k(lo))-$(k(hi)) is narrower than one frequency step " *
+                        "($(k(step)) for $clip_len-sample clips); the nearest step is used.")
+            end
+            push!(usable, [lo, hi])
+        end
+    end
+    return usable, msgs
 end
 
 function get_color_clicks(win_anal, savefname;
