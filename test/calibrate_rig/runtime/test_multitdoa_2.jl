@@ -169,6 +169,18 @@ end
     set_rig_calibration!(RIG3; registry_location=late)
     @test occursin("No calibration is installed", message(() -> run_contiguous_folders_multitdoa_2(FOLDER3; res_dir=res, methods=["Impulse1_minmax"])))
     @test active_clicker_calibration() === nothing && _rs21_pending_2() !== nothing && rx_vect === rx0
+    # 2026-12-10: dot colour bands set after the rig are used while each folder runs (the detection preset that the
+    # calibration applies per folder does not reset them) and are still set afterwards
+    set_rig_calibration!(RIG3; registry_location=REG3)
+    base_rgb = read_csv(joinpath(out.res_dir2, "detection_pixels__color255_webui__Impulse1_minmax.csv"))
+    mine = [[1000, 20000], [20000, 50000], [50000, 96000]]
+    global rgb_bands = mine
+    out_rgb = run_contiguous_folders_multitdoa_2(FOLDER3; res_dir=joinpath(SCRATCH, "results_per_folder_rgb"),
+        methods=["Impulse1_minmax"], chunk_s=nothing)
+    new_rgb = read_csv(joinpath(out_rgb.res_dir2, "detection_pixels__color255_webui__Impulse1_minmax.csv"))
+    @test rgb_bands == mine && CC.nrow(new_rgb) == CC.nrow(base_rgb) && new_rgb.px == base_rgb.px
+    @test Matrix(new_rgb[:, [:r, :g, :b]]) != Matrix(base_rgb[:, [:r, :g, :b]])
+    global rgb_bands = rgb_bands_fallback()
     # uncalibrated=true ignores the rig set without a recording
     clear_rig_calibration!()
     @test _rs21_pending_2() === nothing

@@ -155,7 +155,9 @@ rx_vect/CHANNELS_RELEVANT/ref_channel come from rig.json and the sample-count de
 clipped below Nyquist. Then imsize/fov_angle from the profile, c/default_c, and the active calibration.
 """
 function _activate_clicker_calibration_2_1!(rig, cal, detection, n_channels, fs)
+    keep = (rgb_bands, rgb_bands_tonal)        # 2026-12-10: the detection preset must not change the dot colour bands
     detection === :dolphin ? set_device__ophk_acoustic_D3() : set_device__ophk_acoustic_D3_clicker()
+    global rgb_bands, rgb_bands_tonal = keep
     record = Dict{String,Any}("detector_preset"=>detection === :dolphin ? "set_device__ophk_acoustic_D3" : "set_device__ophk_acoustic_D3_clicker")
     m = _c21_rx_vect(rig, n_channels)
     if _c21_is_d3(rig) && n_channels == size(rx_vect, 2) && get_relevant_channels(rx_vect) == [3, 4, 5]
