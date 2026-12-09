@@ -1,13 +1,13 @@
 # Dugong contour verifier continuation
 
-## Resume here
+## Completed owner-review comparison
 
-The open task is to finish the **corrected owner-review paired comparison
-at admission floor 0.075**, verify its saved held-date predictions and
-Raven exports, and report its effect relative to the box-only 0.075 run.
-The user asked for exact Raven counts, equal review budgets, eight paired
-date deltas, outcomes for the six owner-corrected chirps, and verification
-of both separately frozen research scanners.
+The corrected run finished from its checkpoints on 9 Dec 2026. Held
+verification and the paired comparison passed for all 150 recordings.
+[REVIEW_COMPARISON_20261209.md](REVIEW_COMPARISON_20261209.md) records
+the exact Raven counts, matched budgets, eight date deltas, the six
+owner-corrected chirps and both frozen scanner receipts. The commands
+below reproduce the comparison from the local artifacts.
 
 **Snapshot at 22:11 MYT on 9 Dec 2026.** The corrected run was active under
 the user service `dugong-contour-raven-corrected-retry.service`. Its
@@ -77,7 +77,7 @@ the clip seam, so there is no pending clarification about these rows.
 The review return is from April development clips and does not supply
 independent continuous coverage.
 
-## If the run completed
+## Recount the completed run
 
 Start in `/home/spin/Documents/GitHub/DolphinSpeaker.jl` on branch `dev2`.
 Use separate output names so the corrected verification cannot overwrite
@@ -108,21 +108,12 @@ The comparator passed a smoke test with box-only on both sides and
 correctly produced zero paired deltas. The original held result was
 recounted and exactly matched `primary_held_verification.json`.
 
-Write a tracked report such as `REVIEW_COMPARISON_20261209.md` from the
-verified outcome. Include the fixed F2 and F1 profiles and the same
-247, 1,233 and 6,166 selection budgets (2, 10 and 50 per hour).
-Show chirp and trill hits, TP, unmatched, FN, precision and F2 at the
-principal cuts. Include paired F2/TP/unmatched changes for all eight
-dates, the six per-selection outcomes at F2 and a useful fixed review
-budget, and separate the official reference from the supplemental
-owner-adjudicated outcome. Compare common scoring arms as well as the
-calibration-selected pipelines if their chosen arms differ. Link exact
-Raven evidence and the local comparison JSON. Summarize durable findings
-in `learnings.md`. Commit only the report and other intended files.
-Use a small, scoped `docs(dugong): …` commit. Do not assume review
-supervision improved F2 before seeing verified counts.
+The reviewed pipeline yielded F2 0.3363 versus box-only 0.3729. The
+tracked [verification receipt](review_held_verification_20261209.json)
+is a copy of the corrected local output. See [learnings.md](learnings.md)
+for the effect on ranking at small review budgets.
 
-## If it failed or is still active
+## Checkpoint recovery record
 
 Inspect these first. A collected service may have an empty or misleading
 status value. The run log and complete output receipts determine success.
@@ -138,7 +129,7 @@ HERDR_ENV=1 HERDR_PANE_ID=wQ:p2N wake-on-exit --status 41366
 The two earlier worker attempts failed with CUDA’s unspecified launch
 failure on different recordings at 19:59:14 and 20:57:43 MYT. The first
 recovery reused all fits and scored the first interrupted file. The
-third worker is running with `--cuda-retries 3`. This retries that exact
+third worker completed with `--cuda-retries 3`. This retries that exact
 transient error by re-executing the same Python worker with the same PID
 and options. Completed, atomic score files are reused. The retry limit
 was tested with a representative exception and subsequent re-raise.
@@ -178,12 +169,11 @@ an ETA after launch and verified watcher registration, then end the
 turn if there is no productive work during a long run. The long-task
 wait and error-log skills were already applied in this conversation.
 
-When the recovery has been verified, archive only the resolved matching
-CUDA records and wrapper exits to `docs/error_archive.log` with their
-resolution. Preserve other entries in `docs/error.log`. The two initial
-corrected-run failures produced records beginning at UTC
+The resolved matching CUDA records and wrapper exits are in the local
+`docs/error_archive.log`. The two initial corrected-run failures produced
+records beginning at UTC
 `2026-12-09T11:59:12.995763+00:00` and
-`2026-12-09T12:57:42.729168+00:00`. There may be further retry records.
+`2026-12-09T12:57:42.729168+00:00`.
 The April cohort comes from
 `/media/spin/anas2/data/marecet/Acoustics-Abel/Hydromoth - PAM/DRC - dugong`.
 Training and scoring resumability depends on that source and the verified

@@ -49,3 +49,14 @@
   739/834 chirps and 218/240 trills and produced 474,346 unmatched
   selections. Recovering more candidates before verification did not solve
   the high-recall ranking bottleneck. [Lower-floor results](LOWER_FLOOR_RESULTS.md).
+
+## 2026-12-09
+
+- The split-eligible review overlay improved subtype predictions on three
+  of six owner-corrected chirps at the F2 cut, with six timing matches in
+  each fit. It lowered the calibration-selected pipeline's held F2 from
+  0.3729 to 0.3363 and yielded fewer matches at 2 and 10 reviews per hour.
+  At 50 reviews per hour it gained 24 matches. Track subtype repair and
+  low-budget event ranking separately. The overlay mixes geometry and
+  label corrections, and five of the six adjudicated calls share a clip.
+  [Paired April review results](REVIEW_COMPARISON_20261209.md).
