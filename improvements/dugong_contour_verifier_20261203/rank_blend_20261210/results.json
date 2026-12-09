@@ -1,0 +1,146 @@
+{
+  "review_2_0.3": {
+    "slots": 247,
+    "box": {
+      "trill": 21,
+      "chirp": 62
+    },
+    "reviewed": {
+      "trill": 31,
+      "chirp": 32
+    },
+    "interleaved": {
+      "trill": 22,
+      "chirp": 49
+    },
+    "union_of_original_matched_target_ids": 124,
+    "gained_vs_box": {
+      "trill": 9,
+      "chirp": 7
+    },
+    "lost_vs_box": {
+      "trill": 8,
+      "chirp": 20
+    }
+  },
+  "review_2_0.5": {
+    "slots": 247,
+    "box": {
+      "chirp": 50,
+      "trill": 14
+    },
+    "reviewed": {
+      "trill": 15,
+      "chirp": 21
+    },
+    "interleaved": {
+      "chirp": 35,
+      "trill": 12
+    },
+    "union_of_original_matched_target_ids": 87,
+    "gained_vs_box": {
+      "chirp": 5,
+      "trill": 4
+    },
+    "lost_vs_box": {
+      "chirp": 20,
+      "trill": 6
+    }
+  },
+  "review_10_0.3": {
+    "slots": 1233,
+    "box": {
+      "chirp": 242,
+      "trill": 88
+    },
+    "reviewed": {
+      "trill": 91,
+      "chirp": 220
+    },
+    "interleaved": {
+      "chirp": 222,
+      "trill": 84
+    },
+    "union_of_original_matched_target_ids": 419,
+    "gained_vs_box": {
+      "chirp": 31,
+      "trill": 7
+    },
+    "lost_vs_box": {
+      "trill": 11,
+      "chirp": 51
+    }
+  },
+  "review_10_0.5": {
+    "slots": 1233,
+    "box": {
+      "chirp": 200,
+      "trill": 68
+    },
+    "reviewed": {
+      "trill": 61,
+      "chirp": 180
+    },
+    "interleaved": {
+      "chirp": 177,
+      "trill": 59
+    },
+    "union_of_original_matched_target_ids": 341,
+    "gained_vs_box": {
+      "chirp": 24,
+      "trill": 3
+    },
+    "lost_vs_box": {
+      "chirp": 47,
+      "trill": 12
+    }
+  },
+  "review_50_0.3": {
+    "slots": 6166,
+    "box": {
+      "trill": 161,
+      "chirp": 541
+    },
+    "reviewed": {
+      "trill": 161,
+      "chirp": 565
+    },
+    "interleaved": {
+      "trill": 156,
+      "chirp": 565
+    },
+    "union_of_original_matched_target_ids": 784,
+    "gained_vs_box": {
+      "trill": 6,
+      "chirp": 44
+    },
+    "lost_vs_box": {
+      "trill": 11,
+      "chirp": 20
+    }
+  },
+  "review_50_0.5": {
+    "slots": 6166,
+    "box": {
+      "chirp": 490,
+      "trill": 139
+    },
+    "reviewed": {
+      "trill": 138,
+      "chirp": 520
+    },
+    "interleaved": {
+      "chirp": 520,
+      "trill": 136
+    },
+    "union_of_original_matched_target_ids": 716,
+    "gained_vs_box": {
+      "trill": 6,
+      "chirp": 48
+    },
+    "lost_vs_box": {
+      "trill": 9,
+      "chirp": 18
+    }
+  }
+}
