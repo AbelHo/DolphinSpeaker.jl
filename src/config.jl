@@ -239,10 +239,11 @@ function _rig_id_now()
     return st === nothing ? nothing : string(something(get(st.info, "rig_id", nothing), ""))
 end
 
-"""Set the analysis globals listed for `rig_id` in ANALYSIS_SETTINGS_BY_RIG (nothing happens for other rigs)."""
+"""Set the analysis globals for `rig_id`: its ANALYSIS_SETTINGS_BY_RIG entry on top of the defaults (a rig that is
+not listed gets the defaults: colour bands 1-30/30-60/60-96 kHz, whistles = clicks)."""
 function apply_analysis_settings!(rig_id)
-    s = rig_id === nothing ? nothing : get(ANALYSIS_SETTINGS_BY_RIG, rig_id, nothing)
-    s === nothing && return nothing
+    rig_id === nothing && return nothing
+    s = merge((; rgb_bands=rgb_bands_fallback(), rgb_bands_tonal=nothing), get(ANALYSIS_SETTINGS_BY_RIG, rig_id, (;)))
     for (k, v) in pairs(s)
         setglobal!(@__MODULE__, k, v)
     end
