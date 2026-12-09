@@ -181,6 +181,23 @@ end
     @test rgb_bands == mine && CC.nrow(new_rgb) == CC.nrow(base_rgb) && new_rgb.px == base_rgb.px
     @test Matrix(new_rgb[:, [:r, :g, :b]]) != Matrix(base_rgb[:, [:r, :g, :b]])
     global rgb_bands = rgb_bands_fallback()
+    # the runner keyword: the same colours as that global, for this run only, recorded in calibration_used.json
+    out_kw = run_contiguous_folders_multitdoa_2(FOLDER3; res_dir=joinpath(SCRATCH, "results_per_folder_rgbkw"),
+        methods=["Impulse1_minmax"], chunk_s=nothing, rgb_bands=mine)
+    kw_rgb = read_csv(joinpath(out_kw.res_dir2, "detection_pixels__color255_webui__Impulse1_minmax.csv"))
+    @test Matrix(kw_rgb[:, [:r, :g, :b]]) == Matrix(new_rgb[:, [:r, :g, :b]]) && rgb_bands == rgb_bands_fallback()
+    cb = out_kw.calibration_used["colour_bands"]
+    @test cb["clicks"] == mine && cb["whistles"] == mine && occursin("runner keyword", cb["from"]) && isempty(cb["problems"])
+    # bands that do not fit (blue above 96 kHz at 192 kHz), in blocks: the run completes, no NaN, one line per
+    # problem in the run's error.txt (not lost with the block folders)
+    out_bad = run_contiguous_folders_multitdoa_2(FOLDER3; res_dir=joinpath(SCRATCH, "results_per_folder_rgbbad"),
+        methods=["Impulse1_minmax"], chunk_s=14, chunk_overlap_s=2.0, rgb_bands=[[1000, 30000], [30000, 60000], [100000, 160000]])
+    bad_rgb = read_csv(joinpath(out_bad.res_dir2, "detection_pixels__color255_webui__Impulse1_minmax.csv"))
+    lines = readlines(joinpath(out_bad.res_dir2, "error.txt"))
+    @test out_bad.calibration_used["status"] == "completed" && !isdir(joinpath(out_bad.res_dir2, "chunks"))
+    @test !any(isnan, Matrix(bad_rgb[:, [:r, :g, :b]])) && all(bad_rgb.b .== 0)
+    @test length(lines) == 2 && occursin("clicks blue band", lines[1]) && occursin("whistles blue band", lines[2])
+    @test length(out_bad.calibration_used["colour_bands"]["problems"]) == 2
     # uncalibrated=true ignores the rig set without a recording
     clear_rig_calibration!()
     @test _rs21_pending_2() === nothing
