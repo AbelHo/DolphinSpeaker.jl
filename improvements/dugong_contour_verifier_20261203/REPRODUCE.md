@@ -1,5 +1,7 @@
 # Run the contour verifier experiment
 
+For the live owner-review comparison, start with the [compaction handoff](HANDOFF.md).
+
 Run from the repository root. The primary experiment uses all 150 inventory
 entries in the two April folders. The historical CNN, April follow-up and June
 evidence remain in their original directories. Generated recordings, proposals,
