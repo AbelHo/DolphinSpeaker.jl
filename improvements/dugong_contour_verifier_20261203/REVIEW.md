@@ -51,9 +51,10 @@ run=improvements/dugong_contour_verifier_20261203
 review="$run/artifacts/review"
 python "$run/import_review_raven.py" \
   "$review/public/human_annotation/20261209_171730.txt" \
-  --out "$review/raven-20261209"
-python "$run/experiment.py" run --tag raven-20261209 \
-  --overlay "$review/raven-20261209/overlay.json" --no-freeze --rotations C A B D
+  --adjudication "$run/review_adjudication_20261209.json" \
+  --out "$review/raven-20261209-corrected"
+python "$run/experiment.py" run --tag raven-20261209-corrected \
+  --overlay "$review/raven-20261209-corrected/overlay.json" --no-freeze --rotations C A B D
 ```
 
 The import checks clip PCM, row geometry, original annotation overlaps

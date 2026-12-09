@@ -15,6 +15,7 @@ from evaluation import final_freeze, held, report
 from features import archive_replay
 from generators import generator_schedule, proposal_path, run as generator_run
 from pilot_run import configure
+from review_reference import adjudicated_records
 from run_job import log_error
 from smoke import smoke
 
@@ -51,7 +52,8 @@ def train(output, records, regions, inventory, name, floor, tag, overlay, device
     split = rotation(name)
     expected = arms if arms else arm_schedule(split, floor, overlay)
     prerequisites(output, regions, split, "fit", wait)
-    root = fit_rotation(output, records, regions, inventory, split, floor, expected, device, workers,
+    fitting_records = adjudicated_records(records, overlay, split.fitting)
+    root = fit_rotation(output, fitting_records, regions, inventory, split, floor, expected, device, workers,
                         tag, overlay)
     if fit_only:
         return root, None

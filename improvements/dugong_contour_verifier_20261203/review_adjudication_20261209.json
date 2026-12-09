@@ -1,0 +1,13 @@
+{
+  "source_sha256": "3300fe1399a4a56cdbe4651549ed1172673958ca498d80eeba6b05d74bf97b8e",
+  "clip_corrections": {"17": "I017"},
+  "confirmed_types": {
+    "40": {"clip": "I036", "label": "chirp", "original_selection": "271", "original_label": "trill"},
+    "41": {"clip": "I036", "label": "chirp", "original_selection": "272", "original_label": "trill"},
+    "42": {"clip": "I036", "label": "chirp", "original_selection": "273", "original_label": "trill"},
+    "43": {"clip": "I036", "label": "chirp", "original_selection": "274", "original_label": "trill"},
+    "44": {"clip": "I036", "label": "chirp", "original_selection": "275", "original_label": "trill"},
+    "68": {"clip": "I051", "label": "chirp", "original_selection": "148", "original_label": "trill"}
+  },
+  "engine_scope": "approximate full marked clip"
+}

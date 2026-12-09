@@ -14,28 +14,29 @@ Raven-based workflow for corrections and any additional selections.
 | Vocalization harmonics | 13 |
 | Uncertain biotic sound | 1 |
 
-Engine and harmonic labels describe sound present in a clip. They were
-kept as observations because vocalizations can occur at the same time.
+Engine annotations indicate approximate boat-engine presence across seven
+unique marked review clips. The marked intervals in the original export
+retain their coordinates for provenance. The working audit records engine
+presence across the full clip. Engine and harmonic labels are diagnostic
+because vocalizations can occur at the same time.
 The uncertain biotic mark was set aside. Empty portions of the exported
 table carry no assumption about review coverage or call absence. No
 hand-marked contour points were available.
 
-## Selections to check
+## Owner-confirmed corrections
 
 The subtype checks below use at least 0.30 time IoU and 0.10 band IoU.
-They identify matching regions with different labels for adjudication.
+The owner confirmed the chirp labels for these six matching regions.
 
 | Review clip | Raven selections | Clip-local starts | Reviewer | Original |
 |---|---:|---|---|---|
 | I036.wav | 40–44 | 0.040, 0.626, 1.276, 1.831, 2.449 s | Chirp | Trill, original selections 271–275 |
 | I051.wav | 68 | 1.900 s | Chirp | Trill, original selection 148 |
 
-Selection **17** spans the concatenation boundary. It covers the last
-28.56 ms of **I016.wav** and the first 53.52 ms of **I017.wav**, at
-2.61–5.21 kHz. Please keep the box within the clip where you heard the
-chirp. These seven rows were set aside from review supervision. No
-reviewer chirp or trill had a strong time-and-band match to an original
-whistle label.
+The owner confirmed **selection 17** belongs to **I017.wav**. The working
+overlay covers the first 53.52 ms of I017 at 2.61–5.21 kHz. Its original
+Raven selection crossed the join between clips. No reviewer chirp or
+trill had a strong time-and-band match to an original whistle label.
 
 Twelve rows had possible event-boundary or segmentation differences.
 For example, I003.wav selections 10 and 11 overlap different parts of a
@@ -48,27 +49,30 @@ harmonic on I055. The audit records all eight repeat pairs.
 
 ## Paired review experiment
 
-Thirty explicit positive boxes were eligible after checking provenance,
-class and segmentation differences, overlap between clips and repeats.
-These comprise 21 chirps and nine trills. Twenty-eight agree with the
-original calls and two are possible additions. Clips selected using an
-archived detector have ancestry across all four date groups and remain
-diagnostic observations. The paired trial uses the established 0.075
-rotations and their original Raven evaluation set.
+Thirty-seven explicit positive boxes passed the corrected import. They
+comprise 28 chirps and nine trills, including 29 agreements with the
+original Raven labels, six confirmed subtype corrections and two possible
+additions. Review clips selected with the archived detector remain
+diagnostic. The corrected subtype replaces the matching original event
+label in each eligible fitting group, preserving its identity and source
+coordinates. The reviewer box supplies the additional geometric mark.
+The official paired score continues to use the original Raven reference.
+A supplemental comparison will use the six confirmed subtype corrections.
 
 | Held rotation | Fitting groups | Review boxes available for fitting |
 |---|---|---:|
-| A | C+D | 20 |
-| B | A+D | 19 |
+| A | C+D | 27 |
+| B | A+D | 24 |
 | C | A+B | 10 |
-| D | B+C | 11 |
+| D | B+C | 13 |
 
 The fitter’s `high` field marks a selection admitted by the import
 rules. The reviewer’s own confidence was unspecified in the Raven
 export. The split audit verified that each rotation accepted only
-items from its fitting groups. The final research scanner manifests
-are separate from this paired experiment.
+items from its fitting groups. The corrected run has its own tag, `raven-20261209-corrected`. It supersedes
+the earlier stopped prep run.
 
-- [Complete annotation audit with Raven row IDs and clip-relative times](artifacts/review/raven-20261209/annotation_audit.json)
-- [Split-safe fitting overlay](artifacts/review/raven-20261209/overlay.json)
-- [Trial log](runs/april_raven_review.log)
+- [Complete annotation audit with Raven row IDs and clip-relative times](artifacts/review/raven-20261209-corrected/annotation_audit.json)
+- [Split-safe fitting overlay](artifacts/review/raven-20261209-corrected/overlay.json)
+- [Owner adjudication](review_adjudication_20261209.json)
+- [Corrected trial log](runs/april_raven_review_corrected.log)
