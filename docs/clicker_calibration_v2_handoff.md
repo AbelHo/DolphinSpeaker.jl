@@ -180,18 +180,35 @@ per-recording affine sync is within ¼ frame; the old constant delay is wrong by
 
 ## 5. Open items and next steps
 
-**Current state (2026-12-09):** all of §5's earlier items are done or superseded. Still open:
-- the tilted-board recording (§9);
-- deciding on "focal from clicks";
-- the user judging the spot-check galleries (Tutti, 2025 old device);
-- Windows/macOS runs;
-- B's remount date;
-- the leftover result folders `TT-shape/TDA_06022026_multitdoa_3_firstrun_errors` and
-  `TDA_06022026_multitdoa_3/B_stopped_partial` (deletable);
-- the user watching the rendered TDA videos (§11) in `TT-shape/TDA_06022026_render_2/{Old,B}` (41 GB with the joined and
-  overlay copies; deletable afterwards);
-- the old device's video with the new colour bands (§12) in `TT-shape/TDA_06022026_render_3/Old`; the check run
-  `TT-shape/TDA_06022026_rgb_check/B` is deletable.
+**Current state (2026-12-10):** all of §5's earlier items are done or superseded. Still open:
+- **Calibration:**
+  - the tilted-board recording (§9);
+  - deciding on "focal from clicks";
+  - the user judging the spot-check galleries (Tutti, 2025 old device);
+  - Windows/macOS runs;
+  - B's remount date.
+- **Rendered video (§11):**
+  - rig A was not rendered (only Old and B);
+  - per-recording videos for the old device instead of one joined video were offered, not decided;
+  - the user still has to watch `TT-shape/TDA_06022026_render_2/{Old,B}` (41 GB; Old there has the old colours) and
+    `TDA_06022026_render_3/Old` (12 GB, the new colour bands).
+- **Colours (§12):**
+  - the ~3 kHz peak in the whistle rows on every device (pump or sync tone?): possibly false whistle detections;
+  - KIV: move all analysis settings to a per-device config file (plan
+    `reviews/plans/rgb-bands-analysis-setting-2026-12-10.md`).
+- **Sync (§12b, §12c):**
+  - `tools/web/sync_player.js` is tested in Node only, not yet in a real browser;
+  - old scripts that read one `delay_s` (`add_offset_to_audacity_file` in `src/run_hydromoth.jl`, `webui_frame_offset`
+    in `src/compare_tdoa.jl`) still ignore drift and per-recording offsets. Updating them waits for the other
+    pending edits in `run_hydromoth.jl`; use the `_video` label files meanwhile.
+- **Deletable result folders** (under `TT-shape/`):
+  - `TDA_06022026_multitdoa_3_firstrun_errors` (1.9 GB);
+  - `TDA_06022026_multitdoa_3/B_stopped_partial` (0.5 GB);
+  - `TDA_06022026_rgb_check` (0.8 GB);
+  - the render folders after watching.
+- **This machine:** machine-check errors continue. Unpinned runs had ffmpeg segfaults on CPUs 12–13, a Julia
+  segfault on CPU 5 and two full crashes (2026-12-09/10); retries succeeded. The user runs at full CPU until
+  further notice; the BIOS update is still pending.
 
 1. **Done (T26, 2026-11-30):** `reviews/plans/calibrate-rig-multitdoa-spotcheck-2026-11-30.md`.
    - **Setters** in `config.jl`: `set_rig_calibration!` (explicit, `force=`), `set_rig_calibration_auto!`,
@@ -477,4 +494,12 @@ Plan: `reviews/plans/rgb-bands-analysis-setting-2026-12-10.md` (first draft `_v0
 - **`error.txt`** now starts afresh with each run of a results folder.
 - **Old scripts:** they still apply one delay, the first row's, so they miss drift and per-recording offsets. Use the
   `_video` label files instead of shifting labels.
+
+### 12c. Syncing raw files yourself (2026-12-10)
+- `docs/sync_simple.md`: two numbers per session (A/B: join the GoPro chapters picture-only with their time stamps,
+  join the Zoom files, merge with one ffmpeg command) or per recording (the old device, with its picture lag).
+- `docs/sync_browser.md` + `tools/web/sync_player.js`: browser playback of the raw files without joining (video as
+  master clock, rate 1/k, gentle correction). Test: `node tools/web/test_sync_player.mjs`; it reproduces every TDA
+  detection's `t_video_s` to within 0.001 µs, and the simulated loop stays within 4.3 ms.
+- `docs/sync_delay.md`: the full table and formulas.
 
