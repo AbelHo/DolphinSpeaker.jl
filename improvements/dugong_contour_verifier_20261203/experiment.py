@@ -138,11 +138,29 @@ def cli():
         stage.add_argument("--fit-only", action="store_true", help="fit weights without opening calibration scores")
         if name == "run":
             stage.add_argument("--no-freeze", action="store_true", help="finish after the held comparison")
+            stage.add_argument("--cuda-retries", type=int, default=0,
+                               help="restart this worker after a CUDA launch failure")
     return parser.parse_args()
 
 
 def main():
     args = cli()
+    try:
+        run(args)
+    except torch.AcceleratorError as error:
+        attempt = int(os.environ.get("DUGONG_CONTOUR_CUDA_ATTEMPT", "0"))
+        if (args.action != "run" or attempt >= args.cuda_retries
+                or "CUDA error: unspecified launch failure" not in str(error)):
+            raise
+        log_error("dugong contour CUDA checkpoint recovery", error, command=sys.argv[1:], attempt=attempt+1)
+        print(f"Restarting CUDA worker from saved recording checkpoints ({attempt+1}/{args.cuda_retries})",
+              flush=True)
+        os.environ["DUGONG_CONTOUR_CUDA_ATTEMPT"] = str(attempt+1)
+        time.sleep(5)
+        os.execv(sys.executable, [sys.executable, "-u", *sys.argv])
+
+
+def run(args):
     os.environ.setdefault("MPLBACKEND", "Agg")
     if args.action == "review-packet":
         return subprocess.run([sys.executable, str(HERE / "packet.py"), *args.review_args], check=True)
