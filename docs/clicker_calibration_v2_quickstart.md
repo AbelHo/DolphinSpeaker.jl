@@ -97,7 +97,10 @@ res = run_contiguous_folders_multitdoa_2(folder; res_dir=res_dir)   # each folde
   `<method>_status.csv` (why a click has no dot, loudness, closure, uncertainty), `calibration_used.json` and
   `sync_affine.json`. Frames count over all video files in order and come from each frame's exact time stamp; a click
   the camera did not film gets no dot (its status row says `in_video=false`). `res_dir` must be outside the recordings
-  folder. `render=true` also makes the joined and overlay videos.
+  folder. `render=true` also makes the joined video, the overlay video and a final video with the recorder sound
+  (`..._overlaid.mkv_DYnormalized-audio.mp4`). Since 2026-12-09 that sound is placed exactly like the CSV frames
+  (per-recording sync, clock drift, picture lag), so a click is heard on the frame where its dot is drawn; frame k
+  of the video is `frame` k of the CSVs. Details: `calibration_used.json` → `render`.
 - Impulse5/6 go through the calibration too: impossible delays get no dot (`impossible_tdoa`) instead of being
   moved to the edge.
 - **Memory and blocks (2026-12-08):** recorder files are processed in 3-minute blocks by default (shorter files as

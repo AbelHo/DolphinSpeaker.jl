@@ -122,7 +122,8 @@ clear_rig_calibration!()                                   # optional: until the
   - `<method>_status.csv` (why a click has no dot);
   - `calibration_used.json` (which profile, why, warnings), `sync_affine.json`.
 
-  The joined and overlay videos are made only with `render=true`.
+  The joined, overlay and final videos are made only with `render=true`; the final video's recorder sound is placed
+  like the CSV frames (per-recording sync, drift and the old device's picture lag), so clicks are heard on their dot's frame.
 - **Preferred method:** `Impulse6_srpPhat`.
 - **Rig from the camera serial instead:** `set_rig_calibration_auto!(folder)` recognises A or B from a folder and chooses
   for that folder now.

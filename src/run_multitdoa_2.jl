@@ -3,7 +3,7 @@
 # - needs an active rig calibration (set_rig_calibration! / set_rig_calibration_auto! in config.jl); ALL methods,
 #   Impulse5/6 included, give directions through it, with a reason for every click that has no pixel;
 # - drift-aware affine sync and exact chapter-aware frames (as run_contiguous_folders_2); no joined video and no
-#   overlay video unless render=true;
+#   overlay video unless render=true (then the recorder sound is placed like the CSV frames: _mt2_render_2);
 # - the same result folder and file names as run_contiguous_folders_multitdoa, plus <method>_status.csv with
 #   per-click quality (used by tools/calibrate_rig_spotcheck.py), calibration_used.json, sync_affine.json.
 # usage: include("run_example.jl"); include("run_multitdoa_2.jl")
@@ -561,7 +561,7 @@ function _mt2_sync(vidlist, audlist, results_dir, rig; refit, sync_spec, allow_c
         delays = first(find_vid_vs_audio_syncdiff_timesegment(vidlist[1], audlist[1]; flag_verbose=false, flag_return_conf=true,
             auto_segment_len=250, flag_norm_rms=true))
     end
-    return info, _mt2_with_pieces(_rc2_sync_from_info(info, delays, vidlist), info), delays
+    return info, _mt2_with_pieces_2(_rc2_sync_from_info(info, delays, vidlist), info, vidlist), delays
 end
 
 """T29 item 10: the sync model with the per-recording pieces of `info` (one affine per recorder file), when it has them."""
@@ -570,6 +570,20 @@ function _mt2_with_pieces(model, info)
     p isa AbstractVector && !isempty(p) || return model
     pieces = [(start=Float64(q["recorder_start_s"]), offset=Float64(q["offset_s"]), scale=Float64(q["scale"])) for q in p]
     return merge(model, (; pieces))
+end
+
+"""
+2026-12-09: `_mt2_with_pieces`, and each piece also knows its own video file: `chapter` = the index in `vidlist` of the
+piece's `video_file` (0 when the sync names none of them). A per-recording piece is then mapped only into its own video
+(`_mt2_frames_2`, `_mt2_output_map_2`): a sound recorded after its own video ended is not filmed, instead of landing on
+the next recording's first frames.
+"""
+function _mt2_with_pieces_2(model, info, vidlist)
+    m = _mt2_with_pieces(model, info)
+    hasproperty(m, :pieces) || return m
+    paths = [abspath(string(v)) for v in vidlist]
+    own(q) = (v = get(q, "video_file", nothing); v isa AbstractString && !isempty(v) ? something(findfirst(==(abspath(v)), paths), 0) : 0)
+    return merge(m, (; pieces=[merge(p, (; chapter=own(q))) for (p, q) in zip(m.pieces, info["pieces"])]))
 end
 
 """Global video time of recorder times `t` (s): one affine, or per piece of a per-recording sync (T29 item 10).
@@ -660,6 +674,7 @@ Frames (0-based, counted over all chapters) for recorder times `t_rec`, from the
 screen at chapter-local time t is the last frame with PTS <= t. A time before a chapter's first frame or after its
 last frame's display time was not filmed: `filmed=false`, the nearest frame, `frame_pts_s=NaN`. `chapter` is the
 1-based chapter. Without a chapter timeline (the constant-delay fallback) the flat `floor(t_video*fps)` is kept.
+A per-recording piece that knows its own video file (`_mt2_with_pieces_2`) is looked up only in that file (2026-12-09).
 """
 function _mt2_frames_2(model, t_rec, fps, pts, total_frames)
     n = length(t_rec)
@@ -673,9 +688,15 @@ function _mt2_frames_2(model, t_rec, fps, pts, total_frames)
     end
     files = model.timeline; starts = [f.global_start_s for f in files]
     cum = cumsum([0; length.(pts)[1:end-1]])
+    pieces = hasproperty(model, :pieces) && all(p -> hasproperty(p, :chapter), model.pieces) ? model.pieces : nothing
+    pstarts = pieces === nothing ? Float64[] : [p.start for p in pieces]
     for k in 1:n
         i = searchsortedlast(starts, tv[k])
         before_first = i == 0
+        if pieces !== nothing      # 2026-12-09: a per-recording piece maps only into its own video file
+            own = pieces[clamp(searchsortedlast(pstarts, t_rec[k]), 1, length(pieces))].chapter
+            0 < own <= length(files) && own != i && (i = own; before_first = false)
+        end
         i = max(i, 1); f = files[i]; P = pts[i]
         isempty(P) && continue
         loc = tv[k] - f.global_start_s + f.audio_start_s
@@ -745,6 +766,230 @@ function _mt2_render(res_dir2, vidlist, audlist, delays, rows_by_method, method;
     return combined
 end
 
+# ---- 2026-12-09: the rendered video with the recorder sound where the CSV puts the frames -------------------------
+# (plan reviews/plans/wondrous-splashing-snail-of-3fd959ff-547f-48f5-aff1-46d2aa223a67.md). _mt2_render (kept) shifted
+# the joined recorder files by one constant: no drift, no per-recording offsets, no picture lag, and the old device's
+# join failed (its camera sound cannot be copied into MP4). Here the video keeps the camera's frames (frame k of the
+# rendered video = `frame` k of the CSVs) and every stretch of recorder sound is placed with the CSVs' own mapping, so a
+# click is heard on the frame where its marker is drawn.
+
+"""Straight line `PTS ≈ a + b*j` (j = 0-based frame of the chapter) through each chapter's frame times (`b = 1/fps`
+when a chapter has fewer than two frames)."""
+function _mt2_chapter_lines_2(pts, fps)
+    map(pts) do P
+        n = length(P)
+        n >= 2 || return (a=n == 1 ? Float64(P[1]) : 0.0, b=1 / Float64(fps))
+        jm = (n - 1) / 2; pm = sum(P) / n
+        b = sum((j - jm) * (P[j+1] - pm) for j in 0:n-1) / sum((j - jm)^2 for j in 0:n-1)
+        (a=pm - b * jm, b=b)
+    end
+end
+
+"""
+    _mt2_output_map_2(model, starts, durations, pts, fps, total_frames; out_line=(a=0.0, b=1/fps)) -> Vector
+
+Where the recorder sound goes in the rendered video, whose frame k is shown at `out_line.a + out_line.b*k`. Recorder
+time t (on the recorder timeline: file i starts at `starts[i]` and lasts `durations[i]`) has the fractional frame
+found as `_mt2_frames_2` finds its frame: sync piece (drift, offset), picture lag, chapter (a per-recording piece only
+in its own video file), with a straight line through each chapter's frame times. One segment per (recorder file,
+sync piece, chapter) overlap: `(; file, from_s, to_s, out_s, rate, piece, chapter)` = recorder file `file` from
+`from_s` to `to_s` (s within the file) plays from `out_s` (s in the rendered video), `rate` s of video per s of
+recorder. Sound from times the camera did not film is left out.
+"""
+function _mt2_output_map_2(model, starts, durations, pts, fps, total_frames; out_line=(a=0.0, b=1 / Float64(fps)))
+    lag = hasproperty(model, :video_lag_s) ? model.video_lag_s : 0.0
+    pieces = hasproperty(model, :pieces) ? model.pieces : [(start=-Inf, offset=model.offset, scale=model.scale)]
+    timeline = model.timeline
+    chapters = if timeline === nothing      # flat frames, floor(t_video*fps), as _mt2_frames_2
+        [(G=0.0, v=0.0, b=1 / Float64(fps), n=Int(total_frames), cum=0)]
+    else
+        lines = _mt2_chapter_lines_2(pts, fps)
+        cum = cumsum([0; length.(pts)[1:end-1]])
+        # v: the video time of the chapter's frame 0 on the straight line (global time = local - audio_start + G)
+        [(G=Float64(f.global_start_s), v=Float64(f.global_start_s) - Float64(f.audio_start_s) + lines[c].a, b=lines[c].b,
+          n=length(pts[c]), cum=cum[c]) for (c, f) in enumerate(timeline)]
+    end
+    segs = NamedTuple[]
+    for (i, r0) in enumerate(starts), (k, p) in enumerate(pieces)
+        r1 = r0 + durations[i]
+        lo = k == 1 ? r0 : max(r0, p.start)                       # times before the first piece use it (_mt2_video_time)
+        hi = k < length(pieces) ? min(r1, pieces[k+1].start) : r1
+        hi > lo || continue
+        own = hasproperty(p, :chapter) ? p.chapter : 0
+        for (c, ch) in enumerate(chapters)
+            ch.n > 0 && (own == 0 || own == c) || continue
+            v0 = ch.v; v1 = ch.v + ch.n * ch.b                       # video times this chapter's frames cover
+            if own == 0 && timeline !== nothing                      # chapter chosen by time, as _mt2_frames_2 does
+                v0 = max(v0, ch.G); c < length(chapters) && (v1 = min(v1, chapters[c+1].G))
+            end
+            t0 = max(lo, (v0 - p.offset - lag) / p.scale); t1 = min(hi, (v1 - p.offset - lag) / p.scale)
+            t1 - t0 > 1e-3 || continue
+            frame0 = ch.cum + (p.scale * t0 + p.offset + lag - ch.v) / ch.b
+            push!(segs, (file=i, from_s=t0 - r0, to_s=t1 - r0, out_s=out_line.a + out_line.b * frame0,
+                rate=p.scale * out_line.b / ch.b, piece=k, chapter=c))
+        end
+    end
+    return sort!(segs; by=s -> s.out_s)
+end
+
+"""Time in the rendered video (s) of recorder time `t` (on the recorder timeline) of recorder file `file`, from the
+segments of `_mt2_output_map_2`; NaN when that sound is not in the video."""
+function _mt2_out_time_2(segs, starts, file, t)
+    x = t - starts[file]
+    for s in segs
+        s.file == file && s.from_s <= x < s.to_s && return s.out_s + s.rate * (x - s.from_s)
+    end
+    return NaN
+end
+
+"""The sample rate (Hz) of the first sound stream of `path`."""
+function _mt2_audio_rate_2(path)
+    a = first(filter(s -> get(s, "codec_type", "") == "audio", get_media_info(path)["streams"]))
+    return parse(Int, string(a["sample_rate"]))
+end
+
+"""
+    _mt2_mux_cmd_2(ffmpeg, video, audlist, rates, segs, duration_s, out_path; out_rate, copy_video, check_wav=nothing)
+
+The ffmpeg command that makes the final video: `video` (its picture only) with the recorder sound laid out by `segs`:
+each segment is cut by samples from its recorder file, its speed set by `asetrate` (rounded to 1 Hz), resampled to
+`out_rate` and placed at its exact sample (`adelay`); the segments are mixed, silence fills the rest, the track is cut
+to `duration_s` and its loudness normalised as `combine_vidau` does (loudnorm). The picture is copied when
+`copy_video`, else encoded as H.264 yuv420p. `check_wav` also writes the laid-out track before loudnorm (for tests).
+Returns `(cmd, max_rounding_s)`: the largest timing error the 1 Hz rounding of a segment's speed gives at its end.
+"""
+function _mt2_mux_cmd_2(ffmpeg, video, audlist, rates, segs, duration_s, out_path; out_rate, copy_video, check_wav=nothing)
+    # full ffmpeg threading (no -filter_threads 1 as combine_vidau has: the segfaults seen were a CPU fault, not ffmpeg)
+    args = String[ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", video]
+    chains = String[]; worst = 0.0
+    n_total = round(Int, duration_s * out_rate)
+    for (k, s) in enumerate(segs)
+        fs = rates[s.file]
+        a = round(Int, s.from_s * fs); b = round(Int, s.to_s * fs)
+        R = round(Int, fs / s.rate)                                  # declared rate: the segment lasts rate x as long
+        worst = max(worst, abs((b - a) / R - (b - a) / fs * s.rate))
+        d = round(Int, s.out_s * out_rate)
+        push!(args, "-i", audlist[s.file])
+        push!(chains, "[$k:a]atrim=start_sample=$a:end_sample=$b,asetpts=PTS-STARTPTS,asetrate=$R,aresample=$out_rate," *
+            "adelay=delays=$(d)S:all=1[s$k]")
+    end
+    tail = "apad=whole_len=$n_total,atrim=end_sample=$n_total"
+    norm = "loudnorm=I=-16:LRA=11:TP=-1.5,aresample=$out_rate"
+    out = isempty(segs) ? String[] : begin
+        mixed = length(segs) == 1 ? "[s1]" : join("[s$k]" for k in eachindex(segs)) * "amix=inputs=$(length(segs)):normalize=0:duration=longest[m];[m]"
+        check_wav === nothing ? [join(chains, ";") * ";" * mixed * tail * "," * norm * "[a]"] :
+            [join(chains, ";") * ";" * mixed * tail * ",asplit=2[pre][chk];[pre]" * norm * "[a]"]
+    end
+    isempty(out) || push!(args, "-filter_complex", out[1])
+    push!(args, "-map", "0:v:0")
+    append!(args, copy_video ? ["-c:v", "copy"] : ["-c:v", "libx264", "-pix_fmt", "yuv420p"])
+    isempty(segs) ? push!(args, "-an") : append!(args, ["-map", "[a]", "-c:a", "aac"])
+    push!(args, out_path)
+    check_wav === nothing || isempty(segs) || append!(args, ["-map", "[chk]", "-c:a", "pcm_f32le", check_wav])
+    return Cmd(args), worst
+end
+
+"""The video files joined into one, picture only (the old device's camera sound, mu-law, cannot be copied into MP4);
+stops when the joined video does not have every frame of the camera files (the markers would be drawn on wrong frames)."""
+function _mt2_join_video_2(res_dir2, vidlist, pts)
+    list = joinpath(res_dir2, "temp_filelist.txt")
+    write(list, join(["file '$(abspath(v))'" for v in vidlist], "\n"))
+    combined = joinpath(res_dir2, "combined__$(join(basename.(vidlist), '_')).mp4")
+    try
+        run(`$(_clicker_call(:pg_ffmpeg)) -nostdin -hide_banner -loglevel error -y -f concat -safe 0 -i $list -map 0:v:0 -an -c copy $combined`)
+    finally
+        rm(list; force=true)
+    end
+    n = length(only(_mt2_pts_tables([combined]))); want = sum(length, pts)
+    n == want || error("The joined video has $n frames but the camera files have $want, so the markers would be drawn on " *
+        "the wrong frames. What to do: check that every video file plays to its end; the CSV files are not affected.")
+    return combined
+end
+
+"""
+render=true (2026-12-09): the joined video (picture only), the overlay of `method` (frames from the CSVs) and the final
+video with the recorder sound placed like the CSVs' frames (sync pieces, drift, picture lag; `_mt2_output_map_2`).
+Returns a record for calibration_used.json (`final_video`, `joined_video`, `overlay_video`, `render_audio`).
+"""
+function _mt2_render_2(res_dir2, vidlist, audlist, starts, durations, sync_model, pts, rows_by_method, method; overlay_radius, warnings)
+    out = Dict{String,Any}("method" => method)
+    combined = _mt2_join_video_2(res_dir2, vidlist, pts)
+    out["joined_video"] = combined
+    if !haskey(rows_by_method, method)
+        push!(warnings, "render: $method was not among the methods run; only the joined video was made")
+        out["final_video"] = nothing
+        return out
+    end
+    csv = joinpath(res_dir2, "overlay_$(method).csv")
+    open(csv, "w") do io
+        writedlm(io, ["frame" "px" "py" "radius" "r" "g" "b" "a" "shape"], ',')
+        writedlm(io, rows_by_method[method], ',')
+    end
+    video = first(filter(s -> get(s, "codec_type", "") == "video", get_media_info(vidlist[1])["streams"]))
+    H, W = Int(video["height"]), Int(video["width"])
+    valid = write_valid_detection_pixels(csv; imsize=(H, W))
+    # only dots that can show: a direction far outside the picture projects to pixels such as 1e10, which the drawer
+    # cannot round to an integer (it stopped the render of rig B on TDA 2026-02-06)
+    drawn = joinpath(res_dir2, "overlay_$(method)_drawn.csv")
+    dv = CSV.read(valid.out_path, DataFrame)
+    r = Float64(overlay_radius)
+    CSV.write(drawn, dv[[(-r <= x <= W + r) && (-r <= y <= H + r) for (x, y) in zip(dv.px, dv.py)], :])
+    tmp = joinpath(res_dir2, "tmp_overlay")
+    over = try
+        overlay_annotations_on_video(drawn, combined, splitext(combined)[1] * "_overlaid.mkv";
+            mode=:VideoIO, radius=overlay_radius, tmpdir=tmp)
+    finally
+        rm(tmp; recursive=true, force=true)
+    end
+    out["overlay_video"] = over
+    merge!(out, _mt2_add_sound_2(combined, over, vidlist, audlist, starts, durations, sync_model, pts; warnings))
+    return out
+end
+
+"""
+    _mt2_add_sound_2(combined, over, vidlist, audlist, starts, durations, sync_model, pts; warnings) -> Dict
+
+The last step of `_mt2_render_2`, on its own so a render can be finished from an existing overlay video: lay the
+recorder sound on the overlay `over` (made from the joined video `combined`) with `_mt2_output_map_2` and write
+`<over>_DYnormalized-audio.mp4`. Returns `final_video` and `render_audio` (segments, lag, rounding).
+"""
+function _mt2_add_sound_2(combined, over, vidlist, audlist, starts, durations, sync_model, pts; warnings)
+    out = Dict{String,Any}()
+    # the overlay's own frame times: the sound is laid on them, whatever rate the writer used
+    P = only(_mt2_pts_tables([over])); total = sum(length, pts)
+    # (rig B on TDA 2026-02-06: 2 extra frames, blank padding at the end by the overlay writer; frame k still = camera k)
+    length(P) == total || push!(warnings, "render: the overlay video has $(length(P)) frames, the camera files $total. " *
+        "Extra frames at the end are padding and change nothing; a frame missing or added inside the video would move the " *
+        "markers and the sound after it, so check the overlay there")
+    line = only(_mt2_chapter_lines_2([P], get_fps(combined)))
+    fps = get_fps(vidlist[1])
+    segs = _mt2_output_map_2(sync_model, starts, durations, pts, fps, total; out_line=line)
+    isempty(segs) && push!(warnings, "render: no recorder sound falls inside the filmed time; the final video has no sound")
+    rates = [_mt2_audio_rate_2(a) for a in audlist]
+    out_rate = min(96000, maximum(rates))                            # AAC's highest rate
+    vs = first(filter(s -> get(s, "codec_type", "") == "video", get_media_info(over)["streams"]))
+    final = string(over, "_DYnormalized-audio.mp4")                  # the name combine_vidau gives
+    part = final * ".part.mp4"
+    cmd, worst = _mt2_mux_cmd_2(_clicker_call(:pg_ffmpeg), over, audlist, rates, segs, length(P) * line.b, part;
+        out_rate, copy_video=get(vs, "pix_fmt", "") == "yuv420p")
+    try
+        run(cmd)
+        mv(part, final; force=true)
+    finally
+        rm(part; force=true)
+    end
+    out["final_video"] = final
+    out["render_audio"] = Dict{String,Any}(
+        "rule" => "the recorder sound is placed with the CSVs' frame mapping (sync pieces, drift, picture lag), so a click " *
+            "is heard on the frame where its marker is drawn; sound from times the camera did not film is left out",
+        "video_lag_s" => hasproperty(sync_model, :video_lag_s) ? sync_model.video_lag_s : 0.0,
+        "sample_rate_hz" => out_rate, "video_frame_s" => line.b, "max_speed_rounding_s" => worst,
+        "segments" => [Dict{String,Any}("recorder_file" => basename(audlist[s.file]), "from_s" => s.from_s, "to_s" => s.to_s,
+            "video_from_s" => s.out_s, "speed_ppm" => (s.rate - 1) * 1e6, "sync_piece" => s.piece, "video_file" => basename(vidlist[s.chapter]))
+            for s in segs])
+    return out
+end
+
 """
     run_contiguous_folders_multitdoa_2(folder; res_dir, methods=MULTITDOA_VARIANTS, render=false,
         closure_max=1.0, max_parallel_files=nothing, uncalibrated=false, ...)
@@ -753,7 +998,9 @@ end
 `res_dir/<folder name>`: `detection_pixels*.csv` (Impulse1 + tonal), one
 `detection_pixels__color255_webui__<method>.csv` per method, `<method>_status.csv`, `multitdoa_summary.csv`, the
 combined audacity labels, `calibration_used.json`, `sync_affine.json`, `frame_map.json`.
-`render=true` also joins the videos and draws `render_method` on them. `uncalibrated=true` allows a run without a
+`render=true` also joins the videos, draws `render_method` on them and adds the recorder sound placed like the CSVs'
+frames (sync pieces, drift, picture lag): `<joined>_overlaid.mkv_DYnormalized-audio.mp4`, details in
+calibration_used.json `render`. `uncalibrated=true` allows a run without a
 rig calibration. Returns `(; results, res_dir2, summary, calibration_used, sync_model, vidlist, audlist)`.
 """
 function run_contiguous_folders_multitdoa_2(folder::AbstractString; res_dir, methods=MULTITDOA_VARIANTS, render=false,
@@ -885,10 +1132,20 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         summary, rows_by_method = _mt2_write(results_dir, results, audlist, starts, methods, detection_types, sync_model, fps, pts,
             total_frames, cal, flag_shape, record, warnings)
         _mt2_audacity(results_dir, results, audlist, starts)
-        if render
-            record["rendered_video"] = _mt2_render(results_dir, vidlist, audlist, sync_model.offset, rows_by_method, render_method; overlay_radius)
+        render_failed = false
+        if render     # 2026-12-09: _mt2_render_2 (sound placed like the CSV frames); a failure here keeps the CSV results
+            try
+                r = _mt2_render_2(results_dir, vidlist, audlist, starts, durations, sync_model, pts, rows_by_method, render_method;
+                    overlay_radius, warnings)
+                record["rendered_video"] = r["final_video"]; record["render"] = r
+            catch err
+                @error "render failed" exception=(err, catch_backtrace())
+                render_failed = true
+                record["rendered_video"] = nothing; record["render_error"] = first(sprint(showerror, err), 2000)
+                push!(warnings, "the rendered video could not be made (render_error); the CSV results are complete")
+            end
         end
-        record["status"] = isempty(errors) ? "completed" : "completed_with_errors"
+        record["status"] = isempty(errors) && !render_failed ? "completed" : "completed_with_errors"
         record["peak_rss_gb"] = round(peak_rss_bytes() / 2^30; digits=2)
         record["finished_utc"] = string(_clicker_call(:_v2_now_utc)); record["elapsed_s"] = time() - T0
         write_used()
