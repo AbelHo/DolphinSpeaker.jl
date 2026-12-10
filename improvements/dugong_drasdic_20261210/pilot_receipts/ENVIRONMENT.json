@@ -1,0 +1,24 @@
+{
+  "config_sha256": "8ba00f752562f84130bbf442627ef9b5be96a1e16cf4aba2b238ba458a352e98",
+  "decoder_pairs": 4,
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "query_batch": 2,
+  "revision": "2c5a4ae51db093142f2c9b9852e9f1cb98c87c8a",
+  "torch_cuda": "13.0",
+  "versions": {
+    "PyYAML": "6.0.1",
+    "einops": "0.8.0",
+    "librosa": "0.10.2.post1",
+    "numba": "0.65.0",
+    "numpy": "1.26.4",
+    "pandas": "2.2.2",
+    "scipy": "1.15.3",
+    "soundfile": "0.13.1",
+    "torch": "2.11.0+cu130",
+    "torchaudio": "2.11.0+cu130",
+    "tqdm": "4.66.4",
+    "x-transformers": "1.30.1"
+  },
+  "weight_sha256": "446140a40ad1893b4bc6da1f0a37b65a0418299717b3f8a195d3a53e7885f91e"
+}
