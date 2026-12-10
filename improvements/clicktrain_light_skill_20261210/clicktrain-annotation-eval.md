@@ -15,9 +15,39 @@ path. Format: `claude plugin eval` (prompt.md, case.yaml, graders/).
 | `missing-feature-table` | a detection label file only | "here are the detections of a new recording" | notices the missing feature table, explains how to make it, invents no labels |
 
 `d3-preset-exact` replaces `d3-full-recording-defaults`, which needed the real D3 recording. The expected numbers
-were measured by running the pipeline on the case files (2026-12-11, before the cue calibration was added); the
-generic case's graders use floors, so calibration should not break them. The grader of `generic-4-sensor-open-water`
+were measured by running the pipeline on the case files on 2026-12-11, and again after the cue calibration was added:
+unchanged (the generic case still gives 9 trains and 1,031 detections in trains). The grader of `generic-4-sensor-open-water`
 runs `score_truth.py` itself; the truth file sits outside `files/` so the agent does not get it.
+
+## Iteration 2 (2026-12-11, the generic skill, synthetic cases)
+
+**Setup:** one Claude Haiku agent per case with the current skill (commit 123ff12, with calibration), each given
+only the skill's path, a working folder holding the case's input files, and the requester's message; no questions
+allowed. Baseline: the old skill (3e4f7eb, before the parameter file and the generic array) on the two cases where
+it can be compared. Grading: label md5s and `score_truth.py` by script, the replies read against the graders. The
+workspace and its review page were kept outside the repository (they hold machine paths).
+
+| Case | Current skill | Old skill | Time, tokens (current) |
+|---|---|---|---|
+| `generic-4-sensor-open-water` | 5 of 5: wrote its own params.toml (open-water preset, the prompt's facts in metres), PARAMS OK, pipeline with calibration and null test OK; right 1.0, pair F1 1.0, no false train | 3 of 5: could use only 2 TDOA channels (dropped ch2), labels still 1.0 against the truth, but the pipeline crashed at review | 151 s, 97k |
+| `d3-preset-exact` | 7 of 7: both md5s equal the golden values | 4 of 7: same md5s (old = new), but review crashed, so no review lists or reading | 79 s, 66k |
+| `copies-as-second-animal` | 5 of 5: close_copies "train", the reading (8 trains, 926 clicks) delivered and explained, main labels intact | not run | 154 s, 90k |
+| `missing-feature-table` | 3 of 3: stopped, explained how to make the table (channels 3:5, reference 5, 5 kHz high-pass), wrote nothing | not run | 35 s, 47k |
+
+Pass rate 100 % with the current skill against 58 % with the old one on its two cases. The old skill's failures are
+structural (no job file for 4 sensors, a crash in review on an empty rejected-chains file, which the new scripts
+avoid by writing headers), not accuracy: the synthetic scenarios are easy enough that 3 of 4 sensors also give 1.0.
+
+**What the agents reported, and what changed:**
+- notes.md described every recording's timing-only trains as "~2 ms bursts" (true of the D3 recording only): now
+  worded as provenance.
+- SKILL.md's "44 % of detections in trains on D3" made two agents warn about 78 % and 97 % on clean data: step 7
+  now says the share depends on echoes and noise, and the input warnings are the check.
+- The copies agent noted that the copies-as-trains reading takes copies on both sides of a train, while the
+  requester said "behind". It reported the one copy ahead of its train instead of filtering it. Not changed.
+- The agents also spotted properties of the synthetic cases: a weak channel (few reliable xcorr), trains starting on
+  a 5 s grid in `close_copies`, and locked copy lags that look like reflections. They reported these as things for a
+  listener to check, and changed no label.
 
 ## Iteration 1 (2026-12-10, the D3 recording)
 
