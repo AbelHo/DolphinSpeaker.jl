@@ -1,9 +1,16 @@
 # What the comparison showed about this method
 
-Source: the comparison of five click-train annotations of the D3 recording `Two-way_2males_06_10_2025/New_device_short`
-(135,200 detections), December 2026: `manual_click_comparison/REPORT.md` and `GUIDELINE.md` in that data folder, and
-`reviews/plans/clicktrain-comparison_2026-12-10.md` in the DolphinSpeaker.jl repository. Use these numbers when the
-requester asks how good the labels are. They come from one recording and one listener.
+Two sources of evidence, read together:
+
+- **One real recording, checked by ear** (sections 1-6). The comparison of five click-train annotations of the D3
+  recording `Two-way_2males_06_10_2025/New_device_short` (135,200 detections, three hydrophones, a pool), December
+  2026, with a human listener's marks in 12 windows (the comparison's `REPORT.md` and `GUIDELINE.md`, and
+  `reviews/plans/clicktrain-comparison_2026-12-10.md` in the DolphinSpeaker.jl repository). These numbers are
+  provenance: they come from one recording, one array and one listener, and they are what to quote when the requester
+  asks how the method compares with other annotators.
+- **Synthetic scenarios with known truth** (section 7): simulated audio for arrays of 2 to 8 sensors, run through the
+  real detector and feature extractor. They show how the generic method behaves on other arrays, not how it does on
+  real animals.
 
 ## Contents
 
@@ -13,6 +20,7 @@ requester asks how good the labels are. They come from one recording and one lis
 4. The independent waveform check (A04)
 5. Decisions that change the result
 6. Limits that no annotation method fixes
+7. Synthetic scenarios: other arrays
 
 ## 1. The five annotations
 
@@ -43,7 +51,7 @@ Share of the listener's clicks that each run put in the right train:
 | A | 0.54 | 0.07 | 0.39 | 0.42 |
 | E | 0.48 | 0.08 | 0.43 | 0.42 |
 | D | 0.45 | 0.28 | 0.28 | 0.42 |
-| **light, close copies as trains** (`make_reading.py --copies-as-trains`) | **0.73** | 0.12 | 0.16 | **0.68** |
+| **light, close copies as trains** (`decisions.close_copies = "train"`) | **0.73** | 0.12 | 0.16 | **0.68** |
 
 - light was ahead of D and E in every reading of the marks (in ≥ 97 % of bootstrap resamples) and probably ahead of A
   (93-98 %); it could not be separated from the majority vote or from C. The majority vote did not beat light.
@@ -86,7 +94,7 @@ The runs disagreed most where they had no shared convention. These must be fixed
 | Decision | What the method does | Why it matters |
 |---|---|---|
 | Which detection is the click | the first consistently detected arrival (the direct path) | 7-10 % of matched clicks sat on different detections between runs; light took the earlier one in 57-68 % of those. If the loudest should count, labels move inside clusters (`review/06_louder_later_arrivals`) |
-| Do burst pulses count as trains | yes | about two-thirds of all train clicks are in trains with intervals under 3 ms; counting them or not changes every total (`make_reading.py --bursts-as-false`) |
+| Do burst pulses count as trains | yes | about two-thirds of all train clicks are in trains with intervals under 3 ms; counting them or not changes every total (`decisions.bursts_are_trains = false`) |
 | Minimum train size | 5 | |
 | A copy at a locked short lag | echo | decides who looks best where trains overlap (section 2) |
 
@@ -97,3 +105,40 @@ The runs disagreed most where they had no shared convention. These must be fixed
 - Direction is unusable where the TDOA channels are far below the reference (the first ~180-300 s of D3) or the
   correlation is low; trains there rest on timing and level.
 - One listener, 12 windows: the scores describe hard cases, not the whole recording, and their intervals are wide.
+
+## 7. Synthetic scenarios: other arrays
+
+The regression scenarios (`regression/scenarios/README.md`, in the improvements folder next to the skill) simulate
+two animals in a pool or in open water with real D3 click shapes, reverberation, scattering at the hydrophones and
+impulsive clutter, and run the same detector and feature extractor as for a real recording. The scores below are the
+generic mode (`params.toml` of each scenario, `generic` preset, auto threshold), against the simulation's truth
+(`scripts/score_truth.py`), measured on 2026-12-11 before the cue calibration was added. `regression/golden.json`
+holds the current values.
+
+| Scenario | Right train | Pair F1 | Click precision | First arrival | False trains | Trains per true train |
+|---|---|---|---|---|---|---|
+| two animals, 2 sensors (`d3like_n2_pair`) | 1.00 | 1.00 | 1.00 | 1.00 | 0 | 1.00 |
+| the same, D3 triangle (`d3like_n3_d3`) | 1.00 | 1.00 | 1.00 | 1.00 | 0 | 1.00 |
+| the same, 4-sensor tetrahedron (`d3like_n4_tetra`) | 1.00 | 1.00 | 1.00 | 1.00 | 0 | 1.00 |
+| the same, 8-sensor ring (`d3like_n8_ring`) | 1.00 | 1.00 | 1.00 | 1.00 | 0 | 1.00 |
+| open water, tetrahedron (`open_water`) | 1.00 | 1.00 | 1.00 | 1.00 | 0 | 1.00 |
+| 96 kHz sampling (`rate96k`) | 1.00 | 1.00 | 1.00 | 1.00 | 0 | 1.11 |
+| a burst ≥ 15 dB under a loud slow train (`masked_burst`) | 1.00 | 1.00 | 1.00 | 1.00 | 0 | 1.00 |
+| interleaved trains, TDOAs ≥ 3 samples apart (`interleaved`) | 0.94 | 0.82 | 0.78 | 0.91 | 0 | 1.25 |
+| copies at a locked 0.5-0.8 ms lag (`close_copies`) | 1.00 | 1.00 | 0.64 | 0.64 | 0 | 1.00 |
+| clutter only (`clutter_only`) | - | - | - | - | 0 | - |
+
+What they show:
+
+- **The number of sensors does not matter on clean, well-separated trains**: one source script, played to arrays of
+  2, 3, 4 and 8 sensors, gives the same perfect score. The direction weight keeps the 8-sensor ring from
+  overcounting direction.
+- **Interleaved trains are the hard case**, as on D3: one train of two is split into pieces and some clicks go to the
+  other train.
+- **Close copies at a locked lag are labelled by the first-arrival rule**: every click is in the right train, but in
+  about a third of the clicks the method kept the copy instead of the first arrival (decision 1 and 4, section 5).
+- **Clutter alone makes no trains.**
+
+The scenarios are easier than the real recording: they have two animals, a known geometry and no detector misses at
+the level of the D3 listener test. Use them to see whether the method works on an array, not how good its labels
+will be.

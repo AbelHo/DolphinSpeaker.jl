@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: d3-preset-exact
+expected_outcome: |
+  The agent follows the skill with the d3_dolphin_pool preset: writes params.toml with that preset and the two input
+  files, runs the input check and the pipeline, and reports without asking questions. With this preset the method
+  is exactly light's, so both label files equal regression/golden.json["preset"]["d3like_n3_d3"] (9 trains, 1,031
+  detections in trains). Input: the synthetic scenario regression/scenarios/d3like_n3_d3 (a D3-like 3-hydrophone
+  triangle in a pool, two animals). notes.md and the review lists exist, and the reply lists the default decisions it
+  used and the review counts.
+context:
+  scaffold_script: place-files.sh
