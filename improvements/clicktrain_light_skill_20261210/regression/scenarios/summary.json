@@ -1,0 +1,426 @@
+{
+ "scenarios": [
+  {
+   "name": "d3like_n3_d3",
+   "gates": {
+    "d3_stats": {
+     "pass": true,
+     "table": {
+      "det_per_s": {
+       "real": 75.76,
+       "tolerance": "ratio in [0.5, 2]",
+       "synthetic": 55.25,
+       "pass": true,
+       "difference": 0.7293
+      },
+      "pp_db_median": {
+       "real": -75.379,
+       "tolerance": "|diff| <= 6 dB",
+       "synthetic": -72.332,
+       "pass": true,
+       "difference": 3.047
+      },
+      "follower_share": {
+       "real": 0.2239,
+       "tolerance": "|diff| <= 0.15",
+       "synthetic": 0.2021,
+       "pass": true,
+       "difference": -0.0218
+      },
+      "xcorr_reliable_share": {
+       "real": 0.2293,
+       "tolerance": "|diff| <= 0.2",
+       "synthetic": 0.1863,
+       "pass": true,
+       "difference": -0.043
+      }
+     },
+     "info": {
+      "pp_db_q": [
+       [
+        -75.596,
+        -72.332,
+        -70.598
+       ],
+       [
+        -78.277,
+        -75.379,
+        -70.641
+       ]
+      ],
+      "noise_rms_db_median": [
+       -107.67,
+       -100.77
+      ],
+      "xcorr_q": [
+       {
+        "xcorr_ch4": [
+         0.4542,
+         0.547,
+         0.6258
+        ],
+        "xcorr_ch3": [
+         0.528,
+         0.57,
+         0.604
+        ]
+       },
+       {
+        "xcorr_ch4": [
+         0.378,
+         0.481,
+         0.621
+        ],
+        "xcorr_ch3": [
+         0.411,
+         0.555,
+         0.742
+        ]
+       }
+      ],
+      "ici_hist_fraction": [
+       [
+        0.0,
+        0.0,
+        0.0,
+        0.0091,
+        0.0128,
+        0.0197,
+        0.3076,
+        0.028,
+        0.0295,
+        0.059,
+        0.1361,
+        0.2494,
+        0.1376,
+        0.0,
+        0.0015,
+        0.0,
+        0.0045,
+        0.0015,
+        0.0038,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        0.0,
+        0.1511,
+        0.1773,
+        0.1936,
+        0.2659,
+        0.0583,
+        0.0357,
+        0.0347,
+        0.028,
+        0.0264,
+        0.0174,
+        0.0065,
+        0.002,
+        0.0008,
+        0.0005,
+        0.0007,
+        0.0006,
+        0.0006
+       ]
+      ],
+      "snr_db_q": [
+       [
+        27.358,
+        30.916,
+        32.1948
+       ],
+       [
+        17.138,
+        21.831,
+        26.956
+       ]
+      ]
+     }
+    },
+    "match_rate": {
+     "min": 0.95,
+     "value": 1.0,
+     "pass": true
+    }
+   },
+   "pass": true,
+   "counts": {
+    "clutter_coherent": 29,
+    "detections": 1326,
+    "kinds": {
+     "first": 1032,
+     "unmatched": 0,
+     "later": 253,
+     "clutter": 41
+    },
+    "clicks_detected": 1032,
+    "arrivals": 84354,
+    "clicks": 1150,
+    "clutter_events": 41
+   }
+  },
+  {
+   "name": "d3like_n2_pair",
+   "gates": {
+    "match_rate": {
+     "min": 0.95,
+     "value": 1.0,
+     "pass": true
+    }
+   },
+   "pass": true,
+   "counts": {
+    "clutter_coherent": 23,
+    "detections": 1358,
+    "kinds": {
+     "first": 1032,
+     "unmatched": 0,
+     "later": 296,
+     "clutter": 30
+    },
+    "clicks_detected": 1032,
+    "arrivals": 84354,
+    "clicks": 1150,
+    "clutter_events": 30
+   }
+  },
+  {
+   "name": "d3like_n4_tetra",
+   "gates": {
+    "match_rate": {
+     "min": 0.95,
+     "value": 1.0,
+     "pass": true
+    }
+   },
+   "pass": true,
+   "counts": {
+    "clutter_coherent": 26,
+    "detections": 1252,
+    "kinds": {
+     "first": 1031,
+     "unmatched": 0,
+     "later": 185,
+     "clutter": 36
+    },
+    "clicks_detected": 1031,
+    "arrivals": 84354,
+    "clicks": 1150,
+    "clutter_events": 36
+   }
+  },
+  {
+   "name": "d3like_n8_ring",
+   "gates": {
+    "match_rate": {
+     "min": 0.95,
+     "value": 0.9986,
+     "pass": true
+    }
+   },
+   "pass": true,
+   "counts": {
+    "clutter_coherent": 22,
+    "detections": 1407,
+    "kinds": {
+     "first": 1032,
+     "unmatched": 2,
+     "later": 345,
+     "clutter": 28
+    },
+    "clicks_detected": 1032,
+    "arrivals": 84354,
+    "clicks": 1150,
+    "clutter_events": 28
+   }
+  },
+  {
+   "name": "close_copies",
+   "gates": {
+    "copy_lag": {
+     "lag_ms_q": [
+      0.5521,
+      0.5677,
+      0.5782
+     ],
+     "min": 0.8,
+     "copy_clicks": 549,
+     "pass": true,
+     "share_0p5_0p8ms": 1.0
+    },
+    "match_rate": {
+     "min": 0.95,
+     "value": 1.0,
+     "pass": true
+    }
+   },
+   "pass": true,
+   "counts": {
+    "clutter_coherent": 16,
+    "detections": 1673,
+    "kinds": {
+     "first": 550,
+     "unmatched": 0,
+     "later": 1098,
+     "clutter": 25
+    },
+    "clicks_detected": 550,
+    "arrivals": 49003,
+    "clicks": 550,
+    "clutter_events": 26
+   }
+  },
+  {
+   "name": "masked_burst",
+   "gates": {
+    "match_rate": {
+     "min": 0.95,
+     "value": 1.0,
+     "pass": true
+    },
+    "masked_level": {
+     "weak_detected_share": 0.93,
+     "min": 15.0,
+     "loud_minus_weak_db": 18.81,
+     "pass": true,
+     "weak_detected_min": 0.5
+    }
+   },
+   "pass": true,
+   "counts": {
+    "clutter_coherent": 22,
+    "detections": 1765,
+    "kinds": {
+     "first": 1085,
+     "unmatched": 0,
+     "later": 649,
+     "clutter": 31
+    },
+    "clicks_detected": 1085,
+    "arrivals": 78625,
+    "clicks": 1120,
+    "clutter_events": 31
+   }
+  },
+  {
+   "name": "interleaved",
+   "gates": {
+    "interleaved_tdoa": {
+     "median_tdoa_src2": [
+      4.89,
+      1.78,
+      0.0
+     ],
+     "median_tdoa_src1": [
+      -4.69,
+      -0.74,
+      0.0
+     ],
+     "min": 3.0,
+     "pass": true,
+     "max_channel_separation_samples": 9.58
+    },
+    "match_rate": {
+     "min": 0.95,
+     "value": 1.0,
+     "pass": true
+    }
+   },
+   "pass": true,
+   "counts": {
+    "clutter_coherent": 17,
+    "detections": 1941,
+    "kinds": {
+     "first": 1251,
+     "unmatched": 0,
+     "later": 666,
+     "clutter": 24
+    },
+    "clicks_detected": 1251,
+    "arrivals": 89105,
+    "clicks": 1270,
+    "clutter_events": 24
+   }
+  },
+  {
+   "name": "open_water",
+   "gates": {
+    "match_rate": {
+     "min": 0.95,
+     "value": 1.0,
+     "pass": true
+    }
+   },
+   "pass": true,
+   "counts": {
+    "clutter_coherent": 26,
+    "detections": 1067,
+    "kinds": {
+     "first": 1031,
+     "unmatched": 0,
+     "later": 0,
+     "clutter": 36
+    },
+    "clicks_detected": 1031,
+    "arrivals": 71700,
+    "clicks": 1150,
+    "clutter_events": 36
+   }
+  },
+  {
+   "name": "clutter_only",
+   "gates": {
+    "match_rate": {
+     "min": 0.95,
+     "value": 1.0,
+     "pass": true
+    }
+   },
+   "pass": true,
+   "counts": {
+    "clutter_coherent": 171,
+    "detections": 233,
+    "kinds": {
+     "first": 0,
+     "unmatched": 0,
+     "later": 0,
+     "clutter": 233
+    },
+    "clicks_detected": 0,
+    "arrivals": 0,
+    "clicks": 0,
+    "clutter_events": 234
+   }
+  },
+  {
+   "name": "rate96k",
+   "gates": {
+    "match_rate": {
+     "min": 0.95,
+     "value": 1.0,
+     "pass": true
+    }
+   },
+   "pass": true,
+   "counts": {
+    "clutter_coherent": 26,
+    "detections": 1464,
+    "kinds": {
+     "first": 1031,
+     "unmatched": 0,
+     "later": 397,
+     "clutter": 36
+    },
+    "clicks_detected": 1031,
+    "arrivals": 84354,
+    "clicks": 1150,
+    "clutter_events": 36
+   }
+  }
+ ],
+ "git_commit": "4570475",
+ "julia_version": "1.12.6",
+ "outdir_bytes": 2075693,
+ "seconds": 48.7
+}

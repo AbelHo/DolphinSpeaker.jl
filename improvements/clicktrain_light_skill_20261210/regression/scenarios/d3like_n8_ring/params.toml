@@ -1,0 +1,41 @@
+# Scenario d3like_n8_ring (synthetic, regression/make_scenarios.jl)
+preset = "generic"
+
+[inputs]
+features_csv = "features.csv.gz"
+labels_txt = "detections__audacity.txt"
+out_dir = "out"
+min_detections = 200
+
+[array]
+sample_rate_hz = 192000.0
+sound_speed_m_s = 1540.0
+ref_channel = 8
+
+[[array.sensors]]
+channel = 1
+position_m = [0.25, 0.0, 0.0]
+[[array.sensors]]
+channel = 2
+position_m = [0.1433941, 0.204788, 0.0]
+[[array.sensors]]
+channel = 3
+position_m = [-0.1433941, 0.204788, 0.0]
+[[array.sensors]]
+channel = 4
+position_m = [-0.25, 0.0, 0.0]
+[[array.sensors]]
+channel = 5
+position_m = [-0.1433941, -0.204788, 0.0]
+[[array.sensors]]
+channel = 6
+position_m = [0.125, -0.2165064, 0.0]
+[[array.sensors]]
+channel = 7
+position_m = [0.05, 0.08, 0.2]
+[[array.sensors]]
+channel = 8
+position_m = [-0.06, -0.1, -0.18]
+
+[features]
+max_tdoa_ms = 0.3734
