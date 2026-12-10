@@ -116,7 +116,8 @@ With the `generic` and `odontocete_open_water` presets the pipeline (step 5) run
 - **nulltest**: shifts every detection time at random, reruns the tracker, and sets the timing threshold that
   accepts a train without direction support.
 
-You do not run them separately. They add a few minutes. The notes (`OUT/notes.md`) say where the values came from.
+You do not run them separately. The calibration takes seconds; the null test takes about as long as the tracker
+again (about 6 minutes per 135,000 detections). The notes (`OUT/notes.md`) say where the values came from.
 If the null test recommends a threshold of 5 or more, chance chains are strong on this recording: tell the requester
 that the timing-only trains (`review/02_low_evidence_trains`) need a person to check them. The D3 preset uses light's
 values and skips both steps.
@@ -127,9 +128,10 @@ values and skips both steps.
 bash SKILL/scripts/run_pipeline.sh OUT/params.toml
 ```
 
-- It takes about 2-3 minutes per 135,000 detections on a desktop (more with calibration and the null test). That is
-  longer than many shell tools allow by default (Claude Code's Bash tool: 2 minutes), so give the call a 10-minute
-  timeout (600000 ms), or run it in the background and wait for it to end. If a call times out, check
+- It takes about 2-3 minutes per 135,000 detections on a desktop, and about 9 with the null test (the generic and
+  open-water presets). That is longer than many shell tools allow by default (Claude Code's Bash tool: 2 minutes):
+  run it in the background and wait for it to end, or, for a small table, give the call a 10-minute timeout
+  (600000 ms). If a call times out, check
   `OUT/work/pipeline.log` before doing anything: the run may still be going. Never start a second copy on the same
   `OUT` while one is running.
 - Success: `VALIDATION OK: ...` and, at the end, `PIPELINE OK`.
@@ -155,7 +157,7 @@ If the requester changes a decision afterwards, edit `[decisions]` and rerun the
 - Sanity of the counts (`OUT/notes.md`, "Result"). No trains at all, or nearly every detection in a train, means
   the parameter file is wrong (channels, positions, sample rate): recheck step 2 and rerun. On the D3 pool recording
   44 % of detections were train clicks.
-- With the D3 preset on the D3 recording `Two-way_2males_06_10_2025/New_device_short` (135,200 detections) the
+- With the D3 preset on the recording the method was built on (`references/findings.md`, 135,200 detections) the
   result must be 1,204 trains and 59,774 train clicks: the original light labels. Any other count there means
   something changed.
 - Read `OUT/review/summary.md` for the review counts. Do not change labels because of them: they are for a person to
@@ -171,7 +173,7 @@ Click trains for <recording>: done, validation OK.
 - <N> trains, <K> detections in trains (<p> %); false: echo <n>, noise <n>, multipath <n>, weak <n>, tonal <n>
 - Decisions: arrival <...>; bursts <...>; minimum <...> clicks; close copies <...> (defaults used: <which>, if any)
 - Scenario: preset <...>; <N> sensors, reference ch<r>, <rate> Hz, sound speed <c> m/s (assumed: <which facts>)
-- Cues and threshold: <from notes.md: calibrated / preset; null test X / fixed>
+- Cues and threshold: <from notes.md: calibrated / preset; null test X / fixed; any cue that fell back or was clipped>
 - Other readings: OUT/reading_<name>/ (<N> trains), or none
 - Least certain (listening lists in OUT/review/): <counts from review/summary.md, one short line each>
 - Input warnings: <WARNING lines from step 3>, or none
