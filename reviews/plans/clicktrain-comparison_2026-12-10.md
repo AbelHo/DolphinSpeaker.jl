@@ -324,6 +324,12 @@ None. The user's answers of 2026-12-10 are folded into sections 0, 5, 6 and 9.
   "pending listening set" and conclusion 4 wait for the labels. Next on the user's export
   (`review/user_labels_<date>.*`): lead2 scores (6.4) and makes figure 10; lead1 revises the summary, conclusions,
   GUIDELINE verdicts, and runs the final review.
+- Update 2026-12-10 late: the presence set was superseded by the association set (section 14). The user has the
+  association pack (20 frozen windows, phases A/B). On the user's export `review/user_assoc_<date>.json`: lead2 runs
+  run_all.sh (assoc_score.py + report_assoc.py + figure 10) and pastes `data/report_section5_tables.md` into
+  REPORT section 5; lead1 then writes conclusion 4 (which run assigns clicks best, overall and at overlap times; the
+  consensus against single runs), revises the GUIDELINE claims marked [listening set] from the overlap and
+  second_source windows, and runs the final review.
 - Names: lead1 = hagent `clicktrain-lead1` (pane wQ:pW), lead2 = `clicktrain-lead2` (pane wQ:p3B). Old names
   clicktrain-lead-1108a / -1110a are unbound.
 - Not committed yet (section 10): `src/click_features.jl`, `tools/clicktrain_agent_template/`, this file,
