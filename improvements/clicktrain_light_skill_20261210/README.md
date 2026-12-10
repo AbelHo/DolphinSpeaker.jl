@@ -8,6 +8,40 @@ the right train in the December 2026 comparison of five annotations of the D3 re
 known truth. The algorithm is in scripts: the agent's job is to describe the scenario, run, check and report, so a
 small model can do it.
 
+## In one minute: what is fixed, and what the agent still decides
+
+**The labelling is deterministic.** `run_pipeline.sh params.toml` runs scripts only:
+1. input check;
+2. cue calibration;
+3. tracker;
+4. slow pass;
+5. null test;
+6. acceptance and echo tagging;
+7. validation;
+8. review lists;
+9. readings;
+10. notes.
+
+The same inputs and parameter file always give byte-identical labels. The agent writes no algorithm, sets no
+weights and edits no labels. The method's numbers are either:
+- fitted per recording (cue statistics: `calibrate.py`; acceptance threshold: the null test);
+- derived from the array geometry (TDOA limits, baseline scaling);
+- fixed structural constants.
+
+**What the agent still does** is fill in one parameter file and make a few choices that a script cannot know:
+
+| Choice | Source | Default if nobody answers |
+|---|---|---|
+| Array and scenario facts: sensor positions, channels, reference, sample rate, sound speed, lag search, species interval range, echo delays | the requester, the device, the recording's header | none for geometry: it asks or stops; the others have documented defaults |
+| Preset: `d3_dolphin_pool` (light's values exactly), `odontocete_open_water` or `generic` | the device and the site | `generic` |
+| Four labelling conventions: which arrival is "the click", whether bursts are trains, minimum train size, whether close copies are echoes or a second animal | the requester | first arrival, yes, 5, both readings delivered |
+| Whether to apply the fitted timing spreads (`calibration.fit_timing_spread`) | `calibration.md` (a TIMING HINT at a factor of 1.5 or more) or a species with fast-changing intervals | off |
+
+After that, the agent runs the pipeline, checks the validation and the calibration report, and reports in a fixed
+template, with the counts and the listening lists for the places a table cannot decide. These choices change the
+parameter file, never the algorithm. So two agents given the same facts and answers produce the same labels: the
+Haiku test runs reproduced the reference md5s.
+
 ## What the skill does
 
 - **Input**: a detection label file (Audacity format) and the click feature table made from it
