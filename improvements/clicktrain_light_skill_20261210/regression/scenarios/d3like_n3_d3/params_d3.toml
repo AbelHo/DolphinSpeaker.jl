@@ -1,0 +1,9 @@
+# Scenario d3like_n3_d3, scored with the D3 preset (old = new check): the array values come from the preset.
+preset = "d3_dolphin_pool"
+
+[inputs]
+features_csv = "features.csv.gz"
+labels_txt = "detections__audacity.txt"
+out_dir = "out_d3"
+min_detections = 200
+

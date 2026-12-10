@@ -1,0 +1,366 @@
+{
+ "detection": {
+  "band_pass_hz": [
+   5000.0,
+   "Inf"
+  ],
+  "threshold": 6.22200995114142e-5,
+  "ratio": 9,
+  "dist_samples": 77,
+  "ref_channel": 5
+ },
+ "noise_seed": 10005,
+ "gates": {
+  "copy_lag": {
+   "lag_ms_q": [
+    0.5521,
+    0.5677,
+    0.5782
+   ],
+   "min": 0.8,
+   "copy_clicks": 549,
+   "pass": true,
+   "share_0p5_0p8ms": 1.0
+  },
+  "match_rate": {
+   "min": 0.95,
+   "value": 1.0,
+   "pass": true
+  }
+ },
+ "seconds": {
+  "total": 3.3,
+  "simulate": 1.2
+ },
+ "stats": {
+  "ici_hist_edges_s": [
+   0.0001,
+   0.00015848931924611142,
+   0.00025118864315095795,
+   0.00039810717055349735,
+   0.000630957344480193,
+   0.001,
+   0.001584893192461114,
+   0.0025118864315095794,
+   0.003981071705534973,
+   0.00630957344480193,
+   0.010000000000000002,
+   0.015848931924611134,
+   0.025118864315095794,
+   0.039810717055349734,
+   0.06309573444801933,
+   0.1,
+   0.15848931924611134,
+   0.251188643150958,
+   0.39810717055349726,
+   0.6309573444801932,
+   1.0
+  ],
+  "n_detections": 1673,
+  "noise_rms_db_median": -107.56,
+  "xcorr_q": {
+   "xcorr_ch4": [
+    0.446,
+    0.484,
+    0.553
+   ],
+   "xcorr_ch3": [
+    0.508,
+    0.538,
+    0.575
+   ]
+  },
+  "ici_hist_fraction": [
+   0.0,
+   0.0,
+   0.0,
+   0.3283,
+   0.0006,
+   0.0006,
+   0.3295,
+   0.0012,
+   0.0012,
+   0.003,
+   0.009,
+   0.1591,
+   0.1633,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0018,
+   0.0006,
+   0.0018
+  ],
+  "follower_share": 0.0926,
+  "xcorr_reliable_share": 0.0102,
+  "ici_below_0p1ms_fraction": 0.0,
+  "pp_db_q": [
+   -71.14,
+   -70.313,
+   -68.399
+  ],
+  "det_per_s": 83.65,
+  "duration_s": 20.0,
+  "snr_db_q": [
+   31.55,
+   32.985,
+   34.404
+  ]
+ },
+ "pool": {
+  "refl_surface": -0.95,
+  "W": 10.0,
+  "refl_bottom": 0.6,
+  "D": 4.0,
+  "L": 20.0,
+  "refl_wall": 0.6
+ },
+ "git_commit": "4570475",
+ "name": "close_copies",
+ "julia_version": "1.12.6",
+ "features": {
+  "band_edges_hz": [
+   0.0,
+   5000.0,
+   10000.0,
+   20000.0,
+   30000.0,
+   40000.0,
+   50000.0,
+   60000.0,
+   70000.0,
+   80000.0,
+   96000.0
+  ],
+  "channels": [
+   3,
+   4,
+   5
+  ],
+  "max_tdoa_s": 0.00015,
+  "ref_channel": 5
+ },
+ "array": {
+  "name": "n3_d3",
+  "d3_layout": true,
+  "positions_m": [
+   [
+    0.09,
+    -0.0519615,
+    0.0
+   ],
+   [
+    0.0,
+    0.103923,
+    0.0
+   ],
+   [
+    -0.09,
+    -0.0519615,
+    0.0
+   ]
+  ],
+  "channels": [
+   3,
+   4,
+   5
+  ],
+  "aperture_m": 0.18,
+  "ref_channel": 5
+ },
+ "duration_s": 20.0,
+ "array_pos": [
+  1.5,
+  5.0,
+  1.5
+ ],
+ "simulation": {
+  "a0_db": -11.0,
+  "clutter_amp": [
+   9.59865e-5,
+   0.0009598650000000001
+  ],
+  "clutter_incoherent": 0.3,
+  "sound_speed_m_s": 1540.0,
+  "A0": 0.0007214045686181747,
+  "clutter_rate_per_s": 1.5,
+  "templates": "material templates.csv, 10 picked with seed 1001",
+  "noise": "independent per sensor, mean material spectrum",
+  "realism": {
+   "hyd_scatter": 0.5,
+   "offaxis_lowpass": true,
+   "reverb_level": 0.1,
+   "lowpass_cutoffs": [
+    60000.0,
+    40000.0,
+    25000.0
+   ]
+  },
+  "noise_db": 0.0
+ },
+ "seed": 101,
+ "sample_rate_hz": 192000,
+ "sources": [
+  {
+   "name": "A",
+   "trains": [
+    {
+     "level": 4.0,
+     "t0": 0.4,
+     "ici": 0.03,
+     "n": 120,
+     "heading": [
+      -1.0,
+      0.0,
+      -0.27
+     ],
+     "ici_drift": 0.001,
+     "tmpl": 1
+    },
+    {
+     "level": 4.0,
+     "t0": 5.0,
+     "ici": 0.022,
+     "n": 160,
+     "heading": [
+      -1.0,
+      0.0,
+      -0.27
+     ],
+     "ici_drift": -0.001,
+     "tmpl": 2
+    },
+    {
+     "level": 4.0,
+     "t0": 10.0,
+     "ici": 0.038,
+     "n": 100,
+     "heading": [
+      -1.0,
+      0.0,
+      -0.25
+     ],
+     "ici_drift": 0.0,
+     "tmpl": 3
+    },
+    {
+     "level": 4.0,
+     "t0": 15.0,
+     "ici": 0.026,
+     "n": 170,
+     "heading": [
+      -1.0,
+      0.0,
+      -0.3
+     ],
+     "ici_drift": 0.0005,
+     "tmpl": 4
+    }
+   ],
+   "waypoints_rel": [
+    [
+     0.0,
+     [
+      2.8,
+      0.3,
+      -0.5
+     ]
+    ],
+    [
+     10.0,
+     [
+      3.3,
+      -0.2,
+      -0.5
+     ]
+    ],
+    [
+     20.0,
+     [
+      2.9,
+      -0.3,
+      -0.5
+     ]
+    ]
+   ]
+  }
+ ],
+ "trains": [
+  {
+   "t0": 0.4,
+   "burst": false,
+   "n_later": 238,
+   "level": 4.0,
+   "animal": "A",
+   "t_end": 4.1891,
+   "train": 1,
+   "src": 1,
+   "n_clicks": 120,
+   "ici_ms_median": 31.822,
+   "beam_angle_median_deg": 25.1,
+   "n_first": 120,
+   "direct_amp_db_median": -73.9
+  },
+  {
+   "t0": 5.0,
+   "burst": false,
+   "n_later": 320,
+   "level": 4.0,
+   "animal": "A",
+   "t_end": 8.2356,
+   "train": 2,
+   "src": 1,
+   "n_clicks": 160,
+   "ici_ms_median": 20.328,
+   "beam_angle_median_deg": 24.2,
+   "n_first": 160,
+   "direct_amp_db_median": -73.54
+  },
+  {
+   "t0": 10.0,
+   "burst": false,
+   "n_later": 200,
+   "level": 4.0,
+   "animal": "A",
+   "t_end": 13.762,
+   "train": 3,
+   "src": 1,
+   "n_clicks": 100,
+   "ici_ms_median": 38.0,
+   "beam_angle_median_deg": 23.2,
+   "n_first": 100,
+   "direct_amp_db_median": -72.73
+  },
+  {
+   "t0": 15.0,
+   "burst": false,
+   "n_later": 340,
+   "level": 4.0,
+   "animal": "A",
+   "t_end": 19.5838,
+   "train": 4,
+   "src": 1,
+   "n_clicks": 170,
+   "ici_ms_median": 27.115,
+   "beam_angle_median_deg": 26.6,
+   "n_first": 170,
+   "direct_amp_db_median": -75.87
+  }
+ ],
+ "pass": true,
+ "counts": {
+  "clutter_coherent": 16,
+  "detections": 1673,
+  "kinds": {
+   "first": 550,
+   "unmatched": 0,
+   "later": 1098,
+   "clutter": 25
+  },
+  "clicks_detected": 550,
+  "arrivals": 49003,
+  "clicks": 550,
+  "clutter_events": 26
+ }
+}

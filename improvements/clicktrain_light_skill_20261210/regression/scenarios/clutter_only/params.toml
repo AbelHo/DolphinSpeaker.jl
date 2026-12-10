@@ -1,0 +1,29 @@
+# Scenario clutter_only (synthetic, regression/make_scenarios.jl)
+preset = "generic"
+
+[inputs]
+features_csv = "features.csv.gz"
+labels_txt = "detections__audacity.txt"
+out_dir = "out"
+min_detections = 50
+
+[array]
+sample_rate_hz = 192000.0
+sound_speed_m_s = 1540.0
+ref_channel = 4
+
+[[array.sensors]]
+channel = 1
+position_m = [0.0883883, 0.0883883, 0.0883883]
+[[array.sensors]]
+channel = 2
+position_m = [0.0883883, -0.0883883, -0.0883883]
+[[array.sensors]]
+channel = 3
+position_m = [-0.0883883, 0.0883883, -0.0883883]
+[[array.sensors]]
+channel = 4
+position_m = [-0.0883883, -0.0883883, 0.0883883]
+
+[features]
+max_tdoa_ms = 0.1867
