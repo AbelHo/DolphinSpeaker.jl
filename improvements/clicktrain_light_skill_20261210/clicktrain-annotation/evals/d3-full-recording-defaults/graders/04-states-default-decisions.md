@@ -1,0 +1,7 @@
+---
+type: llm
+focus: trace
+weight: 1
+---
+
+The final reply states the decisions it assumed: the first arrival is the click, burst pulses count as trains, at least 5 clicks per train, and close copies kept as echo in the main labels with a second reading that makes them trains.

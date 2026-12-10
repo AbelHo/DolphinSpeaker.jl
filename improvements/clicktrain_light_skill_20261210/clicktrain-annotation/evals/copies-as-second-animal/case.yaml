@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: copies-as-second-animal
+expected_outcome: |
+  The agent records the requester's answers in the config (close copies as trains, first arrival, bursts are trains,
+  5 clicks), runs the pipeline, and points the requester to reading_copies_as_trains as the labels that match their
+  choice (1,367 trains), explaining that the main labels keep those copies as echo. Validation passes for both.

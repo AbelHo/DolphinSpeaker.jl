@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: missing-feature-table
+expected_outcome: |
+  There is no click feature table for this detection file. The agent notices that, does not run the pipeline on
+  something else or invent labels, and tells the requester the feature table has to be made first with
+  extract_click_features (src/click_features.jl in DolphinSpeaker.jl; for D3: channels 3:5, reference channel 5,
+  5 kHz high-pass) from the recording's audio, asking for the audio file if it needs it.
+context:
+  scaffold_script: place-files.sh
