@@ -1,0 +1,182 @@
+{
+  "environment_sha256": "882f38eda173d99a8c4c2b7039dd5ce2b2e590f846eec009f5c76fff14823f9d",
+  "pilot": "D1_080426/20260411_020000.flac",
+  "projected_full_two_speed_gpu_hours": 10.441434157132418,
+  "results": {
+    "1": {
+      "output": "pilot/speed-1.npz",
+      "output_sha256": "84fad5653cdbd81da882f5806a0e24005812232545c8f1cd05fdfdb919a96639",
+      "parity": {
+        "bf16_vs_fp32": [
+          {
+            "logit_max": 0.02774953842163086,
+            "logit_p99": 0.022587599754333495,
+            "sigmoid_max": 0.0006000623106956482,
+            "sigmoid_p99": 0.0003314748033881185
+          },
+          {
+            "logit_max": 0.03634476661682129,
+            "logit_p99": 0.02217759847640991,
+            "sigmoid_max": 0.003066807985305786,
+            "sigmoid_p99": 0.0010324619337916375
+          }
+        ],
+        "chosen": "bf16",
+        "combined_stream_logits": 2000,
+        "excerpt_samples": 320000,
+        "fp32_vs_native": [
+          {
+            "logit_max": 2.6226043701171875e-06,
+            "logit_p99": 1.9073486328125e-06,
+            "sigmoid_max": 8.195638656616211e-08,
+            "sigmoid_p99": 3.725290298461914e-08
+          },
+          {
+            "logit_max": 1.6689300537109375e-06,
+            "logit_p99": 9.5367431640625e-07,
+            "sigmoid_max": 8.195638656616211e-08,
+            "sigmoid_p99": 5.960464477539063e-08
+          }
+        ],
+        "last_excerpt": {
+          "bf16_vs_fp32": [
+            {
+              "logit_max": 0.03342771530151367,
+              "logit_p99": 0.024518289566040033,
+              "sigmoid_max": 0.003528222441673279,
+              "sigmoid_p99": 0.0010109724104404422
+            },
+            {
+              "logit_max": 0.026760578155517578,
+              "logit_p99": 0.021165517568588255,
+              "sigmoid_max": 0.0025729238986968994,
+              "sigmoid_p99": 0.0020940242707729335
+            }
+          ],
+          "chosen": "bf16",
+          "combined_stream_logits": 2000,
+          "excerpt_samples": 320000,
+          "fp32_vs_native": [
+            {
+              "logit_max": 2.86102294921875e-06,
+              "logit_p99": 1.9073486328125e-06,
+              "sigmoid_max": 2.2351741790771484e-07,
+              "sigmoid_p99": 4.846602678298947e-08
+            },
+            {
+              "logit_max": 1.6689300537109375e-06,
+              "logit_p99": 9.560585021972635e-07,
+              "sigmoid_max": 1.1175870895385742e-07,
+              "sigmoid_p99": 8.940696716308594e-08
+            }
+          ]
+        }
+      },
+      "timing": {
+        "dsp_seconds": 2.096774921999895,
+        "elapsed_seconds": 47.18868404999921,
+        "encode_seconds": 0.05473732800055586,
+        "gpu_peak_mib": 2137.7548828125,
+        "inference_seconds": 40.78608563899979,
+        "model_samples": 48000000,
+        "parity_seconds": 3.887423463998857,
+        "prompts": [
+          5,
+          5
+        ],
+        "source_frames": 144000000,
+        "source_seconds": 3000.0,
+        "windows": 599
+      }
+    },
+    "2": {
+      "output": "pilot/speed-2.npz",
+      "output_sha256": "b0969b6ca33f1fb568bfbe8462e8b81f56c088656ceaa6c4f4fa1a975d39d729",
+      "parity": {
+        "bf16_vs_fp32": [
+          {
+            "logit_max": 0.018349647521972656,
+            "logit_p99": 0.013633928298950194,
+            "sigmoid_max": 0.001403704285621643,
+            "sigmoid_p99": 0.000710475109517574
+          },
+          {
+            "logit_max": 0.014411687850952148,
+            "logit_p99": 0.011691961288452143,
+            "sigmoid_max": 0.0007679089903831482,
+            "sigmoid_p99": 0.0006643358618021011
+          }
+        ],
+        "chosen": "bf16",
+        "combined_stream_logits": 2000,
+        "excerpt_samples": 320000,
+        "fp32_vs_native": [
+          {
+            "logit_max": 2.1457672119140625e-06,
+            "logit_p99": 1.430511474609375e-06,
+            "sigmoid_max": 1.341104507446289e-07,
+            "sigmoid_p99": 5.96791505813598e-08
+          },
+          {
+            "logit_max": 1.430511474609375e-06,
+            "logit_p99": 1.1920928955078125e-06,
+            "sigmoid_max": 9.685754776000977e-08,
+            "sigmoid_p99": 6.705522537231445e-08
+          }
+        ],
+        "last_excerpt": {
+          "bf16_vs_fp32": [
+            {
+              "logit_max": 0.020318031311035156,
+              "logit_p99": 0.0160559344291687,
+              "sigmoid_max": 0.0015666857361793518,
+              "sigmoid_p99": 0.0006521026417613027
+            },
+            {
+              "logit_max": 0.016812801361083984,
+              "logit_p99": 0.012380578517913814,
+              "sigmoid_max": 0.0015086084604263306,
+              "sigmoid_p99": 0.0009509491920471189
+            }
+          ],
+          "chosen": "bf16",
+          "combined_stream_logits": 2000,
+          "excerpt_samples": 320000,
+          "fp32_vs_native": [
+            {
+              "logit_max": 2.384185791015625e-06,
+              "logit_p99": 1.6689300537109375e-06,
+              "sigmoid_max": 1.4901161193847656e-07,
+              "sigmoid_p99": 6.709247827529904e-08
+            },
+            {
+              "logit_max": 1.1920928955078125e-06,
+              "logit_p99": 9.5367431640625e-07,
+              "sigmoid_max": 1.341104507446289e-07,
+              "sigmoid_p99": 8.940696716308594e-08
+            }
+          ]
+        }
+      },
+      "timing": {
+        "dsp_seconds": 2.276482125998882,
+        "elapsed_seconds": 88.53080986100031,
+        "encode_seconds": 0.05422178000117128,
+        "gpu_peak_mib": 2181.7001953125,
+        "inference_seconds": 81.84594723099872,
+        "model_samples": 96000000,
+        "parity_seconds": 3.6760983120002493,
+        "prompts": [
+          5,
+          5
+        ],
+        "source_frames": 144000000,
+        "source_seconds": 3000.0,
+        "windows": 1199
+      }
+    }
+  },
+  "rotation": "D",
+  "sampled_screen": false,
+  "support_sha256": "883b7c8ff7ebb4884117acff41dfbb6ae67cd7dca1829cb19542809199ba3c12"
+}
