@@ -54,6 +54,10 @@ def write_audacity(path, rows):
 
 
 # ---------------------------------------------------------------- 01 close copies
+COPY_COLUMNS = ["train", "side", "n_train", "n_copy", "share", "longest_run", "lag_ms", "lag_min_ms", "lag_max_ms",
+                "lag_iqr_ms", "level_diff_db", "t0", "t1", "idx"]
+
+
 def close_copies(t, L, train, tag, members, cc):
     """For each train and each side (copy after / before the train's clicks), match one free echo/multipath detection
     per click at a lag that stays locked (segment-wise mode over 20 clicks, residual within 0.1 ms). A train can have
@@ -119,7 +123,7 @@ def close_copies(t, L, train, tag, members, cc):
             if len(s1 & s2) > 0.5 * min(len(s1), len(s2)):
                 found = [min(found, key=lambda x: abs(x[0]["lag_ms"]))]
         out.extend(r for r, _ in found)
-    return pd.DataFrame(out)
+    return pd.DataFrame(out, columns=COPY_COLUMNS)     # header kept when there is no copy (make_reading reads it)
 
 
 # ---------------------------------------------------------------- 03 same-interval overlaps (light's check_overlap)

@@ -30,7 +30,7 @@ REF_FS = 192000.0        # TDOA unit inside the method: samples at 192 kHz
 REF_M = 22.4             # max |TDOA| of the array the cue values were built on (0.18 m at 192 kHz); baseline scaling
 REQUIRED = "REQUIRED"    # a preset value that the job file must replace
 
-# type codes: float, int, bool, str, floats (list of numbers), float|auto, floats|auto, sensors, choice:a|b|c
+# type codes: float, int, bool, str, floats (list of numbers), ints (list of integers), float|auto, floats|auto, sensors, choice:a|b|c
 SCHEMA = {
     "inputs": {
         "features_csv": ("str", REQUIRED, "click feature table (one row per detection; references/feature_table.md)"),
