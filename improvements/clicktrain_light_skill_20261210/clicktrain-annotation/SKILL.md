@@ -154,9 +154,10 @@ If the requester changes a decision afterwards, edit `[decisions]` and rerun the
 - Every run printed `VALIDATION OK` (`python3 SKILL/scripts/validate.py --params OUT/params.toml` repeats the check;
   `--dir OUT/reading_<name>` checks a reading).
 - `OUT/notes.md` exists, and its decisions table says what the requester chose.
-- Sanity of the counts (`OUT/notes.md`, "Result"). No trains at all, or nearly every detection in a train, means
-  the parameter file is wrong (channels, positions, sample rate): recheck step 2 and rerun. On the D3 pool recording
-  44 % of detections were train clicks.
+- Sanity of the counts (`OUT/notes.md`, "Result"). No trains at all means the parameter file is wrong (channels,
+  positions, sample rate): recheck step 2 and rerun. The share of detections in trains depends on how many echoes
+  and how much noise the detector picked up: 44 % on the D3 pool recording, full of echoes, but 78-97 % on clean
+  recordings with few echoes. A high share is not a fault by itself; the input warnings of step 3 are the check.
 - With the D3 preset on the recording the method was built on (`references/findings.md`, 135,200 detections) the
   result must be 1,204 trains and 59,774 train clicks: the original light labels. Any other count there means
   something changed.
