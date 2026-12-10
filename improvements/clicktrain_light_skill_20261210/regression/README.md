@@ -35,7 +35,7 @@ Every scenario is run to `stage3` and scored against its truth with `score_truth
   - `false_trains` and `fragmentation` must not exceed the ceilings.
   - A metric without a value (e.g. `clutter_only`, which has no click) must stay without one.
 - **preset mode**, `params_d3.toml`, the 3 D3-layout scenarios (`d3like_n3_d3`, `close_copies`, `interleaved`): the
-  `d3_dolphin_pool` preset. The md5s of `clicktrains__audacity.txt` and `impulses_relabeled__audacity.txt` must equal
+  `d3_dolphin_pool` preset, run through every step (review, readings and report too, so that a failure there shows). The md5s of `clicktrains__audacity.txt` and `impulses_relabeled__audacity.txt` must equal
   `golden.json`. Those md5s come from the scripts of commit 3e4f7eb, from before the TOML job file and the generic
   array: old = new without the D3 recording.
 
@@ -85,7 +85,8 @@ python3 -I -B regression/make_golden.py --part auto --final --margin 0.02   # fi
 - **Preset md5s.** `make_golden.py` checks old = new first: the 3e4f7eb scripts against the current ones. If they
   differ it writes nothing. A preset-mode change is then a regression to report, not a value to update.
 - **Auto floors and ceilings.** Floors are the measured value minus the margin; ceilings are the measured value.
-  They are marked `provisional` until they are set after the calibration step, which `--final` records.
+  The current floors were set with `--final` on 2026-12-11, after the calibration step (calibrate.py) was added.
+  Without `--final`, make_golden.py marks new floors `provisional`.
 - **New or regenerated scenarios.** After a scenario is added or regenerated, update the golden values in the same
   commit.
 
