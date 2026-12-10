@@ -58,7 +58,7 @@ def main():
         p = os.path.join(cfg["review_dir"], "01_close_copies.csv")
         if not os.path.isfile(p):
             sys.exit(f"{p} is missing: run review.py first")
-        cc = pd.read_csv(p)
+        cc = pd.read_csv(p) if os.path.getsize(p) > 1 else pd.DataFrame(columns=["train", "side", "idx"])   # no copy
         added = clicks = 0
         sides = {"after": 0, "before": 0}
         skipped = []
