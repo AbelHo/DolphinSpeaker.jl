@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Review pack for the user's listening set (spec 6.3): review/*.txt and review/HOWTO.md.
+"""SUPERSEDED presence-window review pack (spec 6.3; replaced by review_pack_assoc.py, spec 14): writes
+review/superseded_presence_windows/*.txt and HOWTO.md. Kept so the handed-out (never labelled) pack can be rebuilt.
 
     python3 -I review_pack.py
 
@@ -97,7 +98,7 @@ def main():
     cfg = dict(pad_s=PAD_S)
     cfg.update(load_config().get("review_pack", {}))
     d = out_dir("data")
-    rv = out_dir("review")
+    rv = out_dir("review", "superseded_presence_windows")  # superseded by review_pack_assoc.py (spec 14)
     w = pd.read_csv(os.path.join(d, "windows_ranked.csv")).sort_values("rank")
     spans = [(a - cfg["pad_s"], b + cfg["pad_s"]) for a, b in zip(w["start"], w["end"])]
     tdet = read_detection_times()

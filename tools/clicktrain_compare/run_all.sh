@@ -26,6 +26,7 @@ step "LESSONS claims" "$here/claims.py"
 step "stratified tables, bootstrap intervals" "$here/strata.py"
 step "figures 1-9" "$here/figures.py"
 step "example cases" "$here/plot_case.py" --all
-step "review pack" "$here/review_pack.py"
+step "superseded presence-window pack" "$here/review_pack.py"
+step "association review pack (spec 14.2)" "$here/review_pack_assoc.py"
 step "md5 of the run label files (after)" "$here/md5_bookkeeping.py" after
 echo "run_all.sh: done"
