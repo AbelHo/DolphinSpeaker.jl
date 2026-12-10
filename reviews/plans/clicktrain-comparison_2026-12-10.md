@@ -173,7 +173,7 @@ texts carry a bracketed prefix so the tool's import turns it into a coloured tag
 | File | Content |
 |---|---|
 | `00_windows_ranked__audacity.txt` | one range per window: `[W] W01 burst_vs_echo: <question>` |
-| `10_consensus__audacity.txt` | points: consensus events in windows (±1 s), `[C] v3 T12` (votes, consensus train) |
+| `10_consensus__audacity.txt` | points: consensus events in windows (±1 s), `[cons] v3 T12` (votes, consensus train) |
 | `21_A__audacity.txt` … `25_light__audacity.txt` | points: each run's train clicks in windows (±1 s), `[A] t12` |
 | `30_eszter__audacity.txt` | optional: copy of her `_edited` labels, `[Z] <label>` (coarse; may anchor judgement) |
 | `HOWTO.md` | the steps below |
@@ -312,11 +312,12 @@ None. The user's answers of 2026-12-10 are folded into sections 0, 5, 6 and 9.
 
 ## 12. Resume here (state when both leads were compacted, 2026-12-10)
 
-- Spec reviewed with the user; the user is about to say "go". Nothing has been sent to lead2 yet; no comparison code
-  exists except `tools/clicktrain_compare/prototype_matching.py` (lead1's matching prototype that produced the pilot
-  values in 4.2; numpy only, run with `python3 -I`).
-- Next for lead1 on "go": (1) send lead2 stage 1b via `hagent send clicktrain-lead2 "..."`, pointing it at
-  this file; (2) write `tools/clicktrain_compare/compare_core.py` (stage 1a), starting from the prototype.
+- Update 2026-12-10 afternoon: stages 1a, 1b, 1r and lead1's part of 2 are done (section 13); compare_core.py,
+  config.json and the plan are committed (7135074). lead2 is on stage 2: Eszter evaluation (mapping approved with the
+  rules 'heard here' = ND + not marked + both, 'OD', 'uncoded'; the one clicks+burst 'mixed' segment counts for
+  recall only), figures 1-9, strata and bootstrap, case plots, review pack + HOWTO. Next for lead1: check the review
+  pack (stage 2r) and give it to the user; then wait for the user's labels (stage 3).
+- (Original state at "go": nothing sent to lead2 yet; only `prototype_matching.py` existed.)
 - Names: lead1 = hagent `clicktrain-lead1` (pane wQ:pW), lead2 = `clicktrain-lead2` (pane wQ:p3B). Old names
   clicktrain-lead-1108a / -1110a are unbound.
 - Not committed yet (section 10): `src/click_features.jl`, `tools/clicktrain_agent_template/`, this file,
@@ -389,3 +390,20 @@ all bouts), `data/windows_ranked.csv` (40), `data/dispute_categories.csv`. Rules
   clicks; noise = no train click in any run, most detections.
 - Checks: windows do not overlap; all four categories in the top 8; at most one window per bout in the top 12 and two
   overall. The questions name the runs on each side by majority over the window's items of that category.
+
+Later changes (lead1, 2026-12-10, after lead2's case plots):
+- **Local group vote** (`group_vote_local_events` = 10): at 603.06 s A, C and light keep one train, D cuts it and E
+  starts a new train after a run of false clicks, yet the consensus split it: C abstained because it cuts the train
+  elsewhere in the same group. Now each run judges a join only by its 10 events of each group nearest the link in
+  time (its view at the junction). 603.06 s and 686.8 s are now one train each; the two interleaved trains at 1720.8 s
+  stay apart. 953 consensus trains; 44 are cut by 3 or more runs and 10 interleaved by 3 or more runs. Checked one:
+  at 1689.6-1690.2 s (window W04) light and D keep everything in one train and C mostly too, while A and E track two
+  trains: the join follows the majority, so it is a real dispute for the listening set, not an engine fault.
+  `consensus_links.csv` now records the group vote per judged link (`group_same`, `group_diff`; -1 = already joined).
+- **Frozen listening set**: the consensus change moved the ranking from W09 down. The user already has the pack, so
+  `data/windows_frozen.csv` (the 40 windows handed out, rebuilt from `review/00_windows_ranked__audacity.txt`) is
+  the listening set; `windows_ranked.csv` re-scores those windows with the current tables and keeps their question
+  text; `windows_ranked_recomputed.csv` keeps what the ranking would be now.
+- **Run folders**: the rule in section 3 protects the runs' own outputs. Path lines in our own `REVIEW.md` files there
+  may be updated for the move of `manual_click.*` (label-file md5 checked after).
+- Commits 1-3 of section 10 are done (dd93ed2, a56a462, 7135074).
