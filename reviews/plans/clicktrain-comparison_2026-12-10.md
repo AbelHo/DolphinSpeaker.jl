@@ -414,3 +414,75 @@ Later changes (lead1, 2026-12-10, after lead2's case plots):
 - **Run folders**: the rule in section 3 protects the runs' own outputs. Path lines in our own `REVIEW.md` files there
   may be updated for the move of `manual_click.*` (label-file md5 checked after).
 - Commits 1-3 of section 10 are done (dd93ed2, a56a462, 7135074).
+
+## 14. Association listening set (replaces 6.2-6.4; user decision 2026-12-10 evening)
+
+The user: the 40 presence windows do not answer the question, since every window holds trains. The question is
+**which method assigns individual clicks to the right train, especially where trains overlap**. Decided (AskUserQuestion):
+blind click marking first, then judging the runs' assignments under neutral names; windows mostly overlapping trains.
+The 40-window pack is superseded (moved to `review/superseded_presence_windows/`, kept for the record; its tables and
+figure 8 stay as descriptions of where the runs disagree).
+
+### 14.1 Windows (`data/assoc_windows.csv`, lead1, `compare_core.py`)
+
+- Candidate windows centred on disputed consensus links (s > 0 and d > 0), grown symmetrically until they hold
+  `assoc_target_events` = 50 consensus events, between 0.05 and 1.0 s long; candidates closer than 50 ms are deduped.
+- Per window:
+  - `runs_overlap`: number of runs with at least two trains of ≥ 3 clicks in the window whose time spans overlap;
+  - `disputed_links`: disputed links with both ends in it;
+  - `second_source_items`: disputed events < 2 ms after another detection at an interval < 5 ms;
+  - `n_consensus`, `n_detections`, `median_interval_ms`.
+- Category:
+  - **overlap**: runs_overlap ≥ 2 and disputed_links ≥ 5;
+  - **second_source**: second_source_items are at least half of the disputed items;
+  - **split_merge**: other windows with disputed_links ≥ 5;
+  - **control**: two or more consensus trains overlapping with no disputed link (else one clean train).
+- Ranking, 20 windows, non-overlapping, one per bout (`assoc_max_per_bout`), so the 20 windows come from 20 bouts:
+  - split_merge at ranks 3, 10 and 16; second_source at 8 and 14; control at 6; overlap everywhere else (14, 70 %);
+  - overlap windows alternate fast (median interval < 5 ms) and slow, each list ordered by
+    disputed_links + 10 × runs_overlap.
+- Each edge is moved to the middle of the widest gap between detections within ±5 ms, so no click sits on an edge
+  (lead2's check: growing to exactly 50 events had put 19 of 20 edges on a click). Every edge is now ≥ 0.6 ms from a
+  detection.
+- Frozen when handed out (`data/assoc_windows_frozen.csv`, 2026-12-10); `00_assoc_windows` md5 acd09207.
+
+### 14.2 Review pack (`review/`, lead2, `review_pack_assoc.py`)
+
+| File | Content |
+|---|---|
+| `00_assoc_windows__audacity.txt` | one range per window: `[W] A01 overlap, <t0>-<t1> s: about N clicks` (no run names: blind) |
+| `01_detections__audacity.txt` | optional: every detection in the windows as a neutral point `[det]` (where the detector fired) |
+| `41_R1__audacity.txt` … `45_R5__audacity.txt` | phase B only: each run's train clicks in each window. The run behind R1-R5 is shuffled per window (seed 0); its trains are lettered A, B, C ... by first click in the window. Tag `A R1`, `B R1`, `C R1`, `D R1`, `E+ R1`, `Fk R1` (names chosen so the tool's hashed colours differ), label `R1 A` |
+| `HOWTO_assoc.md` | the steps below |
+
+The key (window, R1-R5 → run) is `data/assoc_judge_key.csv`; the user does not open it until the scores are out.
+
+User protocol:
+- **Phase A (blind).**
+  - Import only `00` (and optionally `01`), with Stack. Once, set distinct colours for tags a-h and u in the Tags panel.
+  - In each window, hold a letter and click each click of one train: a = first train, b = second, ... (letters are per
+    window). Hold u for a click whose train you cannot tell. Leave echoes and noise unmarked.
+  - Mark **every** click you can see or hear in a window you review; a window with any a-h/u point counts as reviewed.
+- **Phase B (after phase A for the session).**
+  - Import 41-45 with Stack.
+  - Per reviewed window, hold j and drag one range over the window, labelled e.g. `best R3 R5; R1 merge; R2 split;
+    R4 swap`. Error words: merge (joins two of your trains), split (cuts one), swap (clicks in the wrong train),
+    miss, extra (echo or noise added), arrival (another arrival of the click).
+- Export JSON and TXT to `review/user_assoc_<date>.{json,txt}`.
+
+### 14.3 Scoring (lead1: `assoc_score.py`, tested on synthetic marks; lead2: figure 10, REPORT section 5)
+
+On reviewed windows only, per run and for the consensus:
+1. **Clicks.** The user's a-h and u points form a labelling; each user train is (window, letter), and a u point is a
+   click with no train. Match each run's train clicks in the window to the user's points one-to-one with
+   τ = min(6 ms, 0.5 · local interval). Click recall = matched user clicks / user clicks; click precision = matched run
+   clicks / run train clicks in the window.
+2. **Association** (on matched clicks with a letter): pairwise co-membership precision, recall and F1, B-cubed F1, and
+   ARI per window.
+3. **Headline: share of the user's train clicks assigned to the right train.** User trains and the run's trains are
+   paired one-to-one by shared clicks (largest first). A user click counts as right if it is matched to a click of
+   the paired run train. Missed clicks count as wrong.
+4. **The same three on overlap times only**: clicks while two or more user trains are active.
+5. **Phase B.** Per run: windows judged best, and error-word counts (after the key is applied).
+6. Intervals: bootstrap over windows (1,000, seed 0). The user's marks are one listener's reading. Where phase A and
+   phase B disagree for a run, report both.

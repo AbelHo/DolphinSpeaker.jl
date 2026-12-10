@@ -616,6 +616,155 @@ def frozen_windows(f, win, items, names):
     return pd.DataFrame(rows)
 
 
+# ---------------------------------------------------------------- 14.1 association windows
+
+def overlapping_trains(t, tr, min_clicks=3, min_frac=0.3):
+    """True if at least two trains (>= min_clicks clicks here) overlap in time by >= min_frac of the shorter span."""
+    spans = []
+    for k in np.unique(tr):
+        tk = t[tr == k]
+        if len(tk) >= min_clicks:
+            spans.append((tk.min(), tk.max()))
+    for i in range(len(spans)):
+        for j in range(i + 1, len(spans)):
+            (a0, a1), (b0, b1) = spans[i], spans[j]
+            ov = min(a1, b1) - max(a0, b0)
+            if ov > 0 and ov >= min_frac * min(a1 - a0, b1 - b0):
+                return True
+    return False
+
+
+def grow_windows(centres, t_events, target, lmin, lmax):
+    """Smallest symmetric window around each centre holding >= target events, clipped to [lmin, lmax]."""
+    lo_h, hi_h = np.full(len(centres), lmin / 2), np.full(len(centres), lmax / 2)
+    count = lambda h: np.searchsorted(t_events, centres + h) - np.searchsorted(t_events, centres - h)
+    for _ in range(30):
+        mid = (lo_h + hi_h) / 2
+        ok = count(mid) >= target
+        hi_h = np.where(ok, mid, hi_h)
+        lo_h = np.where(ok, lo_h, mid)
+    h = np.where(count(np.full(len(centres), lmin / 2)) >= target, lmin / 2, hi_h)
+    return centres - h, centres + h
+
+
+def assoc_window_stats(starts, ends, ev, links, items, runs, ctrain, t_all, feat, cfg):
+    cons = ev.votes.values >= cfg["consensus_min_votes"]
+    te = ev.t_median.values
+    tc, ic = te[cons], ev.interval_ms.values[cons]
+    ct = np.asarray(ctrain)[cons]
+    dl = links[links.disputed].sort_values("t_a")
+    dta, dtb = dl.t_a.values, dl.t_b.values
+    it, icat, ikind = items.t.values, items.cat.values, items.kind.values
+    rows = []
+    for s, e in zip(starts, ends):
+        a, b = np.searchsorted(tc, s), np.searchsorted(tc, e)
+        la, lb = np.searchsorted(dta, s), np.searchsorted(dta, e)
+        nd = int((dtb[la:lb] < e).sum())
+        ia, ib = np.searchsorted(it, s), np.searchsorted(it, e)
+        ss = int(((icat[ia:ib] == "burst_vs_echo") & (ikind[ia:ib] == "event")).sum())
+        ro = 0
+        for R in runs.values():
+            ra, rb = np.searchsorted(R.t, s), np.searchsorted(R.t, e)
+            ro += overlapping_trains(R.t[ra:rb], R.tr[ra:rb])
+        cmask = ct[a:b] != ""
+        co = overlapping_trains(tc[a:b][cmask], ct[a:b][cmask]) if cmask.any() else False
+        mid = (s + e) / 2
+        rows.append(dict(start=s, end=e, bout_id=int(feat.bout_id.values[min(np.searchsorted(t_all, mid), len(t_all) - 1)]),
+                         n_consensus=int(b - a), n_detections=int(np.searchsorted(t_all, e) - np.searchsorted(t_all, s)),
+                         runs_overlap=int(ro), disputed_links=nd, second_source_items=ss, disputed_items=int(ib - ia),
+                         consensus_overlap=bool(co),
+                         median_interval_ms=float(np.median(ic[a:b])) if b > a else np.nan))
+    return pd.DataFrame(rows)
+
+
+def assoc_windows(ev, links, items, runs, ctrain, t_all, feat, cfg):
+    target, lmin, lmax = cfg["assoc_target_events"], cfg["assoc_min_s"], cfg["assoc_max_s"]
+    cons_t = np.sort(ev.t_median.values[ev.votes.values >= cfg["consensus_min_votes"]])
+    dl = links[links.disputed]
+    mids = np.sort((dl.t_a.values + dl.t_b.values) / 2)
+    centres = []
+    last = -np.inf
+    for m in mids:                                   # dedupe relative to the last kept centre
+        if m - last >= cfg["assoc_dedupe_s"]:
+            centres.append(m)
+            last = m
+    centres = np.array(centres)
+    s0, e0 = grow_windows(centres, cons_t, target, lmin, lmax)
+    cand = assoc_window_stats(s0, e0, ev, links, items, runs, ctrain, t_all, feat, cfg)
+    # control candidates: centres every assoc_dedupe_s on consensus events, kept only without disputed links
+    cc = []
+    last = -np.inf
+    for m in cons_t:
+        if m - last >= cfg["assoc_dedupe_s"]:
+            cc.append(m)
+            last = m
+    s1, e1 = grow_windows(np.array(cc), cons_t, target, lmin, lmax)
+    ctl = assoc_window_stats(s1, e1, ev, links, items, runs, ctrain, t_all, feat, cfg)
+    ctl = ctl[ctl.disputed_links == 0].copy()
+    ctl["category"] = "control"
+    ctl["score"] = ctl.consensus_overlap.astype(int) * 1000 + ctl.n_consensus - 5 * ctl.disputed_items
+    m5 = cand.disputed_links >= cfg["assoc_min_disputed_links"]
+    cat = np.where(m5 & (cand.runs_overlap >= 2), "overlap",
+                   np.where(m5 & (cand.second_source_items >= 0.5 * cand.disputed_items), "second_source",
+                            np.where(m5, "split_merge", "")))
+    cand["category"] = cat
+    cand["score"] = cand.disputed_links + 10 * cand.runs_overlap
+    cand = cand[cand.category != ""]
+    pools = {"split_merge": cand[cand.category == "split_merge"],
+             "second_source": cand[cand.category == "second_source"],
+             "overlap_fast": cand[(cand.category == "overlap") & (cand.median_interval_ms < 5)],
+             "overlap_slow": cand[(cand.category == "overlap") & (cand.median_interval_ms >= 5)],
+             "control": ctl}
+    pools = {k: v.sort_values(["score", "start"], ascending=[False, True]) for k, v in pools.items()}
+    slots = {int(k): v for k, v in cfg["assoc_slots"].items()}
+    chosen, k_over = [], 0
+
+    def ok(r, rank):
+        for c in chosen:
+            if r.start < c["end"] and c["start"] < r.end:
+                return False
+        nb = sum(c["bout_id"] == r.bout_id for c in chosen)
+        return not (nb >= cfg["assoc_max_per_bout"] or (rank <= cfg["assoc_top_one_per_bout"] and nb >= 1))
+
+    def take(pool, rank):
+        for r in pools[pool].itertuples():
+            if ok(r, rank):
+                d = r._asdict()
+                d.pop("Index")
+                chosen.append(dict(rank=rank, **d))
+                return True
+        return False
+
+    for rank in range(1, cfg["assoc_n_windows"] + 1):
+        want = slots.get(rank)
+        if want and take(want, rank):
+            continue
+        order = ["overlap_fast", "overlap_slow"] if k_over % 2 == 0 else ["overlap_slow", "overlap_fast"]
+        k_over += 1
+        if not any(take(p, rank) for p in order):
+            take("split_merge", rank) or take("second_source", rank)
+    out = pd.DataFrame(chosen)
+    # move each edge into the widest gap between detections within +-assoc_edge_search_s, so no click sits on an
+    # edge (growing to exactly N events puts the edges on clicks); then recompute the window statistics
+    out["start"] = [quiet_edge(x, t_all, cfg["assoc_edge_search_s"]) for x in out.start]
+    out["end"] = [quiet_edge(x, t_all, cfg["assoc_edge_search_s"]) for x in out.end]
+    st = assoc_window_stats(out.start.values, out.end.values, ev, links, items, runs, ctrain, t_all, feat, cfg)
+    for c in st.columns:
+        if c not in ("start", "end", "bout_id"):
+            out[c] = st[c].values
+    cols = ["rank", "start", "end", "bout_id", "category", "n_consensus", "n_detections", "runs_overlap",
+            "disputed_links", "second_source_items", "median_interval_ms", "score"]
+    return out[cols + [c for c in out.columns if c not in cols]], cand, ctl
+
+
+def quiet_edge(x, t_all, search):
+    """Middle of the widest gap between consecutive detections within x +- search (x itself if none)."""
+    a, b = np.searchsorted(t_all, x - search), np.searchsorted(t_all, x + search)
+    t = np.r_[x - search, t_all[a:b], x + search]
+    k = int(np.argmax(np.diff(t)))
+    return float((t[k] + t[k + 1]) / 2)
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -783,6 +932,20 @@ def main():
     checks["windows_non_overlapping"] = not any(ov)
     checks["all_categories_in_top8"] = set(CATS) <= set(ranked[ranked["rank"] <= 8].category)
     print("windows:", len(win), "ranked:", len(ranked), "category shares:", imp.share.round(3).to_dict(), flush=True)
+
+    # 14.1 association windows (frozen once handed out)
+    afz = os.path.join(out, cfg["assoc_windows_frozen"]) if cfg.get("assoc_windows_frozen") else None
+    if afz and os.path.isfile(afz):
+        aw = pd.read_csv(afz)
+        checks["assoc_windows_frozen"] = cfg["assoc_windows_frozen"]
+    else:
+        aw, acand, actl = assoc_windows(ev, links, items, runs, ctrain, t_all, feat, cfg)
+        acand.to_csv(dd("assoc_candidates.csv"), index=False)
+    aw.to_csv(dd("assoc_windows.csv"), index=False)
+    ov = [(a.start < b.end and b.start < a.end) for i, a in enumerate(aw.itertuples())
+          for b in list(aw.itertuples())[i + 1:]]
+    checks["assoc_windows_non_overlapping"] = not any(ov)
+    print("association windows:", len(aw), aw.category.value_counts().to_dict(), flush=True)
 
     # runs summary and wide labels
     groups = cfg["tag_groups"]

@@ -58,8 +58,9 @@ Tool: `/home/spin/Documents/GitHub/util_many/audio_annotatorv2.html`
 1. Import only `00` (and, if you like, `01`) with **Stack**. **Do not import 41-45 or open the key** before you have
    finished phase A for this session.
 2. Jump to A01. Zoom in until single clicks are separate, and listen at slow playback (0.05-0.1x).
-3. **Hold a letter and click each click of one train**: `a` for the first train, `b` for the second, and so on.
-   Letters are per window: `a` in A01 has nothing to do with `a` in A02.
+3. Set **Mode = Point**. **Hold a letter and click each click of one train**: `a` for the first train, `b` for the
+   second, and so on. Letters are per window: `a` in A01 has nothing to do with `a` in A02. Keep Caps Lock off (tags
+   are case-sensitive) and do not hold Shift (Shift+click removes nearby marks); Ctrl+Z undoes.
    - Hold `u` for a click whose train you cannot tell.
    - Leave echoes and noise unmarked.
 4. **Mark every click** you can see or hear in a window you review. A window with any a-h or u point counts as
@@ -69,7 +70,8 @@ Tool: `/home/spin/Documents/GitHub/util_many/audio_annotatorv2.html`
 
 1. Import 41-45 with **Stack**. Each file shows one annotation's train clicks per window. Tag `A R1` = train A of
    R1; trains are lettered by their first click in the window.
-2. For each window you reviewed, **hold `j` and drag one range over the window**, labelled for example
+2. Set **Mode = Time range**. For each window you reviewed, type the judgement in the **Label** box, then **hold
+   `j` and drag one range over the window** (or edit the range's label afterwards in the table). For example
    `best R3 R5; R1 merge; R2 split; R4 swap`. Error words:
    - `merge`: joins two of your trains;
    - `split`: cuts one of your trains;
