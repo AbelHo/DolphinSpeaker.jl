@@ -14,6 +14,7 @@ using CSV, DataFrames, DelimitedFiles, Statistics, LinearAlgebra, Printf, Dates,
 
 isdefined(@__MODULE__, :process_detections_multitdoa) || include("run_multitdoa.jl")
 isdefined(@__MODULE__, :run_contiguous_folders_2) || include("run_example_2.jl")
+isdefined(@__MODULE__, :clicktrains_for_results_2) || include(joinpath(@__DIR__, "clicktrain_runner.jl"))   # 2026-12-11
 
 const _MT2_QUALITY = (:closure_samples, :closure_ok, :residual_samples, :srp_score, :level_db, :snr_db, :train_id, :train_size,
     :angle_gain_deg_per_sample, :uncertainty_px)
@@ -1089,13 +1090,29 @@ frames (sync pieces, drift, picture lag): `<joined>_overlaid.mkv_DYnormalized-au
 calibration_used.json `render`. `uncalibrated=true` allows a run without a
 rig calibration. `rgb_bands` / `rgb_bands_tonal`: dot colour bands for this run only (default: the globals that
 config.jl, the device setters and set_rig_calibration! set; recorded in calibration_used.json `colour_bands`).
+
+Optional click-train steps (2026-12-11, off by default; src/clicktrain_runner.jl, a failure there keeps the rest):
+- `click_features=true`: `combined_impulse__audacity__features.csv`, the click feature table of the combined click
+  labels (extract_click_features, as on one joined recording).
+- `click_trains=true` (implies click_features): the static click-train association (the "light" method,
+  src/python/clicktrain) in `clicktrains/`: `impulses_relabeled__audacity.txt` / `__raven.txt` (every click with its
+  train `train_NNN` or `false <tag>`), `clicktrains__audacity.txt` / `__raven.txt` (every train), the same Raven
+  tables per recorder file, `notes.md`, review lists and readings.
+- `clicktrain_preset`: `:auto` (`d3_dolphin_pool` for the D3 array of rigs A and B, else `generic`, whose cue values
+  are fitted to the recording), or `"d3_dolphin_pool"`, `"generic"`, `"odontocete_open_water"`.
+- `clicktrain_params`: overrides of the click-train parameter file, a Dict / NamedTuple of sections (e.g.
+  `(decisions=(close_copies="echo",), species=(min_train_clicks=7,))`) or a params.toml path.
+- `click_features_kw`: keywords for extract_click_features (`channels`, `ref_channel`, `band_pass`, `max_tdoa_s`, ...).
+- `clicktrain_python`: the Python 3.11+ with numpy, pandas and numba (default `"python3"`).
 Returns `(; results, res_dir2, summary, calibration_used, sync_model, vidlist, audlist)`.
 """
 function run_contiguous_folders_multitdoa_2(folder::AbstractString; res_dir, methods=MULTITDOA_VARIANTS, render=false,
         render_method="Impulse6_srpPhat", closure_max=1.0, flag_shape="triangle", detection_types=1:2,
         max_parallel_files=nothing, adaptive_memory=true, memory_margin_gb=nothing, memory_safety=1.25,
         uncalibrated=false, sync_refit=false, sync_spec=nothing, allow_constant_fallback=false, overlay_radius=32,
-        chunk_s=:auto, chunk_overlap_s=5.0, video_lag_s=nothing, rgb_bands=nothing, rgb_bands_tonal=nothing)
+        chunk_s=:auto, chunk_overlap_s=5.0, video_lag_s=nothing, rgb_bands=nothing, rgb_bands_tonal=nothing,
+        click_features=false, click_trains=false, clicktrain_preset=:auto, clicktrain_params=nothing,
+        click_features_kw=(;), clicktrain_python="python3")
     chunk_s === nothing || chunk_s === :auto || (chunk_s isa Real && chunk_s > 2chunk_overlap_s) ||
         throw(ArgumentError("chunk_s must be :auto, nothing (whole files) or a block length in seconds above $(2chunk_overlap_s)"))
     isempty(res_dir) && throw(ArgumentError("res_dir is required: give the folder where the results go."))
@@ -1108,7 +1125,8 @@ function run_contiguous_folders_multitdoa_2(folder::AbstractString; res_dir, met
             run_contiguous_folders_multitdoa_2(folder; res_dir, methods, render, render_method, closure_max, flag_shape,
                 detection_types, max_parallel_files, adaptive_memory, memory_margin_gb, memory_safety, uncalibrated,
                 sync_refit, sync_spec, allow_constant_fallback, overlay_radius, chunk_s, chunk_overlap_s, video_lag_s,
-                rgb_bands, rgb_bands_tonal)
+                rgb_bands, rgb_bands_tonal, click_features, click_trains, clicktrain_preset, clicktrain_params,
+                click_features_kw, clicktrain_python)
         end
     end
     cal = active_clicker_calibration()
@@ -1124,13 +1142,15 @@ function run_contiguous_folders_multitdoa_2(folder::AbstractString; res_dir, met
     return Base.invokelatest(_run_multitdoa_2, String(rstrip(folder, ['/', '\\'])), res_dir, collect(String, methods), render,
         render_method, closure_max, flag_shape, detection_types, max_parallel_files, adaptive_memory, memory_margin_gb,
         memory_safety, sync_refit, sync_spec, allow_constant_fallback, overlay_radius, chunk_s, chunk_overlap_s, video_lag_s,
-        rgb_bands, rgb_bands_tonal)
+        rgb_bands, rgb_bands_tonal, (; click_features=click_features || click_trains, click_trains, clicktrain_preset,
+        clicktrain_params, click_features_kw, clicktrain_python))
 end
 
 function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closure_max, flag_shape, detection_types,
         max_parallel_files, adaptive_memory, memory_margin_gb, memory_safety, sync_refit, sync_spec, allow_constant_fallback, overlay_radius,
-        chunk_s, chunk_overlap_s, video_lag_s=nothing, rgb_bands_kw=nothing, rgb_bands_tonal_kw=nothing)
+        chunk_s, chunk_overlap_s, video_lag_s=nothing, rgb_bands_kw=nothing, rgb_bands_tonal_kw=nothing, ct=nothing)
     T0 = time()
+    want_ct = ct !== nothing && ct.click_features
     cal = active_clicker_calibration()
     state = current_rig_calibration()
     cal === nothing || lock(() -> (empty!(cal.angle_log); empty!(cal.pixel_log)), cal.lock)   # a persistent activation keeps them
@@ -1226,7 +1246,8 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
             max_parallel=any(!isnothing, blocks) ? 1 : max_parallel_files,   # a block run sets a global click threshold
             adaptive=adaptive_memory, margin_bytes=margin, safety=memory_safety)
         isempty(errors) || (record["file_errors"] = errors)
-        isdir(decoded_dir) && rm(decoded_dir; recursive=true, force=true)
+        # the click-train step reads the audio again: decoded files stay until it has run
+        want_ct || (isdir(decoded_dir) && rm(decoded_dir; recursive=true, force=true))
         all(isnothing, results) && error("No recorder file could be analysed. What to do: read the first error: " * first(values(errors)))
         cal === nothing || active_clicker_calibration() === cal || error("The rig calibration was switched off during the run (a device setter ran inside it).")
 
@@ -1236,6 +1257,22 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         summary, rows_by_method = _mt2_write(results_dir, results, audlist, starts, methods, detection_types, sync_model, fps, pts,
             total_frames, cal, flag_shape, record, warnings)
         _mt2_audacity(results_dir, results, audlist, starts)
+        clicktrain_failed = false
+        if want_ct    # 2026-12-11: optional click features and click trains; a failure here keeps the other results
+            try
+                record["click_trains"] = clicktrains_for_results_2(results_dir, audwork, starts; click_trains=ct.click_trains,
+                    preset=ct.clicktrain_preset, params=ct.clicktrain_params, features_kw=ct.click_features_kw,
+                    python=ct.clicktrain_python)
+                record["click_trains"]["recorder_files"] = basename.(audlist)
+            catch err
+                @error "click features / click trains failed" exception=(err, catch_backtrace())
+                clicktrain_failed = true
+                record["click_trains_error"] = first(sprint(showerror, err), 2000)
+                push!(warnings, "the click features or click trains could not be made (click_trains_error); the other results are complete")
+            end
+            isdir(decoded_dir) && rm(decoded_dir; recursive=true, force=true)
+            write_used()
+        end
         # 2026-12-10: the compact sync (as the old runner's sync_delay.csv) and the labels in video time
         _mt2_sync_delay_csv_2(joinpath(results_dir, "sync_delay.csv"), folder, info, sync_model, audlist, vidlist, starts,
             durations, pts, fps)
@@ -1253,7 +1290,7 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
                 push!(warnings, "the rendered video could not be made (render_error); the CSV results are complete")
             end
         end
-        record["status"] = isempty(errors) && !render_failed ? "completed" : "completed_with_errors"
+        record["status"] = isempty(errors) && !render_failed && !clicktrain_failed ? "completed" : "completed_with_errors"
         record["peak_rss_gb"] = round(peak_rss_bytes() / 2^30; digits=2)
         record["finished_utc"] = string(_clicker_call(:_v2_now_utc)); record["elapsed_s"] = time() - T0
         write_used()

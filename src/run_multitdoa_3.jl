@@ -8,6 +8,17 @@
 #   julia --project=. --threads=auto src/run_multitdoa_3.jl                 # all three devices of DATA below
 #   julia --project=. --threads=auto src/run_multitdoa_3.jl A Old            # only some of them
 #   julia --project=. --threads=auto src/run_multitdoa_3.jl A <data folder> <results folder>
+#   julia --project=. --threads=auto src/run_multitdoa_3.jl A --folder <recording folder> <results folder> --click-trains
+# Options (2026-12-11, all off by default; any keyword of run_contiguous_folders_multitdoa_2 works from Julia too):
+#   --folder PATH            one recording folder of that device (instead of <data folder>/<device>)
+#   --click-features         also write combined_impulse__audacity__features.csv (the click feature table)
+#   --click-trains           also run the click-train association (implies --click-features): clicktrains/ with
+#                            Audacity and Raven labels of every click and every train (src/clicktrain_runner.jl)
+#   --clicktrain-preset P    auto (default: d3_dolphin_pool for the D3 array of A and B, else generic),
+#                            d3_dolphin_pool, generic or odontocete_open_water
+#   --close-copies X         both (default), echo or train: how the click trains treat a second regular sequence
+#                            0.3-1.5 ms behind a train
+#   --whole-files            process each recorder file whole (chunk_s=nothing) instead of in blocks
 # Or interactively from src/:  include("run_multitdoa_3.jl")  (nothing runs on include), then e.g.
 #   process_device(:A, ["/path/A/session1", "/path/A/session2"]; res_dir="/path/results")
 
@@ -58,18 +69,44 @@ function process_device(device, folders; res_dir, methods=MULTITDOA_VARIANTS, kw
     return out
 end
 
+"""Split the command line into devices, paths and the runner keywords of the --options (see the header)."""
+function parse_args_3(args)
+    kw = Dict{Symbol,Any}(); devices = String[]; paths = String[]; folder = nothing
+    i = 1
+    takes(f) = (i < length(args) || error("$f needs a value"); i += 1; args[i])
+    while i <= length(args)
+        a = args[i]
+        if a == "--folder"; folder = takes(a)
+        elseif a == "--click-features"; kw[:click_features] = true
+        elseif a == "--click-trains"; kw[:click_trains] = true
+        elseif a == "--clicktrain-preset"; v = takes(a); kw[:clicktrain_preset] = v == "auto" ? :auto : v
+        elseif a == "--close-copies"; kw[:clicktrain_params] = (decisions=(close_copies=takes(a),),)
+        elseif a == "--whole-files"; kw[:chunk_s] = nothing
+        elseif startswith(a, "--"); error("unknown option $a (see the header of run_multitdoa_3.jl)")
+        elseif a in ("A", "B", "Old"); push!(devices, a)
+        else push!(paths, a)
+        end
+        i += 1
+    end
+    return devices, paths, folder, (; kw...)
+end
+
 function main_3(args)
-    devices = [a for a in args if a in ("A", "B", "Old")]
-    paths = [a for a in args if !(a in ("A", "B", "Old"))]
-    data = length(paths) >= 1 ? paths[1] : DATA_3
-    res = length(paths) >= 2 ? paths[2] : RES_3
+    devices, paths, folder1, kw = parse_args_3(args)
+    if folder1 !== nothing
+        length(devices) == 1 || error("--folder needs exactly one device (A, B or Old)")
+        res = length(paths) >= 1 ? paths[1] : RES_3
+    else
+        data = length(paths) >= 1 ? paths[1] : DATA_3
+        res = length(paths) >= 2 ? paths[2] : RES_3
+    end
     isempty(devices) && (devices = ["A", "B", "Old"])
     mkpath(res)
     summary = Any[]
     for d in devices
-        folder = joinpath(data, d)
+        folder = folder1 !== nothing ? folder1 : joinpath(data, d)
         isdir(folder) || (@warn "no folder $folder, skipped"; continue)
-        append!(summary, [(d, r...) for r in process_device(Symbol(d), [folder]; res_dir=res)])
+        append!(summary, [(d, r...) for r in process_device(Symbol(d), [folder]; res_dir=res, kw...)])
     end
     println("\n==== summary ($(length(summary)) folder(s)) ====")
     for (d, folder, ok, msg) in summary
