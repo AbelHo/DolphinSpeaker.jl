@@ -324,7 +324,7 @@ def main():
 
     def paired_table(bw, subset):
         """Differences between runs (row run minus column run), bootstrap over windows, both runs on the same
-        resampled windows; p_better = share of resamples where the first run is higher."""
+        resampled windows; p_a_better / p_b_better = share of resamples where run_a / run_b is higher."""
         rng = np.random.default_rng(0)
         names = list(bw.run.unique())
         ranks = bw["rank"].unique()
@@ -343,7 +343,8 @@ def main():
                     rows.append(dict(set=subset, metric=m, run_a=r1, run_b=r2, diff=full[r1][m] - full[r2][m],
                                      lo=np.percentile(v, 2.5) if len(v) else np.nan,
                                      hi=np.percentile(v, 97.5) if len(v) else np.nan,
-                                     p_a_better=(v > 0).mean() if len(v) else np.nan))
+                                     p_a_better=(v > 0).mean() if len(v) else np.nan,
+                                     p_b_better=(v < 0).mean() if len(v) else np.nan))
         return pd.DataFrame(rows)
 
     res = score_table(bw)

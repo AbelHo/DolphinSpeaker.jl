@@ -81,7 +81,7 @@ def light_minus(ps, other):
     b = s[(s.run_a == other) & (s.run_b == "light")]
     if len(b):
         r = b.iloc[0]
-        return -r["diff"], -r["hi"], -r["lo"], 1 - r["p_a_better"]
+        return -r["diff"], -r["hi"], -r["lo"], r["p_b_better"]
     return (np.nan,) * 4
 
 
@@ -147,10 +147,10 @@ def main():
                       for r in runs]))
 
     parts.append("**Association and click scores**\n\n" + table(
-        ["Run", "Pair precision", "Pair recall", "Pair F1", "Pair F1 at overlap", "B-cubed F1", "ARI (median)",
+        ["Run", "Pair precision", "Pair recall", "Pair F1", "Pair F1 at overlap", "B-cubed F1",
          "Click recall", "Click precision", "Run clicks"],
         [[r, f3(sc.loc[r, "pair_precision"]), f3(sc.loc[r, "pair_recall"]), ci(sc.loc[r], "pair_f1"),
-          f3(sc.loc[r, "pair_f1_overlap"]), f3(sc.loc[r, "bcubed_f1"]), f3(sc.loc[r, "ari_median"]),
+          f3(sc.loc[r, "pair_f1_overlap"]), f3(sc.loc[r, "bcubed_f1"]),
           ci(sc.loc[r], "click_recall"), f3(sc.loc[r, "click_precision"]), int(sc.loc[r, "run_clicks"])]
          for r in runs]))
 
@@ -187,8 +187,7 @@ def main():
         hdr = ["light minus"] + [x for n, _ in psets for x in (n, "P(light higher)")]
         parts.append("**Paired differences: light minus each other run, share of train clicks in the right train** "
                      "(both runs on the same resampled windows, 1,000 resamples, 95 % interval; P = share of "
-                     "resamples where light is higher, ties counted for light where the pair is stored the other way "
-                     "round).\n\n" + table(hdr, rows))
+                     "resamples where light is higher).\n\n" + table(hdr, rows))
 
     # --- per window
     b = bw.copy()
