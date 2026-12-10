@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Rebuild every table, label file, figure, case plot and the review pack of the click-train comparison
+# (spec reviews/plans/clicktrain-comparison_2026-12-10.md) from the inputs. Deterministic (fixed seeds).
+#
+#   tools/clicktrain_compare/run_all.sh              # everything
+#   tools/clicktrain_compare/run_all.sh --skip-core  # keep compare_core.py's tables, rebuild the rest
+#
+# Not rebuilt on purpose: data/md5_before_after.csv 'before' (recorded once, before any output existed) and
+# data/eszter_label_mapping.csv (approved by lead1 on 2026-12-10; eszter.py segments reads it). Each step runs through
+# run_logged.sh, so a failure lands in docs/error.log; the script stops at the first failure.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo="$(cd "$here/../.." && pwd)"
+log="$repo/tools/clicktrain_agent_template/tools/run_logged.sh"
+step() { local name="$1"; shift; echo "== $name"; "$log" clicktrain-compare "run_all: $name" python3 -I "$@"; }
+
+skip_core=0
+[[ "${1:-}" == "--skip-core" ]] && skip_core=1
+
+if (( ! skip_core )); then
+  step "core tables, consensus labels, windows" "$here/compare_core.py"
+fi
+step "Eszter segments (approved mapping)" "$here/eszter.py" segments
+step "Eszter gauge" "$here/eszter.py" evaluate
+step "LESSONS claims" "$here/claims.py"
+step "stratified tables, bootstrap intervals" "$here/strata.py"
+step "figures 1-9" "$here/figures.py"
+step "example cases" "$here/plot_case.py" --all
+step "review pack" "$here/review_pack.py"
+step "md5 of the run label files (after)" "$here/md5_bookkeeping.py" after
+echo "run_all.sh: done"
