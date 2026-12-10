@@ -330,6 +330,11 @@ None. The user's answers of 2026-12-10 are folded into sections 0, 5, 6 and 9.
   REPORT section 5; lead1 then writes conclusion 4 (which run assigns clicks best, overall and at overlap times; the
   consensus against single runs), revises the GUIDELINE claims marked [listening set] from the overlap and
   second_source windows, and runs the final review.
+- Update 2026-12-10 night: the user's phase-A marks arrived as `review/user/user_assoc_A_20261210_194400.json`
+  (12 of 20 windows; no phase-B ranges yet). Scored (14.4); lead2 re-ran run_all.sh --skip-core and filled REPORT
+  section 5; lead1 wrote conclusion 4, the section 5 reading, the GUIDELINE [listening set] verdicts and section 8,
+  and updated `data/lessons_claims_verdicts.csv` (no claim left pending). Open: phase B if the user does it (the
+  scorer and report pick it up from j ranges), and the user's call on the locked-lag copies (echo or second train).
 - Names: lead1 = hagent `clicktrain-lead1` (pane wQ:pW), lead2 = `clicktrain-lead2` (pane wQ:p3B). Old names
   clicktrain-lead-1108a / -1110a are unbound.
 - Not committed yet (section 10): `src/click_features.jl`, `tools/clicktrain_agent_template/`, this file,
@@ -492,3 +497,25 @@ On reviewed windows only, per run and for the consensus:
 5. **Phase B.** Per run: windows judged best, and error-word counts (after the key is applied).
 6. Intervals: bootstrap over windows (1,000, seed 0). The user's marks are one listener's reading. Where phase A and
    phase B disagree for a run, report both.
+
+### 14.4 Reading the user's export (lead1, 2026-12-10 night; `assoc_score.py`, commit 997f4ad)
+
+What the export held and how it is read:
+- 848 points tagged a/b/c in 12 windows (window names as in the pack: A01-06, A08-11, A14, A19); 13 points just outside a window edge are dropped;
+  2 untagged points and one range tagged a are ignored.
+- `u` was used as **ranges**, not points (5: one in A09, four in A11, each around a loud click that hides the other
+  train). Read as "my marks are incomplete here": the user's points inside stay, and run clicks inside that match no
+  user point are left out of click precision (`assoc_user_unsure.csv`).
+- `o` holds the user's comments (2): A10 "b is potentially all echos only", A14 "could be just one clicktrain with
+  multipath reflections". These windows are **flagged**; every table is also given without them
+  (`assoc_scores_unflagged.csv`).
+- The marks are not sample-precise (user's note; median 0.06 ms from a detection, 90 % within 0.3 ms) and were placed
+  on the last channel (ch5, the detection channel). Each point is matched one-to-one to the detections with the same
+  tolerance as the runs (min(6 ms, half the user's own interval)). **135 points have no detection in reach**: A19 (79;
+  a 2.07 ms train mostly below the detector's threshold), A14 (45; the user's train c, 0.33 ms before a, never
+  detected), A10 (6), A02 (4), A06 (1). No run can label these, so they leave every score and are reported per window.
+
+Added outputs: `wrong_train_share` and `missed_share` (all and at overlap times; right + wrong + missed = 1),
+`assoc_paired_diffs.csv` (run minus run on the same bootstrap resamples; `p_a_better`), and the **echo reading**
+(`--echo-reading`, `data/assoc_echo_reading/`): the later-arrival train of each locked-lag pair the user marked (A08 a,
+A10 b, A14 b; config `assoc_echo_reading_drop`) is left out, as every run's rule would treat it.

@@ -49,7 +49,7 @@
     "assoc_slots": {"3": "split_merge", "10": "split_merge", "16": "split_merge", "8": "second_source", "14": "second_source", "6": "control"},
     "assoc_windows_frozen": "data/assoc_windows_frozen.csv",
     "assoc_echo_reading_drop": "8:a,10:b,14:b",
-    "assoc_echo_reading_note": "later-arrival user trains at a fixed 0.3-0.8 ms lag with the same interval as the first (W08 a +0.83 ms, W10 b +0.7 ms, W14 b +0.8 ms); the user doubts them in W10 and W14 (o comments). assoc_score.py --echo-reading leaves them out",
+    "assoc_echo_reading_note": "later-arrival user trains at a locked 0.47-0.83 ms lag with the same interval as the earlier train (A08 a +0.83 ms, A10 b +0.71 ms, A14 b +0.47 ms; window names as in the pack); the user doubts them in W10 and W14 (o comments). assoc_score.py --echo-reading leaves them out",
     "tag_groups": {
       "echo-like": ["echo", "multipath", "reverb"],
       "noise-like": ["noise", "clutter", "tonal"],
