@@ -39,12 +39,18 @@ export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1
 "$python_d" "$launcher" "$d/runs/pilot_bf16.log" "$python_d" -u "$d/pilot.py"
 "$python_d" "$launcher" "$d/runs/april_calibration.log" "$python_d" -u "$d/scan.py" calibration
 "$python_d" "$launcher" "$d/runs/april_freeze.log" "$python_d" -u "$d/qualify.py" calibrate
+"$python_d" "$d/verify_replay.py" calibration
 "$python_d" "$launcher" "$d/runs/april_held.log" "$python_d" -u "$d/scan.py" held
+"$python_d" "$d/verify_replay.py" held
 "$python_d" "$launcher" "$d/runs/april_evaluation.log" "$python_d" -u "$d/qualify.py" held
+"$python_d" "$d/verify_events.py" held
 "$python_d" "$launcher" "$d/runs/local_feedback.log" "$python_d" -u "$d/feedback.py" both
+"$python_d" "$d/verify_events.py" local
 (cd "$d" && "$python_d" -m unittest -v test_drasdic)
 ```
 
 Launch long scoring calls with a detached user service in the repository root and watch each Python scoring worker with `wake-on-exit PID 'next stage'`. The earlier `run_job.py` wrapper records a nonzero subprocess exit and transcript tail in `docs/error.log`. Scorers also log application errors with the operation and recording key. Hard kills and machine loss can interrupt logging, so the worker uses atomic, checksum-verified per-recording checkpoints. Rerun the same command to resume against the same matchable inputs. Changed models or inference code need a new output path. A fresh run uses a separate `--out` for all stages, and then verifies the generated digests there.
 
 The held scan requires the base calibration freeze as input. The held evaluator verifies all saved frame scores and the freeze again before decoding and writing `APRIL_RESULTS.json` and source-time waveform selection tables to `artifacts/raven/selected/`. The local run independently freezes source-only cuts and speed before scoring the 51-query episode. It writes local metrics, case rank checks and separate Raven tables under `artifacts/local/`. DRASDIC is a timing-only model, so Waveform selection tables carry source time, frame-score provenance and originating prompt stream. Frequency limits are absent.
+
+`verify_replay.py` checks exact file membership, score array hashes and cadence, date split lineage, rank maps and frozen cut selection for the complete April matrix. `verify_events.py` reads the exported waveform tables and verifies source sample coordinates, totals and one-to-one target counts at both IoUs.

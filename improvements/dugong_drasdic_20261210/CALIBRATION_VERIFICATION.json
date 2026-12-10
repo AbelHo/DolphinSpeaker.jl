@@ -1,0 +1,106 @@
+{
+  "freeze_sha256": "81f1e047774bfa67554160916d4145b9c48db14ba3792689f4a00cd91b490c7a",
+  "phase": "calibration",
+  "rotations": {
+    "A": {
+      "calibration_group": "B",
+      "held_group": "A",
+      "selected_speed": 1,
+      "speeds": {
+        "1": {
+          "cut": 0.15,
+          "f2": 0.03644314868804665,
+          "legacy_per_type_recall_match": false,
+          "recall_first": false,
+          "source_seconds": 144000.0,
+          "verified": 48
+        },
+        "2": {
+          "cut": 0.2,
+          "f2": 0.035762181493071074,
+          "legacy_per_type_recall_match": false,
+          "recall_first": false,
+          "source_seconds": 144000.0,
+          "verified": 48
+        }
+      },
+      "support_groups": "CD"
+    },
+    "B": {
+      "calibration_group": "C",
+      "held_group": "B",
+      "selected_speed": 2,
+      "speeds": {
+        "1": {
+          "cut": 0.35,
+          "f2": 0.1066447908121411,
+          "legacy_per_type_recall_match": true,
+          "recall_first": false,
+          "source_seconds": 144000.0,
+          "verified": 48
+        },
+        "2": {
+          "cut": 0.35,
+          "f2": 0.19400352733686066,
+          "legacy_per_type_recall_match": true,
+          "recall_first": false,
+          "source_seconds": 144000.0,
+          "verified": 48
+        }
+      },
+      "support_groups": "AD"
+    },
+    "C": {
+      "calibration_group": "D",
+      "held_group": "C",
+      "selected_speed": 2,
+      "speeds": {
+        "1": {
+          "cut": 0.4,
+          "f2": 0.04782608695652174,
+          "legacy_per_type_recall_match": true,
+          "recall_first": false,
+          "source_seconds": 78295.0,
+          "verified": 27
+        },
+        "2": {
+          "cut": 0.3,
+          "f2": 0.09237328280435812,
+          "legacy_per_type_recall_match": true,
+          "recall_first": false,
+          "source_seconds": 78295.0,
+          "verified": 27
+        }
+      },
+      "support_groups": "AB"
+    },
+    "D": {
+      "calibration_group": "A",
+      "held_group": "D",
+      "selected_speed": 2,
+      "speeds": {
+        "1": {
+          "cut": 0.35,
+          "f2": 0.031055900621118012,
+          "legacy_per_type_recall_match": false,
+          "recall_first": false,
+          "source_seconds": 77653.0,
+          "verified": 27
+        },
+        "2": {
+          "cut": 0.3,
+          "f2": 0.048564189189189186,
+          "legacy_per_type_recall_match": false,
+          "recall_first": false,
+          "source_seconds": 77653.0,
+          "verified": 27
+        }
+      },
+      "support_groups": "BC"
+    }
+  },
+  "source_hours_per_speed": 123.31888888888889,
+  "summed_scan_seconds": 19053.910481134088,
+  "verified_empty_passes": 2,
+  "verified_recording_speed_passes": 300
+}
