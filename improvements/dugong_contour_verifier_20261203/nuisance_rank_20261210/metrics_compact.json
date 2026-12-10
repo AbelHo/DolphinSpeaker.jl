@@ -1,0 +1,6283 @@
+{
+  "band_ceilings": {
+    "archive_box": {
+      "0.3": {
+        "chirp": 757,
+        "trill": 223
+      },
+      "0.5": {
+        "chirp": 702,
+        "trill": 194
+      }
+    },
+    "archive_extent": {
+      "0.3": {
+        "chirp": 756,
+        "trill": 223
+      },
+      "0.5": {
+        "chirp": 693,
+        "trill": 192
+      }
+    },
+    "matched_old": {
+      "0.3": {
+        "chirp": 757,
+        "trill": 223
+      },
+      "0.5": {
+        "chirp": 701,
+        "trill": 191
+      }
+    },
+    "morph_fusion": {
+      "0.3": {
+        "chirp": 757,
+        "trill": 223
+      },
+      "0.5": {
+        "chirp": 702,
+        "trill": 192
+      }
+    },
+    "morphology": {
+      "0.3": {
+        "chirp": 757,
+        "trill": 223
+      },
+      "0.5": {
+        "chirp": 701,
+        "trill": 192
+      }
+    },
+    "reviewed_box": {
+      "0.3": {
+        "chirp": 757,
+        "trill": 223
+      },
+      "0.5": {
+        "chirp": 702,
+        "trill": 194
+      }
+    },
+    "reviewed_extent": {
+      "0.3": {
+        "chirp": 756,
+        "trill": 223
+      },
+      "0.5": {
+        "chirp": 693,
+        "trill": 192
+      }
+    },
+    "selected": {
+      "0.3": {
+        "chirp": 757,
+        "trill": 223
+      },
+      "0.5": {
+        "chirp": 702,
+        "trill": 192
+      }
+    },
+    "selected_geometry": {
+      "0.3": {
+        "chirp": 727,
+        "trill": 215
+      },
+      "0.5": {
+        "chirp": 661,
+        "trill": 175
+      }
+    },
+    "selected_no_assembly": {
+      "0.3": {
+        "chirp": 757,
+        "trill": 223
+      },
+      "0.5": {
+        "chirp": 702,
+        "trill": 194
+      }
+    },
+    "selected_unguarded": {
+      "0.3": {
+        "chirp": 756,
+        "trill": 223
+      },
+      "0.5": {
+        "chirp": 693,
+        "trill": 193
+      }
+    },
+    "template_fusion": {
+      "0.3": {
+        "chirp": 757,
+        "trill": 223
+      },
+      "0.5": {
+        "chirp": 702,
+        "trill": 190
+      }
+    },
+    "templates": {
+      "0.3": {
+        "chirp": 757,
+        "trill": 223
+      },
+      "0.5": {
+        "chirp": 702,
+        "trill": 192
+      }
+    }
+  },
+  "calibration_sha256": "eaf80abce92ad1fb66011c94dd7a200d280dae85d61121df0bdf134708feab45",
+  "cutoffs": {
+    "A": {
+      "calibration": "B",
+      "chooser": "morph_fusion",
+      "fitting": "CD",
+      "profiles": {
+        "archive_box": {
+          "calibrated_f2": 0.9724147915840149,
+          "calibration_recall_match": 0.9724147915840149,
+          "recall_first": null,
+          "saved_f2": 0.9724147915840149
+        },
+        "archive_extent": {
+          "calibrated_f2": 0.9724147915840149,
+          "calibration_recall_match": 0.9724147915840149,
+          "recall_first": null,
+          "saved_f2": 0.9724147915840149
+        },
+        "matched_old": {
+          "calibrated_f2": 0.678756943158494,
+          "calibration_recall_match": 0.0014103584690019488,
+          "recall_first": null,
+          "saved_f2": 0.9724147915840149
+        },
+        "morph_fusion": {
+          "calibrated_f2": 0.15102779865264893,
+          "calibration_recall_match": 0.01065251138061285,
+          "recall_first": null,
+          "saved_f2": 0.9724147915840149
+        },
+        "morphology": {
+          "calibrated_f2": 0.9771976805840172,
+          "calibration_recall_match": 0.007815888151526451,
+          "recall_first": null,
+          "saved_f2": 0.9724147915840149
+        },
+        "reviewed_box": {
+          "calibrated_f2": 0.9863631129264832,
+          "calibration_recall_match": 0.9883127808570862,
+          "recall_first": null,
+          "saved_f2": 0.9863631129264832
+        },
+        "reviewed_extent": {
+          "calibrated_f2": 0.9863631129264832,
+          "calibration_recall_match": 0.9883127808570862,
+          "recall_first": null,
+          "saved_f2": 0.9863631129264832
+        },
+        "selected": {
+          "calibrated_f2": 0.15102779865264893,
+          "calibration_recall_match": 0.01065251138061285,
+          "recall_first": null,
+          "saved_f2": 0.9724147915840149
+        },
+        "selected_geometry": {
+          "calibrated_f2": 0.16885694861412048,
+          "calibration_recall_match": 0.01065251138061285,
+          "recall_first": null,
+          "saved_f2": 0.9724147915840149
+        },
+        "selected_no_assembly": {
+          "calibrated_f2": 0.15102779865264893,
+          "calibration_recall_match": 0.01065251138061285,
+          "recall_first": null,
+          "saved_f2": 0.9724147915840149
+        },
+        "selected_unguarded": {
+          "calibrated_f2": 0.15102779865264893,
+          "calibration_recall_match": 0.01065251138061285,
+          "recall_first": null,
+          "saved_f2": 0.9724147915840149
+        },
+        "template_fusion": {
+          "calibrated_f2": 0.006903838831931353,
+          "calibration_recall_match": 0.003273064736276865,
+          "recall_first": null,
+          "saved_f2": 0.9724147915840149
+        },
+        "templates": {
+          "calibrated_f2": 0.9681417418017709,
+          "calibration_recall_match": 0.004905405919998884,
+          "recall_first": null,
+          "saved_f2": 0.9724147915840149
+        }
+      }
+    },
+    "B": {
+      "calibration": "C",
+      "chooser": "morph_fusion",
+      "fitting": "AD",
+      "profiles": {
+        "archive_box": {
+          "calibrated_f2": 0.9937100410461426,
+          "calibration_recall_match": 0.9937100410461426,
+          "recall_first": 0.0011695103021338582,
+          "saved_f2": 0.9937100410461426
+        },
+        "archive_extent": {
+          "calibrated_f2": 0.9937100410461426,
+          "calibration_recall_match": 0.9937100410461426,
+          "recall_first": 0.0011695103021338582,
+          "saved_f2": 0.9937100410461426
+        },
+        "matched_old": {
+          "calibrated_f2": 0.9996849298477173,
+          "calibration_recall_match": 0.08035746961832047,
+          "recall_first": 0.0007554056355729699,
+          "saved_f2": 0.9937100410461426
+        },
+        "morph_fusion": {
+          "calibrated_f2": 0.9399133324623108,
+          "calibration_recall_match": 0.9401145919049063,
+          "recall_first": 0.0012448433553799987,
+          "saved_f2": 0.9937100410461426
+        },
+        "morphology": {
+          "calibrated_f2": 0.9995272159576416,
+          "calibration_recall_match": 0.9985895752906799,
+          "recall_first": 0.0012065897462889552,
+          "saved_f2": 0.9937100410461426
+        },
+        "reviewed_box": {
+          "calibrated_f2": 0.9919379353523254,
+          "calibration_recall_match": 0.9975274205207825,
+          "recall_first": 0.002115703420713544,
+          "saved_f2": 0.9919379353523254
+        },
+        "reviewed_extent": {
+          "calibrated_f2": 0.9977481961250305,
+          "calibration_recall_match": 0.9975274205207825,
+          "recall_first": 0.002115703420713544,
+          "saved_f2": 0.9919379353523254
+        },
+        "selected": {
+          "calibrated_f2": 0.9399133324623108,
+          "calibration_recall_match": 0.9401145919049063,
+          "recall_first": 0.0012448433553799987,
+          "saved_f2": 0.9937100410461426
+        },
+        "selected_geometry": {
+          "calibrated_f2": 0.9399133324623108,
+          "calibration_recall_match": 0.9401145919049063,
+          "recall_first": null,
+          "saved_f2": 0.9937100410461426
+        },
+        "selected_no_assembly": {
+          "calibrated_f2": 0.9399133324623108,
+          "calibration_recall_match": 0.9401145919049063,
+          "recall_first": 0.0012448433553799987,
+          "saved_f2": 0.9937100410461426
+        },
+        "selected_unguarded": {
+          "calibrated_f2": 0.9399133324623108,
+          "calibration_recall_match": 0.8679338097572327,
+          "recall_first": 0.0012448433553799987,
+          "saved_f2": 0.9937100410461426
+        },
+        "template_fusion": {
+          "calibrated_f2": 0.26435837149620056,
+          "calibration_recall_match": 0.05834583938121796,
+          "recall_first": 0.0009399438858963549,
+          "saved_f2": 0.9937100410461426
+        },
+        "templates": {
+          "calibrated_f2": 0.9952448010444641,
+          "calibration_recall_match": 0.00712142838165164,
+          "recall_first": 0.0004044814850203693,
+          "saved_f2": 0.9937100410461426
+        }
+      }
+    },
+    "C": {
+      "calibration": "D",
+      "chooser": "morph_fusion",
+      "fitting": "AB",
+      "profiles": {
+        "archive_box": {
+          "calibrated_f2": 0.9991440773010254,
+          "calibration_recall_match": 0.9986749291419983,
+          "recall_first": null,
+          "saved_f2": 0.9991440773010254
+        },
+        "archive_extent": {
+          "calibrated_f2": 0.9991440773010254,
+          "calibration_recall_match": 0.9991440773010254,
+          "recall_first": null,
+          "saved_f2": 0.9991440773010254
+        },
+        "matched_old": {
+          "calibrated_f2": 0.9908744096755981,
+          "calibration_recall_match": 0.1919327825307846,
+          "recall_first": null,
+          "saved_f2": 0.9991440773010254
+        },
+        "morph_fusion": {
+          "calibrated_f2": 0.9835969805717468,
+          "calibration_recall_match": 0.9928786158561707,
+          "recall_first": null,
+          "saved_f2": 0.9991440773010254
+        },
+        "morphology": {
+          "calibrated_f2": 0.9995197832504105,
+          "calibration_recall_match": 0.9916841983795166,
+          "recall_first": null,
+          "saved_f2": 0.9991440773010254
+        },
+        "reviewed_box": {
+          "calibrated_f2": 0.9780517220497131,
+          "calibration_recall_match": 0.985496461391449,
+          "recall_first": null,
+          "saved_f2": 0.9780517220497131
+        },
+        "reviewed_extent": {
+          "calibrated_f2": 0.9780517220497131,
+          "calibration_recall_match": 0.985496461391449,
+          "recall_first": null,
+          "saved_f2": 0.9780517220497131
+        },
+        "selected": {
+          "calibrated_f2": 0.9835969805717468,
+          "calibration_recall_match": 0.9928786158561707,
+          "recall_first": null,
+          "saved_f2": 0.9991440773010254
+        },
+        "selected_geometry": {
+          "calibrated_f2": 0.9377757214497578,
+          "calibration_recall_match": 0.9875683188438416,
+          "recall_first": null,
+          "saved_f2": 0.9991440773010254
+        },
+        "selected_no_assembly": {
+          "calibrated_f2": 0.9859364032745361,
+          "calibration_recall_match": 0.9928786158561707,
+          "recall_first": null,
+          "saved_f2": 0.9991440773010254
+        },
+        "selected_unguarded": {
+          "calibrated_f2": 0.9835969805717468,
+          "calibration_recall_match": 0.9928786158561707,
+          "recall_first": null,
+          "saved_f2": 0.9991440773010254
+        },
+        "template_fusion": {
+          "calibrated_f2": 0.804405927658081,
+          "calibration_recall_match": 0.23231014609336853,
+          "recall_first": null,
+          "saved_f2": 0.9991440773010254
+        },
+        "templates": {
+          "calibrated_f2": 0.998498797416687,
+          "calibration_recall_match": 0.024423090741038322,
+          "recall_first": null,
+          "saved_f2": 0.9991440773010254
+        }
+      }
+    },
+    "D": {
+      "calibration": "A",
+      "chooser": "morph_fusion",
+      "fitting": "BC",
+      "profiles": {
+        "archive_box": {
+          "calibrated_f2": 0.9984021782875061,
+          "calibration_recall_match": 0.9984021782875061,
+          "recall_first": 0.055005285888910294,
+          "saved_f2": 0.9984021782875061
+        },
+        "archive_extent": {
+          "calibrated_f2": 0.9988664388656616,
+          "calibration_recall_match": 0.9984021782875061,
+          "recall_first": 0.055005285888910294,
+          "saved_f2": 0.9984021782875061
+        },
+        "matched_old": {
+          "calibrated_f2": 0.9996316432952881,
+          "calibration_recall_match": 0.013636835850775242,
+          "recall_first": 0.0014103584690019488,
+          "saved_f2": 0.9984021782875061
+        },
+        "morph_fusion": {
+          "calibrated_f2": 0.9980292500663204,
+          "calibration_recall_match": 0.3849121630191803,
+          "recall_first": 0.0012065897462889552,
+          "saved_f2": 0.9984021782875061
+        },
+        "morphology": {
+          "calibrated_f2": 0.9996646642684937,
+          "calibration_recall_match": 0.2628418207168579,
+          "recall_first": 0.0006462032906711102,
+          "saved_f2": 0.9984021782875061
+        },
+        "reviewed_box": {
+          "calibrated_f2": 0.9984021782875061,
+          "calibration_recall_match": 0.9980121850967407,
+          "recall_first": 0.028007520362734795,
+          "saved_f2": 0.9984021782875061
+        },
+        "reviewed_extent": {
+          "calibrated_f2": 0.9984021782875061,
+          "calibration_recall_match": 0.9980121850967407,
+          "recall_first": 0.028007520362734795,
+          "saved_f2": 0.9984021782875061
+        },
+        "selected": {
+          "calibrated_f2": 0.9980292500663204,
+          "calibration_recall_match": 0.3849121630191803,
+          "recall_first": 0.0012065897462889552,
+          "saved_f2": 0.9984021782875061
+        },
+        "selected_geometry": {
+          "calibrated_f2": 0.9980292500663204,
+          "calibration_recall_match": 0.3182732164859772,
+          "recall_first": 0.0012065897462889552,
+          "saved_f2": 0.9984021782875061
+        },
+        "selected_no_assembly": {
+          "calibrated_f2": 0.9989995360374451,
+          "calibration_recall_match": 0.3849121630191803,
+          "recall_first": 0.0012065897462889552,
+          "saved_f2": 0.9984021782875061
+        },
+        "selected_unguarded": {
+          "calibrated_f2": 0.9980292500663204,
+          "calibration_recall_match": 0.3849121630191803,
+          "recall_first": 0.0012065897462889552,
+          "saved_f2": 0.9984021782875061
+        },
+        "template_fusion": {
+          "calibrated_f2": 0.15102779865264893,
+          "calibration_recall_match": 0.010986941866576672,
+          "recall_first": 0.0008559006964787841,
+          "saved_f2": 0.9984021782875061
+        },
+        "templates": {
+          "calibrated_f2": 0.9981897473335266,
+          "calibration_recall_match": 0.0015487611526623368,
+          "recall_first": 0.0004442183708306402,
+          "saved_f2": 0.9984021782875061
+        }
+      }
+    }
+  },
+  "diagnostics_sha256": "c0bfa7a45914edeb4a86485bc8f19997e0ec41e82745bbc52367291b034c7c87",
+  "hindsight": {
+    "archive_box": {
+      "0.3": {
+        "at_least_baseline": {
+          "cutoff": 0.9961755275726318,
+          "detections": 4679,
+          "f1": 0.21484442899356856,
+          "f2": 0.34428969359331474,
+          "fn": 456,
+          "fp": 4061,
+          "hits": [
+            474,
+            144
+          ],
+          "precision": 0.13207950416755718,
+          "recalls": [
+            0.5683453237410072,
+            0.6
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 618,
+          "unmatched_per_hour": 32.930883797201474
+        },
+        "best_min_recall": {
+          "cutoff": 0.00033535013790242374,
+          "detections": 783548,
+          "f1": 0.002566841103104425,
+          "f2": 0.006390859104086596,
+          "fn": 67,
+          "fp": 782541,
+          "hits": [
+            780,
+            227
+          ],
+          "precision": 0.0012851797209615747,
+          "recalls": [
+            0.935251798561151,
+            0.9458333333333333
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 1007,
+          "unmatched_per_hour": 6345.670213628623
+        },
+        "both_over_90": {
+          "cutoff": 0.0013250223128125072,
+          "detections": 235391,
+          "f1": 0.008187258156598229,
+          "f2": 0.020193001706392086,
+          "fn": 106,
+          "fp": 234423,
+          "hits": [
+            751,
+            217
+          ],
+          "precision": 0.00411230675769252,
+          "recalls": [
+            0.9004796163069544,
+            0.9041666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 968,
+          "unmatched_per_hour": 1900.9496607710812
+        },
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          473,
+          140
+        ]
+      },
+      "0.5": {
+        "at_least_baseline": {
+          "cutoff": 0.9974491000175476,
+          "detections": 4231,
+          "f1": 0.20471253534401507,
+          "f2": 0.31840037527852705,
+          "fn": 531,
+          "fp": 3688,
+          "hits": [
+            424,
+            119
+          ],
+          "precision": 0.12833845426613094,
+          "recalls": [
+            0.5083932853717026,
+            0.49583333333333335
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 543,
+          "unmatched_per_hour": 29.906205231243298
+        },
+        "best_min_recall": {
+          "cutoff": 0.0003799845289904624,
+          "detections": 704136,
+          "f1": 0.002611987918492364,
+          "f2": 0.006500271021071888,
+          "fn": 153,
+          "fp": 703215,
+          "hits": [
+            722,
+            199
+          ],
+          "precision": 0.0013079859572582568,
+          "recalls": [
+            0.8657074340527577,
+            0.8291666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 921,
+          "unmatched_per_hour": 5702.411093191095
+        },
+        "both_over_90": null,
+        "exactly_baseline": {
+          "cutoff": 0.9974491000175476,
+          "detections": 4231,
+          "f1": 0.20471253534401507,
+          "f2": 0.31840037527852705,
+          "fn": 531,
+          "fp": 3688,
+          "hits": [
+            424,
+            119
+          ],
+          "precision": 0.12833845426613094,
+          "recalls": [
+            0.5083932853717026,
+            0.49583333333333335
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 543,
+          "unmatched_per_hour": 29.906205231243298
+        },
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          424,
+          119
+        ]
+      }
+    },
+    "archive_extent": {
+      "0.3": {
+        "at_least_baseline": {
+          "cutoff": 0.9961755275726318,
+          "detections": 3986,
+          "f1": 0.24387351778656127,
+          "f2": 0.3724945665298237,
+          "fn": 457,
+          "fp": 3369,
+          "hits": [
+            474,
+            143
+          ],
+          "precision": 0.15479177119919718,
+          "recalls": [
+            0.5683453237410072,
+            0.5958333333333333
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 617,
+          "unmatched_per_hour": 27.319415787434565
+        },
+        "best_min_recall": {
+          "cutoff": 0.00033535013790242374,
+          "detections": 782413,
+          "f1": 0.002570559562570917,
+          "f2": 0.006400079317765527,
+          "fn": 67,
+          "fp": 781406,
+          "hits": [
+            780,
+            227
+          ],
+          "precision": 0.0012870440547383542,
+          "recalls": [
+            0.935251798561151,
+            0.9458333333333333
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 1007,
+          "unmatched_per_hour": 6336.466433005668
+        },
+        "both_over_90": {
+          "cutoff": 0.0013250223128125072,
+          "detections": 234348,
+          "f1": 0.008223530511167181,
+          "f2": 0.020281255761720386,
+          "fn": 106,
+          "fp": 233380,
+          "hits": [
+            751,
+            217
+          ],
+          "precision": 0.004130609179510813,
+          "recalls": [
+            0.9004796163069544,
+            0.9041666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 968,
+          "unmatched_per_hour": 1892.491913467343
+        },
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          473,
+          140
+        ]
+      },
+      "0.5": {
+        "at_least_baseline": {
+          "cutoff": 0.9968273043632507,
+          "detections": 3784,
+          "f1": 0.22560724578015645,
+          "f2": 0.33910891089108913,
+          "fn": 526,
+          "fp": 3236,
+          "hits": [
+            425,
+            123
+          ],
+          "precision": 0.14482029598308668,
+          "recalls": [
+            0.5095923261390888,
+            0.5125
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 548,
+          "unmatched_per_hour": 26.240911097696127
+        },
+        "best_min_recall": {
+          "cutoff": 0.0003920417802873999,
+          "detections": 685778,
+          "f1": 0.002655593927075993,
+          "f2": 0.006607986969513415,
+          "fn": 162,
+          "fp": 684866,
+          "hits": [
+            716,
+            196
+          ],
+          "precision": 0.0013298764323148307,
+          "recalls": [
+            0.8585131894484412,
+            0.8166666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 912,
+          "unmatched_per_hour": 5553.617991296278
+        },
+        "both_over_90": null,
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          424,
+          119
+        ]
+      }
+    },
+    "matched_old": {
+      "0.3": {
+        "at_least_baseline": {
+          "cutoff": 0.020964240655303,
+          "detections": 58319,
+          "f1": 0.02262892933510683,
+          "f2": 0.05366126327557295,
+          "fn": 402,
+          "fp": 57647,
+          "hits": [
+            474,
+            198
+          ],
+          "precision": 0.011522831324268248,
+          "recalls": [
+            0.5683453237410072,
+            0.825
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 672,
+          "unmatched_per_hour": 467.46285601016336
+        },
+        "best_min_recall": {
+          "cutoff": 0.0002780309587251395,
+          "detections": 833537,
+          "f1": 0.002413100234720127,
+          "f2": 0.006009550829341886,
+          "fn": 67,
+          "fp": 832530,
+          "hits": [
+            780,
+            227
+          ],
+          "precision": 0.001208104739201739,
+          "recalls": [
+            0.935251798561151,
+            0.9458333333333333
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 1007,
+          "unmatched_per_hour": 6751.0339048717415
+        },
+        "both_over_90": {
+          "cutoff": 0.000503335555549711,
+          "detections": 545887,
+          "f1": 0.00356881020767477,
+          "f2": 0.008869776056330348,
+          "fn": 98,
+          "fp": 544911,
+          "hits": [
+            752,
+            224
+          ],
+          "precision": 0.001787915814078738,
+          "recalls": [
+            0.9016786570743405,
+            0.9333333333333333
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 976,
+          "unmatched_per_hour": 4418.714804436556
+        },
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          473,
+          140
+        ]
+      },
+      "0.5": {
+        "at_least_baseline": {
+          "cutoff": 0.021948253735899925,
+          "detections": 57158,
+          "f1": 0.020263772496222007,
+          "f2": 0.04800338464542585,
+          "fn": 484,
+          "fp": 56568,
+          "hits": [
+            426,
+            164
+          ],
+          "precision": 0.010322264599881031,
+          "recalls": [
+            0.5107913669064749,
+            0.6833333333333333
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 590,
+          "unmatched_per_hour": 458.7131826249921
+        },
+        "best_min_recall": {
+          "cutoff": 0.0002780309587251395,
+          "detections": 833537,
+          "f1": 0.002197430898945736,
+          "f2": 0.005472450953829701,
+          "fn": 157,
+          "fp": 832620,
+          "hits": [
+            723,
+            194
+          ],
+          "precision": 0.0011001311279523285,
+          "recalls": [
+            0.8669064748201439,
+            0.8083333333333333
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 917,
+          "unmatched_per_hour": 6751.763720075324
+        },
+        "both_over_90": null,
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          424,
+          119
+        ]
+      }
+    },
+    "morph_fusion": {
+      "0.3": {
+        "at_least_baseline": {
+          "cutoff": 0.5005096161970837,
+          "detections": 5474,
+          "f1": 0.19670128283445326,
+          "f2": 0.3295803480040942,
+          "fn": 430,
+          "fp": 4830,
+          "hits": [
+            473,
+            171
+          ],
+          "precision": 0.11764705882352941,
+          "recalls": [
+            0.5671462829736211,
+            0.7125
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 644,
+          "unmatched_per_hour": 39.166749258922216
+        },
+        "best_min_recall": {
+          "cutoff": 0.00043055712012574077,
+          "detections": 668210,
+          "f1": 0.003006197667955606,
+          "f2": 0.007479487171861664,
+          "fn": 68,
+          "fp": 667204,
+          "hits": [
+            780,
+            226
+          ],
+          "precision": 0.0015055147333921971,
+          "recalls": [
+            0.935251798561151,
+            0.9416666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 1006,
+          "unmatched_per_hour": 5410.39581212214
+        },
+        "both_over_90": {
+          "cutoff": 0.0009110511746257544,
+          "detections": 276666,
+          "f1": 0.006984949953193634,
+          "f2": 0.017262120856201196,
+          "fn": 104,
+          "fp": 275696,
+          "hits": [
+            751,
+            219
+          ],
+          "precision": 0.0035060325446567343,
+          "recalls": [
+            0.9004796163069544,
+            0.9125
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 970,
+          "unmatched_per_hour": 2235.634804076153
+        },
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          473,
+          140
+        ]
+      },
+      "0.5": {
+        "at_least_baseline": {
+          "cutoff": 0.5576436153371416,
+          "detections": 5204,
+          "f1": 0.18126791971965595,
+          "f2": 0.29947368421052634,
+          "fn": 505,
+          "fp": 4635,
+          "hits": [
+            424,
+            145
+          ],
+          "precision": 0.10933897002305919,
+          "recalls": [
+            0.5083932853717026,
+            0.6041666666666666
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 569,
+          "unmatched_per_hour": 37.58548298449368
+        },
+        "best_min_recall": {
+          "cutoff": 0.0003799845289904624,
+          "detections": 749137,
+          "f1": 0.002449977406356345,
+          "f2": 0.0060987506520155076,
+          "fn": 155,
+          "fp": 748218,
+          "hits": [
+            724,
+            195
+          ],
+          "precision": 0.0012267449078072503,
+          "recalls": [
+            0.86810551558753,
+            0.8125
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 919,
+          "unmatched_per_hour": 6067.343022155747
+        },
+        "both_over_90": null,
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          424,
+          119
+        ]
+      }
+    },
+    "morphology": {
+      "0.3": {
+        "at_least_baseline": {
+          "cutoff": 0.2885690927505493,
+          "detections": 20281,
+          "f1": 0.06181222196206977,
+          "f2": 0.13427188021320746,
+          "fn": 414,
+          "fp": 19621,
+          "hits": [
+            473,
+            187
+          ],
+          "precision": 0.03254277402494946,
+          "recalls": [
+            0.5671462829736211,
+            0.7791666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 660,
+          "unmatched_per_hour": 159.1078234387811
+        },
+        "best_min_recall": {
+          "cutoff": 0.0002780309587251395,
+          "detections": 833980,
+          "f1": 0.0024118200739113877,
+          "f2": 0.006006374988667217,
+          "fn": 67,
+          "fp": 832973,
+          "hits": [
+            780,
+            227
+          ],
+          "precision": 0.0012074630087052446,
+          "recalls": [
+            0.935251798561151,
+            0.9458333333333333
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 1007,
+          "unmatched_per_hour": 6754.626217484931
+        },
+        "both_over_90": {
+          "cutoff": 0.0007096704212017357,
+          "detections": 397729,
+          "f1": 0.004884617217021939,
+          "f2": 0.012113674522728686,
+          "fn": 100,
+          "fp": 396755,
+          "hits": [
+            753,
+            221
+          ],
+          "precision": 0.002448903650475575,
+          "recalls": [
+            0.9028776978417267,
+            0.9208333333333333
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 974,
+          "unmatched_per_hour": 3217.3092344148413
+        },
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          473,
+          140
+        ]
+      },
+      "0.5": {
+        "at_least_baseline": {
+          "cutoff": 0.35311024589970613,
+          "detections": 18740,
+          "f1": 0.058342586050267486,
+          "f2": 0.1254558083000521,
+          "fn": 496,
+          "fp": 18162,
+          "hits": [
+            424,
+            154
+          ],
+          "precision": 0.030843116328708644,
+          "recalls": [
+            0.5083932853717026,
+            0.6416666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 578,
+          "unmatched_per_hour": 147.27670808292862
+        },
+        "best_min_recall": {
+          "cutoff": 0.0003569706459529698,
+          "detections": 731414,
+          "f1": 0.002501064863861251,
+          "f2": 0.006225278982207663,
+          "fn": 158,
+          "fp": 730498,
+          "hits": [
+            721,
+            195
+          ],
+          "precision": 0.001252368699532686,
+          "recalls": [
+            0.8645083932853717,
+            0.8125
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 916,
+          "unmatched_per_hour": 5923.650517628191
+        },
+        "both_over_90": null,
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          424,
+          119
+        ]
+      }
+    },
+    "reviewed_box": {
+      "0.3": {
+        "at_least_baseline": {
+          "cutoff": 0.9955315589904785,
+          "detections": 4463,
+          "f1": 0.225031605562579,
+          "f2": 0.3556342048179016,
+          "fn": 451,
+          "fp": 3840,
+          "hits": [
+            483,
+            140
+          ],
+          "precision": 0.13959220255433566,
+          "recalls": [
+            0.579136690647482,
+            0.5833333333333334
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 623,
+          "unmatched_per_hour": 31.138782019515798
+        },
+        "best_min_recall": {
+          "cutoff": 0.0002780309587251395,
+          "detections": 818307,
+          "f1": 0.0024555121488050126,
+          "f2": 0.006114735783847129,
+          "fn": 68,
+          "fp": 817301,
+          "hits": [
+            780,
+            226
+          ],
+          "precision": 0.0012293674623338185,
+          "recalls": [
+            0.935251798561151,
+            0.9416666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 1006,
+          "unmatched_per_hour": 6627.541063367782
+        },
+        "both_over_90": {
+          "cutoff": 0.0019267346942797303,
+          "detections": 187149,
+          "f1": 0.010296297476928963,
+          "f2": 0.025307529577685495,
+          "fn": 105,
+          "fp": 186180,
+          "hits": [
+            751,
+            218
+          ],
+          "precision": 0.0051776926406232465,
+          "recalls": [
+            0.9004796163069544,
+            0.9083333333333333
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 969,
+          "unmatched_per_hour": 1509.7443844774614
+        },
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          473,
+          140
+        ]
+      },
+      "0.5": {
+        "at_least_baseline": {
+          "cutoff": 0.9914224743843079,
+          "detections": 5272,
+          "f1": 0.1887803340687047,
+          "f2": 0.3130225752508361,
+          "fn": 475,
+          "fp": 4673,
+          "hits": [
+            479,
+            120
+          ],
+          "precision": 0.11361911987860394,
+          "recalls": [
+            0.5743405275779376,
+            0.5
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 599,
+          "unmatched_per_hour": 37.893627181561804
+        },
+        "best_min_recall": {
+          "cutoff": 0.00023050670279189944,
+          "detections": 838954,
+          "f1": 0.0021951649230739926,
+          "f2": 0.005466943373851171,
+          "fn": 152,
+          "fp": 838032,
+          "hits": [
+            723,
+            199
+          ],
+          "precision": 0.001098987548780982,
+          "recalls": [
+            0.8669064748201439,
+            0.8291666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 922,
+          "unmatched_per_hour": 6795.649940984079
+        },
+        "both_over_90": null,
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          424,
+          119
+        ]
+      }
+    },
+    "reviewed_extent": {
+      "0.3": {
+        "at_least_baseline": {
+          "cutoff": 0.9961755275726318,
+          "detections": 3675,
+          "f1": 0.25900189513581806,
+          "f2": 0.38577342867896125,
+          "fn": 459,
+          "fp": 3060,
+          "hits": [
+            474,
+            141
+          ],
+          "precision": 0.1673469387755102,
+          "recalls": [
+            0.5683453237410072,
+            0.5875
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 615,
+          "unmatched_per_hour": 24.813716921801653
+        },
+        "best_min_recall": {
+          "cutoff": 0.0002780309587251395,
+          "detections": 817175,
+          "f1": 0.002458909207343975,
+          "f2": 0.006123161986241754,
+          "fn": 68,
+          "fp": 816169,
+          "hits": [
+            780,
+            226
+          ],
+          "precision": 0.0012310704561446447,
+          "recalls": [
+            0.935251798561151,
+            0.9416666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 1006,
+          "unmatched_per_hour": 6618.361609918278
+        },
+        "both_over_90": {
+          "cutoff": 0.0019267346942797303,
+          "detections": 186116,
+          "f1": 0.010353117153694108,
+          "f2": 0.02544482490599332,
+          "fn": 105,
+          "fp": 185147,
+          "hits": [
+            751,
+            218
+          ],
+          "precision": 0.005206430398246255,
+          "recalls": [
+            0.9004796163069544,
+            0.9083333333333333
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 969,
+          "unmatched_per_hour": 1501.3677277518989
+        },
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          473,
+          140
+        ]
+      },
+      "0.5": {
+        "at_least_baseline": {
+          "cutoff": 0.9949396848678589,
+          "detections": 3974,
+          "f1": 0.22266244057052298,
+          "f2": 0.33978234582829503,
+          "fn": 512,
+          "fp": 3412,
+          "hits": [
+            443,
+            119
+          ],
+          "precision": 0.14141922496225465,
+          "recalls": [
+            0.5311750599520384,
+            0.49583333333333335
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 562,
+          "unmatched_per_hour": 27.6681052735906
+        },
+        "best_min_recall": {
+          "cutoff": 0.00023050670279189944,
+          "detections": 837821,
+          "f1": 0.002176672885164413,
+          "f2": 0.005420861946736617,
+          "fn": 161,
+          "fp": 836908,
+          "hits": [
+            717,
+            196
+          ],
+          "precision": 0.0010897315775087997,
+          "recalls": [
+            0.8597122302158273,
+            0.8166666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 913,
+          "unmatched_per_hour": 6786.535359997117
+        },
+        "both_over_90": null,
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          424,
+          119
+        ]
+      }
+    },
+    "selected": {
+      "0.3": {
+        "at_least_baseline": {
+          "cutoff": 0.5005096161970837,
+          "detections": 5474,
+          "f1": 0.19670128283445326,
+          "f2": 0.3295803480040942,
+          "fn": 430,
+          "fp": 4830,
+          "hits": [
+            473,
+            171
+          ],
+          "precision": 0.11764705882352941,
+          "recalls": [
+            0.5671462829736211,
+            0.7125
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 644,
+          "unmatched_per_hour": 39.166749258922216
+        },
+        "best_min_recall": {
+          "cutoff": 0.00043055712012574077,
+          "detections": 668210,
+          "f1": 0.003006197667955606,
+          "f2": 0.007479487171861664,
+          "fn": 68,
+          "fp": 667204,
+          "hits": [
+            780,
+            226
+          ],
+          "precision": 0.0015055147333921971,
+          "recalls": [
+            0.935251798561151,
+            0.9416666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 1006,
+          "unmatched_per_hour": 5410.39581212214
+        },
+        "both_over_90": {
+          "cutoff": 0.0009110511746257544,
+          "detections": 276666,
+          "f1": 0.006984949953193634,
+          "f2": 0.017262120856201196,
+          "fn": 104,
+          "fp": 275696,
+          "hits": [
+            751,
+            219
+          ],
+          "precision": 0.0035060325446567343,
+          "recalls": [
+            0.9004796163069544,
+            0.9125
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 970,
+          "unmatched_per_hour": 2235.634804076153
+        },
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          473,
+          140
+        ]
+      },
+      "0.5": {
+        "at_least_baseline": {
+          "cutoff": 0.5576436153371416,
+          "detections": 5204,
+          "f1": 0.18126791971965595,
+          "f2": 0.29947368421052634,
+          "fn": 505,
+          "fp": 4635,
+          "hits": [
+            424,
+            145
+          ],
+          "precision": 0.10933897002305919,
+          "recalls": [
+            0.5083932853717026,
+            0.6041666666666666
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 569,
+          "unmatched_per_hour": 37.58548298449368
+        },
+        "best_min_recall": {
+          "cutoff": 0.0003799845289904624,
+          "detections": 749137,
+          "f1": 0.002449977406356345,
+          "f2": 0.0060987506520155076,
+          "fn": 155,
+          "fp": 748218,
+          "hits": [
+            724,
+            195
+          ],
+          "precision": 0.0012267449078072503,
+          "recalls": [
+            0.86810551558753,
+            0.8125
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 919,
+          "unmatched_per_hour": 6067.343022155747
+        },
+        "both_over_90": null,
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          424,
+          119
+        ]
+      }
+    },
+    "selected_geometry": {
+      "0.3": {
+        "at_least_baseline": {
+          "cutoff": 0.39564234903311174,
+          "detections": 5106,
+          "f1": 0.20841423948220064,
+          "f2": 0.3424803233354605,
+          "fn": 430,
+          "fp": 4462,
+          "hits": [
+            473,
+            171
+          ],
+          "precision": 0.12612612612612611,
+          "recalls": [
+            0.5671462829736211,
+            0.7125
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 644,
+          "unmatched_per_hour": 36.18261598205195
+        },
+        "best_min_recall": {
+          "cutoff": 0.00043055712012574077,
+          "detections": 610193,
+          "f1": 0.003163920185450875,
+          "f2": 0.007868326365484167,
+          "fn": 107,
+          "fp": 609226,
+          "hits": [
+            749,
+            218
+          ],
+          "precision": 0.0015847444988716685,
+          "recalls": [
+            0.8980815347721822,
+            0.9083333333333333
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 967,
+          "unmatched_per_hour": 4940.248857974358
+        },
+        "both_over_90": null,
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          473,
+          140
+        ]
+      },
+      "0.5": {
+        "at_least_baseline": {
+          "cutoff": 0.43974733352661133,
+          "detections": 4857,
+          "f1": 0.18951272972517283,
+          "f2": 0.3070031683601005,
+          "fn": 512,
+          "fp": 4295,
+          "hits": [
+            424,
+            138
+          ],
+          "precision": 0.11570928556722257,
+          "recalls": [
+            0.5083932853717026,
+            0.575
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 562,
+          "unmatched_per_hour": 34.82840332651572
+        },
+        "best_min_recall": {
+          "cutoff": 0.0003799845289904624,
+          "detections": 682224,
+          "f1": 0.0025376921928646065,
+          "f2": 0.006314455514770145,
+          "fn": 207,
+          "fp": 681357,
+          "hits": [
+            686,
+            181
+          ],
+          "precision": 0.001270843593892915,
+          "recalls": [
+            0.8225419664268585,
+            0.7541666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 867,
+          "unmatched_per_hour": 5525.163307414382
+        },
+        "both_over_90": null,
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          424,
+          119
+        ]
+      }
+    },
+    "selected_no_assembly": {
+      "0.3": {
+        "at_least_baseline": {
+          "cutoff": 0.5005096161970837,
+          "detections": 6201,
+          "f1": 0.177319587628866,
+          "f2": 0.30723063732495,
+          "fn": 429,
+          "fp": 5556,
+          "hits": [
+            473,
+            172
+          ],
+          "precision": 0.10401548137397194,
+          "recalls": [
+            0.5671462829736211,
+            0.7166666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 645,
+          "unmatched_per_hour": 45.05392523448692
+        },
+        "best_min_recall": {
+          "cutoff": 0.00043055712012574077,
+          "detections": 669338,
+          "f1": 0.0030011395977398974,
+          "f2": 0.007466962772069105,
+          "fn": 68,
+          "fp": 668332,
+          "hits": [
+            780,
+            226
+          ],
+          "precision": 0.0015029775688814918,
+          "recalls": [
+            0.935251798561151,
+            0.9416666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 1006,
+          "unmatched_per_hour": 5419.542829340373
+        },
+        "both_over_90": {
+          "cutoff": 0.0009110511746257544,
+          "detections": 277750,
+          "f1": 0.006957794164060483,
+          "f2": 0.01719577657545223,
+          "fn": 104,
+          "fp": 276780,
+          "hits": [
+            751,
+            219
+          ],
+          "precision": 0.003492349234923492,
+          "recalls": [
+            0.9004796163069544,
+            0.9125
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 970,
+          "unmatched_per_hour": 2244.425022750412
+        },
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          473,
+          140
+        ]
+      },
+      "0.5": {
+        "at_least_baseline": {
+          "cutoff": 0.5607337951660156,
+          "detections": 5906,
+          "f1": 0.1630372492836676,
+          "f2": 0.27886688884532446,
+          "fn": 505,
+          "fp": 5337,
+          "hits": [
+            424,
+            145
+          ],
+          "precision": 0.09634270233660684,
+          "recalls": [
+            0.5083932853717026,
+            0.6041666666666666
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 569,
+          "unmatched_per_hour": 43.27804157243641
+        },
+        "best_min_recall": {
+          "cutoff": 0.0003799845289904624,
+          "detections": 750271,
+          "f1": 0.0024542653508042244,
+          "f2": 0.0061094641032539195,
+          "fn": 152,
+          "fp": 749349,
+          "hits": [
+            723,
+            199
+          ],
+          "precision": 0.0012288892946681932,
+          "recalls": [
+            0.8669064748201439,
+            0.8291666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 922,
+          "unmatched_per_hour": 6076.514366547433
+        },
+        "both_over_90": null,
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          424,
+          119
+        ]
+      }
+    },
+    "selected_unguarded": {
+      "0.3": {
+        "at_least_baseline": {
+          "cutoff": 0.5005096161970837,
+          "detections": 5474,
+          "f1": 0.19670128283445326,
+          "f2": 0.3295803480040942,
+          "fn": 430,
+          "fp": 4830,
+          "hits": [
+            473,
+            171
+          ],
+          "precision": 0.11764705882352941,
+          "recalls": [
+            0.5671462829736211,
+            0.7125
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 644,
+          "unmatched_per_hour": 39.166749258922216
+        },
+        "best_min_recall": {
+          "cutoff": 0.00043055712012574077,
+          "detections": 668210,
+          "f1": 0.003006197667955606,
+          "f2": 0.007479487171861664,
+          "fn": 68,
+          "fp": 667204,
+          "hits": [
+            780,
+            226
+          ],
+          "precision": 0.0015055147333921971,
+          "recalls": [
+            0.935251798561151,
+            0.9416666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 1006,
+          "unmatched_per_hour": 5410.39581212214
+        },
+        "both_over_90": {
+          "cutoff": 0.0009110511746257544,
+          "detections": 276666,
+          "f1": 0.006984949953193634,
+          "f2": 0.017262120856201196,
+          "fn": 104,
+          "fp": 275696,
+          "hits": [
+            751,
+            219
+          ],
+          "precision": 0.0035060325446567343,
+          "recalls": [
+            0.9004796163069544,
+            0.9125
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 970,
+          "unmatched_per_hour": 2235.634804076153
+        },
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          473,
+          140
+        ]
+      },
+      "0.5": {
+        "at_least_baseline": {
+          "cutoff": 0.5274462338326842,
+          "detections": 5344,
+          "f1": 0.1779370520411343,
+          "f2": 0.2961618257261411,
+          "fn": 503,
+          "fp": 4773,
+          "hits": [
+            424,
+            147
+          ],
+          "precision": 0.10684880239520958,
+          "recalls": [
+            0.5083932853717026,
+            0.6125
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 571,
+          "unmatched_per_hour": 38.70453296332003
+        },
+        "best_min_recall": {
+          "cutoff": 0.0003799845289904624,
+          "detections": 749137,
+          "f1": 0.0024339819064236596,
+          "f2": 0.006058932911088312,
+          "fn": 161,
+          "fp": 748224,
+          "hits": [
+            717,
+            196
+          ],
+          "precision": 0.0012187356918694444,
+          "recalls": [
+            0.8597122302158273,
+            0.8166666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 913,
+          "unmatched_per_hour": 6067.391676502653
+        },
+        "both_over_90": null,
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          424,
+          119
+        ]
+      }
+    },
+    "template_fusion": {
+      "0.3": {
+        "at_least_baseline": {
+          "cutoff": 0.01065251138061285,
+          "detections": 16564,
+          "f1": 0.0722304116112938,
+          "f2": 0.15268456375838926,
+          "fn": 437,
+          "fp": 15927,
+          "hits": [
+            473,
+            164
+          ],
+          "precision": 0.0384568944699348,
+          "recalls": [
+            0.5671462829736211,
+            0.6833333333333333
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 637,
+          "unmatched_per_hour": 129.15296386063233
+        },
+        "best_min_recall": {
+          "cutoff": 0.00041731575038284063,
+          "detections": 701548,
+          "f1": 0.0028635596380415075,
+          "f2": 0.007126220524648506,
+          "fn": 68,
+          "fp": 700542,
+          "hits": [
+            780,
+            226
+          ],
+          "precision": 0.0014339717310861125,
+          "recalls": [
+            0.935251798561151,
+            0.9416666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 1006,
+          "unmatched_per_hour": 5680.735581644697
+        },
+        "both_over_90": {
+          "cutoff": 0.0007321811863221228,
+          "detections": 357441,
+          "f1": 0.0054391029664030794,
+          "f2": 0.013476641869645627,
+          "fn": 99,
+          "fp": 356466,
+          "hits": [
+            752,
+            223
+          ],
+          "precision": 0.0027277228969256463,
+          "recalls": [
+            0.9016786570743405,
+            0.9291666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 975,
+          "unmatched_per_hour": 2890.6034040022705
+        },
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          473,
+          140
+        ]
+      },
+      "0.5": {
+        "at_least_baseline": {
+          "cutoff": 0.011331753805279732,
+          "detections": 15945,
+          "f1": 0.06416358187907632,
+          "f2": 0.1348747591522158,
+          "fn": 528,
+          "fp": 15399,
+          "hits": [
+            425,
+            121
+          ],
+          "precision": 0.03424270931326435,
+          "recalls": [
+            0.5095923261390888,
+            0.5041666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 546,
+          "unmatched_per_hour": 124.8713813329489
+        },
+        "best_min_recall": {
+          "cutoff": 0.0004044814850203693,
+          "detections": 725159,
+          "f1": 0.002528114255342294,
+          "f2": 0.006292368960388235,
+          "fn": 156,
+          "fp": 724241,
+          "hits": [
+            724,
+            194
+          ],
+          "precision": 0.0012659292651680527,
+          "recalls": [
+            0.86810551558753,
+            0.8083333333333333
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 918,
+          "unmatched_per_hour": 5872.912142863578
+        },
+        "both_over_90": null,
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          424,
+          119
+        ]
+      }
+    },
+    "templates": {
+      "0.3": {
+        "at_least_baseline": {
+          "cutoff": 0.0035936026833951473,
+          "detections": 124689,
+          "f1": 0.009828009828009828,
+          "f2": 0.023956273985347134,
+          "fn": 456,
+          "fp": 124071,
+          "hits": [
+            473,
+            145
+          ],
+          "precision": 0.004956331352404783,
+          "recalls": [
+            0.5671462829736211,
+            0.6041666666666666
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 618,
+          "unmatched_per_hour": 1006.098912485246
+        },
+        "best_min_recall": {
+          "cutoff": 0.0002611903182696551,
+          "detections": 837901,
+          "f1": 0.002400548288089633,
+          "f2": 0.005978411226826978,
+          "fn": 67,
+          "fp": 836894,
+          "hits": [
+            780,
+            227
+          ],
+          "precision": 0.0012018126246418133,
+          "recalls": [
+            0.935251798561151,
+            0.9458333333333333
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 1007,
+          "unmatched_per_hour": 6786.42183318767
+        },
+        "both_over_90": {
+          "cutoff": 0.0003569706459529698,
+          "detections": 728073,
+          "f1": 0.0026771007766609478,
+          "f2": 0.006663307704176447,
+          "fn": 98,
+          "fp": 727097,
+          "hits": [
+            754,
+            222
+          ],
+          "precision": 0.0013405249198912745,
+          "recalls": [
+            0.9040767386091128,
+            0.925
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 976,
+          "unmatched_per_hour": 5896.071611990594
+        },
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          473,
+          140
+        ]
+      },
+      "0.5": {
+        "at_least_baseline": {
+          "cutoff": 0.0015011823270469904,
+          "detections": 211214,
+          "f1": 0.005558486584262889,
+          "f2": 0.013688459932253724,
+          "fn": 484,
+          "fp": 210624,
+          "hits": [
+            471,
+            119
+          ],
+          "precision": 0.002793375439128088,
+          "recalls": [
+            0.564748201438849,
+            0.49583333333333335
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 590,
+          "unmatched_per_hour": 1707.9621937704414
+        },
+        "best_min_recall": {
+          "cutoff": 0.0002780309587251395,
+          "detections": 834991,
+          "f1": 0.0021960015070598576,
+          "f2": 0.005468927792280829,
+          "fn": 156,
+          "fp": 834073,
+          "hits": [
+            722,
+            196
+          ],
+          "precision": 0.001099413047565782,
+          "recalls": [
+            0.8657074340527577,
+            0.8166666666666667
+          ],
+          "totals": [
+            834,
+            240
+          ],
+          "tp": 918,
+          "unmatched_per_hour": 6763.546181084271
+        },
+        "both_over_90": null,
+        "exactly_baseline": null,
+        "strict_target": [
+          751,
+          217
+        ],
+        "target": [
+          424,
+          119
+        ]
+      }
+    }
+  },
+  "hours": 123.31888888888889,
+  "outcomes": {
+    "archive_box": {
+      "calibrated_f2": {
+        "0.3": {
+          "f2": 0.3729348882410107,
+          "hits": {
+            "chirp": 474,
+            "trill": 140
+          },
+          "missed": 460,
+          "precision": 0.1559959349593496,
+          "selections": 3936,
+          "tp": 614,
+          "unmatched": 3322,
+          "unmatched_per_hour": 26.938290070008197
+        },
+        "0.5": {
+          "f2": 0.33163265306122447,
+          "hits": {
+            "chirp": 427,
+            "trill": 119
+          },
+          "missed": 528,
+          "precision": 0.13871951219512196,
+          "selections": 3936,
+          "tp": 546,
+          "unmatched": 3390,
+          "unmatched_per_hour": 27.48970600160379
+        }
+      },
+      "calibration_recall_match": {
+        "0.3": {
+          "f2": 0.3707891917628854,
+          "hits": {
+            "chirp": 480,
+            "trill": 143
+          },
+          "missed": 451,
+          "precision": 0.1517661388550548,
+          "selections": 4105,
+          "tp": 623,
+          "unmatched": 3482,
+          "unmatched_per_hour": 28.235739320821356
+        },
+        "0.5": {
+          "f2": 0.3303178193072253,
+          "hits": {
+            "chirp": 433,
+            "trill": 122
+          },
+          "missed": 519,
+          "precision": 0.13520097442143728,
+          "selections": 4105,
+          "tp": 555,
+          "unmatched": 3550,
+          "unmatched_per_hour": 28.787155252416948
+        }
+      },
+      "recall_first": null,
+      "review_10": {
+        "0.3": {
+          "candidate_changes": {
+            "gained": 189,
+            "lost": 189
+          },
+          "deltas_by_day": {
+            "20260408": {
+              "f2": -0.08333333333333337,
+              "tp": 0,
+              "unmatched": 3
+            },
+            "20260409": {
+              "f2": -0.02940969287123133,
+              "tp": -2,
+              "unmatched": 0
+            },
+            "20260410": {
+              "f2": -0.044977511244377794,
+              "tp": -3,
+              "unmatched": -6
+            },
+            "20260411": {
+              "f2": -0.030778016075452774,
+              "tp": -11,
+              "unmatched": 19
+            },
+            "20260412": {
+              "f2": -0.07469314175127911,
+              "tp": -7,
+              "unmatched": 34
+            },
+            "20260413": {
+              "f2": -0.044156756485523585,
+              "tp": -8,
+              "unmatched": 12
+            },
+            "20260414": {
+              "f2": -0.026808000525486084,
+              "tp": -4,
+              "unmatched": -8
+            },
+            "20260415": {
+              "f2": -0.05657294036528654,
+              "tp": -10,
+              "unmatched": -9
+            }
+          },
+          "diagnostics": {
+            "member_proposals_in_selected_groups": 1233,
+            "outputs_covering_at_least_half_of_shorter_interval_on_multiple_references": 35,
+            "predicted_chirp_as_chirp": 207,
+            "predicted_chirp_as_trill": 10,
+            "predicted_trill_as_chirp": 10,
+            "predicted_trill_as_trill": 58,
+            "references_with_multiple_partial_or_whole_outputs": 164,
+            "references_with_multiple_time_band_eligible_outputs": 97,
+            "selected_assembled_groups": 0,
+            "selected_extents_changed": 0,
+            "unused_time_band_eligible": 138
+          },
+          "f2": 0.25773195876288657,
+          "hits": {
+            "chirp": 217,
+            "trill": 68
+          },
+          "missed": 789,
+          "paired": {
+            "gained": {
+              "chirp": 1
+            },
+            "lost": {
+              "chirp": 26,
+              "faint": 2,
+              "isolated": 7,
+              "trill": 20
+            }
+          },
+          "precision": 0.23114355231143552,
+          "selections": 1233,
+          "strata": {
+            "faint": {
+              "hits": 7,
+              "total": 106
+            },
+            "high_band": {
+              "hits": 8,
+              "total": 47
+            },
+            "isolated": {
+              "hits": 21,
+              "total": 88
+            }
+          },
+          "timing": {
+            "all": {
+              "median_abs_end_ms": 25.062500005788024,
+              "median_abs_start_ms": 26.266666666515448,
+              "median_iou": 0.669552536748796,
+              "median_signed_end_ms": -5.058333310898888,
+              "median_signed_start_ms": 9.637499999826105
+            },
+            "chirp": {
+              "median_abs_end_ms": 20.190858663227118,
+              "median_abs_start_ms": 18.916666666655146,
+              "median_iou": 0.6866812911326861,
+              "median_signed_end_ms": -2.7291666738165077,
+              "median_signed_start_ms": 5.333333333055634
+            },
+            "trill": {
+              "median_abs_end_ms": 89.89598883431427,
+              "median_abs_start_ms": 92.66458333331684,
+              "median_iou": 0.6374354505076383,
+              "median_signed_end_ms": -16.662760001054266,
+              "median_signed_start_ms": 58.402083333476185
+            }
+          },
+          "tp": 285,
+          "unmatched": 948,
+          "unmatched_per_hour": 7.687386811067963
+        },
+        "0.5": {
+          "candidate_changes": {
+            "gained": 189,
+            "lost": 189
+          },
+          "deltas_by_day": {
+            "20260408": {
+              "f2": 0.0,
+              "tp": 0,
+              "unmatched": 3
+            },
+            "20260409": {
+              "f2": -0.02940969287123133,
+              "tp": -2,
+              "unmatched": 0
+            },
+            "20260410": {
+              "f2": -0.02929304578479991,
+              "tp": -2,
+              "unmatched": -7
+            },
+            "20260411": {
+              "f2": -0.02522634813664698,
+              "tp": -9,
+              "unmatched": 17
+            },
+            "20260412": {
+              "f2": -0.04491861297420535,
+              "tp": -4,
+              "unmatched": 31
+            },
+            "20260413": {
+              "f2": -0.022658214439036317,
+              "tp": -4,
+              "unmatched": 8
+            },
+            "20260414": {
+              "f2": -0.027546965317919073,
+              "tp": -4,
+              "unmatched": -8
+            },
+            "20260415": {
+              "f2": -0.05729434027598482,
+              "tp": -10,
+              "unmatched": -9
+            }
+          },
+          "diagnostics": {
+            "member_proposals_in_selected_groups": 1233,
+            "outputs_covering_at_least_half_of_shorter_interval_on_multiple_references": 35,
+            "predicted_chirp_as_chirp": 176,
+            "predicted_chirp_as_trill": 8,
+            "predicted_trill_as_chirp": 7,
+            "predicted_trill_as_trill": 42,
+            "references_with_multiple_partial_or_whole_outputs": 164,
+            "references_with_multiple_time_band_eligible_outputs": 45,
+            "selected_assembled_groups": 0,
+            "selected_extents_changed": 0,
+            "unused_time_band_eligible": 53
+          },
+          "f2": 0.21070718032193886,
+          "hits": {
+            "chirp": 184,
+            "trill": 49
+          },
+          "missed": 841,
+          "paired": {
+            "gained": {
+              "chirp": 8,
+              "isolated": 1
+            },
+            "lost": {
+              "chirp": 24,
+              "faint": 2,
+              "isolated": 7,
+              "trill": 19
+            }
+          },
+          "precision": 0.18896999188969993,
+          "selections": 1233,
+          "strata": {
+            "faint": {
+              "hits": 3,
+              "total": 106
+            },
+            "high_band": {
+              "hits": 7,
+              "total": 47
+            },
+            "isolated": {
+              "hits": 15,
+              "total": 88
+            }
+          },
+          "timing": {
+            "all": {
+              "median_abs_end_ms": 20.424999998340354,
+              "median_abs_start_ms": 20.94166666665842,
+              "median_iou": 0.7065909651896654,
+              "median_signed_end_ms": -2.937499999461579,
+              "median_signed_start_ms": 8.03749999977299
+            },
+            "chirp": {
+              "median_abs_end_ms": 16.697916660632472,
+              "median_abs_start_ms": 16.29374999981792,
+              "median_iou": 0.7170607628680159,
+              "median_signed_end_ms": -2.87037600480744,
+              "median_signed_start_ms": 5.720833333271003
+            },
+            "trill": {
+              "median_abs_end_ms": 83.27500000586952,
+              "median_abs_start_ms": 64.52916666671626,
+              "median_iou": 0.683482712620787,
+              "median_signed_end_ms": -5.453525332541176,
+              "median_signed_start_ms": 39.6333333333132
+            }
+          },
+          "tp": 233,
+          "unmatched": 1000,
+          "unmatched_per_hour": 8.109057817582238
+        }
+      },
+      "review_2": {
+        "0.3": {
+          "f2": 0.0836451683909311,
+          "hits": {
+            "chirp": 59,
+            "trill": 17
+          },
+          "missed": 998,
+          "precision": 0.3076923076923077,
+          "selections": 247,
+          "tp": 76,
+          "unmatched": 171,
+          "unmatched_per_hour": 1.386648886806563
+        },
+        "0.5": {
+          "f2": 0.06383447061413162,
+          "hits": {
+            "chirp": 49,
+            "trill": 9
+          },
+          "missed": 1016,
+          "precision": 0.23481781376518218,
+          "selections": 247,
+          "tp": 58,
+          "unmatched": 189,
+          "unmatched_per_hour": 1.5326119275230432
+        }
+      },
+      "review_50": {
+        "0.3": {
+          "f2": 0.3235519021219652,
+          "hits": {
+            "chirp": 524,
+            "trill": 153
+          },
+          "missed": 397,
+          "precision": 0.10979565358417126,
+          "selections": 6166,
+          "tp": 677,
+          "unmatched": 5489,
+          "unmatched_per_hour": 44.51061836070891
+        },
+        "0.5": {
+          "f2": 0.29105333588224047,
+          "hits": {
+            "chirp": 478,
+            "trill": 131
+          },
+          "missed": 465,
+          "precision": 0.09876743431722348,
+          "selections": 6166,
+          "tp": 609,
+          "unmatched": 5557,
+          "unmatched_per_hour": 45.0620342923045
+        }
+      },
+      "saved_f2": {
+        "0.3": {
+          "f2": 0.3729348882410107,
+          "hits": {
+            "chirp": 474,
+            "trill": 140
+          },
+          "missed": 460,
+          "precision": 0.1559959349593496,
+          "selections": 3936,
+          "tp": 614,
+          "unmatched": 3322,
+          "unmatched_per_hour": 26.938290070008197
+        },
+        "0.5": {
+          "f2": 0.33163265306122447,
+          "hits": {
+            "chirp": 427,
+            "trill": 119
+          },
+          "missed": 528,
+          "precision": 0.13871951219512196,
+          "selections": 3936,
+          "tp": 546,
+          "unmatched": 3390,
+          "unmatched_per_hour": 27.48970600160379
+        }
+      }
+    },
+    "archive_extent": {
+      "calibrated_f2": {
+        "0.3": {
+          "f2": 0.39805307374316573,
+          "hits": {
+            "chirp": 461,
+            "trill": 136
+          },
+          "missed": 477,
+          "precision": 0.1863877614736185,
+          "selections": 3203,
+          "tp": 597,
+          "unmatched": 2606,
+          "unmatched_per_hour": 21.132204672619316
+        },
+        "0.5": {
+          "f2": 0.35338045072676355,
+          "hits": {
+            "chirp": 413,
+            "trill": 117
+          },
+          "missed": 544,
+          "precision": 0.16546987199500468,
+          "selections": 3203,
+          "tp": 530,
+          "unmatched": 2673,
+          "unmatched_per_hour": 21.675511546397324
+        }
+      },
+      "calibration_recall_match": {
+        "0.3": {
+          "f2": 0.40344872976174806,
+          "hits": {
+            "chirp": 473,
+            "trill": 140
+          },
+          "missed": 461,
+          "precision": 0.18570130263556497,
+          "selections": 3301,
+          "tp": 613,
+          "unmatched": 2688,
+          "unmatched_per_hour": 21.797147413661058
+        },
+        "0.5": {
+          "f2": 0.357377912333816,
+          "hits": {
+            "chirp": 424,
+            "trill": 119
+          },
+          "missed": 531,
+          "precision": 0.1644956073916995,
+          "selections": 3301,
+          "tp": 543,
+          "unmatched": 2758,
+          "unmatched_per_hour": 22.364781460891816
+        }
+      },
+      "recall_first": null,
+      "review_10": {
+        "0.3": {
+          "diagnostics": {
+            "member_proposals_in_selected_groups": 1928,
+            "outputs_covering_at_least_half_of_shorter_interval_on_multiple_references": 40,
+            "predicted_chirp_as_chirp": 229,
+            "predicted_chirp_as_trill": 13,
+            "predicted_trill_as_chirp": 14,
+            "predicted_trill_as_trill": 74,
+            "references_with_multiple_partial_or_whole_outputs": 180,
+            "references_with_multiple_time_band_eligible_outputs": 115,
+            "selected_assembled_groups": 212,
+            "selected_extents_changed": 327,
+            "unused_time_band_eligible": 154
+          },
+          "f2": 0.2984264785675529,
+          "hits": {
+            "chirp": 242,
+            "trill": 88
+          },
+          "missed": 744,
+          "precision": 0.26763990267639903,
+          "selections": 1233,
+          "strata": {
+            "faint": {
+              "hits": 9,
+              "total": 106
+            },
+            "high_band": {
+              "hits": 8,
+              "total": 47
+            },
+            "isolated": {
+              "hits": 28,
+              "total": 88
+            }
+          },
+          "timing": {
+            "all": {
+              "median_abs_end_ms": 24.654840827452063,
+              "median_abs_start_ms": 27.31250000010732,
+              "median_iou": 0.6543504465210859,
+              "median_signed_end_ms": -6.97916667007803,
+              "median_signed_start_ms": 13.054166666506717
+            },
+            "chirp": {
+              "median_abs_end_ms": 20.599480507712542,
+              "median_abs_start_ms": 22.52708333321607,
+              "median_iou": 0.6563301375854085,
+              "median_signed_end_ms": -3.010083314052281,
+              "median_signed_start_ms": 8.887499999786996
+            },
+            "trill": {
+              "median_abs_end_ms": 88.28434033432586,
+              "median_abs_start_ms": 85.08333333338669,
+              "median_iou": 0.6394491753456428,
+              "median_signed_end_ms": -15.376672833497196,
+              "median_signed_start_ms": 50.31041666688907
+            }
+          },
+          "tp": 330,
+          "unmatched": 903,
+          "unmatched_per_hour": 7.322479209276762
+        },
+        "0.5": {
+          "diagnostics": {
+            "member_proposals_in_selected_groups": 1928,
+            "outputs_covering_at_least_half_of_shorter_interval_on_multiple_references": 40,
+            "predicted_chirp_as_chirp": 188,
+            "predicted_chirp_as_trill": 12,
+            "predicted_trill_as_chirp": 10,
+            "predicted_trill_as_trill": 58,
+            "references_with_multiple_partial_or_whole_outputs": 180,
+            "references_with_multiple_time_band_eligible_outputs": 39,
+            "selected_assembled_groups": 212,
+            "selected_extents_changed": 327,
+            "unused_time_band_eligible": 45
+          },
+          "f2": 0.242358473503346,
+          "hits": {
+            "chirp": 200,
+            "trill": 68
+          },
+          "missed": 806,
+          "precision": 0.21735604217356042,
+          "selections": 1233,
+          "strata": {
+            "faint": {
+              "hits": 5,
+              "total": 106
+            },
+            "high_band": {
+              "hits": 7,
+              "total": 47
+            },
+            "isolated": {
+              "hits": 21,
+              "total": 88
+            }
+          },
+          "timing": {
+            "all": {
+              "median_abs_end_ms": 20.305282997242102,
+              "median_abs_start_ms": 22.597916666654783,
+              "median_iou": 0.6973659408659127,
+              "median_signed_end_ms": -6.333333330758251,
+              "median_signed_start_ms": 12.062500000070031
+            },
+            "chirp": {
+              "median_abs_end_ms": 17.236825351233165,
+              "median_abs_start_ms": 19.59791666683941,
+              "median_iou": 0.6972902108888803,
+              "median_signed_end_ms": -3.010083314052281,
+              "median_signed_start_ms": 9.285416666557467
+            },
+            "trill": {
+              "median_abs_end_ms": 57.979977174227315,
+              "median_abs_start_ms": 75.97083333332222,
+              "median_iou": 0.6973659408659127,
+              "median_signed_end_ms": -8.844257498822117,
+              "median_signed_start_ms": 44.19791666674655
+            }
+          },
+          "tp": 268,
+          "unmatched": 965,
+          "unmatched_per_hour": 7.825240793966861
+        }
+      },
+      "review_2": {
+        "0.3": {
+          "f2": 0.09134932863746423,
+          "hits": {
+            "chirp": 62,
+            "trill": 21
+          },
+          "missed": 991,
+          "precision": 0.3360323886639676,
+          "selections": 247,
+          "tp": 83,
+          "unmatched": 164,
+          "unmatched_per_hour": 1.3298854820834871
+        },
+        "0.5": {
+          "f2": 0.07043803653973145,
+          "hits": {
+            "chirp": 50,
+            "trill": 14
+          },
+          "missed": 1010,
+          "precision": 0.2591093117408907,
+          "selections": 247,
+          "tp": 64,
+          "unmatched": 183,
+          "unmatched_per_hour": 1.4839575806175498
+        }
+      },
+      "review_50": {
+        "0.3": {
+          "f2": 0.33549990441598165,
+          "hits": {
+            "chirp": 541,
+            "trill": 161
+          },
+          "missed": 372,
+          "precision": 0.11385014596172559,
+          "selections": 6166,
+          "tp": 702,
+          "unmatched": 5464,
+          "unmatched_per_hour": 44.30789191526935
+        },
+        "0.5": {
+          "f2": 0.30061173771745364,
+          "hits": {
+            "chirp": 490,
+            "trill": 139
+          },
+          "missed": 445,
+          "precision": 0.10201102821926694,
+          "selections": 6166,
+          "tp": 629,
+          "unmatched": 5537,
+          "unmatched_per_hour": 44.89985313595286
+        }
+      },
+      "saved_f2": {
+        "0.3": {
+          "f2": 0.40344872976174806,
+          "hits": {
+            "chirp": 473,
+            "trill": 140
+          },
+          "missed": 461,
+          "precision": 0.18570130263556497,
+          "selections": 3301,
+          "tp": 613,
+          "unmatched": 2688,
+          "unmatched_per_hour": 21.797147413661058
+        },
+        "0.5": {
+          "f2": 0.357377912333816,
+          "hits": {
+            "chirp": 424,
+            "trill": 119
+          },
+          "missed": 531,
+          "precision": 0.1644956073916995,
+          "selections": 3301,
+          "tp": 543,
+          "unmatched": 2758,
+          "unmatched_per_hour": 22.364781460891816
+        }
+      }
+    },
+    "matched_old": {
+      "calibrated_f2": {
+        "0.3": {
+          "f2": 0.17501473187978786,
+          "hits": {
+            "chirp": 172,
+            "trill": 125
+          },
+          "missed": 777,
+          "precision": 0.07089997612795416,
+          "selections": 4189,
+          "tp": 297,
+          "unmatched": 3892,
+          "unmatched_per_hour": 31.560453026030075
+        },
+        "0.5": {
+          "f2": 0.15203299941072482,
+          "hits": {
+            "chirp": 154,
+            "trill": 104
+          },
+          "missed": 816,
+          "precision": 0.061589878252566246,
+          "selections": 4189,
+          "tp": 258,
+          "unmatched": 3931,
+          "unmatched_per_hour": 31.876706280915784
+        }
+      },
+      "calibration_recall_match": {
+        "0.3": {
+          "f2": 0.07158356024506467,
+          "hits": {
+            "chirp": 482,
+            "trill": 191
+          },
+          "missed": 401,
+          "precision": 0.015756696010488857,
+          "selections": 42712,
+          "tp": 673,
+          "unmatched": 42039,
+          "unmatched_per_hour": 340.89668159333974
+        },
+        "0.5": {
+          "f2": 0.06371255956432947,
+          "hits": {
+            "chirp": 435,
+            "trill": 164
+          },
+          "missed": 475,
+          "precision": 0.014024161828057689,
+          "selections": 42712,
+          "tp": 599,
+          "unmatched": 42113,
+          "unmatched_per_hour": 341.49675187184084
+        }
+      },
+      "recall_first": null,
+      "review_10": {
+        "0.3": {
+          "f2": 0.15283052993308013,
+          "hits": {
+            "chirp": 77,
+            "trill": 92
+          },
+          "missed": 905,
+          "precision": 0.13706407137064072,
+          "selections": 1233,
+          "tp": 169,
+          "unmatched": 1064,
+          "unmatched_per_hour": 8.628037517907503
+        },
+        "0.5": {
+          "f2": 0.13383975402423584,
+          "hits": {
+            "chirp": 71,
+            "trill": 77
+          },
+          "missed": 926,
+          "precision": 0.12003244120032441,
+          "selections": 1233,
+          "tp": 148,
+          "unmatched": 1085,
+          "unmatched_per_hour": 8.798327732076729
+        }
+      },
+      "review_2": {
+        "0.3": {
+          "f2": 0.06713625357693154,
+          "hits": {
+            "chirp": 15,
+            "trill": 46
+          },
+          "missed": 1013,
+          "precision": 0.24696356275303644,
+          "selections": 247,
+          "tp": 61,
+          "unmatched": 186,
+          "unmatched_per_hour": 1.5082847540702964
+        },
+        "0.5": {
+          "f2": 0.0550297160466652,
+          "hits": {
+            "chirp": 15,
+            "trill": 35
+          },
+          "missed": 1024,
+          "precision": 0.20242914979757085,
+          "selections": 247,
+          "tp": 50,
+          "unmatched": 197,
+          "unmatched_per_hour": 1.597484390063701
+        }
+      },
+      "review_50": {
+        "0.3": {
+          "f2": 0.1691837124832728,
+          "hits": {
+            "chirp": 206,
+            "trill": 148
+          },
+          "missed": 720,
+          "precision": 0.057411612066169314,
+          "selections": 6166,
+          "tp": 354,
+          "unmatched": 5812,
+          "unmatched_per_hour": 47.129844035787976
+        },
+        "0.5": {
+          "f2": 0.14624354807876122,
+          "hits": {
+            "chirp": 179,
+            "trill": 127
+          },
+          "missed": 768,
+          "precision": 0.049626986701265,
+          "selections": 6166,
+          "tp": 306,
+          "unmatched": 5860,
+          "unmatched_per_hour": 47.519078811031925
+        }
+      },
+      "saved_f2": {
+        "0.3": {
+          "f2": 0.1978857805852778,
+          "hits": {
+            "chirp": 172,
+            "trill": 135
+          },
+          "missed": 767,
+          "precision": 0.08870268708465762,
+          "selections": 3461,
+          "tp": 307,
+          "unmatched": 3154,
+          "unmatched_per_hour": 25.575968356654382
+        },
+        "0.5": {
+          "f2": 0.1695243006316875,
+          "hits": {
+            "chirp": 151,
+            "trill": 112
+          },
+          "missed": 811,
+          "precision": 0.07598959838197053,
+          "selections": 3461,
+          "tp": 263,
+          "unmatched": 3198,
+          "unmatched_per_hour": 25.932766900628
+        }
+      }
+    },
+    "morph_fusion": {
+      "calibrated_f2": {
+        "0.3": {
+          "f2": 0.37580739870816204,
+          "hits": {
+            "chirp": 368,
+            "trill": 144
+          },
+          "missed": 562,
+          "precision": 0.20349761526232116,
+          "selections": 2516,
+          "tp": 512,
+          "unmatched": 2004,
+          "unmatched_per_hour": 16.250551866434808
+        },
+        "0.5": {
+          "f2": 0.3376394597768644,
+          "hits": {
+            "chirp": 338,
+            "trill": 122
+          },
+          "missed": 614,
+          "precision": 0.18282988871224165,
+          "selections": 2516,
+          "tp": 460,
+          "unmatched": 2056,
+          "unmatched_per_hour": 16.672222872949085
+        }
+      },
+      "calibration_recall_match": {
+        "0.3": {
+          "f2": 0.38619357953174027,
+          "hits": {
+            "chirp": 477,
+            "trill": 163
+          },
+          "missed": 434,
+          "precision": 0.16040100250626566,
+          "selections": 3990,
+          "tp": 640,
+          "unmatched": 3350,
+          "unmatched_per_hour": 27.1653436889005
+        },
+        "0.5": {
+          "f2": 0.350591358918658,
+          "hits": {
+            "chirp": 441,
+            "trill": 140
+          },
+          "missed": 493,
+          "precision": 0.1456140350877193,
+          "selections": 3990,
+          "tp": 581,
+          "unmatched": 3409,
+          "unmatched_per_hour": 27.643778100137855
+        }
+      },
+      "recall_first": null,
+      "review_10": {
+        "0.3": {
+          "f2": 0.30475673720383434,
+          "hits": {
+            "chirp": 231,
+            "trill": 106
+          },
+          "missed": 737,
+          "precision": 0.2733171127331711,
+          "selections": 1233,
+          "tp": 337,
+          "unmatched": 896,
+          "unmatched_per_hour": 7.265715804553686
+        },
+        "0.5": {
+          "f2": 0.2631578947368421,
+          "hits": {
+            "chirp": 203,
+            "trill": 88
+          },
+          "missed": 783,
+          "precision": 0.2360097323600973,
+          "selections": 1233,
+          "tp": 291,
+          "unmatched": 942,
+          "unmatched_per_hour": 7.638732464162469
+        }
+      },
+      "review_2": {
+        "0.3": {
+          "f2": 0.1111600264142637,
+          "hits": {
+            "chirp": 63,
+            "trill": 38
+          },
+          "missed": 973,
+          "precision": 0.4089068825910931,
+          "selections": 247,
+          "tp": 101,
+          "unmatched": 146,
+          "unmatched_per_hour": 1.1839224413670069
+        },
+        "0.5": {
+          "f2": 0.08694695135373101,
+          "hits": {
+            "chirp": 53,
+            "trill": 26
+          },
+          "missed": 995,
+          "precision": 0.31983805668016196,
+          "selections": 247,
+          "tp": 79,
+          "unmatched": 168,
+          "unmatched_per_hour": 1.3623217133538161
+        }
+      },
+      "review_50": {
+        "0.3": {
+          "f2": 0.31829478111259796,
+          "hits": {
+            "chirp": 490,
+            "trill": 176
+          },
+          "missed": 408,
+          "precision": 0.10801167693804736,
+          "selections": 6166,
+          "tp": 666,
+          "unmatched": 5500,
+          "unmatched_per_hour": 44.59981799670231
+        },
+        "0.5": {
+          "f2": 0.2877078952399159,
+          "hits": {
+            "chirp": 453,
+            "trill": 149
+          },
+          "missed": 472,
+          "precision": 0.09763217645150828,
+          "selections": 6166,
+          "tp": 602,
+          "unmatched": 5564,
+          "unmatched_per_hour": 45.11879769702758
+        }
+      },
+      "saved_f2": {
+        "0.3": {
+          "f2": 0.35404742436631237,
+          "hits": {
+            "chirp": 311,
+            "trill": 122
+          },
+          "missed": 641,
+          "precision": 0.23804288070368335,
+          "selections": 1819,
+          "tp": 433,
+          "unmatched": 1386,
+          "unmatched_per_hour": 11.239154135168983
+        },
+        "0.5": {
+          "f2": 0.31398201144726084,
+          "hits": {
+            "chirp": 282,
+            "trill": 102
+          },
+          "missed": 690,
+          "precision": 0.21110500274876307,
+          "selections": 1819,
+          "tp": 384,
+          "unmatched": 1435,
+          "unmatched_per_hour": 11.636497968230513
+        }
+      }
+    },
+    "morphology": {
+      "calibrated_f2": {
+        "0.3": {
+          "f2": 0.2973699940227137,
+          "hits": {
+            "chirp": 265,
+            "trill": 133
+          },
+          "missed": 676,
+          "precision": 0.166110183639399,
+          "selections": 2396,
+          "tp": 398,
+          "unmatched": 1998,
+          "unmatched_per_hour": 16.201897519529314
+        },
+        "0.5": {
+          "f2": 0.25777047220561866,
+          "hits": {
+            "chirp": 232,
+            "trill": 113
+          },
+          "missed": 729,
+          "precision": 0.1439899833055092,
+          "selections": 2396,
+          "tp": 345,
+          "unmatched": 2051,
+          "unmatched_per_hour": 16.631677583861173
+        }
+      },
+      "calibration_recall_match": {
+        "0.3": {
+          "f2": 0.19147084421235858,
+          "hits": {
+            "chirp": 454,
+            "trill": 162
+          },
+          "missed": 458,
+          "precision": 0.05224766751484309,
+          "selections": 11790,
+          "tp": 616,
+          "unmatched": 11174,
+          "unmatched_per_hour": 90.61061205366394
+        },
+        "0.5": {
+          "f2": 0.1721994280741017,
+          "hits": {
+            "chirp": 413,
+            "trill": 141
+          },
+          "missed": 520,
+          "precision": 0.046988973706530955,
+          "selections": 11790,
+          "tp": 554,
+          "unmatched": 11236,
+          "unmatched_per_hour": 91.11337363835403
+        }
+      },
+      "recall_first": null,
+      "review_10": {
+        "0.3": {
+          "f2": 0.25592331343823477,
+          "hits": {
+            "chirp": 168,
+            "trill": 115
+          },
+          "missed": 791,
+          "precision": 0.22952149229521493,
+          "selections": 1233,
+          "tp": 283,
+          "unmatched": 950,
+          "unmatched_per_hour": 7.703604926703127
+        },
+        "0.5": {
+          "f2": 0.21884608428287214,
+          "hits": {
+            "chirp": 148,
+            "trill": 94
+          },
+          "missed": 832,
+          "precision": 0.19626926196269262,
+          "selections": 1233,
+          "tp": 242,
+          "unmatched": 991,
+          "unmatched_per_hour": 8.036076297224
+        }
+      },
+      "review_2": {
+        "0.3": {
+          "f2": 0.08694695135373101,
+          "hits": {
+            "chirp": 30,
+            "trill": 49
+          },
+          "missed": 995,
+          "precision": 0.31983805668016196,
+          "selections": 247,
+          "tp": 79,
+          "unmatched": 168,
+          "unmatched_per_hour": 1.3623217133538161
+        },
+        "0.5": {
+          "f2": 0.06823684789786484,
+          "hits": {
+            "chirp": 28,
+            "trill": 34
+          },
+          "missed": 1012,
+          "precision": 0.25101214574898784,
+          "selections": 247,
+          "tp": 62,
+          "unmatched": 185,
+          "unmatched_per_hour": 1.5001756962527142
+        }
+      },
+      "review_50": {
+        "0.3": {
+          "f2": 0.24660676734849932,
+          "hits": {
+            "chirp": 357,
+            "trill": 159
+          },
+          "missed": 558,
+          "precision": 0.08368472267272138,
+          "selections": 6166,
+          "tp": 516,
+          "unmatched": 5650,
+          "unmatched_per_hour": 45.816176669339654
+        },
+        "0.5": {
+          "f2": 0.2174536417510992,
+          "hits": {
+            "chirp": 322,
+            "trill": 133
+          },
+          "missed": 619,
+          "precision": 0.07379176127148881,
+          "selections": 6166,
+          "tp": 455,
+          "unmatched": 5711,
+          "unmatched_per_hour": 46.31082919621217
+        }
+      },
+      "saved_f2": {
+        "0.3": {
+          "f2": 0.2778119995072071,
+          "hits": {
+            "chirp": 305,
+            "trill": 146
+          },
+          "missed": 623,
+          "precision": 0.11803192881444648,
+          "selections": 3821,
+          "tp": 451,
+          "unmatched": 3370,
+          "unmatched_per_hour": 27.327524845252146
+        },
+        "0.5": {
+          "f2": 0.24270050511272637,
+          "hits": {
+            "chirp": 272,
+            "trill": 122
+          },
+          "missed": 680,
+          "precision": 0.10311436796650092,
+          "selections": 3821,
+          "tp": 394,
+          "unmatched": 3427,
+          "unmatched_per_hour": 27.789741140854332
+        }
+      }
+    },
+    "reviewed_box": {
+      "calibrated_f2": {
+        "0.3": {
+          "f2": 0.3363108049935428,
+          "hits": {
+            "chirp": 486,
+            "trill": 139
+          },
+          "missed": 449,
+          "precision": 0.12510008006405124,
+          "selections": 4996,
+          "tp": 625,
+          "unmatched": 4371,
+          "unmatched_per_hour": 35.44469172065197
+        },
+        "0.5": {
+          "f2": 0.2975678002582867,
+          "hits": {
+            "chirp": 436,
+            "trill": 117
+          },
+          "missed": 521,
+          "precision": 0.11068855084067254,
+          "selections": 4996,
+          "tp": 553,
+          "unmatched": 4443,
+          "unmatched_per_hour": 36.02854388351789
+        }
+      },
+      "calibration_recall_match": {
+        "0.3": {
+          "f2": 0.3438525053726954,
+          "hits": {
+            "chirp": 472,
+            "trill": 136
+          },
+          "missed": 466,
+          "precision": 0.13377337733773378,
+          "selections": 4545,
+          "tp": 608,
+          "unmatched": 3937,
+          "unmatched_per_hour": 31.925360627821277
+        },
+        "0.5": {
+          "f2": 0.3031331297364552,
+          "hits": {
+            "chirp": 426,
+            "trill": 110
+          },
+          "missed": 538,
+          "precision": 0.11793179317931793,
+          "selections": 4545,
+          "tp": 536,
+          "unmatched": 4009,
+          "unmatched_per_hour": 32.509212790687194
+        }
+      },
+      "recall_first": null,
+      "review_10": {
+        "0.3": {
+          "f2": 0.242358473503346,
+          "hits": {
+            "chirp": 191,
+            "trill": 77
+          },
+          "missed": 806,
+          "precision": 0.21735604217356042,
+          "selections": 1233,
+          "tp": 268,
+          "unmatched": 965,
+          "unmatched_per_hour": 7.825240793966861
+        },
+        "0.5": {
+          "f2": 0.1826731777898354,
+          "hits": {
+            "chirp": 156,
+            "trill": 46
+          },
+          "missed": 872,
+          "precision": 0.16382806163828062,
+          "selections": 1233,
+          "tp": 202,
+          "unmatched": 1031,
+          "unmatched_per_hour": 8.36043860992729
+        }
+      },
+      "review_2": {
+        "0.3": {
+          "f2": 0.06383447061413162,
+          "hits": {
+            "chirp": 32,
+            "trill": 26
+          },
+          "missed": 1016,
+          "precision": 0.23481781376518218,
+          "selections": 247,
+          "tp": 58,
+          "unmatched": 189,
+          "unmatched_per_hour": 1.5326119275230432
+        },
+        "0.5": {
+          "f2": 0.028615452344265904,
+          "hits": {
+            "chirp": 20,
+            "trill": 6
+          },
+          "missed": 1048,
+          "precision": 0.10526315789473684,
+          "selections": 247,
+          "tp": 26,
+          "unmatched": 221,
+          "unmatched_per_hour": 1.792101777685675
+        }
+      },
+      "review_50": {
+        "0.3": {
+          "f2": 0.335021984324221,
+          "hits": {
+            "chirp": 546,
+            "trill": 155
+          },
+          "missed": 373,
+          "precision": 0.11368796626662342,
+          "selections": 6166,
+          "tp": 701,
+          "unmatched": 5465,
+          "unmatched_per_hour": 44.316000973086936
+        },
+        "0.5": {
+          "f2": 0.30156757790097494,
+          "hits": {
+            "chirp": 504,
+            "trill": 127
+          },
+          "missed": 443,
+          "precision": 0.10233538760947129,
+          "selections": 6166,
+          "tp": 631,
+          "unmatched": 5535,
+          "unmatched_per_hour": 44.88363502031769
+        }
+      },
+      "saved_f2": {
+        "0.3": {
+          "f2": 0.3363108049935428,
+          "hits": {
+            "chirp": 486,
+            "trill": 139
+          },
+          "missed": 449,
+          "precision": 0.12510008006405124,
+          "selections": 4996,
+          "tp": 625,
+          "unmatched": 4371,
+          "unmatched_per_hour": 35.44469172065197
+        },
+        "0.5": {
+          "f2": 0.2975678002582867,
+          "hits": {
+            "chirp": 436,
+            "trill": 117
+          },
+          "missed": 521,
+          "precision": 0.11068855084067254,
+          "selections": 4996,
+          "tp": 553,
+          "unmatched": 4443,
+          "unmatched_per_hour": 36.02854388351789
+        }
+      }
+    },
+    "reviewed_extent": {
+      "calibrated_f2": {
+        "0.3": {
+          "f2": 0.3625121241513094,
+          "hits": {
+            "chirp": 460,
+            "trill": 138
+          },
+          "missed": 476,
+          "precision": 0.1513157894736842,
+          "selections": 3952,
+          "tp": 598,
+          "unmatched": 3354,
+          "unmatched_per_hour": 27.19777992017083
+        },
+        "0.5": {
+          "f2": 0.3206838021338506,
+          "hits": {
+            "chirp": 411,
+            "trill": 118
+          },
+          "missed": 545,
+          "precision": 0.13385627530364372,
+          "selections": 3952,
+          "tp": 529,
+          "unmatched": 3423,
+          "unmatched_per_hour": 27.757304909584004
+        }
+      },
+      "calibration_recall_match": {
+        "0.3": {
+          "f2": 0.3712480252764613,
+          "hits": {
+            "chirp": 472,
+            "trill": 139
+          },
+          "missed": 463,
+          "precision": 0.15535214848715992,
+          "selections": 3933,
+          "tp": 611,
+          "unmatched": 3322,
+          "unmatched_per_hour": 26.938290070008197
+        },
+        "0.5": {
+          "f2": 0.32750030380362133,
+          "hits": {
+            "chirp": 421,
+            "trill": 118
+          },
+          "missed": 535,
+          "precision": 0.13704551233155352,
+          "selections": 3933,
+          "tp": 539,
+          "unmatched": 3394,
+          "unmatched_per_hour": 27.52214223287412
+        }
+      },
+      "recall_first": null,
+      "review_10": {
+        "0.3": {
+          "candidate_changes": {
+            "gained": 579,
+            "lost": 579
+          },
+          "deltas_by_day": {
+            "20260408": {
+              "f2": -0.1388888888888889,
+              "tp": 0,
+              "unmatched": 6
+            },
+            "20260409": {
+              "f2": 0.011851129639591187,
+              "tp": 1,
+              "unmatched": 13
+            },
+            "20260410": {
+              "f2": 0.027363940407418685,
+              "tp": 1,
+              "unmatched": -14
+            },
+            "20260411": {
+              "f2": -0.09120701478194099,
+              "tp": -40,
+              "unmatched": -66
+            },
+            "20260412": {
+              "f2": 0.013720059496332815,
+              "tp": 4,
+              "unmatched": 42
+            },
+            "20260413": {
+              "f2": -0.08643546505461869,
+              "tp": -20,
+              "unmatched": -27
+            },
+            "20260414": {
+              "f2": 0.09838486961245925,
+              "tp": 16,
+              "unmatched": 33
+            },
+            "20260415": {
+              "f2": 0.09469739297567298,
+              "tp": 19,
+              "unmatched": 32
+            }
+          },
+          "diagnostics": {
+            "member_proposals_in_selected_groups": 1980,
+            "outputs_covering_at_least_half_of_shorter_interval_on_multiple_references": 35,
+            "predicted_chirp_as_chirp": 214,
+            "predicted_chirp_as_trill": 6,
+            "predicted_trill_as_chirp": 24,
+            "predicted_trill_as_trill": 67,
+            "references_with_multiple_partial_or_whole_outputs": 155,
+            "references_with_multiple_time_band_eligible_outputs": 90,
+            "selected_assembled_groups": 227,
+            "selected_extents_changed": 345,
+            "unused_time_band_eligible": 115
+          },
+          "f2": 0.28124434798336045,
+          "hits": {
+            "chirp": 220,
+            "trill": 91
+          },
+          "missed": 763,
+          "paired": {
+            "gained": {
+              "chirp": 69,
+              "faint": 7,
+              "high_band": 2,
+              "isolated": 9,
+              "trill": 20
+            },
+            "lost": {
+              "chirp": 91,
+              "faint": 4,
+              "high_band": 2,
+              "isolated": 11,
+              "trill": 17
+            }
+          },
+          "precision": 0.2522303325223033,
+          "selections": 1233,
+          "strata": {
+            "faint": {
+              "hits": 12,
+              "total": 106
+            },
+            "high_band": {
+              "hits": 8,
+              "total": 47
+            },
+            "isolated": {
+              "hits": 26,
+              "total": 88
+            }
+          },
+          "timing": {
+            "all": {
+              "median_abs_end_ms": 24.676348331468034,
+              "median_abs_start_ms": 30.86666666695237,
+              "median_iou": 0.6507302573852414,
+              "median_signed_end_ms": -6.71852333471179,
+              "median_signed_start_ms": 10.454166666704623
+            },
+            "chirp": {
+              "median_abs_end_ms": 20.162096001399732,
+              "median_abs_start_ms": 22.37083333341161,
+              "median_iou": 0.6571755925502956,
+              "median_signed_end_ms": -1.4551619924532133,
+              "median_signed_start_ms": 6.691666666483798
+            },
+            "trill": {
+              "median_abs_end_ms": 103.71067867265538,
+              "median_abs_start_ms": 99.8666666664576,
+              "median_iou": 0.6197946930219587,
+              "median_signed_end_ms": -42.29678633441836,
+              "median_signed_start_ms": 60.795833333031624
+            }
+          },
+          "tp": 311,
+          "unmatched": 922,
+          "unmatched_per_hour": 7.4765513078108246
+        },
+        "0.5": {
+          "candidate_changes": {
+            "gained": 579,
+            "lost": 579
+          },
+          "deltas_by_day": {
+            "20260408": {
+              "f2": 0.2777777777777778,
+              "tp": 1,
+              "unmatched": 5
+            },
+            "20260409": {
+              "f2": -0.01655796126949973,
+              "tp": -1,
+              "unmatched": 15
+            },
+            "20260410": {
+              "f2": 0.02508361204013379,
+              "tp": 1,
+              "unmatched": -14
+            },
+            "20260411": {
+              "f2": -0.08891016385209366,
+              "tp": -38,
+              "unmatched": -68
+            },
+            "20260412": {
+              "f2": -0.015483151254039096,
+              "tp": 0,
+              "unmatched": 46
+            },
+            "20260413": {
+              "f2": -0.06385736675268966,
+              "tp": -15,
+              "unmatched": -32
+            },
+            "20260414": {
+              "f2": 0.05467712483399734,
+              "tp": 9,
+              "unmatched": 40
+            },
+            "20260415": {
+              "f2": 0.07927650325738358,
+              "tp": 16,
+              "unmatched": 35
+            }
+          },
+          "diagnostics": {
+            "member_proposals_in_selected_groups": 1980,
+            "outputs_covering_at_least_half_of_shorter_interval_on_multiple_references": 35,
+            "predicted_chirp_as_chirp": 174,
+            "predicted_chirp_as_trill": 6,
+            "predicted_trill_as_chirp": 16,
+            "predicted_trill_as_trill": 45,
+            "references_with_multiple_partial_or_whole_outputs": 155,
+            "references_with_multiple_time_band_eligible_outputs": 25,
+            "selected_assembled_groups": 227,
+            "selected_extents_changed": 345,
+            "unused_time_band_eligible": 28
+          },
+          "f2": 0.2179417616205462,
+          "hits": {
+            "chirp": 180,
+            "trill": 61
+          },
+          "missed": 833,
+          "paired": {
+            "gained": {
+              "chirp": 61,
+              "faint": 4,
+              "high_band": 2,
+              "isolated": 10,
+              "trill": 12
+            },
+            "lost": {
+              "chirp": 81,
+              "faint": 3,
+              "high_band": 2,
+              "isolated": 9,
+              "trill": 19
+            }
+          },
+          "precision": 0.1954582319545823,
+          "selections": 1233,
+          "strata": {
+            "faint": {
+              "hits": 6,
+              "total": 106
+            },
+            "high_band": {
+              "hits": 7,
+              "total": 47
+            },
+            "isolated": {
+              "hits": 22,
+              "total": 88
+            }
+          },
+          "timing": {
+            "all": {
+              "median_abs_end_ms": 18.949999998312705,
+              "median_abs_start_ms": 22.375000000010914,
+              "median_iou": 0.6985122472024727,
+              "median_signed_end_ms": -6.533333322749968,
+              "median_signed_start_ms": 9.499999999889042
+            },
+            "chirp": {
+              "median_abs_end_ms": 16.143374997341198,
+              "median_abs_start_ms": 18.262499999991633,
+              "median_iou": 0.7030958906395739,
+              "median_signed_end_ms": -2.8793171647976123,
+              "median_signed_start_ms": 6.691666666483798
+            },
+            "trill": {
+              "median_abs_end_ms": 65.28333333133673,
+              "median_abs_start_ms": 77.50000000000057,
+              "median_iou": 0.6923010562686898,
+              "median_signed_end_ms": -10.872177996134269,
+              "median_signed_start_ms": 39.695833333325936
+            }
+          },
+          "tp": 241,
+          "unmatched": 992,
+          "unmatched_per_hour": 8.04418535504158
+        }
+      },
+      "review_2": {
+        "0.3": {
+          "f2": 0.06933744221879815,
+          "hits": {
+            "chirp": 32,
+            "trill": 31
+          },
+          "missed": 1011,
+          "precision": 0.2550607287449393,
+          "selections": 247,
+          "tp": 63,
+          "unmatched": 184,
+          "unmatched_per_hour": 1.492066638435132
+        },
+        "0.5": {
+          "f2": 0.03962139555359894,
+          "hits": {
+            "chirp": 21,
+            "trill": 15
+          },
+          "missed": 1038,
+          "precision": 0.145748987854251,
+          "selections": 247,
+          "tp": 36,
+          "unmatched": 211,
+          "unmatched_per_hour": 1.7110111995098525
+        }
+      },
+      "review_50": {
+        "0.3": {
+          "f2": 0.3469699866182374,
+          "hits": {
+            "chirp": 565,
+            "trill": 161
+          },
+          "missed": 348,
+          "precision": 0.11774245864417775,
+          "selections": 6166,
+          "tp": 726,
+          "unmatched": 5440,
+          "unmatched_per_hour": 44.113274527647384
+        },
+        "0.5": {
+          "f2": 0.3144714203785127,
+          "hits": {
+            "chirp": 520,
+            "trill": 138
+          },
+          "missed": 416,
+          "precision": 0.10671423937722997,
+          "selections": 6166,
+          "tp": 658,
+          "unmatched": 5508,
+          "unmatched_per_hour": 44.664690459242976
+        }
+      },
+      "saved_f2": {
+        "0.3": {
+          "f2": 0.3627450980392157,
+          "hits": {
+            "chirp": 486,
+            "trill": 143
+          },
+          "missed": 445,
+          "precision": 0.14380429812528578,
+          "selections": 4374,
+          "tp": 629,
+          "unmatched": 3745,
+          "unmatched_per_hour": 30.368421526845484
+        },
+        "0.5": {
+          "f2": 0.3206459054209919,
+          "hits": {
+            "chirp": 432,
+            "trill": 124
+          },
+          "missed": 518,
+          "precision": 0.12711476909007774,
+          "selections": 4374,
+          "tp": 556,
+          "unmatched": 3818,
+          "unmatched_per_hour": 30.96038274752899
+        }
+      }
+    },
+    "selected": {
+      "calibrated_f2": {
+        "0.3": {
+          "f2": 0.37580739870816204,
+          "hits": {
+            "chirp": 368,
+            "trill": 144
+          },
+          "missed": 562,
+          "precision": 0.20349761526232116,
+          "selections": 2516,
+          "tp": 512,
+          "unmatched": 2004,
+          "unmatched_per_hour": 16.250551866434808
+        },
+        "0.5": {
+          "f2": 0.3376394597768644,
+          "hits": {
+            "chirp": 338,
+            "trill": 122
+          },
+          "missed": 614,
+          "precision": 0.18282988871224165,
+          "selections": 2516,
+          "tp": 460,
+          "unmatched": 2056,
+          "unmatched_per_hour": 16.672222872949085
+        }
+      },
+      "calibration_recall_match": {
+        "0.3": {
+          "f2": 0.38619357953174027,
+          "hits": {
+            "chirp": 477,
+            "trill": 163
+          },
+          "missed": 434,
+          "precision": 0.16040100250626566,
+          "selections": 3990,
+          "tp": 640,
+          "unmatched": 3350,
+          "unmatched_per_hour": 27.1653436889005
+        },
+        "0.5": {
+          "f2": 0.350591358918658,
+          "hits": {
+            "chirp": 441,
+            "trill": 140
+          },
+          "missed": 493,
+          "precision": 0.1456140350877193,
+          "selections": 3990,
+          "tp": 581,
+          "unmatched": 3409,
+          "unmatched_per_hour": 27.643778100137855
+        }
+      },
+      "recall_first": null,
+      "review_10": {
+        "0.3": {
+          "candidate_changes": {
+            "gained": 554,
+            "lost": 554
+          },
+          "deltas_by_day": {
+            "20260408": {
+              "f2": -0.08333333333333337,
+              "tp": 0,
+              "unmatched": 3
+            },
+            "20260409": {
+              "f2": 0.03229181700101025,
+              "tp": 2,
+              "unmatched": -12
+            },
+            "20260410": {
+              "f2": 0.1318150448585231,
+              "tp": 9,
+              "unmatched": 7
+            },
+            "20260411": {
+              "f2": -0.04767311314882955,
+              "tp": -22,
+              "unmatched": -43
+            },
+            "20260412": {
+              "f2": 0.01700145887105825,
+              "tp": 9,
+              "unmatched": 120
+            },
+            "20260413": {
+              "f2": 0.0013067795724217568,
+              "tp": -3,
+              "unmatched": -31
+            },
+            "20260414": {
+              "f2": 0.03146836515843364,
+              "tp": 3,
+              "unmatched": -50
+            },
+            "20260415": {
+              "f2": 0.051931431996932176,
+              "tp": 9,
+              "unmatched": -1
+            }
+          },
+          "diagnostics": {
+            "member_proposals_in_selected_groups": 1903,
+            "outputs_covering_at_least_half_of_shorter_interval_on_multiple_references": 26,
+            "predicted_chirp_as_chirp": 219,
+            "predicted_chirp_as_trill": 12,
+            "predicted_trill_as_chirp": 7,
+            "predicted_trill_as_trill": 99,
+            "references_with_multiple_partial_or_whole_outputs": 169,
+            "references_with_multiple_time_band_eligible_outputs": 133,
+            "selected_assembled_groups": 175,
+            "selected_extents_changed": 153,
+            "unused_time_band_eligible": 186
+          },
+          "f2": 0.30475673720383434,
+          "hits": {
+            "chirp": 231,
+            "trill": 106
+          },
+          "missed": 737,
+          "paired": {
+            "gained": {
+              "chirp": 60,
+              "faint": 8,
+              "high_band": 4,
+              "isolated": 12,
+              "trill": 33
+            },
+            "lost": {
+              "chirp": 71,
+              "faint": 7,
+              "high_band": 2,
+              "isolated": 7,
+              "trill": 15
+            }
+          },
+          "precision": 0.2733171127331711,
+          "selections": 1233,
+          "strata": {
+            "faint": {
+              "hits": 10,
+              "total": 106
+            },
+            "high_band": {
+              "hits": 10,
+              "total": 47
+            },
+            "isolated": {
+              "hits": 33,
+              "total": 88
+            }
+          },
+          "timing": {
+            "all": {
+              "median_abs_end_ms": 22.00416666937599,
+              "median_abs_start_ms": 26.291666666566016,
+              "median_iou": 0.6993828931225607,
+              "median_signed_end_ms": -6.71852333471179,
+              "median_signed_start_ms": 10.995833333481642
+            },
+            "chirp": {
+              "median_abs_end_ms": 15.82083332914408,
+              "median_abs_start_ms": 17.5624999997126,
+              "median_iou": 0.717621919947419,
+              "median_signed_end_ms": -6.533333322749968,
+              "median_signed_start_ms": 7.366666666712263
+            },
+            "trill": {
+              "median_abs_end_ms": 92.07029000003786,
+              "median_abs_start_ms": 123.03541666676665,
+              "median_iou": 0.6498964632701423,
+              "median_signed_end_ms": -7.749426167038109,
+              "median_signed_start_ms": 66.52083333347036
+            }
+          },
+          "tp": 337,
+          "unmatched": 896,
+          "unmatched_per_hour": 7.265715804553686
+        },
+        "0.5": {
+          "candidate_changes": {
+            "gained": 554,
+            "lost": 554
+          },
+          "deltas_by_day": {
+            "20260408": {
+              "f2": 0.3333333333333333,
+              "tp": 1,
+              "unmatched": 2
+            },
+            "20260409": {
+              "f2": 0.017047914561985858,
+              "tp": 1,
+              "unmatched": -11
+            },
+            "20260410": {
+              "f2": 0.15023623719275891,
+              "tp": 10,
+              "unmatched": 6
+            },
+            "20260411": {
+              "f2": -0.010990936459644163,
+              "tp": -8,
+              "unmatched": -57
+            },
+            "20260412": {
+              "f2": 0.022149590393895163,
+              "tp": 8,
+              "unmatched": 121
+            },
+            "20260413": {
+              "f2": -0.007933603981902515,
+              "tp": -4,
+              "unmatched": -30
+            },
+            "20260414": {
+              "f2": 0.051250951293759506,
+              "tp": 6,
+              "unmatched": -53
+            },
+            "20260415": {
+              "f2": 0.05222528647138078,
+              "tp": 9,
+              "unmatched": -1
+            }
+          },
+          "diagnostics": {
+            "member_proposals_in_selected_groups": 1903,
+            "outputs_covering_at_least_half_of_shorter_interval_on_multiple_references": 26,
+            "predicted_chirp_as_chirp": 195,
+            "predicted_chirp_as_trill": 8,
+            "predicted_trill_as_chirp": 5,
+            "predicted_trill_as_trill": 83,
+            "references_with_multiple_partial_or_whole_outputs": 169,
+            "references_with_multiple_time_band_eligible_outputs": 58,
+            "selected_assembled_groups": 175,
+            "selected_extents_changed": 153,
+            "unused_time_band_eligible": 68
+          },
+          "f2": 0.2631578947368421,
+          "hits": {
+            "chirp": 203,
+            "trill": 88
+          },
+          "missed": 783,
+          "paired": {
+            "gained": {
+              "chirp": 60,
+              "faint": 6,
+              "high_band": 4,
+              "isolated": 12,
+              "trill": 32
+            },
+            "lost": {
+              "chirp": 57,
+              "faint": 3,
+              "high_band": 2,
+              "isolated": 4,
+              "trill": 12
+            }
+          },
+          "precision": 0.2360097323600973,
+          "selections": 1233,
+          "strata": {
+            "faint": {
+              "hits": 8,
+              "total": 106
+            },
+            "high_band": {
+              "hits": 9,
+              "total": 47
+            },
+            "isolated": {
+              "hits": 29,
+              "total": 88
+            }
+          },
+          "timing": {
+            "all": {
+              "median_abs_end_ms": 20.154166649490435,
+              "median_abs_start_ms": 22.529166666572564,
+              "median_iou": 0.7316299560282005,
+              "median_signed_end_ms": -5.18749998354906,
+              "median_signed_start_ms": 10.291666666716992
+            },
+            "chirp": {
+              "median_abs_end_ms": 14.70914234096199,
+              "median_abs_start_ms": 15.995833333363407,
+              "median_iou": 0.7428063858252187,
+              "median_signed_end_ms": -5.583333332651819,
+              "median_signed_start_ms": 7.366666666712263
+            },
+            "trill": {
+              "median_abs_end_ms": 81.7333333282022,
+              "median_abs_start_ms": 106.85208333313767,
+              "median_iou": 0.6879003504686878,
+              "median_signed_end_ms": -4.149999998674048,
+              "median_signed_start_ms": 50.31041666688907
+            }
+          },
+          "tp": 291,
+          "unmatched": 942,
+          "unmatched_per_hour": 7.638732464162469
+        }
+      },
+      "review_2": {
+        "0.3": {
+          "f2": 0.1111600264142637,
+          "hits": {
+            "chirp": 63,
+            "trill": 38
+          },
+          "missed": 973,
+          "precision": 0.4089068825910931,
+          "selections": 247,
+          "tp": 101,
+          "unmatched": 146,
+          "unmatched_per_hour": 1.1839224413670069
+        },
+        "0.5": {
+          "f2": 0.08694695135373101,
+          "hits": {
+            "chirp": 53,
+            "trill": 26
+          },
+          "missed": 995,
+          "precision": 0.31983805668016196,
+          "selections": 247,
+          "tp": 79,
+          "unmatched": 168,
+          "unmatched_per_hour": 1.3623217133538161
+        }
+      },
+      "review_50": {
+        "0.3": {
+          "f2": 0.31829478111259796,
+          "hits": {
+            "chirp": 490,
+            "trill": 176
+          },
+          "missed": 408,
+          "precision": 0.10801167693804736,
+          "selections": 6166,
+          "tp": 666,
+          "unmatched": 5500,
+          "unmatched_per_hour": 44.59981799670231
+        },
+        "0.5": {
+          "f2": 0.2877078952399159,
+          "hits": {
+            "chirp": 453,
+            "trill": 149
+          },
+          "missed": 472,
+          "precision": 0.09763217645150828,
+          "selections": 6166,
+          "tp": 602,
+          "unmatched": 5564,
+          "unmatched_per_hour": 45.11879769702758
+        }
+      },
+      "saved_f2": {
+        "0.3": {
+          "f2": 0.35404742436631237,
+          "hits": {
+            "chirp": 311,
+            "trill": 122
+          },
+          "missed": 641,
+          "precision": 0.23804288070368335,
+          "selections": 1819,
+          "tp": 433,
+          "unmatched": 1386,
+          "unmatched_per_hour": 11.239154135168983
+        },
+        "0.5": {
+          "f2": 0.31398201144726084,
+          "hits": {
+            "chirp": 282,
+            "trill": 102
+          },
+          "missed": 690,
+          "precision": 0.21110500274876307,
+          "selections": 1819,
+          "tp": 384,
+          "unmatched": 1435,
+          "unmatched_per_hour": 11.636497968230513
+        }
+      }
+    },
+    "selected_geometry": {
+      "calibrated_f2": {
+        "0.3": {
+          "f2": 0.3829787234042553,
+          "hits": {
+            "chirp": 361,
+            "trill": 143
+          },
+          "missed": 570,
+          "precision": 0.22066549912434325,
+          "selections": 2284,
+          "tp": 504,
+          "unmatched": 1780,
+          "unmatched_per_hour": 14.434122915296385
+        },
+        "0.5": {
+          "f2": 0.33586626139817627,
+          "hits": {
+            "chirp": 322,
+            "trill": 120
+          },
+          "missed": 632,
+          "precision": 0.19352014010507881,
+          "selections": 2284,
+          "tp": 442,
+          "unmatched": 1842,
+          "unmatched_per_hour": 14.936884499986485
+        }
+      },
+      "calibration_recall_match": {
+        "0.3": {
+          "f2": 0.412573673870334,
+          "hits": {
+            "chirp": 471,
+            "trill": 159
+          },
+          "missed": 444,
+          "precision": 0.18867924528301888,
+          "selections": 3339,
+          "tp": 630,
+          "unmatched": 2709,
+          "unmatched_per_hour": 21.967437627830286
+        },
+        "0.5": {
+          "f2": 0.36804191224623445,
+          "hits": {
+            "chirp": 429,
+            "trill": 133
+          },
+          "missed": 512,
+          "precision": 0.16831386642707397,
+          "selections": 3339,
+          "tp": 562,
+          "unmatched": 2777,
+          "unmatched_per_hour": 22.518853559425878
+        }
+      },
+      "recall_first": null,
+      "review_10": {
+        "0.3": {
+          "candidate_changes": {
+            "gained": 660,
+            "lost": 660
+          },
+          "deltas_by_day": {
+            "20260408": {
+              "f2": 0.0,
+              "tp": 0,
+              "unmatched": 0
+            },
+            "20260409": {
+              "f2": 0.06094852248698403,
+              "tp": 4,
+              "unmatched": -9
+            },
+            "20260410": {
+              "f2": 0.16370625662778368,
+              "tp": 12,
+              "unmatched": 17
+            },
+            "20260411": {
+              "f2": 0.0054482594390403705,
+              "tp": -1,
+              "unmatched": -40
+            },
+            "20260412": {
+              "f2": 0.05355417158810266,
+              "tp": 7,
+              "unmatched": 13
+            },
+            "20260413": {
+              "f2": 0.02487562189054726,
+              "tp": 4,
+              "unmatched": -11
+            },
+            "20260414": {
+              "f2": 0.0575674557611779,
+              "tp": 7,
+              "unmatched": -38
+            },
+            "20260415": {
+              "f2": 0.11270305189704827,
+              "tp": 21,
+              "unmatched": 14
+            }
+          },
+          "diagnostics": {
+            "member_proposals_in_selected_groups": 3335,
+            "outputs_covering_at_least_half_of_shorter_interval_on_multiple_references": 27,
+            "predicted_chirp_as_chirp": 255,
+            "predicted_chirp_as_trill": 15,
+            "predicted_trill_as_chirp": 8,
+            "predicted_trill_as_trill": 106,
+            "references_with_multiple_partial_or_whole_outputs": 184,
+            "references_with_multiple_time_band_eligible_outputs": 142,
+            "selected_assembled_groups": 480,
+            "selected_extents_changed": 0,
+            "unused_time_band_eligible": 190
+          },
+          "f2": 0.34725990233315246,
+          "hits": {
+            "chirp": 270,
+            "trill": 114
+          },
+          "missed": 690,
+          "paired": {
+            "gained": {
+              "chirp": 85,
+              "faint": 8,
+              "high_band": 4,
+              "isolated": 15,
+              "trill": 39
+            },
+            "lost": {
+              "chirp": 57,
+              "faint": 6,
+              "high_band": 2,
+              "isolated": 5,
+              "trill": 13
+            }
+          },
+          "precision": 0.31143552311435524,
+          "selections": 1233,
+          "strata": {
+            "faint": {
+              "hits": 11,
+              "total": 106
+            },
+            "high_band": {
+              "hits": 10,
+              "total": 47
+            },
+            "isolated": {
+              "hits": 38,
+              "total": 88
+            }
+          },
+          "timing": {
+            "all": {
+              "median_abs_end_ms": 23.65345983696443,
+              "median_abs_start_ms": 26.279166666540732,
+              "median_iou": 0.6995051567454027,
+              "median_signed_end_ms": -2.7662093419849043,
+              "median_signed_start_ms": 8.504166666511992
+            },
+            "chirp": {
+              "median_abs_end_ms": 16.047916665911544,
+              "median_abs_start_ms": 17.220833333340124,
+              "median_iou": 0.7130437760194681,
+              "median_signed_end_ms": -2.652083335306088,
+              "median_signed_start_ms": 5.216666666456149
+            },
+            "trill": {
+              "median_abs_end_ms": 101.02291665995011,
+              "median_abs_start_ms": 122.56666666667115,
+              "median_iou": 0.6531851490667617,
+              "median_signed_end_ms": -4.755339332177755,
+              "median_signed_start_ms": 66.52083333347036
+            }
+          },
+          "tp": 384,
+          "unmatched": 849,
+          "unmatched_per_hour": 6.884590087127321
+        },
+        "0.5": {
+          "candidate_changes": {
+            "gained": 660,
+            "lost": 660
+          },
+          "deltas_by_day": {
+            "20260408": {
+              "f2": 0.4166666666666667,
+              "tp": 1,
+              "unmatched": -1
+            },
+            "20260409": {
+              "f2": 0.030918492456953994,
+              "tp": 2,
+              "unmatched": -7
+            },
+            "20260410": {
+              "f2": 0.16814177339097808,
+              "tp": 12,
+              "unmatched": 17
+            },
+            "20260411": {
+              "f2": 0.026017149135294404,
+              "tp": 7,
+              "unmatched": -48
+            },
+            "20260412": {
+              "f2": 0.0648958445184151,
+              "tp": 8,
+              "unmatched": 12
+            },
+            "20260413": {
+              "f2": 0.029455895127536935,
+              "tp": 5,
+              "unmatched": -12
+            },
+            "20260414": {
+              "f2": 0.08532225111441308,
+              "tp": 11,
+              "unmatched": -42
+            },
+            "20260415": {
+              "f2": 0.11394811433515087,
+              "tp": 21,
+              "unmatched": 14
+            }
+          },
+          "diagnostics": {
+            "member_proposals_in_selected_groups": 3335,
+            "outputs_covering_at_least_half_of_shorter_interval_on_multiple_references": 27,
+            "predicted_chirp_as_chirp": 228,
+            "predicted_chirp_as_trill": 11,
+            "predicted_trill_as_chirp": 6,
+            "predicted_trill_as_trill": 90,
+            "references_with_multiple_partial_or_whole_outputs": 184,
+            "references_with_multiple_time_band_eligible_outputs": 65,
+            "selected_assembled_groups": 480,
+            "selected_extents_changed": 0,
+            "unused_time_band_eligible": 74
+          },
+          "f2": 0.3029480918791825,
+          "hits": {
+            "chirp": 239,
+            "trill": 96
+          },
+          "missed": 739,
+          "paired": {
+            "gained": {
+              "chirp": 89,
+              "faint": 7,
+              "high_band": 4,
+              "isolated": 15,
+              "trill": 38
+            },
+            "lost": {
+              "chirp": 50,
+              "faint": 2,
+              "high_band": 2,
+              "isolated": 3,
+              "trill": 10
+            }
+          },
+          "precision": 0.27169505271695055,
+          "selections": 1233,
+          "strata": {
+            "faint": {
+              "hits": 10,
+              "total": 106
+            },
+            "high_band": {
+              "hits": 9,
+              "total": 47
+            },
+            "isolated": {
+              "hits": 33,
+              "total": 88
+            }
+          },
+          "timing": {
+            "all": {
+              "median_abs_end_ms": 20.179166672733118,
+              "median_abs_start_ms": 21.583333333410337,
+              "median_iou": 0.7248144516911452,
+              "median_signed_end_ms": -2.4366506800106436,
+              "median_signed_start_ms": 7.933333333312476
+            },
+            "chirp": {
+              "median_abs_end_ms": 14.916666680619528,
+              "median_abs_start_ms": 16.212500000165164,
+              "median_iou": 0.735482103658228,
+              "median_signed_end_ms": -2.5749999967956683,
+              "median_signed_start_ms": 5.491666666557649
+            },
+            "trill": {
+              "median_abs_end_ms": 83.53541666389219,
+              "median_abs_start_ms": 94.57708333331993,
+              "median_iou": 0.6841700044959218,
+              "median_signed_end_ms": 1.9507054950054226,
+              "median_signed_start_ms": 50.87708333348928
+            }
+          },
+          "tp": 335,
+          "unmatched": 898,
+          "unmatched_per_hour": 7.281933920188851
+        }
+      },
+      "review_2": {
+        "0.3": {
+          "f2": 0.11776359233986353,
+          "hits": {
+            "chirp": 68,
+            "trill": 39
+          },
+          "missed": 967,
+          "precision": 0.4331983805668016,
+          "selections": 247,
+          "tp": 107,
+          "unmatched": 140,
+          "unmatched_per_hour": 1.1352680944615134
+        },
+        "0.5": {
+          "f2": 0.09134932863746423,
+          "hits": {
+            "chirp": 55,
+            "trill": 28
+          },
+          "missed": 991,
+          "precision": 0.3360323886639676,
+          "selections": 247,
+          "tp": 83,
+          "unmatched": 164,
+          "unmatched_per_hour": 1.3298854820834871
+        }
+      },
+      "review_50": {
+        "0.3": {
+          "f2": 0.31733894092907666,
+          "hits": {
+            "chirp": 492,
+            "trill": 172
+          },
+          "missed": 410,
+          "precision": 0.10768731754784301,
+          "selections": 6166,
+          "tp": 664,
+          "unmatched": 5502,
+          "unmatched_per_hour": 44.61603611233748
+        },
+        "0.5": {
+          "f2": 0.281972854138788,
+          "hits": {
+            "chirp": 450,
+            "trill": 140
+          },
+          "missed": 484,
+          "precision": 0.0956860201102822,
+          "selections": 6166,
+          "tp": 590,
+          "unmatched": 5576,
+          "unmatched_per_hour": 45.21610639083857
+        }
+      },
+      "saved_f2": {
+        "0.3": {
+          "f2": 0.3704998252359315,
+          "hits": {
+            "chirp": 305,
+            "trill": 119
+          },
+          "missed": 650,
+          "precision": 0.2973352033660589,
+          "selections": 1426,
+          "tp": 424,
+          "unmatched": 1002,
+          "unmatched_per_hour": 8.125275933217404
+        },
+        "0.5": {
+          "f2": 0.3259349877665152,
+          "hits": {
+            "chirp": 273,
+            "trill": 100
+          },
+          "missed": 701,
+          "precision": 0.2615708274894811,
+          "selections": 1426,
+          "tp": 373,
+          "unmatched": 1053,
+          "unmatched_per_hour": 8.538837881914098
+        }
+      }
+    },
+    "selected_no_assembly": {
+      "calibrated_f2": {
+        "0.3": {
+          "f2": 0.35415188076650106,
+          "hits": {
+            "chirp": 362,
+            "trill": 137
+          },
+          "missed": 575,
+          "precision": 0.18152055292833758,
+          "selections": 2749,
+          "tp": 499,
+          "unmatched": 2250,
+          "unmatched_per_hour": 18.245380089560037
+        },
+        "0.5": {
+          "f2": 0.32150461320085166,
+          "hits": {
+            "chirp": 334,
+            "trill": 119
+          },
+          "missed": 621,
+          "precision": 0.16478719534376138,
+          "selections": 2749,
+          "tp": 453,
+          "unmatched": 2296,
+          "unmatched_per_hour": 18.61839674916882
+        }
+      },
+      "calibration_recall_match": {
+        "0.3": {
+          "f2": 0.35674470457079155,
+          "hits": {
+            "chirp": 477,
+            "trill": 163
+          },
+          "missed": 434,
+          "precision": 0.13692768506632436,
+          "selections": 4674,
+          "tp": 640,
+          "unmatched": 4034,
+          "unmatched_per_hour": 32.71193923612675
+        },
+        "0.5": {
+          "f2": 0.32441471571906355,
+          "hits": {
+            "chirp": 442,
+            "trill": 140
+          },
+          "missed": 492,
+          "precision": 0.1245186136071887,
+          "selections": 4674,
+          "tp": 582,
+          "unmatched": 4092,
+          "unmatched_per_hour": 33.18226458954652
+        }
+      },
+      "recall_first": null,
+      "review_10": {
+        "0.3": {
+          "candidate_changes": {
+            "gained": 570,
+            "lost": 570
+          },
+          "deltas_by_day": {
+            "20260408": {
+              "f2": -0.16666666666666669,
+              "tp": 0,
+              "unmatched": 8
+            },
+            "20260409": {
+              "f2": 0.03201381270121041,
+              "tp": 2,
+              "unmatched": -11
+            },
+            "20260410": {
+              "f2": 0.07769066286528867,
+              "tp": 5,
+              "unmatched": 1
+            },
+            "20260411": {
+              "f2": -0.07527636499232593,
+              "tp": -31,
+              "unmatched": -17
+            },
+            "20260412": {
+              "f2": -0.022409659373177515,
+              "tp": 5,
+              "unmatched": 150
+            },
+            "20260413": {
+              "f2": -0.009898341359015517,
+              "tp": -7,
+              "unmatched": -48
+            },
+            "20260414": {
+              "f2": 0.010434203142536472,
+              "tp": 0,
+              "unmatched": -56
+            },
+            "20260415": {
+              "f2": 0.01249220165770476,
+              "tp": 2,
+              "unmatched": -3
+            }
+          },
+          "diagnostics": {
+            "member_proposals_in_selected_groups": 1233,
+            "outputs_covering_at_least_half_of_shorter_interval_on_multiple_references": 25,
+            "predicted_chirp_as_chirp": 198,
+            "predicted_chirp_as_trill": 11,
+            "predicted_trill_as_chirp": 8,
+            "predicted_trill_as_trill": 89,
+            "references_with_multiple_partial_or_whole_outputs": 162,
+            "references_with_multiple_time_band_eligible_outputs": 128,
+            "selected_assembled_groups": 0,
+            "selected_extents_changed": 0,
+            "unused_time_band_eligible": 189
+          },
+          "f2": 0.27672273467173086,
+          "hits": {
+            "chirp": 209,
+            "trill": 97
+          },
+          "missed": 768,
+          "paired": {
+            "gained": {
+              "chirp": 50,
+              "faint": 7,
+              "high_band": 4,
+              "isolated": 11,
+              "trill": 27
+            },
+            "lost": {
+              "chirp": 83,
+              "faint": 7,
+              "high_band": 2,
+              "isolated": 8,
+              "trill": 18
+            }
+          },
+          "precision": 0.24817518248175183,
+          "selections": 1233,
+          "strata": {
+            "faint": {
+              "hits": 9,
+              "total": 106
+            },
+            "high_band": {
+              "hits": 10,
+              "total": 47
+            },
+            "isolated": {
+              "hits": 31,
+              "total": 88
+            }
+          },
+          "timing": {
+            "all": {
+              "median_abs_end_ms": 23.58993249924879,
+              "median_abs_start_ms": 26.279166666540732,
+              "median_iou": 0.6982066012310284,
+              "median_signed_end_ms": -5.997916665819503,
+              "median_signed_start_ms": 12.358333333168048
+            },
+            "chirp": {
+              "median_abs_end_ms": 15.89508333950107,
+              "median_abs_start_ms": 17.220833333340124,
+              "median_iou": 0.7164996057886128,
+              "median_signed_end_ms": -5.583333332651819,
+              "median_signed_start_ms": 7.8208333334259805
+            },
+            "trill": {
+              "median_abs_end_ms": 104.7833333179824,
+              "median_abs_start_ms": 131.39583333304472,
+              "median_iou": 0.64892743997369,
+              "median_signed_end_ms": -16.125979999742412,
+              "median_signed_start_ms": 80.76249999999163
+            }
+          },
+          "tp": 306,
+          "unmatched": 927,
+          "unmatched_per_hour": 7.517096596898735
+        },
+        "0.5": {
+          "candidate_changes": {
+            "gained": 570,
+            "lost": 570
+          },
+          "deltas_by_day": {
+            "20260408": {
+              "f2": 0.25,
+              "tp": 1,
+              "unmatched": 7
+            },
+            "20260409": {
+              "f2": 0.01681624431215266,
+              "tp": 1,
+              "unmatched": -10
+            },
+            "20260410": {
+              "f2": 0.11146444432260538,
+              "tp": 7,
+              "unmatched": -1
+            },
+            "20260411": {
+              "f2": -0.041152287426605594,
+              "tp": -18,
+              "unmatched": -30
+            },
+            "20260412": {
+              "f2": -0.0077623820117934395,
+              "tp": 5,
+              "unmatched": 150
+            },
+            "20260413": {
+              "f2": -0.004874858807443039,
+              "tp": -5,
+              "unmatched": -50
+            },
+            "20260414": {
+              "f2": 0.029899691358024685,
+              "tp": 3,
+              "unmatched": -59
+            },
+            "20260415": {
+              "f2": 0.018552627670003874,
+              "tp": 3,
+              "unmatched": -4
+            }
+          },
+          "diagnostics": {
+            "member_proposals_in_selected_groups": 1233,
+            "outputs_covering_at_least_half_of_shorter_interval_on_multiple_references": 25,
+            "predicted_chirp_as_chirp": 178,
+            "predicted_chirp_as_trill": 8,
+            "predicted_trill_as_chirp": 5,
+            "predicted_trill_as_trill": 74,
+            "references_with_multiple_partial_or_whole_outputs": 162,
+            "references_with_multiple_time_band_eligible_outputs": 64,
+            "selected_assembled_groups": 0,
+            "selected_extents_changed": 0,
+            "unused_time_band_eligible": 72
+          },
+          "f2": 0.23964550551636823,
+          "hits": {
+            "chirp": 186,
+            "trill": 79
+          },
+          "missed": 809,
+          "paired": {
+            "gained": {
+              "chirp": 50,
+              "faint": 4,
+              "high_band": 4,
+              "isolated": 10,
+              "trill": 26
+            },
+            "lost": {
+              "chirp": 64,
+              "faint": 3,
+              "high_band": 2,
+              "isolated": 5,
+              "trill": 15
+            }
+          },
+          "precision": 0.21492295214922952,
+          "selections": 1233,
+          "strata": {
+            "faint": {
+              "hits": 6,
+              "total": 106
+            },
+            "high_band": {
+              "hits": 9,
+              "total": 47
+            },
+            "isolated": {
+              "hits": 26,
+              "total": 88
+            }
+          },
+          "timing": {
+            "all": {
+              "median_abs_end_ms": 20.853127672125993,
+              "median_abs_start_ms": 22.529166666572564,
+              "median_iou": 0.7280130051076981,
+              "median_signed_end_ms": -5.18749998354906,
+              "median_signed_start_ms": 11.358333333191695
+            },
+            "chirp": {
+              "median_abs_end_ms": 14.84713083141287,
+              "median_abs_start_ms": 16.237500000102045,
+              "median_iou": 0.7412308686320515,
+              "median_signed_end_ms": -4.879166645878286,
+              "median_signed_start_ms": 7.766666666725541
+            },
+            "trill": {
+              "median_abs_end_ms": 90.09199233514664,
+              "median_abs_start_ms": 107.97916666672336,
+              "median_iou": 0.683482712620787,
+              "median_signed_end_ms": -16.125979999742412,
+              "median_signed_start_ms": 63.170833333515475
+            }
+          },
+          "tp": 265,
+          "unmatched": 968,
+          "unmatched_per_hour": 7.849567967419607
+        }
+      },
+      "review_2": {
+        "0.3": {
+          "f2": 0.10125467752586396,
+          "hits": {
+            "chirp": 59,
+            "trill": 33
+          },
+          "missed": 982,
+          "precision": 0.3724696356275304,
+          "selections": 247,
+          "tp": 92,
+          "unmatched": 155,
+          "unmatched_per_hour": 1.256903961725247
+        },
+        "0.5": {
+          "f2": 0.07924279110719788,
+          "hits": {
+            "chirp": 48,
+            "trill": 24
+          },
+          "missed": 1002,
+          "precision": 0.291497975708502,
+          "selections": 247,
+          "tp": 72,
+          "unmatched": 175,
+          "unmatched_per_hour": 1.4190851180768917
+        }
+      },
+      "review_50": {
+        "0.3": {
+          "f2": 0.3068246989103422,
+          "hits": {
+            "chirp": 470,
+            "trill": 172
+          },
+          "missed": 432,
+          "precision": 0.1041193642555952,
+          "selections": 6166,
+          "tp": 642,
+          "unmatched": 5524,
+          "unmatched_per_hour": 44.79443538432429
+        },
+        "0.5": {
+          "f2": 0.27671573312942077,
+          "hits": {
+            "chirp": 433,
+            "trill": 146
+          },
+          "missed": 495,
+          "precision": 0.09390204346415829,
+          "selections": 6166,
+          "tp": 579,
+          "unmatched": 5587,
+          "unmatched_per_hour": 45.30530602683197
+        }
+      },
+      "saved_f2": {
+        "0.3": {
+          "f2": 0.3345179233621755,
+          "hits": {
+            "chirp": 312,
+            "trill": 121
+          },
+          "missed": 641,
+          "precision": 0.19898897058823528,
+          "selections": 2176,
+          "tp": 433,
+          "unmatched": 1743,
+          "unmatched_per_hour": 14.134087776045844
+        },
+        "0.5": {
+          "f2": 0.29820766378244745,
+          "hits": {
+            "chirp": 284,
+            "trill": 102
+          },
+          "missed": 688,
+          "precision": 0.17738970588235295,
+          "selections": 2176,
+          "tp": 386,
+          "unmatched": 1790,
+          "unmatched_per_hour": 14.515213493472208
+        }
+      }
+    },
+    "selected_unguarded": {
+      "calibrated_f2": {
+        "0.3": {
+          "f2": 0.37580739870816204,
+          "hits": {
+            "chirp": 368,
+            "trill": 144
+          },
+          "missed": 562,
+          "precision": 0.20349761526232116,
+          "selections": 2516,
+          "tp": 512,
+          "unmatched": 2004,
+          "unmatched_per_hour": 16.250551866434808
+        },
+        "0.5": {
+          "f2": 0.33396946564885494,
+          "hits": {
+            "chirp": 332,
+            "trill": 123
+          },
+          "missed": 619,
+          "precision": 0.18084260731319554,
+          "selections": 2516,
+          "tp": 455,
+          "unmatched": 2061,
+          "unmatched_per_hour": 16.712768162036994
+        }
+      },
+      "calibration_recall_match": {
+        "0.3": {
+          "f2": 0.38718929254302104,
+          "hits": {
+            "chirp": 482,
+            "trill": 166
+          },
+          "missed": 426,
+          "precision": 0.15913555992141454,
+          "selections": 4072,
+          "tp": 648,
+          "unmatched": 3424,
+          "unmatched_per_hour": 27.765413967401585
+        },
+        "0.5": {
+          "f2": 0.34655831739961757,
+          "hits": {
+            "chirp": 438,
+            "trill": 142
+          },
+          "missed": 494,
+          "precision": 0.14243614931237722,
+          "selections": 4072,
+          "tp": 580,
+          "unmatched": 3492,
+          "unmatched_per_hour": 28.316829898997177
+        }
+      },
+      "recall_first": null,
+      "review_10": {
+        "0.3": {
+          "candidate_changes": {
+            "gained": 554,
+            "lost": 554
+          },
+          "deltas_by_day": {
+            "20260408": {
+              "f2": -0.08333333333333337,
+              "tp": 0,
+              "unmatched": 3
+            },
+            "20260409": {
+              "f2": 0.03229181700101025,
+              "tp": 2,
+              "unmatched": -12
+            },
+            "20260410": {
+              "f2": 0.1318150448585231,
+              "tp": 9,
+              "unmatched": 7
+            },
+            "20260411": {
+              "f2": -0.04767311314882955,
+              "tp": -22,
+              "unmatched": -43
+            },
+            "20260412": {
+              "f2": 0.01700145887105825,
+              "tp": 9,
+              "unmatched": 120
+            },
+            "20260413": {
+              "f2": 0.0013067795724217568,
+              "tp": -3,
+              "unmatched": -31
+            },
+            "20260414": {
+              "f2": 0.03146836515843364,
+              "tp": 3,
+              "unmatched": -50
+            },
+            "20260415": {
+              "f2": 0.051931431996932176,
+              "tp": 9,
+              "unmatched": -1
+            }
+          },
+          "diagnostics": {
+            "member_proposals_in_selected_groups": 1903,
+            "outputs_covering_at_least_half_of_shorter_interval_on_multiple_references": 26,
+            "predicted_chirp_as_chirp": 219,
+            "predicted_chirp_as_trill": 12,
+            "predicted_trill_as_chirp": 7,
+            "predicted_trill_as_trill": 99,
+            "references_with_multiple_partial_or_whole_outputs": 167,
+            "references_with_multiple_time_band_eligible_outputs": 133,
+            "selected_assembled_groups": 175,
+            "selected_extents_changed": 261,
+            "unused_time_band_eligible": 183
+          },
+          "f2": 0.30475673720383434,
+          "hits": {
+            "chirp": 231,
+            "trill": 106
+          },
+          "missed": 737,
+          "paired": {
+            "gained": {
+              "chirp": 60,
+              "faint": 8,
+              "high_band": 4,
+              "isolated": 12,
+              "trill": 33
+            },
+            "lost": {
+              "chirp": 71,
+              "faint": 7,
+              "high_band": 2,
+              "isolated": 7,
+              "trill": 15
+            }
+          },
+          "precision": 0.2733171127331711,
+          "selections": 1233,
+          "strata": {
+            "faint": {
+              "hits": 10,
+              "total": 106
+            },
+            "high_band": {
+              "hits": 10,
+              "total": 47
+            },
+            "isolated": {
+              "hits": 33,
+              "total": 88
+            }
+          },
+          "timing": {
+            "all": {
+              "median_abs_end_ms": 21.194938337202984,
+              "median_abs_start_ms": 27.245833333381597,
+              "median_iou": 0.6979009552595841,
+              "median_signed_end_ms": -8.565858663587278,
+              "median_signed_start_ms": 14.037500000085856
+            },
+            "chirp": {
+              "median_abs_end_ms": 16.391666655181325,
+              "median_abs_start_ms": 19.13333333322953,
+              "median_iou": 0.7052279165964137,
+              "median_signed_end_ms": -7.986403999666436,
+              "median_signed_start_ms": 9.037499999976717
+            },
+            "trill": {
+              "median_abs_end_ms": 88.28434033432586,
+              "median_abs_start_ms": 114.0458333333072,
+              "median_iou": 0.661882458726768,
+              "median_signed_end_ms": -13.105039504296201,
+              "median_signed_start_ms": 71.98541666662095
+            }
+          },
+          "tp": 337,
+          "unmatched": 896,
+          "unmatched_per_hour": 7.265715804553686
+        },
+        "0.5": {
+          "candidate_changes": {
+            "gained": 554,
+            "lost": 554
+          },
+          "deltas_by_day": {
+            "20260408": {
+              "f2": 0.3333333333333333,
+              "tp": 1,
+              "unmatched": 2
+            },
+            "20260409": {
+              "f2": 0.017047914561985858,
+              "tp": 1,
+              "unmatched": -11
+            },
+            "20260410": {
+              "f2": 0.13436322131974304,
+              "tp": 9,
+              "unmatched": 7
+            },
+            "20260411": {
+              "f2": -0.010990936459644163,
+              "tp": -8,
+              "unmatched": -57
+            },
+            "20260412": {
+              "f2": 0.022149590393895163,
+              "tp": 8,
+              "unmatched": 121
+            },
+            "20260413": {
+              "f2": -0.018910552390245028,
+              "tp": -6,
+              "unmatched": -28
+            },
+            "20260414": {
+              "f2": 0.051250951293759506,
+              "tp": 6,
+              "unmatched": -53
+            },
+            "20260415": {
+              "f2": 0.05222528647138078,
+              "tp": 9,
+              "unmatched": -1
+            }
+          },
+          "diagnostics": {
+            "member_proposals_in_selected_groups": 1903,
+            "outputs_covering_at_least_half_of_shorter_interval_on_multiple_references": 26,
+            "predicted_chirp_as_chirp": 191,
+            "predicted_chirp_as_trill": 8,
+            "predicted_trill_as_chirp": 5,
+            "predicted_trill_as_trill": 84,
+            "references_with_multiple_partial_or_whole_outputs": 167,
+            "references_with_multiple_time_band_eligible_outputs": 54,
+            "selected_assembled_groups": 175,
+            "selected_extents_changed": 261,
+            "unused_time_band_eligible": 63
+          },
+          "f2": 0.26044492674986436,
+          "hits": {
+            "chirp": 199,
+            "trill": 89
+          },
+          "missed": 786,
+          "paired": {
+            "gained": {
+              "chirp": 56,
+              "faint": 6,
+              "high_band": 4,
+              "isolated": 12,
+              "trill": 32
+            },
+            "lost": {
+              "chirp": 57,
+              "faint": 3,
+              "high_band": 2,
+              "isolated": 4,
+              "trill": 11
+            }
+          },
+          "precision": 0.23357664233576642,
+          "selections": 1233,
+          "strata": {
+            "faint": {
+              "hits": 8,
+              "total": 106
+            },
+            "high_band": {
+              "hits": 9,
+              "total": 47
+            },
+            "isolated": {
+              "hits": 29,
+              "total": 88
+            }
+          },
+          "timing": {
+            "all": {
+              "median_abs_end_ms": 19.974639486008527,
+              "median_abs_start_ms": 23.033333333387418,
+              "median_iou": 0.725854235668038,
+              "median_signed_end_ms": -6.869678334339824,
+              "median_signed_start_ms": 13.452083333049814
+            },
+            "chirp": {
+              "median_abs_end_ms": 14.797995330127378,
+              "median_abs_start_ms": 16.620833333490737,
+              "median_iou": 0.7346189162941528,
+              "median_signed_end_ms": -7.378098674280409,
+              "median_signed_start_ms": 8.766666666815581
+            },
+            "trill": {
+              "median_abs_end_ms": 79.6749999997246,
+              "median_abs_start_ms": 92.27499999997235,
+              "median_iou": 0.6993828931225607,
+              "median_signed_end_ms": -5.453525332541176,
+              "median_signed_start_ms": 63.170833333515475
+            }
+          },
+          "tp": 288,
+          "unmatched": 945,
+          "unmatched_per_hour": 7.663059637615216
+        }
+      },
+      "review_2": {
+        "0.3": {
+          "f2": 0.1111600264142637,
+          "hits": {
+            "chirp": 63,
+            "trill": 38
+          },
+          "missed": 973,
+          "precision": 0.4089068825910931,
+          "selections": 247,
+          "tp": 101,
+          "unmatched": 146,
+          "unmatched_per_hour": 1.1839224413670069
+        },
+        "0.5": {
+          "f2": 0.08694695135373101,
+          "hits": {
+            "chirp": 52,
+            "trill": 27
+          },
+          "missed": 995,
+          "precision": 0.31983805668016196,
+          "selections": 247,
+          "tp": 79,
+          "unmatched": 168,
+          "unmatched_per_hour": 1.3623217133538161
+        }
+      },
+      "review_50": {
+        "0.3": {
+          "f2": 0.31829478111259796,
+          "hits": {
+            "chirp": 490,
+            "trill": 176
+          },
+          "missed": 408,
+          "precision": 0.10801167693804736,
+          "selections": 6166,
+          "tp": 666,
+          "unmatched": 5500,
+          "unmatched_per_hour": 44.59981799670231
+        },
+        "0.5": {
+          "f2": 0.2862741349646339,
+          "hits": {
+            "chirp": 448,
+            "trill": 151
+          },
+          "missed": 475,
+          "precision": 0.09714563736620176,
+          "selections": 6166,
+          "tp": 599,
+          "unmatched": 5567,
+          "unmatched_per_hour": 45.14312487048033
+        }
+      },
+      "saved_f2": {
+        "0.3": {
+          "f2": 0.35404742436631237,
+          "hits": {
+            "chirp": 311,
+            "trill": 122
+          },
+          "missed": 641,
+          "precision": 0.23804288070368335,
+          "selections": 1819,
+          "tp": 433,
+          "unmatched": 1386,
+          "unmatched_per_hour": 11.239154135168983
+        },
+        "0.5": {
+          "f2": 0.3107113654946852,
+          "hits": {
+            "chirp": 277,
+            "trill": 103
+          },
+          "missed": 694,
+          "precision": 0.20890599230346343,
+          "selections": 1819,
+          "tp": 380,
+          "unmatched": 1439,
+          "unmatched_per_hour": 11.668934199500843
+        }
+      }
+    },
+    "template_fusion": {
+      "calibrated_f2": {
+        "0.3": {
+          "f2": 0.29995918922595566,
+          "hits": {
+            "chirp": 336,
+            "trill": 105
+          },
+          "missed": 633,
+          "precision": 0.14435351882160394,
+          "selections": 3055,
+          "tp": 441,
+          "unmatched": 2614,
+          "unmatched_per_hour": 21.197077135159972
+        },
+        "0.5": {
+          "f2": 0.2584682356142021,
+          "hits": {
+            "chirp": 305,
+            "trill": 75
+          },
+          "missed": 694,
+          "precision": 0.12438625204582651,
+          "selections": 3055,
+          "tp": 380,
+          "unmatched": 2675,
+          "unmatched_per_hour": 21.69172966203249
+        }
+      },
+      "calibration_recall_match": {
+        "0.3": {
+          "f2": 0.26874769117103803,
+          "hits": {
+            "chirp": 438,
+            "trill": 144
+          },
+          "missed": 492,
+          "precision": 0.08909981628903858,
+          "selections": 6532,
+          "tp": 582,
+          "unmatched": 5950,
+          "unmatched_per_hour": 48.24889401461432
+        },
+        "0.5": {
+          "f2": 0.23642408570373108,
+          "hits": {
+            "chirp": 405,
+            "trill": 107
+          },
+          "missed": 562,
+          "precision": 0.07838334353949786,
+          "selections": 6532,
+          "tp": 512,
+          "unmatched": 6020,
+          "unmatched_per_hour": 48.81652806184508
+        }
+      },
+      "recall_first": null,
+      "review_10": {
+        "0.3": {
+          "f2": 0.24868873213962742,
+          "hits": {
+            "chirp": 204,
+            "trill": 71
+          },
+          "missed": 799,
+          "precision": 0.22303325223033252,
+          "selections": 1233,
+          "tp": 275,
+          "unmatched": 958,
+          "unmatched_per_hour": 7.7684773892437855
+        },
+        "0.5": {
+          "f2": 0.20799421233496113,
+          "hits": {
+            "chirp": 185,
+            "trill": 45
+          },
+          "missed": 844,
+          "precision": 0.18653690186536903,
+          "selections": 1233,
+          "tp": 230,
+          "unmatched": 1003,
+          "unmatched_per_hour": 8.133384991034985
+        }
+      },
+      "review_2": {
+        "0.3": {
+          "f2": 0.10455646048866388,
+          "hits": {
+            "chirp": 75,
+            "trill": 20
+          },
+          "missed": 979,
+          "precision": 0.38461538461538464,
+          "selections": 247,
+          "tp": 95,
+          "unmatched": 152,
+          "unmatched_per_hour": 1.2325767882725003
+        },
+        "0.5": {
+          "f2": 0.08694695135373101,
+          "hits": {
+            "chirp": 68,
+            "trill": 11
+          },
+          "missed": 995,
+          "precision": 0.31983805668016196,
+          "selections": 247,
+          "tp": 79,
+          "unmatched": 168,
+          "unmatched_per_hour": 1.3623217133538161
+        }
+      },
+      "review_50": {
+        "0.3": {
+          "f2": 0.23513668514624356,
+          "hits": {
+            "chirp": 362,
+            "trill": 130
+          },
+          "missed": 582,
+          "precision": 0.07979240999026922,
+          "selections": 6166,
+          "tp": 492,
+          "unmatched": 5674,
+          "unmatched_per_hour": 46.01079405696162
+        },
+        "0.5": {
+          "f2": 0.20216019881475816,
+          "hits": {
+            "chirp": 332,
+            "trill": 91
+          },
+          "missed": 651,
+          "precision": 0.06860201102821926,
+          "selections": 6166,
+          "tp": 423,
+          "unmatched": 5743,
+          "unmatched_per_hour": 46.5703190463748
+        }
+      },
+      "saved_f2": {
+        "0.3": {
+          "f2": 0.1966578357448543,
+          "hits": {
+            "chirp": 145,
+            "trill": 48
+          },
+          "missed": 881,
+          "precision": 0.3158756137479542,
+          "selections": 611,
+          "tp": 193,
+          "unmatched": 418,
+          "unmatched_per_hour": 3.389586167749376
+        },
+        "0.5": {
+          "f2": 0.16099449765640922,
+          "hits": {
+            "chirp": 129,
+            "trill": 29
+          },
+          "missed": 916,
+          "precision": 0.25859247135842883,
+          "selections": 611,
+          "tp": 158,
+          "unmatched": 453,
+          "unmatched_per_hour": 3.6734031913647542
+        }
+      }
+    },
+    "templates": {
+      "calibrated_f2": {
+        "0.3": {
+          "f2": 0.10401016988327748,
+          "hits": {
+            "chirp": 127,
+            "trill": 53
+          },
+          "missed": 894,
+          "precision": 0.041312829928850124,
+          "selections": 4357,
+          "tp": 180,
+          "unmatched": 4177,
+          "unmatched_per_hour": 33.871534504041016
+        },
+        "0.5": {
+          "f2": 0.08147463307523402,
+          "hits": {
+            "chirp": 113,
+            "trill": 28
+          },
+          "missed": 933,
+          "precision": 0.03236171677759927,
+          "selections": 4357,
+          "tp": 141,
+          "unmatched": 4216,
+          "unmatched_per_hour": 34.18778775892672
+        }
+      },
+      "calibration_recall_match": {
+        "0.3": {
+          "f2": 0.03427477688010505,
+          "hits": {
+            "chirp": 470,
+            "trill": 146
+          },
+          "missed": 458,
+          "precision": 0.007199121146249678,
+          "selections": 85566,
+          "tp": 616,
+          "unmatched": 84950,
+          "unmatched_per_hour": 688.8644616036112
+        },
+        "0.5": {
+          "f2": 0.029044534953595512,
+          "hits": {
+            "chirp": 419,
+            "trill": 103
+          },
+          "missed": 552,
+          "precision": 0.006100553958347942,
+          "selections": 85566,
+          "tp": 522,
+          "unmatched": 85044,
+          "unmatched_per_hour": 689.6267130384639
+        }
+      },
+      "recall_first": null,
+      "review_10": {
+        "0.3": {
+          "f2": 0.06963284499909568,
+          "hits": {
+            "chirp": 43,
+            "trill": 34
+          },
+          "missed": 997,
+          "precision": 0.062449310624493104,
+          "selections": 1233,
+          "tp": 77,
+          "unmatched": 1156,
+          "unmatched_per_hour": 9.374070837125068
+        },
+        "0.5": {
+          "f2": 0.04612045577862181,
+          "hits": {
+            "chirp": 34,
+            "trill": 17
+          },
+          "missed": 1023,
+          "precision": 0.0413625304136253,
+          "selections": 1233,
+          "tp": 51,
+          "unmatched": 1182,
+          "unmatched_per_hour": 9.584906340382206
+        }
+      },
+      "review_2": {
+        "0.3": {
+          "f2": 0.03631961259079903,
+          "hits": {
+            "chirp": 14,
+            "trill": 19
+          },
+          "missed": 1041,
+          "precision": 0.13360323886639677,
+          "selections": 247,
+          "tp": 33,
+          "unmatched": 214,
+          "unmatched_per_hour": 1.735338372962599
+        },
+        "0.5": {
+          "f2": 0.0275148580233326,
+          "hits": {
+            "chirp": 12,
+            "trill": 13
+          },
+          "missed": 1049,
+          "precision": 0.10121457489878542,
+          "selections": 247,
+          "tp": 25,
+          "unmatched": 222,
+          "unmatched_per_hour": 1.8002108355032571
+        }
+      },
+      "review_50": {
+        "0.3": {
+          "f2": 0.09606193844389219,
+          "hits": {
+            "chirp": 140,
+            "trill": 61
+          },
+          "missed": 873,
+          "precision": 0.03259811871553681,
+          "selections": 6166,
+          "tp": 201,
+          "unmatched": 5965,
+          "unmatched_per_hour": 48.370529881878056
+        },
+        "0.5": {
+          "f2": 0.0755113744981839,
+          "hits": {
+            "chirp": 126,
+            "trill": 32
+          },
+          "missed": 916,
+          "precision": 0.025624391826143365,
+          "selections": 6166,
+          "tp": 158,
+          "unmatched": 6008,
+          "unmatched_per_hour": 48.71921936803409
+        }
+      },
+      "saved_f2": {
+        "0.3": {
+          "f2": 0.1095739471106758,
+          "hits": {
+            "chirp": 127,
+            "trill": 52
+          },
+          "missed": 895,
+          "precision": 0.046229338842975205,
+          "selections": 3872,
+          "tp": 179,
+          "unmatched": 3693,
+          "unmatched_per_hour": 29.94675052033121
+        },
+        "0.5": {
+          "f2": 0.0863124387855044,
+          "hits": {
+            "chirp": 113,
+            "trill": 28
+          },
+          "missed": 933,
+          "precision": 0.036415289256198344,
+          "selections": 3872,
+          "tp": 141,
+          "unmatched": 3731,
+          "unmatched_per_hour": 30.254894717399335
+        }
+      }
+    }
+  },
+  "post_freeze_crossed_geometry": {
+    "results": {
+      "box-only": {
+        "calibrated_f2": {
+          "0.3": {
+            "f2": 0.385079833624044,
+            "hits": {
+              "chirp": 434,
+              "trill": 140
+            },
+            "missed": 500,
+            "precision": 0.18181818181818182,
+            "selections": 3157,
+            "tp": 574,
+            "unmatched": 2583,
+            "unmatched_per_hour": 20.945696342814923
+          },
+          "0.5": {
+            "f2": 0.32268885012746545,
+            "hits": {
+              "chirp": 364,
+              "trill": 117
+            },
+            "missed": 593,
+            "precision": 0.15235983528666455,
+            "selections": 3157,
+            "tp": 481,
+            "unmatched": 2676,
+            "unmatched_per_hour": 21.69983871985007
+          }
+        },
+        "review_10": {
+          "0.3": {
+            "f2": 0.2939048652559233,
+            "hits": {
+              "chirp": 243,
+              "trill": 82
+            },
+            "missed": 749,
+            "precision": 0.2635847526358475,
+            "selections": 1233,
+            "tp": 325,
+            "unmatched": 908,
+            "unmatched_per_hour": 7.363024498364673
+          },
+          "0.5": {
+            "f2": 0.22517634291915356,
+            "hits": {
+              "chirp": 192,
+              "trill": 57
+            },
+            "missed": 825,
+            "precision": 0.20194647201946472,
+            "selections": 1233,
+            "tp": 249,
+            "unmatched": 984,
+            "unmatched_per_hour": 7.979312892500923
+          }
+        },
+        "review_2": {
+          "0.3": {
+            "f2": 0.08584635703279771,
+            "hits": {
+              "chirp": 60,
+              "trill": 18
+            },
+            "missed": 996,
+            "precision": 0.3157894736842105,
+            "selections": 247,
+            "tp": 78,
+            "unmatched": 169,
+            "unmatched_per_hour": 1.3704307711713983
+          },
+          "0.5": {
+            "f2": 0.06273387629319832,
+            "hits": {
+              "chirp": 47,
+              "trill": 10
+            },
+            "missed": 1017,
+            "precision": 0.23076923076923078,
+            "selections": 247,
+            "tp": 57,
+            "unmatched": 190,
+            "unmatched_per_hour": 1.5407209853406254
+          }
+        },
+        "review_50": {
+          "0.3": {
+            "f2": 0.3149493404702734,
+            "hits": {
+              "chirp": 499,
+              "trill": 160
+            },
+            "missed": 415,
+            "precision": 0.10687641907233214,
+            "selections": 6166,
+            "tp": 659,
+            "unmatched": 5507,
+            "unmatched_per_hour": 44.65658140142539
+          },
+          "0.5": {
+            "f2": 0.2628560504683617,
+            "hits": {
+              "chirp": 419,
+              "trill": 131
+            },
+            "missed": 524,
+            "precision": 0.08919883230619527,
+            "selections": 6166,
+            "tp": 550,
+            "unmatched": 5616,
+            "unmatched_per_hour": 45.540468703541855
+          }
+        },
+        "saved_f2": {
+          "0.3": {
+            "f2": 0.39161227607276766,
+            "hits": {
+              "chirp": 427,
+              "trill": 137
+            },
+            "missed": 510,
+            "precision": 0.19414802065404474,
+            "selections": 2905,
+            "tp": 564,
+            "unmatched": 2341,
+            "unmatched_per_hour": 18.983304350960022
+          },
+          "0.5": {
+            "f2": 0.3263435633939731,
+            "hits": {
+              "chirp": 356,
+              "trill": 114
+            },
+            "missed": 604,
+            "precision": 0.16179001721170397,
+            "selections": 2905,
+            "tp": 470,
+            "unmatched": 2435,
+            "unmatched_per_hour": 19.74555578581275
+          }
+        }
+      },
+      "raven-20261209-corrected": {
+        "calibrated_f2": {
+          "0.3": {
+            "f2": 0.33655505695547117,
+            "hits": {
+              "chirp": 446,
+              "trill": 139
+            },
+            "missed": 489,
+            "precision": 0.13310580204778158,
+            "selections": 4395,
+            "tp": 585,
+            "unmatched": 3810,
+            "unmatched_per_hour": 30.89551028498833
+          },
+          "0.5": {
+            "f2": 0.2847773558853987,
+            "hits": {
+              "chirp": 379,
+              "trill": 116
+            },
+            "missed": 579,
+            "precision": 0.11262798634812286,
+            "selections": 4395,
+            "tp": 495,
+            "unmatched": 3900,
+            "unmatched_per_hour": 31.625325488570734
+          }
+        },
+        "review_10": {
+          "0.3": {
+            "f2": 0.26948815337312354,
+            "hits": {
+              "chirp": 215,
+              "trill": 83
+            },
+            "missed": 776,
+            "precision": 0.24168694241686942,
+            "selections": 1233,
+            "tp": 298,
+            "unmatched": 935,
+            "unmatched_per_hour": 7.581969059439394
+          },
+          "0.5": {
+            "f2": 0.20528124434798337,
+            "hits": {
+              "chirp": 173,
+              "trill": 54
+            },
+            "missed": 847,
+            "precision": 0.1841038118410381,
+            "selections": 1233,
+            "tp": 227,
+            "unmatched": 1006,
+            "unmatched_per_hour": 8.157712164487732
+          }
+        },
+        "review_2": {
+          "0.3": {
+            "f2": 0.061633281972265024,
+            "hits": {
+              "chirp": 31,
+              "trill": 25
+            },
+            "missed": 1018,
+            "precision": 0.22672064777327935,
+            "selections": 247,
+            "tp": 56,
+            "unmatched": 191,
+            "unmatched_per_hour": 1.5488300431582076
+          },
+          "0.5": {
+            "f2": 0.029716046665199208,
+            "hits": {
+              "chirp": 20,
+              "trill": 7
+            },
+            "missed": 1047,
+            "precision": 0.10931174089068826,
+            "selections": 247,
+            "tp": 27,
+            "unmatched": 220,
+            "unmatched_per_hour": 1.7839927198680927
+          }
+        },
+        "review_50": {
+          "0.3": {
+            "f2": 0.32785318294781113,
+            "hits": {
+              "chirp": 524,
+              "trill": 162
+            },
+            "missed": 388,
+            "precision": 0.11125527084009082,
+            "selections": 6166,
+            "tp": 686,
+            "unmatched": 5480,
+            "unmatched_per_hour": 44.43763684035067
+          },
+          "0.5": {
+            "f2": 0.27814949340470274,
+            "hits": {
+              "chirp": 453,
+              "trill": 129
+            },
+            "missed": 492,
+            "precision": 0.0943885825494648,
+            "selections": 6166,
+            "tp": 582,
+            "unmatched": 5584,
+            "unmatched_per_hour": 45.280978853379224
+          }
+        },
+        "saved_f2": {
+          "0.3": {
+            "f2": 0.3472389679286231,
+            "hits": {
+              "chirp": 440,
+              "trill": 136
+            },
+            "missed": 498,
+            "precision": 0.144072036018009,
+            "selections": 3998,
+            "tp": 576,
+            "unmatched": 3422,
+            "unmatched_per_hour": 27.749195851766423
+          },
+          "0.5": {
+            "f2": 0.28996865203761757,
+            "hits": {
+              "chirp": 368,
+              "trill": 113
+            },
+            "missed": 593,
+            "precision": 0.12031015507753877,
+            "selections": 3998,
+            "tp": 481,
+            "unmatched": 3517,
+            "unmatched_per_hour": 28.519556344436737
+          }
+        }
+      }
+    },
+    "sha256": "c4a2826b6815f8da89fdaf0de4c12eb73014485dacaca85d6641e3aa6254edcf"
+  },
+  "rank_diagnostics": {
+    "best_candidate_rank_within_file": {
+      "chirp": {
+        "better": 450,
+        "median_archive": 198.0,
+        "median_selected": 179.0,
+        "n": 757,
+        "worse": 299
+      },
+      "trill": {
+        "better": 168,
+        "median_archive": 62.0,
+        "median_selected": 31.0,
+        "n": 223,
+        "worse": 49
+      }
+    },
+    "candidate_ap": {
+      "archive_box": 0.21904026104951294,
+      "matched_old": 0.0815948502919312,
+      "morph_fusion": 0.24055381166608703,
+      "morphology": 0.16533515043005706,
+      "reviewed_box": 0.2018570007436088,
+      "selected": 0.24055381166608703,
+      "template_fusion": 0.10989360273605378,
+      "templates": 0.011203962637732143
+    },
+    "joint_eligible": 1864,
+    "total": 839159
+  },
+  "raven_tables_verified": 11700,
+  "recordings": 150,
+  "results_sha256": "008aab183ccc97e3eb837757de757706cadde8cbc6f9843b30c79c1795a23b5c"
+}
