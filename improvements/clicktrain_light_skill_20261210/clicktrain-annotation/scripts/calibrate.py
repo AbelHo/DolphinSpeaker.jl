@@ -10,7 +10,8 @@ shapes, clips and structural constants:
                      cues.level_scale_db, cues.pattern_zero, cues.spectrum_zero
   measured only      cues.timing_spread_factor (applied only with calibration.fit_timing_spread = true: on the pool
                      recording the fit narrowed light's spreads 2.5x, raised the null-test threshold from 3.0 to 5.5
-                     and lowered the share of clicks a listener put in the right train from 0.61 to 0.58)
+                     and lowered the share of clicks a listener put in the right train from 0.61 to 0.58). The
+                     report suggests turning it on when the factor is >= calibration.timing_hint_factor.
 
 Each cue is fitted on pairs chosen WITHOUT that cue (no circularity):
   1. Followers (quieter detections just after a louder one: echoes) are set aside by level.
@@ -374,6 +375,11 @@ def calibrate(P, df, log=print):
                 if c: diag["clipped"].append(f"timing_spread_factor ({v:.3f})")
             else:
                 diag["notes"].append(f"timing_spread_factor measured {v:.2f}, not applied (calibration.fit_timing_spread = false)")
+                if v >= float(CA["timing_hint_factor"]):
+                    diag["notes"].append(
+                        f"TIMING HINT: the measured factor {v:.2f} is at least {float(CA['timing_hint_factor']):g}: the "
+                        "clicks are less regular than the preset's timing model. Consider calibration.fit_timing_spread "
+                        "= true (SKILL.md step 4), then rerun from the calibrate step")
         else:
             diag["fallback"]["timing_spread_factor"] = f"{int(g.sum())} triples (need {nmin})"
     res["diagnostics"] = diag

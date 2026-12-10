@@ -189,8 +189,10 @@ SCHEMA = {
         "min_bin_anchors": ("int", 50, "xcorr bins (and TDOA channels) with fewer anchors keep the fallback value"),
         "bounds_factor": ("floats", [0.25, 4.0], "a fitted value is clipped to this factor range around its fallback"),
         "fit_timing_spread": ("bool", False, "also apply the fitted factor on the timing spreads (measured and reported "
-                              "either way; off because on the pool recording it narrowed the spreads 2.5x and lost "
-                              "agreement with the listener)"),
+                              "either way; off by default because on the pool recording it narrowed the spreads 2.5x "
+                              "and lost agreement with the listener; the agent may turn it on, SKILL.md step 4)"),
+        "timing_hint_factor": ("float", 1.5, "calibration.md suggests turning fit_timing_spread on when the measured "
+                               "timing-spread factor is at least this (clicks less regular than the timing model)"),
         "prob_range": ("floats", [0.05, 0.995], "range of the fitted match probabilities"),
         "max_contamination": ("float", 0.3, "anchor sets estimated to hold more chance pairs than this are not used"),
     },

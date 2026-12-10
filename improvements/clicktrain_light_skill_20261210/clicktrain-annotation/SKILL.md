@@ -116,6 +116,19 @@ With the `generic` and `odontocete_open_water` presets the pipeline (step 5) run
 - **nulltest**: shifts every detection time at random, reruns the tracker, and sets the timing threshold that
   accepts a train without direction support.
 
+**Your one calibration choice: the timing spreads** (`calibration.fit_timing_spread`, off by default). The
+calibration always measures how regular this recording's click intervals are, as a factor on the preset's timing
+spreads, and reports it in `calibration.md`. Applying it is your decision, from the input data:
+
+- **Turn it on** when the clicks are clearly less regular than the model: `calibration.md` shows a `TIMING HINT`
+  (measured factor 1.5 or more), or the requester or the species says the intervals change fast (porpoise and bat
+  buzzes, approach phases). Then the fit widens the spreads, so that real trains are not cut into pieces.
+- **Keep it off** when the factor is below 1.5, and always when it is below 1 (clicks steadier than the model).
+  Narrowing the spreads hurt on the recording the method was built on (factor 0.39): the null-test threshold rose
+  from 3.0 to 5.5 and fewer clicks landed in the right train.
+- To turn it on after a run: add `[calibration]` with `fit_timing_spread = true` to `OUT/params.toml` and run
+  `bash SKILL/scripts/run_pipeline.sh OUT/params.toml --from calibrate`. Say in the report that you did, and why.
+
 You do not run them separately. The calibration takes seconds; the null test takes about as long as the tracker
 again (about 6 minutes per 135,000 detections). The notes (`OUT/notes.md`) say where the values came from.
 If the null test recommends a threshold of 5 or more, chance chains are strong on this recording: tell the requester
