@@ -108,8 +108,11 @@ python3 SKILL/scripts/profile_input.py --params OUT/params.toml
 With the `generic` and `odontocete_open_water` presets the pipeline (step 5) runs two extra steps on its own:
 
 - **calibrate**: fits the cue statistics (how steady direction, level and spectrum are inside a train against
-  chance) to this recording;
-  <!-- TODO(lead T6): calibration -->
+  chance) to this recording, on pairs it picks by timing alone or by direction alone. Read
+  `OUT/work/calibration.md` after the run. A cue listed under *Fallbacks* had too few anchors and kept the preset
+  value, which is normal for a recording under a minute. A value under *Clipped* hit its bounds: say so in the report.
+  If every cue fell back, the recording is too short or too sparse to calibrate. The trains are then labelled with
+  the preset's values, as on the pool recording they were built on.
 - **nulltest**: shifts every detection time at random, reruns the tracker, and sets the timing threshold that
   accepts a train without direction support.
 

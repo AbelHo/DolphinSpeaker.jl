@@ -228,14 +228,63 @@ direction. The method still runs (rank 1, weight 1); trains then rest more on le
 
 ## 12. Calibration
 
-<!-- TODO(lead T6): calibration -->
-With `cues.mode = "auto"`, `calibrate.py` (the `calibrate` step of `run_pipeline.sh`, before the tracker) fits the
-cue values to the recording: per TDOA channel the tolerance base (`cues.tdoa_tol_base`) and the chance rate
-(`cues.tdoa_chance_rate`); the match probability by xcorr (`cues.xcorr_match_prob`); the level scale
-(`cues.level_scale_db`); the pattern and spectrum zero points (`cues.pattern_zero`, `cues.spectrum_zero`); and a
-factor on the timing spreads (`cues.timing_spread_factor`). A cue with too few anchors keeps its fallback, the
-baseline-scaled `[cues]` value. It automates what light did by hand on D3. The structural constants (clips, shapes,
-the advanced keys) are not fitted.
+With `cues.mode = "auto"`, `calibrate.py` (the `calibrate` step of `run_pipeline.sh`, before the tracker) measures
+the cue statistics on the recording at hand. It automates what light did by hand on D3. Light's shapes, clips and
+structural constants stay; only these are fitted:
+
+| Value | Fitted from | D3 (light's hand value) |
+|---|---|---|
+| `tdoa_tol_base`, per TDOA channel | `tol_per_median` (10) x the median TDOA change of reliable timing anchors | 0.59, 0.58 (0.6) |
+| `tdoa_chance_rate`, per TDOA channel | share of chance pairs (both xcorr >= `support_xcorr`) within that tolerance | 0.039, 0.031 (0.04) |
+| `xcorr_match_prob` | match share of the timing anchors per xcorr bin, pooled over channels, non-decreasing | 0.27 ... 0.995 (0.30 ... 0.99) |
+| `level_scale_db` | maximum likelihood of light's level-change density on direction anchors | 0.56 (0.8) |
+| `pattern_zero`, `spectrum_zero` | logistic fit, slope fixed, of direction anchors against chance pairs | 1.41, 2.11 (1.5, 1.55) |
+
+Each cue is fitted on pairs chosen without that cue, so the fit does not confirm itself:
+
+1. **Followers** (a quieter detection within the follower window after a louder one: echoes) are set aside, by
+   level only.
+2. **Timing anchors.** Among the remaining detections, consecutive pairs inside runs of at least 4 intervals within
+   `click_interval_ms` whose ratios agree within 5 %. They fit the direction cues. The same run-finder on a
+   time-jittered copy (the null test's jitter) estimates how many are chance: on D3 4 of 26,722; on the synthetic
+   scenarios 98 % are true consecutive clicks.
+3. **Direction anchors.** Each detection paired with the next one that matches it on every TDOA channel where both
+   are reliable (both channels with 2 TDOA channels, at least half and at least 2 with more). They fit level,
+   pattern and spectrum. Pairing each detection with the detections a few seconds later estimates how many are
+   chance (D3: 0.3 %).
+4. **Chance pairs.** Random pairs at least `min_separation_s` apart. calibration.md shows the chance rate at 1 s and
+   10 s; on D3 they agree within 2 %.
+
+The growth of the TDOA tolerance with the interval and its cap are not fitted: within a regular run the TDOA change
+does not grow with the interval (D3: a median of about 0.04 samples from 5 to 40 ms), so the anchors say nothing about
+the movement light's growth allows for over long gaps.
+
+A cue keeps its fallback (the `[cues]` value, baseline-scaled) when it has fewer than `min_anchors` anchors (a
+channel or xcorr bin: `min_bin_anchors`) or an anchor set more than 30 % chance. A fitted value is clipped to
+`bounds_factor` around the fallback. `work/calibration.md` lists both.
+
+**The timing spreads are measured but not applied.** The same direction anchors give a factor on light's timing
+spreads; on D3 it came out at 0.39 (2.5x narrower). Applied, it raised the null-test threshold from 3.0 to 5.5 and
+lowered both the agreement with light (click F1 0.91) and the share of clicks a listener put in the right train (0.58
+against 0.61, paired bootstrap P = 0.95). On the synthetic scenarios the estimate was 1.2-2x off the truth. So
+`calibration.fit_timing_spread` is off by default and the factor is only reported.
+
+**Validation.**
+- *D3, auto mode against light:* click F1 0.936, pair F1 0.977, 1,255 trains against 1,204; threshold 3.0. The
+  listener's right-train share (713 marked clicks, 12 windows) is 0.592 against light's 0.606 and the uncalibrated
+  generic run's 0.590 (paired difference to light 0.014, 95 % interval -0.013 to 0.053): not separable.
+- *Synthetic truth (the three 60 s scenarios, with feature-level noise added):* the same estimators on true
+  consecutive clicks. Every applied value is within 25 % of the truth, except a channel with too few reliable
+  anchors (its tolerance comes from the other channels) and the level scale at the floor of the fit's range on the
+  jitter-free scenarios.
+- *Perturbation:* doubling the TDOA, time and level noise roughly doubles the fitted tolerance base and level scale.
+- *Regression scenarios:* auto mode stays within 0.007 of the preset on every D3-layout scenario.
+
+**Limits.**
+- On a recording with one or two animals (most synthetic scenarios), chance pairs at least 1 s apart are often
+  clicks of the same animal, so the chance rate comes out high and is often clipped. With few sources, direction
+  separates less, and that is true.
+- On a short recording (under about a minute) the cues fall back. Check calibration.md before trusting a fit.
 
 ## 13. What was tuned on D3, and what to check elsewhere
 

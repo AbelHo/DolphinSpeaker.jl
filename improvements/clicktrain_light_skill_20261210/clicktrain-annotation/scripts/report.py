@@ -17,6 +17,11 @@ ARRIVAL = {"first": "the first consistently detected arrival (the direct path); 
                       "review/06_louder_later_arrivals for where the two differ"}
 
 
+def num(v):
+    """a count with thousands separators, or ? when the review lists are missing"""
+    return f"{v:,}" if isinstance(v, (int, float)) else "?"
+
+
 def jload(p):
     return json.load(open(p)) if os.path.isfile(p) else None
 
@@ -116,20 +121,20 @@ def main():
     wp, mc, la = V.get("weak_pieces_near_trains", {}), V.get("missing_clicks", {}), V.get("louder_later_arrivals", {})
     w(f"- **Echo or second animal** (`review/01_close_copies`): {cc.get('trains', '?')} regular copies at a locked "
       f"{cl[0]:g}-{cl[1]:g} ms lag from a train ({cc.get('after', '?')} behind it, {cc.get('before', '?')} ahead of it; "
-      f"{cc.get('copy_clicks', '?'):,} detections) are labelled `false echo`/`multipath`. On the recording the method "
+      f"{num(cc.get('copy_clicks'))} detections) are labelled `false echo`/`multipath`. On the recording the method "
       f"was built on, a listener marked such copies as a second train in 4 of 12 test windows and doubted 2 of them; "
       f"the requester should decide (make_reading.py --copies-as-trains).")
     w(f"- **Trains on timing alone** (`review/02_low_evidence_trains`): {lo.get('trains', '?')} trains "
-      f"({lo.get('clicks', '?'):,} clicks) have no direction or echo-family support, mostly short quiet pieces of "
+      f"({num(lo.get('clicks'))} clicks) have no direction or echo-family support, mostly short quiet pieces of "
       f"~2 ms bursts. Some may be echo paths or fragments of a neighbouring train.")
     w(f"- **Same-interval overlaps** (`review/03_same_interval_overlaps`): {ov.get('pairs', '?')} pairs of overlapping "
       f"trains share an interval ({ov.get('overlap_s', '?')} s; {ov.get('locked', '?')} with a locked lag, i.e. likely "
       f"unlinked echo copies; the rest drift, i.e. likely two animals).")
     w(f"- **Rejected pieces next to trains** (`review/04_weak_pieces_near_trains`): {wp.get('pieces', '?')} pieces "
-      f"({wp.get('clicks', '?'):,} clicks) sit at a train's interval (or twice it) next to the train; weak bursts masked "
+      f"({num(wp.get('clicks'))} clicks) sit at a train's interval (or twice it) next to the train; weak bursts masked "
       f"by louder clicks of another animal end up here.")
-    w(f"- **Clicks the detector missed** (`review/05_missing_clicks`): {mc.get('positions', '?'):,} expected positions "
-      f"in {mc.get('trains', '?'):,} trains have no detection. The method cannot label clicks the detector did not "
+    w(f"- **Clicks the detector missed** (`review/05_missing_clicks`): {num(mc.get('positions'))} expected positions "
+      f"in {num(mc.get('trains'))} trains have no detection. The method cannot label clicks the detector did not "
       f"catch (on the recording the method was built on, a listener found 135 of 848 clicks without a detection).")
     w(f"- **Arrival choice** (`review/06_louder_later_arrivals`): in {la.get('trains', '?')} trains a later arrival is "
       f"more than {cfg['review']['copy_max_level_gain_db']:g} dB louder than the kept first arrival. If the loudest arrival should be the click, labels move "
@@ -145,6 +150,14 @@ def main():
     if d["cues_source"].startswith("fallback"):
         w("- The cue values were not calibrated on this recording (fallback values scaled to the array); run "
           "calibrate.py, or treat the direction/level evidence as approximate.")
+    if d["cues_source"].startswith("calibrated"):
+        g = (jload(os.path.join(cfg["work_dir"], "calibration.json")) or {}).get("diagnostics", {})
+        if g.get("fallback"):
+            w("- Calibration: these cues kept their preset values (too few or contaminated anchors): "
+              + ", ".join(sorted(g["fallback"])) + " (work/calibration.md).")
+        if g.get("clipped"):
+            w("- Calibration: these fitted values hit their bounds and were clipped: " + "; ".join(g["clipped"])
+              + " (work/calibration.md).")
     if d["timing_threshold_source"].startswith("fallback"):
         w("- The timing threshold was not tested on this recording (null test not run).")
     w("- In dense passages a regular 20 ms train cannot be proven by timing alone; direction or an echo family carries "

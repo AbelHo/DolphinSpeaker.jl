@@ -176,6 +176,24 @@ SCHEMA = {
         "copy_min_share": ("float", 0.5, "close copies: share of the train's clicks with a copy"),
         "copy_min_clicks": ("int", 5, "close copies: at least this many copied clicks"),
     },
+    "calibration": {
+        "min_separation_s": ("float", 1.0, "chance pairs are detections at least this far apart (closer pairs often "
+                             "belong to one train)"),
+        "chance_pairs": ("int", 300000, "number of random chance pairs drawn"),
+        "seed": ("int", 0, "random seed of the chance pairs and the jittered table"),
+        "run_ratio_tol": ("float", 0.05, "timing anchors: consecutive intervals within this ratio of each other (0.05 = 5 %)"),
+        "run_min_intervals": ("int", 4, "timing anchors: runs of at least this many regular intervals"),
+        "tol_per_median": ("float", 10.0, "TDOA tolerance base = this x the median TDOA change of reliable anchors "
+                           "(10 gives light's 0.6 on the recording the method was built on)"),
+        "min_anchors": ("int", 200, "fewer anchors than this: the cue keeps its fallback value"),
+        "min_bin_anchors": ("int", 50, "xcorr bins (and TDOA channels) with fewer anchors keep the fallback value"),
+        "bounds_factor": ("floats", [0.25, 4.0], "a fitted value is clipped to this factor range around its fallback"),
+        "fit_timing_spread": ("bool", False, "also apply the fitted factor on the timing spreads (measured and reported "
+                              "either way; off because on the pool recording it narrowed the spreads 2.5x and lost "
+                              "agreement with the listener)"),
+        "prob_range": ("floats", [0.05, 0.995], "range of the fitted match probabilities"),
+        "max_contamination": ("float", 0.3, "anchor sets estimated to hold more chance pairs than this are not used"),
+    },
     "null_test": {
         "jitter_ms": ("float", 20.0, "detection times are shifted by U(-jitter, +jitter)"),
         "seed": ("int", 0, "random seed"),
@@ -283,6 +301,29 @@ def dec_diff(a, b):
     return float(Decimal(repr(float(b))) - Decimal(repr(float(a))))
 
 
+def _per_channel(P, M, tol0):
+    """Per-channel cue arrays [K]: tolerance growth, cap, chance rate, split jump and confirmation, merge growth and
+    cap, given the tolerance base tol0 (scaled by the baseline M / 22.4 when array.scale_by_baseline)."""
+    A, C = P["array"], P["cues"]
+    K = len(M)
+    f = M / REF_M if A["scale_by_baseline"] else np.ones(K)
+    one = lambda v: np.full(K, float(v))
+    if A["scale_by_baseline"]:
+        grow = C["tdoa_tol_growth_per_ms"] * f
+        cap = np.maximum(tol0, C["tdoa_tol_cap"] * f)
+        crate = C["tdoa_chance_rate"] / f
+        jump = np.maximum(P["cleanup"]["split_jump"] * f, 2.5 * tol0)
+        conf = np.maximum(P["cleanup"]["split_confirm"] * f, 1.5 * tol0)
+        mgrow = P["cleanup"]["merge_tol_growth_per_ms"] * f
+        mcap = np.maximum(P["cleanup"]["merge_tol_base"], P["cleanup"]["merge_tol_cap"] * f)
+    else:
+        grow, cap, crate = one(C["tdoa_tol_growth_per_ms"]), one(C["tdoa_tol_cap"]), one(C["tdoa_chance_rate"])
+        jump, conf = one(P["cleanup"]["split_jump"]), one(P["cleanup"]["split_confirm"])
+        mgrow, mcap = one(P["cleanup"]["merge_tol_growth_per_ms"]), one(P["cleanup"]["merge_tol_cap"])
+    return (tol0, np.asarray(grow, float), np.asarray(cap, float), np.asarray(crate, float), np.asarray(jump, float),
+            np.asarray(conf, float), np.asarray(mgrow, float), np.asarray(mcap, float))
+
+
 def _derive(P, name):
     msgs = []
     A = P["array"]
@@ -336,22 +377,7 @@ def _derive(P, name):
             msgs.append(f"{sec}.{k} = {v}: the first value must be smaller")
     if msgs: _fail(msgs)
 
-    # per-channel cue arrays [K]: tolerance base, growth, cap, chance rate (scaled by the baseline when asked)
-    f = M / REF_M if A["scale_by_baseline"] else np.ones(K)
-    one = lambda v: np.full(K, float(v))
-    tol0 = one(C["tdoa_tol_base"])
-    if A["scale_by_baseline"]:
-        grow = C["tdoa_tol_growth_per_ms"] * f
-        cap = np.maximum(tol0, C["tdoa_tol_cap"] * f)
-        crate = C["tdoa_chance_rate"] / f
-        jump = np.maximum(P["cleanup"]["split_jump"] * f, 2.5 * tol0)
-        conf = np.maximum(P["cleanup"]["split_confirm"] * f, 1.5 * tol0)
-        mgrow = P["cleanup"]["merge_tol_growth_per_ms"] * f
-        mcap = np.maximum(P["cleanup"]["merge_tol_base"], P["cleanup"]["merge_tol_cap"] * f)
-    else:
-        grow, cap, crate = one(C["tdoa_tol_growth_per_ms"]), one(C["tdoa_tol_cap"]), one(C["tdoa_chance_rate"])
-        jump, conf = one(P["cleanup"]["split_jump"]), one(P["cleanup"]["split_confirm"])
-        mgrow, mcap = one(P["cleanup"]["merge_tol_growth_per_ms"]), one(P["cleanup"]["merge_tol_cap"])
+    tol0, grow, cap, crate, jump, conf, mgrow, mcap = _per_channel(P, M, np.full(K, float(C["tdoa_tol_base"])))
     kn, sg = C["timing_sigma_knots_ms"], C["timing_sigma"]
     d = dict(
         fs=fs, tdoa_scale=s, ref=ref, tdoa_channels=tch, K=K, N=K + 1, positions={k: pos[k].tolist() for k in chans},
@@ -385,10 +411,15 @@ def _apply_calibration(P, work_dir):
     d = P["_d"]
     if cal.get("tdoa_channels") != d["tdoa_channels"]:
         _fail([f"{p} was made for TDOA channels {cal.get('tdoa_channels')}, not {d['tdoa_channels']}: rerun calibrate.py"])
-    for k, v in cal.get("per_channel", {}).items():
-        d["ch_" + k] = np.asarray(v, float)
     for k, v in cal.get("cues", {}).items():
         P["cues"][k] = v
+    pc = cal.get("per_channel", {})
+    if "tol0" in pc:                     # the values that follow from the tolerance base (cap, split jump, ...)
+        names = ("tol0", "grow", "cap", "crate", "jump", "conf", "mgrow", "mcap")
+        for k, v in zip(names, _per_channel(P, np.asarray(d["max_tdoa"], float), np.asarray(pc["tol0"], float))):
+            d["ch_" + k] = v
+    for k, v in pc.items():
+        d["ch_" + k] = np.asarray(v, float)
     if "timing_sigma" in cal.get("cues", {}):
         sg = P["cues"]["timing_sigma"]
         d["sig_vals"] = np.array(sg, float)
@@ -409,7 +440,8 @@ def _apply_null_test(P, work_dir):
         P["_d"]["timing_threshold_source"] = "fallback: null test not run yet"
 
 
-def load_params(path, write_resolved=True):
+def load_params(path, write_resolved=True, use_calibration=True):
+    """use_calibration=False: ignore work/calibration.json (calibrate.py needs the fallback values)."""
     path = os.path.abspath(path)
     P, name = merged(path)
     here = os.path.dirname(path)
@@ -423,7 +455,8 @@ def load_params(path, write_resolved=True):
     P["review_dir"] = os.path.join(I["out_dir"], "review")
     os.makedirs(P["work_dir"], exist_ok=True)
     P["_d"] = _derive(P, name)
-    _apply_calibration(P, P["work_dir"])
+    if use_calibration:
+        _apply_calibration(P, P["work_dir"])
     _apply_null_test(P, P["work_dir"])
     if write_resolved:
         def enc(o):

@@ -112,15 +112,16 @@ The regression scenarios (`regression/scenarios/README.md`, in the improvements 
 two animals in a pool or in open water with real D3 click shapes, reverberation, scattering at the hydrophones and
 impulsive clutter, and run the same detector and feature extractor as for a real recording. The scores below are the
 generic mode (`params.toml` of each scenario, `generic` preset, auto threshold), against the simulation's truth
-(`scripts/score_truth.py`), measured on 2026-12-11 before the cue calibration was added. `regression/golden.json`
-holds the current values.
+(`scripts/score_truth.py`), measured on 2026-12-11 with the cue calibration (`regression/golden.json` holds the
+current values; the floors there are these minus 0.02). Most scenarios are 10-20 s long, so `close_copies` and
+`interleaved` have too few anchors and keep the preset's cue values.
 
 | Scenario | Right train | Pair F1 | Click precision | First arrival | False trains | Trains per true train |
 |---|---|---|---|---|---|---|
 | two animals, 2 sensors (`d3like_n2_pair`) | 1.00 | 1.00 | 1.00 | 1.00 | 0 | 1.00 |
 | the same, D3 triangle (`d3like_n3_d3`) | 1.00 | 1.00 | 1.00 | 1.00 | 0 | 1.00 |
 | the same, 4-sensor tetrahedron (`d3like_n4_tetra`) | 1.00 | 1.00 | 1.00 | 1.00 | 0 | 1.00 |
-| the same, 8-sensor ring (`d3like_n8_ring`) | 1.00 | 1.00 | 1.00 | 1.00 | 0 | 1.00 |
+| the same, 8-sensor ring (`d3like_n8_ring`) | 0.99 | 0.99 | 1.00 | 1.00 | 0 | 1.00 |
 | open water, tetrahedron (`open_water`) | 1.00 | 1.00 | 1.00 | 1.00 | 0 | 1.00 |
 | 96 kHz sampling (`rate96k`) | 1.00 | 1.00 | 1.00 | 1.00 | 0 | 1.11 |
 | a burst ≥ 15 dB under a loud slow train (`masked_burst`) | 1.00 | 1.00 | 1.00 | 1.00 | 0 | 1.00 |

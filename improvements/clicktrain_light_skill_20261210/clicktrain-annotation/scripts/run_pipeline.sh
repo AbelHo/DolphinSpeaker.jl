@@ -7,6 +7,8 @@
 #
 # Steps, in order:
 #   profile   input and parameter check (stops on INPUT FAIL)       -> work/profile.md, work/params_resolved.json
+#   calibrate cue statistics fitted to this recording                  -> work/calibration.json, work/calibration.md
+#             (only when cues.mode = "auto"; otherwise skipped)
 #   tracker   stage 1: chains of detections (dynamic programming)     -> work/chains_stage1.pkl
 #   slowpass  stage 1b: slow trains among the unchained detections     -> work/chains_slow.pkl
 #   nulltest  timing threshold from a time-jitter null test             -> work/null_test.json
@@ -33,19 +35,22 @@ while [[ $# -gt 0 ]]; do
     *) echo "unknown option $1"; exit 2 ;;
   esac
 done
-steps=(profile tracker slowpass nulltest stage3 validate review readings report)
+steps=(profile calibrate tracker slowpass nulltest stage3 validate review readings report)
 idx() { local i; for i in "${!steps[@]}"; do [[ "${steps[$i]}" == "$1" ]] && { echo "$i"; return; }; done; echo "unknown step $1" >&2; exit 2; }
 i0=$(idx "$from"); i1=$(idx "$to")
-# work folder and whether the null test is needed, from the parameter file (exits with PARAMS FAIL if it is invalid)
+# work folder, whether the null test and the calibration are needed, from the parameter file (PARAMS FAIL if invalid)
 info="$("$py" -I -B -c 'import sys; sys.path.insert(0, sys.argv[1]); from params import load_params
-P = load_params(sys.argv[2], write_resolved=False); print(P["work_dir"]); print("auto" if P["_d"]["timing_threshold_source"] != "parameter file" else "fixed")' "$here" "$prm")"
-work="$(echo "$info" | sed -n 1p)"; thr="$(echo "$info" | sed -n 2p)"
+P = load_params(sys.argv[2], write_resolved=False, use_calibration=False); print(P["work_dir"]); print("auto" if P["_d"]["timing_threshold_source"] != "parameter file" else "fixed"); print(P["cues"]["mode"])' "$here" "$prm")"
+work="$(echo "$info" | sed -n 1p)"; thr="$(echo "$info" | sed -n 2p)"; cues="$(echo "$info" | sed -n 3p)"
 mkdir -p "$work"
 log="$work/pipeline.log"
 for ((i = i0; i <= i1; i++)); do
   s="${steps[$i]}"
   if [[ "$s" == nulltest && "$thr" != auto ]]; then
     echo "== step nulltest skipped (acceptance.timing_threshold is fixed in the parameter file)" | tee -a "$log"; continue
+  fi
+  if [[ "$s" == calibrate && "$cues" != auto ]]; then
+    echo "== step calibrate skipped (cues.mode = $cues: the preset values are used)" | tee -a "$log"; continue
   fi
   echo "== $(date '+%F %T') step $s" | tee -a "$log"
   t0=$(date +%s)
