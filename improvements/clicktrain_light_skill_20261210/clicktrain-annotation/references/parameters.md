@@ -146,7 +146,7 @@ How much each cue says about "same path" against chance. TDOA values in this sec
 | `spectrum_llr_range` | `floats` | [-2.5, 1.2] | log-likelihood | clip of the spectrum log-likelihood (advanced) | advanced: leave it | - | - |
 | `timing_sigma_knots_ms` | `floats` | [5.0, 20.0, 50.0] | ms | interval knots of the timing spread | advanced: leave it | - | - |
 | `timing_sigma` | `floats` | [0.04, 0.08, 0.12] | log(interval ratio) | spread of log(interval ratio) at the knots (linear between) | advanced: leave it | multiplied by timing_spread_factor | - |
-| `timing_spread_factor` | `float` | 1.0 | factor | factor on the timing spreads | let calibration set it | calibrated (auto) | - |
+| `timing_spread_factor` | `float` | 1.0 | factor | factor on the timing spreads | leave it | measured by the calibration and reported; applied only with calibration.fit_timing_spread = true | - |
 | `missed_click_penalty` | `floats` | [1.6, 3.2] | log-likelihood | log-likelihood cost of one and of two missed clicks (advanced) | advanced: leave it | - | - |
 
 ## [tracker]
@@ -270,9 +270,25 @@ The four decisions settled with the requester (SKILL.md step 1). Decision 3 is s
 
 ## [calibration]
 
-<!-- TODO(lead T6): calibration -->
-The `calibrate` step (`scripts/calibrate.py`, run by `run_pipeline.sh` before the tracker when `cues.mode = "auto"`)
-fits the cue values to the recording. Its own keys go in a table here, in the same form as the sections above.
+How `calibrate.py` fits the cue values when `cues.mode = "auto"` (the `calibrate` step of `run_pipeline.sh`, before
+the tracker; method.md section 12). It writes `work/calibration.json`, which every later step reads, and
+`work/calibration.md`, which lists the fitted values, the fallbacks and the values clipped to the bounds. The keys
+below are advanced: the defaults were checked on the D3 pool recording and on the synthetic scenarios.
+
+| Key | Type | Default | Unit | Meaning | When to change | Derived or calibrated | Presets |
+|---|---|---|---|---|---|---|---|
+| `min_separation_s` | `float` | 1.0 | s | chance pairs are detections at least this far apart (closer pairs often belong to one train) | advanced: leave it; calibration.md shows the chance rate at 1x and 10x this separation, and they should agree | - | - |
+| `chance_pairs` | `int` | 300000 | pairs | number of random chance pairs drawn | advanced: leave it | - | - |
+| `seed` | `int` | 0 | - | random seed of the chance pairs and the jittered table | never (results must be reproducible) | - | - |
+| `run_ratio_tol` | `float` | 0.05 | ratio | timing anchors: consecutive intervals within this ratio of each other (0.05 = 5 %) | advanced: raise it a little for a species with very irregular intervals if calibration.md reports too few timing anchors | - | - |
+| `run_min_intervals` | `int` | 4 | intervals | timing anchors: runs of at least this many regular intervals | advanced: leave it | - | - |
+| `tol_per_median` | `float` | 10.0 | factor | TDOA tolerance base = this x the median TDOA change of reliable anchors (10 gives light's 0.6 on the recording the method was built on) | advanced: leave it | - | - |
+| `min_anchors` | `int` | 200 | pairs | fewer anchors than this: the cue keeps its fallback value | advanced: leave it | - | - |
+| `min_bin_anchors` | `int` | 50 | pairs | xcorr bins (and TDOA channels) with fewer anchors keep the fallback value | advanced: leave it | - | - |
+| `bounds_factor` | `floats` | [0.25, 4.0] | factor | a fitted value is clipped to this factor range around its fallback | advanced: leave it; a clipped value is listed in calibration.md | - | - |
+| `fit_timing_spread` | `bool` | false | - | also apply the fitted factor on the timing spreads (measured and reported either way) | leave it off: on the D3 recording the fit narrowed light's spreads 2.5x, raised the null-test threshold from 3.0 to 5.5 and lowered the listener's right-train share from 0.61 to 0.58 | - | - |
+| `prob_range` | `floats` | [0.05, 0.995] | probability | range of the fitted match probabilities | advanced: leave it | - | - |
+| `max_contamination` | `float` | 0.3 | share | anchor sets estimated to hold more chance pairs than this are not used | advanced: leave it | - | - |
 
 ## Derived values
 

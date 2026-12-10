@@ -164,3 +164,31 @@ def test_template_lists_every_key():
         assert f"[{sec}]" in txt
         for k in keys:
             assert k in txt
+
+
+def test_calibration_file_applied_with_dependents(tmp_path):
+    p = generic(tmp_path)
+    P0 = prm.load_params(p)
+    d0 = P0["_d"]
+    os.makedirs(P0["work_dir"], exist_ok=True)
+    cal = dict(tdoa_channels=d0["tdoa_channels"], per_channel=dict(tol0=[1.5, 0.3], crate=[0.02, 0.05]),
+               cues=dict(level_scale_db=0.6, xcorr_match_prob=[0.2, 0.4, 0.6, 0.8, 0.9, 0.95, 0.99]))
+    with open(os.path.join(P0["work_dir"], "calibration.json"), "w") as f:
+        json.dump(cal, f)
+    P = prm.load_params(p)
+    d = P["_d"]
+    assert d["cues_source"].startswith("calibrated")
+    assert np.allclose(d["ch_tol0"], [1.5, 0.3]) and np.allclose(d["ch_crate"], [0.02, 0.05])
+    f = np.asarray(d["max_tdoa"]) / prm.REF_M
+    assert np.allclose(d["ch_cap"], np.maximum([1.5, 0.3], P["cues"]["tdoa_tol_cap"] * f))   # follows the new base
+    assert np.allclose(d["ch_jump"], np.maximum(P["cleanup"]["split_jump"] * f, 2.5 * np.array([1.5, 0.3])))
+    assert P["cues"]["level_scale_db"] == 0.6 and P["cues"]["xcorr_match_prob"][0] == 0.2
+    # calibrate.py reads the fallback values, not the calibrated ones
+    Pf = prm.load_params(p, write_resolved=False, use_calibration=False)
+    assert np.allclose(Pf["_d"]["ch_tol0"], d0["ch_tol0"]) and Pf["cues"]["level_scale_db"] == P0["cues"]["level_scale_db"]
+    # a calibration made for other channels stops the job
+    cal["tdoa_channels"] = [9, 8]
+    with open(os.path.join(P0["work_dir"], "calibration.json"), "w") as f:
+        json.dump(cal, f)
+    with pytest.raises(SystemExit):
+        prm.load_params(p)

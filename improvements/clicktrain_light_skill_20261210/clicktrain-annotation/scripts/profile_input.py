@@ -39,7 +39,7 @@ def fail(msgs):
 def main():
     args = parser(__doc__).parse_args()
     try:
-        cfg = load_params(args.params)
+        cfg = load_params(args.params, use_calibration=False)   # the input check comes before the calibration
     except ParamError as e:
         print(str(e).replace("PARAMS FAIL:", "INPUT FAIL: the parameter file is not valid:"))
         sys.exit(1)
