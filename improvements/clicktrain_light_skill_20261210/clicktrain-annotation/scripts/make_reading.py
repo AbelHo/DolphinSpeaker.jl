@@ -3,21 +3,21 @@
   --copies-as-trains     every close copy in review/01_close_copies.csv (a regular sequence at a locked 0.3-1.5 ms
                          lag from a train, labelled echo/multipath by the method) becomes a train of its own.
                          Use when the requester treats such copies as a second animal rather than an echo.
-  --bursts-as-false      trains whose median interval is below --burst-max-ici-ms (default 5) become
+  --bursts-as-false      trains whose median interval is below --burst-max-ici-ms (default species.interval_classes_ms[0]) become
                          `false burst`. Use when the requester does not count burst pulses as click trains.
 
 Trains are renumbered by start time, both label files are written to <out_dir>/reading_<name>/ and validated, and a
 README.md there says what changed. Run review.py first (it writes review/01_close_copies.csv).
 
-Run:  python3 make_reading.py --config <out_dir>/config.json --copies-as-trains [--bursts-as-false]
-      python3 make_reading.py --config <out_dir>/config.json --from-decisions
-`--from-decisions` (what run_pipeline.sh does) reads the config: decisions.close_copies "train" or "both" adds
+Run:  python3 make_reading.py --params <out_dir>/params.toml --copies-as-trains [--bursts-as-false]
+      python3 make_reading.py --params <out_dir>/params.toml --from-decisions
+`--from-decisions` (what run_pipeline.sh does) reads the parameter file: decisions.close_copies "train" or "both" adds
 --copies-as-trains, decisions.bursts_are_trains false adds --bursts-as-false; with neither it does nothing.
 """
 import os, sys
 sys.dont_write_bytecode = True   # keep the skill folder free of __pycache__
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import load_config, parser, read_labels
+from common import load_params, parser, read_labels
 from validate import validate
 import numpy as np
 import pandas as pd
@@ -27,10 +27,13 @@ def main():
     ap = parser(__doc__)
     ap.add_argument("--copies-as-trains", action="store_true")
     ap.add_argument("--bursts-as-false", action="store_true")
-    ap.add_argument("--burst-max-ici-ms", type=float, default=5.0)
+    ap.add_argument("--burst-max-ici-ms", type=float, default=None,
+                    help="default: the first value of species.interval_classes_ms")
     ap.add_argument("--from-decisions", action="store_true", help="choose the options from the config's decisions")
     args = ap.parse_args()
-    cfg = load_config(args.config)
+    cfg = load_params(args.params)
+    if args.burst_max_ici_ms is None:
+        args.burst_max_ici_ms = float(cfg["species"]["interval_classes_ms"][0])
     if args.from_decisions:
         dec = cfg["decisions"]
         args.copies_as_trains = args.copies_as_trains or str(dec.get("close_copies", "both")) in ("train", "both")
@@ -40,9 +43,9 @@ def main():
             return
     if not (args.copies_as_trains or args.bursts_as_false):
         sys.exit("choose at least one of --copies-as-trains, --bursts-as-false (or --from-decisions)")
-    min_n = int(cfg["min_train_clicks"])
+    min_n = int(cfg["species"]["min_train_clicks"])
     lab = read_labels(cfg)
-    rel = pd.read_csv(os.path.join(cfg["out_dir"], "impulses_relabeled__audacity.txt"), sep="\t", header=None,
+    rel = pd.read_csv(os.path.join(cfg["inputs"]["out_dir"], "impulses_relabeled__audacity.txt"), sep="\t", header=None,
                       names=["a", "b", "c"], dtype=str, keep_default_na=False, quoting=3)
     if len(rel) != len(lab):
         sys.exit("the relabelled file and the label file differ in length: run the pipeline first")
@@ -99,7 +102,7 @@ def main():
         if group[i]:
             tr.setdefault(group[i], []).append(i)
     order = sorted(tr, key=lambda g: t[tr[g][0]])
-    out = os.path.join(cfg["out_dir"], "reading_" + "+".join(name))
+    out = os.path.join(cfg["inputs"]["out_dir"], "reading_" + "+".join(name))
     os.makedirs(out, exist_ok=True)
     final = np.array(c, dtype=object)
     with open(os.path.join(out, "clicktrains__audacity.txt"), "w") as f:
@@ -110,7 +113,7 @@ def main():
     with open(os.path.join(out, "impulses_relabeled__audacity.txt"), "w") as f:
         for i in range(len(lab)):
             f.write(f"{lab.a.values[i]}\t{lab.b.values[i]}\t{final[i]}\n")
-    ok, msg, counts = validate(cfg["labels_txt"], out, min_n)
+    ok, msg, counts = validate(cfg["inputs"]["labels_txt"], out, min_n)
     with open(os.path.join(out, "README.md"), "w") as f:
         f.write(f"# Reading: {' + '.join(name)}\n\nSame detections and method as the default labels one folder up, "
                 f"with these changes:\n\n" + "\n".join(notes) + f"\n\nTrains renumbered by start time: {len(order)} "

@@ -7,13 +7,13 @@ Checks (the same as the "light" run's validate.py):
   - every train in it appears in clicktrains__audacity.txt with the right n, start and end;
   - trains are numbered by start time and have at least min_train_clicks clicks.
 
-Run:  python3 validate.py --config <out_dir>/config.json [--dir <folder with the two label files>]
+Run:  python3 validate.py --params <out_dir>/params.toml [--dir <folder with the two label files>]
 Prints "VALIDATION OK ..." and exits 0, or "VALIDATION FAILED: <reason>" and exits 1.
 """
 import os, re, sys
 sys.dont_write_bytecode = True   # keep the skill folder free of __pycache__
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import load_config, parser
+from common import load_params, parser
 
 
 def read_lines(path):
@@ -85,8 +85,8 @@ def main():
     ap = parser(__doc__)
     ap.add_argument("--dir", help="folder holding the two label files (default: out_dir)")
     args = ap.parse_args()
-    cfg = load_config(args.config)
-    ok, msg, counts = validate(cfg["labels_txt"], args.dir or cfg["out_dir"], int(cfg["min_train_clicks"]))
+    cfg = load_params(args.params)
+    ok, msg, counts = validate(cfg["inputs"]["labels_txt"], args.dir or cfg["inputs"]["out_dir"], int(cfg["species"]["min_train_clicks"]))
     if not ok:
         print("VALIDATION FAILED:", msg)
         sys.exit(1)
