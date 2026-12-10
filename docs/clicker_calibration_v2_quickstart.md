@@ -135,6 +135,36 @@ res = run_contiguous_folders_multitdoa_2(folder; res_dir=res_dir)   # each folde
 - Rigs whose recordings stop and start again (rig.json `sync.mode = "per_recording"`): each video file is lined up
   with its own recorder file. A sync tone (`sync.method = "sync_tone"`) is found in the camera's sound and on its
   recorder channel. See [calibrate_rig_sync.md](calibrate_rig_sync.md).
+- **Click features and click trains (2026-12-11, optional, both off by default).**
+  - `click_features=true` also writes `combined_impulse__audacity__features.csv`: the click feature table of the
+    folder's detection labels (`extract_click_features`, one row per label line, same order).
+  - `click_trains=true` (implies `click_features`) also groups the clicks into trains with the static "light" method
+    (`src/python/clicktrain/`, a copy of the `clicktrain-annotation` skill's scripts; no agent involved). It writes
+    `clicktrains/`:
+    - `impulses_relabeled__audacity.txt` and `impulses_relabeled__raven.txt`: every detection with its train
+      (`train_NNN`) or a `false …` tag (echo, multipath, noise, weak, tonal);
+    - `clicktrains__audacity.txt` and `clicktrains__raven.txt`: one label per train, from its first to its last click
+      (`train_NNN n=<clicks>`);
+    - both Raven tables per recorder file too, in that file's own time, to open directly on one WAV:
+      `<wav name>__impulses_relabeled__raven.txt` and `<wav name>__clicktrains__raven.txt`;
+    - `notes.md` (counts and checks), `review/` (listening lists), `reading_copies_as_trains/` (the other reading of
+      close copies), `work/`, `params.toml` (the parameter file used) and `clicktrains_run.log`.
+  - Times are on the joined recorder timeline (the files one after another), like `combined_impulse__audacity.txt`.
+  - Settings: the D3 array of A and B gets the settings of the reference D3 table (channels 3–5, reference 5,
+    5 kHz high-pass, 0.15 ms lag search) and the `d3_dolphin_pool` preset (light's values exactly). Any other array
+    gets `generic`: its sensors from `rx_vect`, the global `ref_channel`, `impulsive_band_pass` and sound speed `c`.
+  - More keywords:
+    - `clicktrain_preset`: `:auto` (default), `"d3_dolphin_pool"`, `"generic"` or `"odontocete_open_water"`;
+    - `clicktrain_params`: sections merged into `params.toml` (a Dict, a NamedTuple or a path to a params.toml), e.g.
+      `(decisions=(close_copies="echo",),)`; every parameter is in the skill's `references/parameters.md`;
+    - `click_features_kw`: keywords of the feature step, e.g. `(; channels=[1,2,3,4], ref_channel=4, max_tdoa_s=0.19e-3)`;
+    - `clicktrain_python`: the Python to use (default `"python3"`; it needs Python 3.11+ with numpy, pandas and numba).
+  - Command line: `julia --project=. --threads=auto src/run_multitdoa_3.jl A --folder <recording folder> <results folder> --click-trains`
+    (all flags in the script's header).
+  - A failure in this step is a warning: the CSVs stay, `calibration_used.json` gets `click_trains_error` and the
+    status `completed_with_errors`. Otherwise `calibration_used.json` → `click_trains` records the settings, files and
+    counts.
+  - Decoded sound files (non-WAV recorders) are kept until this step has read them, then removed as before.
 
 **Check that the dots land on the dolphin** (about 30 pictures to tick):
 ```sh
