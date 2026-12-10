@@ -1,0 +1,1055 @@
+fit	method	profile	iou	change	recording	reference_selection	type	date	strata	candidate_id
+nuisance	selected	review_10	0.3	gained	D1_080426/20260409_010000.flac	69	trill	20260409		15
+nuisance	selected	review_10	0.3	gained	D1_080426/20260409_190000.flac	123	trill	20260409		421
+nuisance	selected	review_10	0.3	gained	D1_080426/20260409_230000.flac	143	trill	20260409	faint	4
+nuisance	selected	review_10	0.3	gained	D1_080426/20260410_010000.flac	150	trill	20260410		14
+nuisance	selected	review_10	0.3	gained	D1_080426/20260410_040000.flac	162	chirp	20260410		2917
+nuisance	selected	review_10	0.3	gained	D1_080426/20260410_040000.flac	163	chirp	20260410		1997
+nuisance	selected	review_10	0.3	gained	D1_080426/20260410_040000.flac	167	chirp	20260410		1139
+nuisance	selected	review_10	0.3	gained	D1_080426/20260410_040000.flac	168	chirp	20260410		463
+nuisance	selected	review_10	0.3	gained	D1_080426/20260410_100000.flac	186	trill	20260410	isolated	30
+nuisance	selected	review_10	0.3	gained	D1_080426/20260410_140000.flac	211	trill	20260410		434
+nuisance	selected	review_10	0.3	gained	D1_080426/20260410_140000.flac	212	chirp	20260410	isolated	4535
+nuisance	selected	review_10	0.3	gained	D1_080426/20260410_150000.flac	218	trill	20260410	isolated	2
+nuisance	selected	review_10	0.3	gained	D1_080426/20260410_160000.flac	222	trill	20260410		3
+nuisance	selected	review_10	0.3	gained	D1_080426/20260410_170000.flac	228	trill	20260410		209
+nuisance	selected	review_10	0.3	gained	D1_080426/20260410_190000.flac	241	trill	20260410	isolated	8
+nuisance	selected	review_10	0.3	gained	D1_080426/20260410_220000.flac	244	chirp	20260410	isolated	2183
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_010000.flac	267	trill	20260411	isolated	4
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_010000.flac	271	trill	20260411		13
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_010000.flac	284	trill	20260411		23
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_020000.flac	307	chirp	20260411		428
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_020000.flac	310	chirp	20260411		4222
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_020000.flac	333	chirp	20260411		3319
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_020000.flac	367	chirp	20260411		336
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_020000.flac	371	chirp	20260411		30
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_020000.flac	464	chirp	20260411		40
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_020000.flac	500	chirp	20260411		50
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_020000.flac	525	chirp	20260411		31
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_020000.flac	552	chirp	20260411		244
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_020000.flac	601	chirp	20260411		241
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_020000.flac	625	chirp	20260411		32
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_030000.flac	658	trill	20260411		3922
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_040000.flac	665	trill	20260411	isolated	1
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_040000.flac	667	trill	20260411		445
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_060000.flac	680	trill	20260411	isolated	6
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_060000.flac	686	trill	20260411		2512
+nuisance	selected	review_10	0.3	gained	D1_080426/20260411_060000.flac	695	trill	20260411	faint	9
+nuisance	selected	review_10	0.3	gained	D1_120426/20260412_150000.flac	108	trill	20260412	faint	980
+nuisance	selected	review_10	0.3	gained	D1_120426/20260412_150000.flac	114	trill	20260412		1
+nuisance	selected	review_10	0.3	gained	D1_120426/20260412_150000.flac	115	trill	20260412		1390
+nuisance	selected	review_10	0.3	gained	D1_120426/20260412_150000.flac	116	trill	20260412		1003
+nuisance	selected	review_10	0.3	gained	D1_120426/20260412_150000.flac	60	trill	20260412		1877
+nuisance	selected	review_10	0.3	gained	D1_120426/20260412_150000.flac	71	trill	20260412	isolated	1198
+nuisance	selected	review_10	0.3	gained	D1_120426/20260412_150000.flac	74	trill	20260412		3842
+nuisance	selected	review_10	0.3	gained	D1_120426/20260412_150000.flac	79	trill	20260412		2346
+nuisance	selected	review_10	0.3	gained	D1_120426/20260412_150000.flac	94	trill	20260412		495
+nuisance	selected	review_10	0.3	gained	D1_120426/20260413_200000.flac	151	trill	20260413		98
+nuisance	selected	review_10	0.3	gained	D1_120426/20260413_200000.flac	155	chirp	20260413	high_band	2937
+nuisance	selected	review_10	0.3	gained	D1_120426/20260413_200000.flac	172	chirp	20260413		77
+nuisance	selected	review_10	0.3	gained	D1_120426/20260413_200000.flac	175	chirp	20260413		263
+nuisance	selected	review_10	0.3	gained	D1_120426/20260413_200000.flac	184	chirp	20260413	high_band	94
+nuisance	selected	review_10	0.3	gained	D1_120426/20260413_200000.flac	187	chirp	20260413	high_band	285
+nuisance	selected	review_10	0.3	gained	D1_120426/20260413_200000.flac	195	chirp	20260413	faint	1686
+nuisance	selected	review_10	0.3	gained	D1_120426/20260413_200000.flac	196	chirp	20260413	faint	25
+nuisance	selected	review_10	0.3	gained	D1_120426/20260413_200000.flac	197	chirp	20260413		4708
+nuisance	selected	review_10	0.3	gained	D1_120426/20260413_200000.flac	250	chirp	20260413		88
+nuisance	selected	review_10	0.3	gained	D1_120426/20260413_200000.flac	263	chirp	20260413		1042
+nuisance	selected	review_10	0.3	gained	D1_120426/20260413_200000.flac	268	chirp	20260413	faint,high_band	996
+nuisance	selected	review_10	0.3	gained	D1_120426/20260413_200000.flac	309	chirp	20260413		565
+nuisance	selected	review_10	0.3	gained	D1_120426/20260413_200000.flac	310	chirp	20260413		18
+nuisance	selected	review_10	0.3	gained	D1_120426/20260413_200000.flac	337	chirp	20260413		356
+nuisance	selected	review_10	0.3	gained	D1_120426/20260413_200000.flac	338	chirp	20260413		70
+nuisance	selected	review_10	0.3	gained	D1_120426/20260414_000000.flac	362	trill	20260414		146
+nuisance	selected	review_10	0.3	gained	D1_120426/20260414_030000.flac	370	chirp	20260414		241
+nuisance	selected	review_10	0.3	gained	D1_120426/20260414_030000.flac	374	chirp	20260414		271
+nuisance	selected	review_10	0.3	gained	D1_120426/20260414_030000.flac	405	chirp	20260414		689
+nuisance	selected	review_10	0.3	gained	D1_120426/20260414_030000.flac	420	chirp	20260414		5914
+nuisance	selected	review_10	0.3	gained	D1_120426/20260414_030000.flac	426	chirp	20260414		228
+nuisance	selected	review_10	0.3	gained	D1_120426/20260414_030000.flac	446	chirp	20260414		1404
+nuisance	selected	review_10	0.3	gained	D1_120426/20260414_030000.flac	476	chirp	20260414		598
+nuisance	selected	review_10	0.3	gained	D1_120426/20260414_030000.flac	481	chirp	20260414	faint	288
+nuisance	selected	review_10	0.3	gained	D1_120426/20260414_030000.flac	497	chirp	20260414	isolated	259
+nuisance	selected	review_10	0.3	gained	D1_120426/20260414_030000.flac	502	trill	20260414		601
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_020000.flac	554	chirp	20260415		22
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_020000.flac	556	chirp	20260415		26
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_020000.flac	561	chirp	20260415		2
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_020000.flac	575	chirp	20260415	faint	3110
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_020000.flac	576	chirp	20260415		7
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_020000.flac	584	chirp	20260415		783
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_020000.flac	588	chirp	20260415		106
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_020000.flac	633	chirp	20260415		94
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_020000.flac	645	chirp	20260415		578
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_020000.flac	647	chirp	20260415		274
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_020000.flac	649	chirp	20260415		88
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_020000.flac	653	chirp	20260415		48
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_020000.flac	655	chirp	20260415		219
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_020000.flac	656	chirp	20260415		16
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_020000.flac	657	chirp	20260415		727
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_020000.flac	661	chirp	20260415		75
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_020000.flac	665	chirp	20260415		40
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_030000.flac	692	chirp	20260415	isolated	8
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_060000.flac	707	chirp	20260415		27
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_060000.flac	765	trill	20260415		88
+nuisance	selected	review_10	0.3	gained	D1_120426/20260415_110000.flac	797	trill	20260415	isolated	42
+nuisance	selected	review_10	0.3	lost	D1_080426/20260409_150000.flac	107	chirp	20260409		36
+nuisance	selected	review_10	0.3	lost	D1_080426/20260410_010000.flac	148	chirp	20260410	faint,isolated	1013
+nuisance	selected	review_10	0.3	lost	D1_080426/20260410_040000.flac	161	chirp	20260410		2576
+nuisance	selected	review_10	0.3	lost	D1_080426/20260410_140000.flac	208	chirp	20260410	isolated	284
+nuisance	selected	review_10	0.3	lost	D1_080426/20260410_160000.flac	220	trill	20260410	isolated	3302
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_010000.flac	270	trill	20260411		2533
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_010000.flac	279	trill	20260411	faint,isolated	583
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	295	trill	20260411		4203
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	298	chirp	20260411		2285
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	308	chirp	20260411		291
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	309	chirp	20260411		542
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	328	chirp	20260411		581
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	329	chirp	20260411		790
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	347	chirp	20260411		358
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	351	chirp	20260411		1643
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	374	chirp	20260411		2993
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	376	chirp	20260411		3714
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	387	chirp	20260411		268
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	401	chirp	20260411	faint	2076
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	407	chirp	20260411		330
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	424	chirp	20260411		403
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	438	chirp	20260411		49
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	444	chirp	20260411		1308
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	450	chirp	20260411		880
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	451	chirp	20260411		3576
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	475	chirp	20260411		947
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	488	chirp	20260411		1228
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	493	chirp	20260411		253
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	502	chirp	20260411		34
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	531	chirp	20260411		414
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	536	chirp	20260411		75
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	540	chirp	20260411		2368
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	544	chirp	20260411		561
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	549	chirp	20260411		2223
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	559	chirp	20260411		907
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	569	chirp	20260411		433
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	572	chirp	20260411		107
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	577	chirp	20260411		324
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	589	chirp	20260411		10
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	592	chirp	20260411		445
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	594	chirp	20260411		1567
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	596	chirp	20260411		264
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	606	chirp	20260411		181
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_020000.flac	612	chirp	20260411		205
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_060000.flac	672	trill	20260411		437
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_060000.flac	688	trill	20260411		50
+nuisance	selected	review_10	0.3	lost	D1_080426/20260411_060000.flac	690	chirp	20260411	faint	169
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	156	chirp	20260413	faint	149
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	157	chirp	20260413		1681
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	163	chirp	20260413		87
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	167	chirp	20260413		429
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	179	chirp	20260413		3810
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	180	chirp	20260413		3257
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	204	chirp	20260413	high_band	7218
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	209	chirp	20260413		2830
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	224	chirp	20260413		1078
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	245	chirp	20260413		4717
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	256	trill	20260413		545
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	293	chirp	20260413	faint,high_band	75
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	301	chirp	20260413		451
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	312	chirp	20260413		1004
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	318	chirp	20260413		4238
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	324	chirp	20260413		521
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	326	chirp	20260413		4400
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	341	chirp	20260413		195
+nuisance	selected	review_10	0.3	lost	D1_120426/20260413_200000.flac	343	chirp	20260413		1122
+nuisance	selected	review_10	0.3	lost	D1_120426/20260414_000000.flac	357	trill	20260414	faint	1802
+nuisance	selected	review_10	0.3	lost	D1_120426/20260414_030000.flac	377	chirp	20260414		770
+nuisance	selected	review_10	0.3	lost	D1_120426/20260414_030000.flac	470	chirp	20260414		3946
+nuisance	selected	review_10	0.3	lost	D1_120426/20260414_030000.flac	471	chirp	20260414		1847
+nuisance	selected	review_10	0.3	lost	D1_120426/20260414_030000.flac	489	trill	20260414		123
+nuisance	selected	review_10	0.3	lost	D1_120426/20260414_030000.flac	491	trill	20260414		5094
+nuisance	selected	review_10	0.3	lost	D1_120426/20260414_030000.flac	498	trill	20260414	isolated	84
+nuisance	selected	review_10	0.3	lost	D1_120426/20260414_080000.flac	510	trill	20260414	isolated	4342
+nuisance	selected	review_10	0.3	lost	D1_120426/20260415_000000.flac	539	trill	20260415		599
+nuisance	selected	review_10	0.3	lost	D1_120426/20260415_000000.flac	540	trill	20260415		972
+nuisance	selected	review_10	0.3	lost	D1_120426/20260415_020000.flac	568	chirp	20260415		1330
+nuisance	selected	review_10	0.3	lost	D1_120426/20260415_020000.flac	579	chirp	20260415		394
+nuisance	selected	review_10	0.3	lost	D1_120426/20260415_020000.flac	663	chirp	20260415		84
+nuisance	selected	review_10	0.3	lost	D1_120426/20260415_020000.flac	689	chirp	20260415	isolated	345
+nuisance	selected	review_10	0.3	lost	D1_120426/20260415_060000.flac	716	chirp	20260415		1676
+nuisance	selected	review_10	0.3	lost	D1_120426/20260415_060000.flac	728	chirp	20260415		53
+nuisance	selected	review_10	0.3	lost	D1_120426/20260415_060000.flac	730	chirp	20260415		244
+nuisance	selected	review_10	0.3	lost	D1_120426/20260415_060000.flac	737	chirp	20260415		99
+nuisance	selected	review_10	0.3	lost	D1_120426/20260415_060000.flac	742	chirp	20260415		2734
+nuisance	selected	review_10	0.3	lost	D1_120426/20260415_060000.flac	744	trill	20260415		3141
+nuisance	selected	review_10	0.5	gained	D1_080426/20260408_110000.flac	8	trill	20260408	isolated	18
+nuisance	selected	review_10	0.5	gained	D1_080426/20260409_010000.flac	69	trill	20260409		15
+nuisance	selected	review_10	0.5	gained	D1_080426/20260409_230000.flac	143	trill	20260409	faint	4
+nuisance	selected	review_10	0.5	gained	D1_080426/20260410_010000.flac	150	trill	20260410		14
+nuisance	selected	review_10	0.5	gained	D1_080426/20260410_040000.flac	160	trill	20260410		1
+nuisance	selected	review_10	0.5	gained	D1_080426/20260410_040000.flac	163	chirp	20260410		1997
+nuisance	selected	review_10	0.5	gained	D1_080426/20260410_040000.flac	167	chirp	20260410		1139
+nuisance	selected	review_10	0.5	gained	D1_080426/20260410_040000.flac	168	chirp	20260410		463
+nuisance	selected	review_10	0.5	gained	D1_080426/20260410_100000.flac	186	trill	20260410	isolated	30
+nuisance	selected	review_10	0.5	gained	D1_080426/20260410_140000.flac	211	trill	20260410		434
+nuisance	selected	review_10	0.5	gained	D1_080426/20260410_140000.flac	212	chirp	20260410	isolated	4535
+nuisance	selected	review_10	0.5	gained	D1_080426/20260410_150000.flac	218	trill	20260410	isolated	2
+nuisance	selected	review_10	0.5	gained	D1_080426/20260410_160000.flac	222	trill	20260410		3
+nuisance	selected	review_10	0.5	gained	D1_080426/20260410_170000.flac	228	trill	20260410		209
+nuisance	selected	review_10	0.5	gained	D1_080426/20260410_190000.flac	241	trill	20260410	isolated	8
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_010000.flac	267	trill	20260411	isolated	4
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_010000.flac	271	trill	20260411		13
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_010000.flac	284	trill	20260411		23
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_020000.flac	307	chirp	20260411		428
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_020000.flac	310	chirp	20260411		4222
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_020000.flac	333	chirp	20260411		3319
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_020000.flac	367	chirp	20260411		336
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_020000.flac	371	chirp	20260411		30
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_020000.flac	385	chirp	20260411		499
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_020000.flac	433	chirp	20260411		316
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_020000.flac	464	chirp	20260411		40
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_020000.flac	486	chirp	20260411		127
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_020000.flac	500	chirp	20260411		50
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_020000.flac	524	chirp	20260411		27
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_020000.flac	525	chirp	20260411		31
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_020000.flac	552	chirp	20260411		244
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_020000.flac	601	chirp	20260411		241
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_020000.flac	625	chirp	20260411		32
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_020000.flac	715	chirp	20260411		272
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_030000.flac	658	trill	20260411		3922
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_030000.flac	664	chirp	20260411	isolated	5
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_040000.flac	665	trill	20260411	isolated	1
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_060000.flac	680	trill	20260411	isolated	6
+nuisance	selected	review_10	0.5	gained	D1_080426/20260411_060000.flac	695	trill	20260411	faint	9
+nuisance	selected	review_10	0.5	gained	D1_120426/20260412_140000.flac	18	trill	20260412		232
+nuisance	selected	review_10	0.5	gained	D1_120426/20260412_150000.flac	102	trill	20260412		56
+nuisance	selected	review_10	0.5	gained	D1_120426/20260412_150000.flac	106	trill	20260412		7
+nuisance	selected	review_10	0.5	gained	D1_120426/20260412_150000.flac	114	trill	20260412		1
+nuisance	selected	review_10	0.5	gained	D1_120426/20260412_150000.flac	115	trill	20260412		1390
+nuisance	selected	review_10	0.5	gained	D1_120426/20260412_150000.flac	60	trill	20260412		1877
+nuisance	selected	review_10	0.5	gained	D1_120426/20260412_150000.flac	64	trill	20260412		864
+nuisance	selected	review_10	0.5	gained	D1_120426/20260412_150000.flac	88	trill	20260412		2618
+nuisance	selected	review_10	0.5	gained	D1_120426/20260412_150000.flac	94	trill	20260412		495
+nuisance	selected	review_10	0.5	gained	D1_120426/20260413_200000.flac	155	chirp	20260413	high_band	2937
+nuisance	selected	review_10	0.5	gained	D1_120426/20260413_200000.flac	172	chirp	20260413		77
+nuisance	selected	review_10	0.5	gained	D1_120426/20260413_200000.flac	175	chirp	20260413		263
+nuisance	selected	review_10	0.5	gained	D1_120426/20260413_200000.flac	184	chirp	20260413	high_band	94
+nuisance	selected	review_10	0.5	gained	D1_120426/20260413_200000.flac	187	chirp	20260413	high_band	285
+nuisance	selected	review_10	0.5	gained	D1_120426/20260413_200000.flac	195	chirp	20260413	faint	1686
+nuisance	selected	review_10	0.5	gained	D1_120426/20260413_200000.flac	196	chirp	20260413	faint	25
+nuisance	selected	review_10	0.5	gained	D1_120426/20260413_200000.flac	238	chirp	20260413		598
+nuisance	selected	review_10	0.5	gained	D1_120426/20260413_200000.flac	264	trill	20260413		45
+nuisance	selected	review_10	0.5	gained	D1_120426/20260413_200000.flac	268	chirp	20260413	faint,high_band	996
+nuisance	selected	review_10	0.5	gained	D1_120426/20260413_200000.flac	304	chirp	20260413		520
+nuisance	selected	review_10	0.5	gained	D1_120426/20260413_200000.flac	310	chirp	20260413		18
+nuisance	selected	review_10	0.5	gained	D1_120426/20260413_200000.flac	338	chirp	20260413		70
+nuisance	selected	review_10	0.5	gained	D1_120426/20260413_210000.flac	347	chirp	20260413		124
+nuisance	selected	review_10	0.5	gained	D1_120426/20260414_030000.flac	370	chirp	20260414		241
+nuisance	selected	review_10	0.5	gained	D1_120426/20260414_030000.flac	389	chirp	20260414		56
+nuisance	selected	review_10	0.5	gained	D1_120426/20260414_030000.flac	405	chirp	20260414		689
+nuisance	selected	review_10	0.5	gained	D1_120426/20260414_030000.flac	420	chirp	20260414		5914
+nuisance	selected	review_10	0.5	gained	D1_120426/20260414_030000.flac	426	chirp	20260414		228
+nuisance	selected	review_10	0.5	gained	D1_120426/20260414_030000.flac	446	chirp	20260414		1404
+nuisance	selected	review_10	0.5	gained	D1_120426/20260414_030000.flac	481	chirp	20260414	faint	288
+nuisance	selected	review_10	0.5	gained	D1_120426/20260414_030000.flac	486	trill	20260414		1102
+nuisance	selected	review_10	0.5	gained	D1_120426/20260414_030000.flac	497	chirp	20260414	isolated	259
+nuisance	selected	review_10	0.5	gained	D1_120426/20260414_030000.flac	502	trill	20260414		601
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_020000.flac	554	chirp	20260415		22
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_020000.flac	556	chirp	20260415		26
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_020000.flac	561	chirp	20260415		2
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_020000.flac	576	chirp	20260415		7
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_020000.flac	588	chirp	20260415		106
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_020000.flac	613	chirp	20260415		46
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_020000.flac	633	chirp	20260415		94
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_020000.flac	645	chirp	20260415		578
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_020000.flac	647	chirp	20260415		274
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_020000.flac	649	chirp	20260415		88
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_020000.flac	653	chirp	20260415		48
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_020000.flac	655	chirp	20260415		219
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_020000.flac	656	chirp	20260415		16
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_020000.flac	657	chirp	20260415		727
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_020000.flac	661	chirp	20260415		75
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_020000.flac	665	chirp	20260415		40
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_030000.flac	692	chirp	20260415	isolated	8
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_060000.flac	707	chirp	20260415		27
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_060000.flac	765	trill	20260415		88
+nuisance	selected	review_10	0.5	gained	D1_120426/20260415_110000.flac	797	trill	20260415	isolated	42
+nuisance	selected	review_10	0.5	lost	D1_080426/20260409_150000.flac	107	chirp	20260409		36
+nuisance	selected	review_10	0.5	lost	D1_080426/20260410_040000.flac	161	chirp	20260410		2576
+nuisance	selected	review_10	0.5	lost	D1_080426/20260410_140000.flac	208	chirp	20260410	isolated	284
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_010000.flac	270	trill	20260411		2533
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_010000.flac	279	trill	20260411	faint,isolated	583
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	295	trill	20260411		4203
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	298	chirp	20260411		2285
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	308	chirp	20260411		291
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	328	chirp	20260411		581
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	329	chirp	20260411		790
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	347	chirp	20260411		358
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	351	chirp	20260411		1643
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	374	chirp	20260411		2993
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	387	chirp	20260411		268
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	407	chirp	20260411		330
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	424	chirp	20260411		403
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	438	chirp	20260411		49
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	444	chirp	20260411		1308
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	450	chirp	20260411		880
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	451	chirp	20260411		3576
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	475	chirp	20260411		947
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	478	chirp	20260411		769
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	488	chirp	20260411		1228
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	493	chirp	20260411		253
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	502	chirp	20260411		34
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	510	trill	20260411		527
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	536	chirp	20260411		75
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	544	chirp	20260411		561
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	572	chirp	20260411		107
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	577	chirp	20260411		324
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	589	chirp	20260411		10
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	592	chirp	20260411		445
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	606	chirp	20260411		181
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_020000.flac	612	chirp	20260411		205
+nuisance	selected	review_10	0.5	lost	D1_080426/20260411_060000.flac	688	trill	20260411		50
+nuisance	selected	review_10	0.5	lost	D1_120426/20260412_150000.flac	61	trill	20260412		150
+nuisance	selected	review_10	0.5	lost	D1_120426/20260413_200000.flac	156	chirp	20260413	faint	149
+nuisance	selected	review_10	0.5	lost	D1_120426/20260413_200000.flac	157	chirp	20260413		1681
+nuisance	selected	review_10	0.5	lost	D1_120426/20260413_200000.flac	166	chirp	20260413		327
+nuisance	selected	review_10	0.5	lost	D1_120426/20260413_200000.flac	167	chirp	20260413		429
+nuisance	selected	review_10	0.5	lost	D1_120426/20260413_200000.flac	179	chirp	20260413		3810
+nuisance	selected	review_10	0.5	lost	D1_120426/20260413_200000.flac	182	chirp	20260413		264
+nuisance	selected	review_10	0.5	lost	D1_120426/20260413_200000.flac	204	chirp	20260413	high_band	7218
+nuisance	selected	review_10	0.5	lost	D1_120426/20260413_200000.flac	209	chirp	20260413		2830
+nuisance	selected	review_10	0.5	lost	D1_120426/20260413_200000.flac	245	chirp	20260413		4717
+nuisance	selected	review_10	0.5	lost	D1_120426/20260413_200000.flac	256	trill	20260413		545
+nuisance	selected	review_10	0.5	lost	D1_120426/20260413_200000.flac	261	chirp	20260413		139
+nuisance	selected	review_10	0.5	lost	D1_120426/20260413_200000.flac	284	chirp	20260413		52
+nuisance	selected	review_10	0.5	lost	D1_120426/20260413_200000.flac	293	chirp	20260413	faint,high_band	75
+nuisance	selected	review_10	0.5	lost	D1_120426/20260413_200000.flac	301	chirp	20260413		451
+nuisance	selected	review_10	0.5	lost	D1_120426/20260413_200000.flac	305	chirp	20260413		749
+nuisance	selected	review_10	0.5	lost	D1_120426/20260413_200000.flac	318	chirp	20260413		4238
+nuisance	selected	review_10	0.5	lost	D1_120426/20260413_200000.flac	324	chirp	20260413		521
+nuisance	selected	review_10	0.5	lost	D1_120426/20260413_200000.flac	341	chirp	20260413		195
+nuisance	selected	review_10	0.5	lost	D1_120426/20260414_030000.flac	377	chirp	20260414		770
+nuisance	selected	review_10	0.5	lost	D1_120426/20260414_030000.flac	471	chirp	20260414		1847
+nuisance	selected	review_10	0.5	lost	D1_120426/20260414_030000.flac	491	trill	20260414		5094
+nuisance	selected	review_10	0.5	lost	D1_120426/20260414_030000.flac	498	trill	20260414	isolated	84
+nuisance	selected	review_10	0.5	lost	D1_120426/20260415_000000.flac	539	trill	20260415		599
+nuisance	selected	review_10	0.5	lost	D1_120426/20260415_000000.flac	540	trill	20260415		972
+nuisance	selected	review_10	0.5	lost	D1_120426/20260415_020000.flac	568	chirp	20260415		1330
+nuisance	selected	review_10	0.5	lost	D1_120426/20260415_020000.flac	579	chirp	20260415		394
+nuisance	selected	review_10	0.5	lost	D1_120426/20260415_020000.flac	663	chirp	20260415		84
+nuisance	selected	review_10	0.5	lost	D1_120426/20260415_020000.flac	689	chirp	20260415	isolated	345
+nuisance	selected	review_10	0.5	lost	D1_120426/20260415_060000.flac	716	chirp	20260415		1676
+nuisance	selected	review_10	0.5	lost	D1_120426/20260415_060000.flac	728	chirp	20260415		53
+nuisance	selected	review_10	0.5	lost	D1_120426/20260415_060000.flac	737	chirp	20260415		99
+nuisance	selected	review_10	0.5	lost	D1_120426/20260415_060000.flac	742	chirp	20260415		2734
+nuisance	selected	review_10	0.5	lost	D1_120426/20260415_060000.flac	744	trill	20260415		3141
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260409_010000.flac	69	trill	20260409		15
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260409_190000.flac	123	trill	20260409		421
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260409_230000.flac	143	trill	20260409	faint	4
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260410_010000.flac	150	trill	20260410		14
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260410_040000.flac	163	chirp	20260410		1997
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260410_040000.flac	167	chirp	20260410		1139
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260410_100000.flac	186	trill	20260410	isolated	30
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260410_140000.flac	212	chirp	20260410	isolated	4535
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260410_150000.flac	218	trill	20260410	isolated	2
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260410_160000.flac	222	trill	20260410		3
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260410_170000.flac	228	trill	20260410		209
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260410_190000.flac	241	trill	20260410	isolated	8
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260410_220000.flac	244	chirp	20260410	isolated	2183
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260411_010000.flac	267	trill	20260411	isolated	3701
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260411_010000.flac	271	trill	20260411		13
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260411_010000.flac	284	trill	20260411		23
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260411_020000.flac	307	chirp	20260411		428
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260411_020000.flac	310	chirp	20260411		4222
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260411_020000.flac	333	chirp	20260411		3319
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260411_020000.flac	367	chirp	20260411		336
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260411_020000.flac	371	chirp	20260411		30
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260411_020000.flac	464	chirp	20260411		40
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260411_020000.flac	500	chirp	20260411		50
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260411_020000.flac	552	chirp	20260411		244
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260411_020000.flac	601	chirp	20260411		241
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260411_020000.flac	625	chirp	20260411		32
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260411_040000.flac	665	trill	20260411	isolated	1
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260411_060000.flac	680	trill	20260411	isolated	6
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260411_060000.flac	686	trill	20260411		18
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_080426/20260411_060000.flac	695	trill	20260411	faint	10
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260412_150000.flac	108	trill	20260412	faint	980
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260412_150000.flac	115	trill	20260412		1390
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260412_150000.flac	116	trill	20260412		1003
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260412_150000.flac	60	trill	20260412		1877
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260412_150000.flac	79	trill	20260412		2346
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260412_150000.flac	94	trill	20260412		495
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260413_200000.flac	151	trill	20260413		98
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260413_200000.flac	153	chirp	20260413		48
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260413_200000.flac	155	chirp	20260413	high_band	2937
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260413_200000.flac	172	chirp	20260413		77
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260413_200000.flac	175	chirp	20260413		263
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260413_200000.flac	184	chirp	20260413	high_band	94
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260413_200000.flac	187	chirp	20260413	high_band	285
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260413_200000.flac	195	chirp	20260413	faint	1686
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260413_200000.flac	196	chirp	20260413	faint	25
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260413_200000.flac	197	chirp	20260413		4708
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260413_200000.flac	250	chirp	20260413		88
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260413_200000.flac	263	chirp	20260413		1042
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260413_200000.flac	268	chirp	20260413	faint,high_band	996
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260413_200000.flac	309	chirp	20260413		565
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260413_200000.flac	310	chirp	20260413		18
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260413_200000.flac	338	chirp	20260413		70
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260414_000000.flac	362	trill	20260414		146
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260414_030000.flac	370	chirp	20260414		241
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260414_030000.flac	374	chirp	20260414		271
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260414_030000.flac	405	chirp	20260414		689
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260414_030000.flac	420	chirp	20260414		5914
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260414_030000.flac	426	chirp	20260414		228
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260414_030000.flac	476	chirp	20260414		598
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260414_030000.flac	497	chirp	20260414	isolated	259
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260414_030000.flac	502	trill	20260414		601
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260415_020000.flac	554	chirp	20260415		22
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260415_020000.flac	556	chirp	20260415		26
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260415_020000.flac	561	chirp	20260415		2
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260415_020000.flac	575	chirp	20260415	faint	3110
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260415_020000.flac	588	chirp	20260415		106
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260415_020000.flac	633	chirp	20260415		94
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260415_020000.flac	645	chirp	20260415		578
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260415_020000.flac	647	chirp	20260415		274
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260415_020000.flac	653	chirp	20260415		48
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260415_020000.flac	655	chirp	20260415		219
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260415_020000.flac	656	chirp	20260415		16
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260415_020000.flac	657	chirp	20260415		727
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260415_020000.flac	665	chirp	20260415		40
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260415_030000.flac	692	chirp	20260415	isolated	8
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260415_060000.flac	765	trill	20260415		88
+nuisance	selected_no_assembly	review_10	0.3	gained	D1_120426/20260415_110000.flac	797	trill	20260415	isolated	42
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260409_150000.flac	107	chirp	20260409		36
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260410_010000.flac	148	chirp	20260410	faint,isolated	1013
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260410_040000.flac	161	chirp	20260410		2576
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260410_130000.flac	206	chirp	20260410		3547
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260410_140000.flac	208	chirp	20260410	isolated	284
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260410_160000.flac	220	trill	20260410	isolated	3302
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_010000.flac	270	trill	20260411		2533
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_010000.flac	279	trill	20260411	faint,isolated	583
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	295	trill	20260411		4203
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	298	chirp	20260411		2285
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	308	chirp	20260411		291
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	309	chirp	20260411		542
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	328	chirp	20260411		581
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	329	chirp	20260411		790
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	347	chirp	20260411		358
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	351	chirp	20260411		1643
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	374	chirp	20260411		2993
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	376	chirp	20260411		3714
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	387	chirp	20260411		268
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	401	chirp	20260411	faint	2076
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	407	chirp	20260411		330
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	424	chirp	20260411		403
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	433	chirp	20260411		1824
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	438	chirp	20260411		49
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	444	chirp	20260411		1308
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	450	chirp	20260411		880
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	451	chirp	20260411		3576
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	475	chirp	20260411		947
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	480	chirp	20260411		469
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	486	chirp	20260411		127
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	488	chirp	20260411		1228
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	493	chirp	20260411		253
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	498	chirp	20260411		156
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	502	chirp	20260411		34
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	531	chirp	20260411		414
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	534	chirp	20260411		3849
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	536	chirp	20260411		75
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	540	chirp	20260411		2368
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	544	chirp	20260411		561
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	549	chirp	20260411		2223
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	559	chirp	20260411		907
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	569	chirp	20260411		433
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	572	chirp	20260411		107
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	577	chirp	20260411		324
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	589	chirp	20260411		10
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	592	chirp	20260411		445
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	594	chirp	20260411		1567
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	596	chirp	20260411		264
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	606	chirp	20260411		181
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_020000.flac	612	chirp	20260411		205
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_060000.flac	672	trill	20260411		437
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_060000.flac	687	trill	20260411		62
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_060000.flac	688	trill	20260411		50
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_080426/20260411_060000.flac	690	chirp	20260411	faint	169
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260412_150000.flac	111	trill	20260412		1065
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	156	chirp	20260413	faint	149
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	157	chirp	20260413		1681
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	163	chirp	20260413		87
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	167	chirp	20260413		429
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	179	chirp	20260413		3810
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	180	chirp	20260413		3257
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	204	chirp	20260413	high_band	7218
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	209	chirp	20260413		2830
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	224	chirp	20260413		1078
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	245	chirp	20260413		4717
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	256	trill	20260413		545
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	261	chirp	20260413		139
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	293	chirp	20260413	faint,high_band	75
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	301	chirp	20260413		451
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	312	chirp	20260413		1004
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	314	chirp	20260413		5105
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	318	chirp	20260413		4238
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	324	chirp	20260413		521
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	326	chirp	20260413		4400
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	327	chirp	20260413		105
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	341	chirp	20260413		195
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	343	chirp	20260413		1122
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260413_200000.flac	344	chirp	20260413		839
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260414_000000.flac	357	trill	20260414	faint	1802
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260414_030000.flac	363	trill	20260414	isolated	913
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260414_030000.flac	377	chirp	20260414		770
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260414_030000.flac	470	chirp	20260414		3946
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260414_030000.flac	471	chirp	20260414		1847
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260414_030000.flac	489	trill	20260414		123
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260414_030000.flac	491	trill	20260414		5094
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260414_030000.flac	498	trill	20260414	isolated	84
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260414_080000.flac	510	trill	20260414	isolated	4342
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260415_000000.flac	539	trill	20260415		599
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260415_000000.flac	540	trill	20260415		972
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260415_020000.flac	568	chirp	20260415		1330
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260415_020000.flac	579	chirp	20260415		394
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260415_020000.flac	613	chirp	20260415		1184
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260415_020000.flac	663	chirp	20260415		84
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260415_020000.flac	689	chirp	20260415	isolated	345
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260415_060000.flac	716	chirp	20260415		1676
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260415_060000.flac	728	chirp	20260415		53
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260415_060000.flac	730	chirp	20260415		244
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260415_060000.flac	736	chirp	20260415		106
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260415_060000.flac	737	chirp	20260415		99
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260415_060000.flac	742	chirp	20260415		2734
+nuisance	selected_no_assembly	review_10	0.3	lost	D1_120426/20260415_060000.flac	744	trill	20260415		3141
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260408_110000.flac	8	trill	20260408	isolated	18
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260409_010000.flac	69	trill	20260409		15
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260409_230000.flac	143	trill	20260409	faint	4
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260410_010000.flac	150	trill	20260410		14
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260410_040000.flac	160	trill	20260410		1
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260410_040000.flac	163	chirp	20260410		1997
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260410_040000.flac	167	chirp	20260410		1139
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260410_100000.flac	186	trill	20260410	isolated	30
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260410_140000.flac	212	chirp	20260410	isolated	4535
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260410_150000.flac	218	trill	20260410	isolated	2
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260410_160000.flac	222	trill	20260410		3
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260410_170000.flac	228	trill	20260410		209
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260410_190000.flac	241	trill	20260410	isolated	8
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260411_010000.flac	271	trill	20260411		13
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260411_010000.flac	284	trill	20260411		23
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260411_020000.flac	307	chirp	20260411		428
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260411_020000.flac	310	chirp	20260411		4222
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260411_020000.flac	333	chirp	20260411		3319
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260411_020000.flac	367	chirp	20260411		336
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260411_020000.flac	371	chirp	20260411		30
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260411_020000.flac	385	chirp	20260411		499
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260411_020000.flac	464	chirp	20260411		40
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260411_020000.flac	500	chirp	20260411		50
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260411_020000.flac	524	chirp	20260411		27
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260411_020000.flac	552	chirp	20260411		244
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260411_020000.flac	601	chirp	20260411		241
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260411_020000.flac	625	chirp	20260411		32
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260411_020000.flac	715	chirp	20260411		272
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260411_030000.flac	664	chirp	20260411	isolated	49
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_080426/20260411_040000.flac	665	trill	20260411	isolated	1
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260412_140000.flac	18	trill	20260412		232
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260412_150000.flac	102	trill	20260412		56
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260412_150000.flac	106	trill	20260412		7
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260412_150000.flac	115	trill	20260412		1390
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260412_150000.flac	60	trill	20260412		1877
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260412_150000.flac	64	trill	20260412		864
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260412_150000.flac	88	trill	20260412		2618
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260412_150000.flac	94	trill	20260412		495
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260413_200000.flac	155	chirp	20260413	high_band	2937
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260413_200000.flac	172	chirp	20260413		77
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260413_200000.flac	175	chirp	20260413		263
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260413_200000.flac	184	chirp	20260413	high_band	94
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260413_200000.flac	187	chirp	20260413	high_band	285
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260413_200000.flac	195	chirp	20260413	faint	1686
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260413_200000.flac	196	chirp	20260413	faint	25
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260413_200000.flac	238	chirp	20260413		598
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260413_200000.flac	264	trill	20260413		45
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260413_200000.flac	268	chirp	20260413	faint,high_band	996
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260413_200000.flac	304	chirp	20260413		520
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260413_200000.flac	306	chirp	20260413		245
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260413_200000.flac	310	chirp	20260413		18
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260413_200000.flac	338	chirp	20260413		70
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260413_210000.flac	347	chirp	20260413		124
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260414_030000.flac	370	chirp	20260414		241
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260414_030000.flac	389	chirp	20260414		56
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260414_030000.flac	405	chirp	20260414		689
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260414_030000.flac	420	chirp	20260414		5914
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260414_030000.flac	426	chirp	20260414		228
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260414_030000.flac	486	trill	20260414		1102
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260414_030000.flac	497	chirp	20260414	isolated	259
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260414_030000.flac	502	trill	20260414		601
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260415_020000.flac	554	chirp	20260415		22
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260415_020000.flac	556	chirp	20260415		26
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260415_020000.flac	561	chirp	20260415		2
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260415_020000.flac	588	chirp	20260415		106
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260415_020000.flac	633	chirp	20260415		94
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260415_020000.flac	645	chirp	20260415		578
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260415_020000.flac	647	chirp	20260415		274
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260415_020000.flac	653	chirp	20260415		48
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260415_020000.flac	655	chirp	20260415		219
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260415_020000.flac	656	chirp	20260415		16
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260415_020000.flac	657	chirp	20260415		727
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260415_020000.flac	665	chirp	20260415		40
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260415_030000.flac	692	chirp	20260415	isolated	8
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260415_060000.flac	765	trill	20260415		88
+nuisance	selected_no_assembly	review_10	0.5	gained	D1_120426/20260415_110000.flac	797	trill	20260415	isolated	42
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260409_150000.flac	107	chirp	20260409		36
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260410_040000.flac	161	chirp	20260410		2576
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260410_130000.flac	206	chirp	20260410		3547
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260410_140000.flac	208	chirp	20260410	isolated	284
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_010000.flac	270	trill	20260411		2533
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_010000.flac	279	trill	20260411	faint,isolated	583
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	295	trill	20260411		4203
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	298	chirp	20260411		2285
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	308	chirp	20260411		291
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	328	chirp	20260411		581
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	329	chirp	20260411		790
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	347	chirp	20260411		358
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	351	chirp	20260411		1643
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	374	chirp	20260411		2993
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	387	chirp	20260411		268
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	407	chirp	20260411		330
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	424	chirp	20260411		403
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	438	chirp	20260411		49
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	444	chirp	20260411		1308
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	450	chirp	20260411		880
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	451	chirp	20260411		3576
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	475	chirp	20260411		947
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	478	chirp	20260411		769
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	480	chirp	20260411		469
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	488	chirp	20260411		1228
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	493	chirp	20260411		253
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	498	chirp	20260411		156
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	502	chirp	20260411		34
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	534	chirp	20260411		3849
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	536	chirp	20260411		75
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	544	chirp	20260411		561
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	572	chirp	20260411		107
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	577	chirp	20260411		324
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	589	chirp	20260411		10
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	592	chirp	20260411		445
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	606	chirp	20260411		181
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_020000.flac	612	chirp	20260411		205
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_060000.flac	687	trill	20260411		62
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_080426/20260411_060000.flac	688	trill	20260411		50
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260412_150000.flac	111	trill	20260412		1065
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260412_150000.flac	61	trill	20260412		150
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260412_150000.flac	89	trill	20260412		3291
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	156	chirp	20260413	faint	149
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	157	chirp	20260413		1681
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	166	chirp	20260413		327
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	167	chirp	20260413		429
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	179	chirp	20260413		3810
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	182	chirp	20260413		264
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	204	chirp	20260413	high_band	7218
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	209	chirp	20260413		2830
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	245	chirp	20260413		4717
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	256	trill	20260413		545
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	261	chirp	20260413		139
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	284	chirp	20260413		52
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	293	chirp	20260413	faint,high_band	75
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	301	chirp	20260413		451
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	305	chirp	20260413		749
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	318	chirp	20260413		4238
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	324	chirp	20260413		521
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	327	chirp	20260413		105
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	341	chirp	20260413		195
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260413_200000.flac	344	chirp	20260413		839
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260414_030000.flac	363	trill	20260414	isolated	913
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260414_030000.flac	377	chirp	20260414		770
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260414_030000.flac	471	chirp	20260414		1847
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260414_030000.flac	491	trill	20260414		5094
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260414_030000.flac	498	trill	20260414	isolated	84
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260415_000000.flac	539	trill	20260415		599
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260415_000000.flac	540	trill	20260415		972
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260415_020000.flac	568	chirp	20260415		1330
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260415_020000.flac	579	chirp	20260415		394
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260415_020000.flac	663	chirp	20260415		84
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260415_020000.flac	689	chirp	20260415	isolated	345
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260415_060000.flac	716	chirp	20260415		1676
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260415_060000.flac	728	chirp	20260415		53
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260415_060000.flac	736	chirp	20260415		106
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260415_060000.flac	737	chirp	20260415		99
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260415_060000.flac	742	chirp	20260415		2734
+nuisance	selected_no_assembly	review_10	0.5	lost	D1_120426/20260415_060000.flac	744	trill	20260415		3141
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260409_010000.flac	69	trill	20260409		15
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260409_190000.flac	123	trill	20260409		421
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260409_220000.flac	140	trill	20260409	isolated	233
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260409_230000.flac	143	trill	20260409	faint	4
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260410_000000.flac	147	trill	20260410	isolated	3238
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260410_010000.flac	150	trill	20260410		14
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260410_040000.flac	162	chirp	20260410		2917
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260410_040000.flac	163	chirp	20260410		1997
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260410_040000.flac	167	chirp	20260410		1139
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260410_040000.flac	168	chirp	20260410		463
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260410_100000.flac	186	trill	20260410	isolated	30
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260410_140000.flac	211	trill	20260410		434
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260410_140000.flac	212	chirp	20260410	isolated	780
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260410_150000.flac	218	trill	20260410	isolated	2
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260410_160000.flac	222	trill	20260410		3
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260410_170000.flac	228	trill	20260410		209
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260410_190000.flac	241	trill	20260410	isolated	8
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260410_220000.flac	244	chirp	20260410	isolated	2183
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_010000.flac	267	trill	20260411	isolated	4
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_010000.flac	271	trill	20260411		13
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_010000.flac	284	trill	20260411		23
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_010000.flac	286	trill	20260411		14
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	307	chirp	20260411		428
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	310	chirp	20260411		4222
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	333	chirp	20260411		3319
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	371	chirp	20260411		30
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	382	chirp	20260411		679
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	446	chirp	20260411		349
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	464	chirp	20260411		40
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	500	chirp	20260411		50
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	525	chirp	20260411		31
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	530	chirp	20260411		159
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	550	chirp	20260411		226
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	552	chirp	20260411		244
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	555	chirp	20260411		106
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	579	chirp	20260411		406
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	601	chirp	20260411		241
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	607	chirp	20260411		77
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	614	chirp	20260411		89
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	625	chirp	20260411		32
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	629	chirp	20260411		25
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	631	chirp	20260411		1313
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_020000.flac	638	chirp	20260411		41
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_030000.flac	658	trill	20260411		3922
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_040000.flac	665	trill	20260411	isolated	1
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_040000.flac	667	trill	20260411		445
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_060000.flac	680	trill	20260411	isolated	22
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_060000.flac	686	trill	20260411		2512
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_060000.flac	695	trill	20260411	faint	9
+nuisance	selected_geometry	review_10	0.3	gained	D1_080426/20260411_060000.flac	696	trill	20260411		109
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260412_150000.flac	108	trill	20260412	faint	210
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260412_150000.flac	114	trill	20260412		1
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260412_150000.flac	115	trill	20260412		1390
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260412_150000.flac	116	trill	20260412		1003
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260412_150000.flac	60	trill	20260412		1877
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260412_150000.flac	71	trill	20260412	isolated	1199
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260412_150000.flac	79	trill	20260412		2346
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260412_150000.flac	94	trill	20260412		495
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_190000.flac	148	trill	20260413	isolated	394
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	151	trill	20260413		98
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	153	chirp	20260413		48
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	155	chirp	20260413	high_band	2937
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	172	chirp	20260413		77
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	175	chirp	20260413		263
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	184	chirp	20260413	high_band	94
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	187	chirp	20260413	high_band	285
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	195	chirp	20260413	faint	1686
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	196	chirp	20260413	faint	25
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	197	chirp	20260413		4708
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	235	chirp	20260413		138
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	250	chirp	20260413		88
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	263	chirp	20260413		1042
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	268	chirp	20260413	faint,high_band	996
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	287	chirp	20260413		1636
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	292	chirp	20260413		5878
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	295	chirp	20260413		549
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	309	chirp	20260413		565
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	310	chirp	20260413		18
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	337	chirp	20260413		86
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260413_200000.flac	338	chirp	20260413		70
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260414_000000.flac	362	trill	20260414		146
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260414_030000.flac	370	chirp	20260414		241
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260414_030000.flac	374	chirp	20260414		271
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260414_030000.flac	405	chirp	20260414		689
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260414_030000.flac	408	chirp	20260414		305
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260414_030000.flac	417	chirp	20260414		492
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260414_030000.flac	420	chirp	20260414		5914
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260414_030000.flac	426	chirp	20260414		228
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260414_030000.flac	427	chirp	20260414		1013
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260414_030000.flac	446	chirp	20260414		1404
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260414_030000.flac	452	chirp	20260414		628
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260414_030000.flac	481	chirp	20260414	faint	288
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260414_030000.flac	497	chirp	20260414	isolated	259
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260414_030000.flac	502	trill	20260414		601
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	554	chirp	20260415		22
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	556	chirp	20260415		26
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	560	chirp	20260415		23
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	561	chirp	20260415		2
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	566	chirp	20260415		24
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	575	chirp	20260415	faint	3110
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	576	chirp	20260415		7
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	584	chirp	20260415		105
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	588	chirp	20260415		106
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	589	chirp	20260415		15
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	597	chirp	20260415		226
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	633	chirp	20260415		94
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	645	chirp	20260415		578
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	647	chirp	20260415		274
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	649	chirp	20260415		88
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	651	chirp	20260415		645
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	653	chirp	20260415		48
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	655	chirp	20260415		10
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	656	chirp	20260415		16
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	657	chirp	20260415		55
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	661	chirp	20260415		75
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	665	chirp	20260415		40
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	682	chirp	20260415		134
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_020000.flac	686	chirp	20260415		4532
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_030000.flac	692	chirp	20260415	isolated	8
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_060000.flac	701	trill	20260415		185
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_060000.flac	707	chirp	20260415		27
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_060000.flac	764	trill	20260415		54
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_060000.flac	765	trill	20260415		88
+nuisance	selected_geometry	review_10	0.3	gained	D1_120426/20260415_110000.flac	797	trill	20260415	isolated	42
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260410_010000.flac	148	chirp	20260410	faint,isolated	1013
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260410_140000.flac	208	chirp	20260410	isolated	284
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_010000.flac	270	trill	20260411		2533
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	295	trill	20260411		4203
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	298	chirp	20260411		2285
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	328	chirp	20260411		581
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	329	chirp	20260411		790
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	351	chirp	20260411		1643
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	374	chirp	20260411		2993
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	376	chirp	20260411		3714
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	387	chirp	20260411		268
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	401	chirp	20260411	faint	2076
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	407	chirp	20260411		330
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	444	chirp	20260411		1308
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	450	chirp	20260411		880
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	451	chirp	20260411		3576
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	475	chirp	20260411		947
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	488	chirp	20260411		1228
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	491	chirp	20260411		43
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	502	chirp	20260411		34
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	522	chirp	20260411		129
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	536	chirp	20260411		75
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	540	chirp	20260411		2368
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	544	chirp	20260411		561
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	549	chirp	20260411		2223
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	569	chirp	20260411		433
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	572	chirp	20260411		107
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	577	chirp	20260411		324
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	589	chirp	20260411		10
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	594	chirp	20260411		1567
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	606	chirp	20260411		181
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_020000.flac	612	chirp	20260411		205
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_060000.flac	672	trill	20260411		437
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_060000.flac	688	trill	20260411		50
+nuisance	selected_geometry	review_10	0.3	lost	D1_080426/20260411_060000.flac	690	chirp	20260411	faint	169
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260412_150000.flac	90	trill	20260412		1894
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260413_200000.flac	156	chirp	20260413	faint	149
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260413_200000.flac	157	chirp	20260413		1681
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260413_200000.flac	163	chirp	20260413		87
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260413_200000.flac	166	chirp	20260413		327
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260413_200000.flac	167	chirp	20260413		429
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260413_200000.flac	179	chirp	20260413		3810
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260413_200000.flac	180	chirp	20260413		3257
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260413_200000.flac	204	chirp	20260413	high_band	7218
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260413_200000.flac	209	chirp	20260413		2830
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260413_200000.flac	224	chirp	20260413		1078
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260413_200000.flac	245	chirp	20260413		4717
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260413_200000.flac	256	trill	20260413		545
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260413_200000.flac	261	chirp	20260413		139
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260413_200000.flac	293	chirp	20260413	faint,high_band	75
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260413_200000.flac	312	chirp	20260413		1004
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260413_200000.flac	326	chirp	20260413		4400
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260413_200000.flac	341	chirp	20260413		195
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260413_200000.flac	343	chirp	20260413		1122
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260414_000000.flac	357	trill	20260414	faint	1802
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260414_030000.flac	377	chirp	20260414		770
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260414_030000.flac	470	chirp	20260414		3946
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260414_030000.flac	489	trill	20260414		123
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260414_030000.flac	491	trill	20260414		5094
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260414_030000.flac	498	trill	20260414	isolated	84
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260414_080000.flac	510	trill	20260414	isolated	4342
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260415_000000.flac	539	trill	20260415		599
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260415_020000.flac	568	chirp	20260415		1330
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260415_020000.flac	663	chirp	20260415		84
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260415_020000.flac	689	chirp	20260415	isolated	345
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260415_060000.flac	716	chirp	20260415		1676
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260415_060000.flac	728	chirp	20260415		53
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260415_060000.flac	730	chirp	20260415		244
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260415_060000.flac	742	chirp	20260415		2734
+nuisance	selected_geometry	review_10	0.3	lost	D1_120426/20260415_060000.flac	744	trill	20260415		3141
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260408_110000.flac	8	trill	20260408	isolated	18
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260409_010000.flac	69	trill	20260409		15
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260409_230000.flac	143	trill	20260409	faint	4
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260410_000000.flac	147	trill	20260410	isolated	3238
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260410_010000.flac	150	trill	20260410		14
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260410_040000.flac	160	trill	20260410		1
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260410_040000.flac	163	chirp	20260410		1997
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260410_040000.flac	167	chirp	20260410		1139
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260410_040000.flac	168	chirp	20260410		463
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260410_100000.flac	186	trill	20260410	isolated	30
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260410_140000.flac	211	trill	20260410		434
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260410_140000.flac	212	chirp	20260410	isolated	780
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260410_150000.flac	218	trill	20260410	isolated	2
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260410_160000.flac	222	trill	20260410		3
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260410_170000.flac	228	trill	20260410		209
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260410_190000.flac	241	trill	20260410	isolated	8
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_010000.flac	267	trill	20260411	isolated	4
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_010000.flac	271	trill	20260411		13
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_010000.flac	284	trill	20260411		23
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_010000.flac	286	trill	20260411		14
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	307	chirp	20260411		428
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	309	chirp	20260411		124
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	310	chirp	20260411		4222
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	333	chirp	20260411		3319
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	371	chirp	20260411		30
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	382	chirp	20260411		679
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	385	chirp	20260411		499
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	433	chirp	20260411		316
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	446	chirp	20260411		349
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	464	chirp	20260411		40
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	486	chirp	20260411		127
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	500	chirp	20260411		50
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	524	chirp	20260411		27
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	525	chirp	20260411		31
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	530	chirp	20260411		159
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	531	chirp	20260411		351
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	550	chirp	20260411		226
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	552	chirp	20260411		244
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	555	chirp	20260411		106
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	579	chirp	20260411		406
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	596	chirp	20260411		264
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	601	chirp	20260411		241
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	607	chirp	20260411		77
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	614	chirp	20260411		89
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	625	chirp	20260411		32
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	629	chirp	20260411		25
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	631	chirp	20260411		1313
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_020000.flac	715	chirp	20260411		272
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_030000.flac	658	trill	20260411		3922
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_030000.flac	664	chirp	20260411	isolated	49
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_040000.flac	665	trill	20260411	isolated	1
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_060000.flac	680	trill	20260411	isolated	22
+nuisance	selected_geometry	review_10	0.5	gained	D1_080426/20260411_060000.flac	695	trill	20260411	faint	9
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260412_140000.flac	18	trill	20260412		232
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260412_150000.flac	102	trill	20260412		61
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260412_150000.flac	106	trill	20260412		7
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260412_150000.flac	108	trill	20260412	faint	210
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260412_150000.flac	114	trill	20260412		1
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260412_150000.flac	115	trill	20260412		1390
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260412_150000.flac	60	trill	20260412		1877
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260412_150000.flac	64	trill	20260412		864
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260412_150000.flac	94	trill	20260412		495
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260412_160000.flac	120	trill	20260412	isolated	1433
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_190000.flac	148	trill	20260413	isolated	394
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	155	chirp	20260413	high_band	2937
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	172	chirp	20260413		77
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	175	chirp	20260413		263
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	184	chirp	20260413	high_band	94
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	187	chirp	20260413	high_band	285
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	195	chirp	20260413	faint	1686
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	196	chirp	20260413	faint	25
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	235	chirp	20260413		138
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	238	chirp	20260413		598
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	264	trill	20260413		45
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	268	chirp	20260413	faint,high_band	996
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	287	chirp	20260413		1636
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	292	chirp	20260413		5878
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	295	chirp	20260413		549
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	304	chirp	20260413		520
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	306	chirp	20260413		245
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	310	chirp	20260413		18
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	337	chirp	20260413		86
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_200000.flac	338	chirp	20260413		70
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260413_210000.flac	347	chirp	20260413		124
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260414_030000.flac	370	chirp	20260414		241
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260414_030000.flac	389	chirp	20260414		56
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260414_030000.flac	405	chirp	20260414		689
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260414_030000.flac	408	chirp	20260414		305
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260414_030000.flac	417	chirp	20260414		492
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260414_030000.flac	420	chirp	20260414		5914
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260414_030000.flac	426	chirp	20260414		228
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260414_030000.flac	427	chirp	20260414		1013
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260414_030000.flac	446	chirp	20260414		1404
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260414_030000.flac	452	chirp	20260414		628
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260414_030000.flac	481	chirp	20260414	faint	288
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260414_030000.flac	486	trill	20260414		1102
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260414_030000.flac	497	chirp	20260414	isolated	259
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260414_030000.flac	502	trill	20260414		601
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	554	chirp	20260415		22
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	556	chirp	20260415		26
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	560	chirp	20260415		23
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	561	chirp	20260415		2
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	566	chirp	20260415		24
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	576	chirp	20260415		7
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	584	chirp	20260415		105
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	588	chirp	20260415		106
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	589	chirp	20260415		15
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	597	chirp	20260415		226
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	613	chirp	20260415		46
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	633	chirp	20260415		94
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	645	chirp	20260415		578
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	647	chirp	20260415		274
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	649	chirp	20260415		88
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	651	chirp	20260415		645
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	653	chirp	20260415		48
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	655	chirp	20260415		10
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	656	chirp	20260415		16
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	657	chirp	20260415		55
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	661	chirp	20260415		75
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	665	chirp	20260415		40
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_020000.flac	682	chirp	20260415		134
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_030000.flac	692	chirp	20260415	isolated	8
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_060000.flac	701	trill	20260415		185
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_060000.flac	707	chirp	20260415		27
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_060000.flac	729	trill	20260415		86
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_060000.flac	765	trill	20260415		88
+nuisance	selected_geometry	review_10	0.5	gained	D1_120426/20260415_110000.flac	797	trill	20260415	isolated	42
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260410_140000.flac	208	chirp	20260410	isolated	284
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_010000.flac	270	trill	20260411		2533
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	295	trill	20260411		4203
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	298	chirp	20260411		2285
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	328	chirp	20260411		581
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	329	chirp	20260411		790
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	347	chirp	20260411		358
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	351	chirp	20260411		1643
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	374	chirp	20260411		2993
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	387	chirp	20260411		268
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	407	chirp	20260411		330
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	423	chirp	20260411		299
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	444	chirp	20260411		1308
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	450	chirp	20260411		880
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	451	chirp	20260411		3576
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	475	chirp	20260411		947
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	477	chirp	20260411		1892
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	482	chirp	20260411		269
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	483	chirp	20260411		118
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	488	chirp	20260411		1228
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	491	chirp	20260411		43
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	502	chirp	20260411		34
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	522	chirp	20260411		129
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	536	chirp	20260411		75
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	544	chirp	20260411		561
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	572	chirp	20260411		107
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	577	chirp	20260411		324
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	589	chirp	20260411		10
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	606	chirp	20260411		181
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_020000.flac	612	chirp	20260411		205
+nuisance	selected_geometry	review_10	0.5	lost	D1_080426/20260411_060000.flac	688	trill	20260411		50
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260412_150000.flac	89	trill	20260412		3291
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260412_150000.flac	90	trill	20260412		1894
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260413_200000.flac	156	chirp	20260413	faint	149
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260413_200000.flac	157	chirp	20260413		1681
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260413_200000.flac	166	chirp	20260413		327
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260413_200000.flac	167	chirp	20260413		429
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260413_200000.flac	179	chirp	20260413		3810
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260413_200000.flac	182	chirp	20260413		264
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260413_200000.flac	204	chirp	20260413	high_band	7218
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260413_200000.flac	209	chirp	20260413		2830
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260413_200000.flac	245	chirp	20260413		4717
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260413_200000.flac	256	trill	20260413		545
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260413_200000.flac	261	chirp	20260413		139
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260413_200000.flac	284	chirp	20260413		52
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260413_200000.flac	293	chirp	20260413	faint,high_band	75
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260413_200000.flac	299	chirp	20260413		405
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260413_200000.flac	305	chirp	20260413		749
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260413_200000.flac	341	chirp	20260413		195
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260414_030000.flac	377	chirp	20260414		770
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260414_030000.flac	491	trill	20260414		5094
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260414_030000.flac	498	trill	20260414	isolated	84
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260415_000000.flac	539	trill	20260415		599
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260415_020000.flac	568	chirp	20260415		1330
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260415_020000.flac	663	chirp	20260415		84
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260415_020000.flac	689	chirp	20260415	isolated	345
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260415_060000.flac	716	chirp	20260415		1676
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260415_060000.flac	728	chirp	20260415		53
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260415_060000.flac	742	chirp	20260415		2734
+nuisance	selected_geometry	review_10	0.5	lost	D1_120426/20260415_060000.flac	744	trill	20260415		3141
