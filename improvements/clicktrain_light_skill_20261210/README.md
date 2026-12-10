@@ -106,7 +106,9 @@ See `regression/README.md` for how to run each level.
   makes the feature table and runs this pipeline on every result folder, then writes Raven tables next to the Audacity
   labels (`src/clicktrain_runner.jl`). The runner uses a copy of `scripts/` and `assets/` in `src/python/clicktrain/`:
   change the skill first, then copy; `regression/tests/test_runner_copy.py` fails while the two differ. On the D3
-  reference labels the runner reproduces the light run's two label files byte for byte. Options and outputs:
+  reference labels the runner reproduces the light run's two label files byte for byte. From the raw recording, whose
+  detection times are now exact to the sample (up to 0.4 µs off the old reference), it gives 1,203 of light's 1,204
+  trains, all others with the same clicks (`docs/clicker_calibration_v2_handoff.md` §13). Options and outputs:
   `docs/clicker_calibration_v2_quickstart.md` ("Click features and click trains").
 
 ## Folder

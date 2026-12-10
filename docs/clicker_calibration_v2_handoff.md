@@ -542,4 +542,19 @@ Plan: `reviews/plans/rgb-bands-analysis-setting-2026-12-10.md` (first draft `_v0
     md5 4d144526…; 1,204 trains, 59,774 clicks in trains). The feature table equals the reference table, except 21
     rows whose values differ by one step in the last rounded digit (scattered in time, not at the file joins). The
     Raven tables hold the same labels and times as the Audacity files. Time: features 84 s, trains about 2 min.
+  - **The whole runner**, `src/run_multitdoa_3.jl A --folder …/New_device <res> --click-trains --whole-files`
+    (18.5 min in all; features 65 s, trains 153 s; status `completed`):
+    - the same 135,200 detections with the same labels, but files 2 and 3 start 0.333 µs and 0.417 µs earlier than
+      in the 2026-10-09 reference. The runner now uses exact sample counts (file 2 starts at 143,054,912 / 192,000 s);
+      the old runner used durations rounded to the µs. The new times are the right ones;
+    - every acoustic feature (TDOA, levels, spectrum) is identical; peak times move by up to 0.5 µs and 845
+      intervals by 0.001 ms (one rounding step);
+    - 1,203 trains (light 1,204) and 59,766 clicks in trains (light 59,774). Light's `train_1150` (8 irregular clicks
+      at 1734.34 s, intervals 2.1–6.2 ms) now chains differently: only a 4-click piece forms and is rejected as too
+      short. 23 rejected detections change their reject tag (echo / noise / weak / tonal). Every other train has the
+      same clicks (against light: click F1 0.9999, pair F1 1.0000).
+  - So the new steps reproduce light exactly on the same input; the one-train difference comes from the more exact
+    detection times, and shows that a borderline train can flip on a sub-µs change.
+- **Per-file Raven tables:** a train that crosses a file join is listed in the file where it starts; its end lies
+  past that file's end.
 
