@@ -1,0 +1,33 @@
+# Preset: bottlenose dolphins in a concrete pool, recorded by the D3 device (equilateral 0.18 m triangle of 3
+# hydrophones at 192 kHz, feature-table channels 3, 4, 5, reference 5). These are the values of the "light" run the
+# method was built on, used literally: with this preset the pipeline reproduces light's labels byte for byte.
+# Use it only for this device (or an identical one). Any other array: start from generic.toml.
+
+[array]
+sample_rate_hz = 192000.0
+sound_speed_m_s = 1540.0
+ref_channel = 5
+check = "triangle"              # light's rule for an equilateral 3-sensor array
+max_tdoa_samples = 22.4         # literal (light's value), not derived
+lag_search_edge_samples = 28.9  # literal (light's value)
+scale_by_baseline = false       # the cue values were built on this array
+
+# x right, y up, z forward (m); 0.18 / sqrt(3) x (cos, sin) of -30, 90, 210 degrees
+[[array.sensors]]
+channel = 3
+position_m = [0.0900, -0.0519615, 0.0]
+[[array.sensors]]
+channel = 4
+position_m = [0.0, 0.1039230, 0.0]
+[[array.sensors]]
+channel = 5
+position_m = [-0.0900, -0.0519615, 0.0]
+
+[environment]
+follower_level_db = -75.0       # light's absolute level (the median detection level of that recording is -75.6 dB)
+
+[cues]
+mode = "preset"                 # light's hand-tuned cue values (the built-in defaults)
+
+[acceptance]
+timing_threshold = 3.0          # light's null test on this recording recommends 3.0

@@ -1,0 +1,20 @@
+# Preset: any array of 2 or more sensors, any species and site. Scenario facts are REQUIRED (the job file must
+# set them; SKILL.md step 2 says where each comes from). Cue statistics are fitted to the recording (calibrate.py)
+# and the timing-acceptance threshold comes from the null test (null_test.py); every other value is the built-in
+# default (the values the method was built with on dolphins in a pool), scaled to the array's baselines.
+
+[array]
+sample_rate_hz = "REQUIRED"
+sound_speed_m_s = "REQUIRED"
+ref_channel = "REQUIRED"
+sensors = "REQUIRED"
+check = "pairwise"
+max_tdoa_samples = "auto"
+lag_search_edge_samples = "auto"
+scale_by_baseline = true
+
+[cues]
+mode = "auto"
+
+[acceptance]
+timing_threshold = "auto"
