@@ -101,6 +101,13 @@ See `regression/README.md` for how to run each level.
 - Needs Python 3.11+ with numpy, pandas and numba.
 - The test cases are in `clicktrain-annotation/evals/` (the format of `claude plugin eval`). They carry their own
   input files, copied from the synthetic scenarios, so they run anywhere.
+- In the full-dataset runner (2026-12-11): `run_contiguous_folders_multitdoa_2(folder; res_dir, click_trains=true)`
+  or `julia --project=. --threads=auto src/run_multitdoa_3.jl A --folder <recording folder> <results folder> --click-trains`
+  makes the feature table and runs this pipeline on every result folder, then writes Raven tables next to the Audacity
+  labels (`src/clicktrain_runner.jl`). The runner uses a copy of `scripts/` and `assets/` in `src/python/clicktrain/`:
+  change the skill first, then copy; `regression/tests/test_runner_copy.py` fails while the two differ. On the D3
+  reference labels the runner reproduces the light run's two label files byte for byte. Options and outputs:
+  `docs/clicker_calibration_v2_quickstart.md` ("Click features and click trains").
 
 ## Folder
 
@@ -115,5 +122,5 @@ regression/                     synthetic audio regression: runner, golden value
 clicktrain-annotation-eval.md   small-model test runs
 ```
 
-Tests: `python3 -I -B -m pytest -q regression/tests` from this folder (Level A, the scorer, the parameter file and the
-check that every parameter is documented).
+Tests: `python3 -I -B -m pytest -q regression/tests` from this folder (Level A, the scorer, the parameter file, the
+check that every parameter is documented, and the check that the runner's copy in `src/python/clicktrain/` is identical).

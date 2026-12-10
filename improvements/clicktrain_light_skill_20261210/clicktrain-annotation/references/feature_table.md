@@ -60,7 +60,13 @@ ch5 and TDOA channels ch3 and ch4.
 
 ## Making the feature table (DolphinSpeaker.jl, Julia)
 
-From the repository root, with the project environment:
+**If the detections come from the full-dataset runner** (`run_contiguous_folders_multitdoa_2`), the runner can write
+the table itself: `click_features=true` (or `--click-features` in `src/run_multitdoa_3.jl`) writes
+`combined_impulse__audacity__features.csv` next to `combined_impulse__audacity.txt`, with the D3 settings below for
+rigs A and B. It reads one recorder file at a time plus a margin of its neighbours, so the table equals one made from
+the joined recording. `click_trains=true` also runs this skill's pipeline on it.
+
+Otherwise, from the repository root, with the project environment:
 
 ```julia
 include("src/click_features.jl")

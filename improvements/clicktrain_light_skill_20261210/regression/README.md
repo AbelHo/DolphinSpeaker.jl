@@ -11,6 +11,7 @@ checks the real D3 recording too.
 | `make_golden.py` | Writes `golden.json`. Run by a person only, never by the runner. |
 | `tests/test_regression.py` | Level A as a pytest test, about 10 s. |
 | `tests/test_score_truth.py`, `tests/test_params.py` | Unit tests of the scorer and of the parameter file. |
+| `tests/test_runner_copy.py` | The runner's copy `src/python/clicktrain/` (scripts, presets, example parameter file) is byte-identical to the skill's. |
 | `scenarios/` | The cached synthetic scenarios: features, detections, truth and job files. See [scenarios/README.md](scenarios/README.md). |
 | `material/` | The real templates, noise spectrum and statistics the scenarios are built from. See [material/README.md](material/README.md). |
 | `make_scenarios.jl`, `build_material.jl`, `regression_common.jl` | The Julia generators. |
