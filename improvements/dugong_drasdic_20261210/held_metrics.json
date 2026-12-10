@@ -1,0 +1,4491 @@
+{
+  "archived_controls": {
+    "archive_extent": {
+      "f2": {
+        "metrics": {
+          "0.3": {
+            "by_type": {
+              "chirp": {
+                "recall": 0.5671462829736211,
+                "total": 834,
+                "tp": 473
+              },
+              "trill": {
+                "recall": 0.5833333333333334,
+                "total": 240,
+                "tp": 140
+              }
+            },
+            "f2": 0.40344872976174806,
+            "precision": 0.18570130263556497,
+            "recall": 0.5707635009310987,
+            "strata_by_type": {
+              "faint": {
+                "chirp_hits": 27,
+                "chirp_total": 78,
+                "trill_hits": 9,
+                "trill_total": 28
+              },
+              "high_band": {
+                "chirp_hits": 12,
+                "chirp_total": 43,
+                "trill_hits": 2,
+                "trill_total": 4
+              },
+              "isolated": {
+                "chirp_hits": 21,
+                "chirp_total": 35,
+                "trill_hits": 28,
+                "trill_total": 53
+              },
+              "short": {
+                "chirp_hits": 4,
+                "chirp_total": 16
+              }
+            },
+            "timing": {
+              "median_abs_end_ms": 20.853127672125993,
+              "median_abs_start_ms": 22.529166666572564,
+              "median_iou": 0.6985122472024727,
+              "median_signed_end_ms": -2.808333334087365,
+              "median_signed_start_ms": 8.841666666285164
+            },
+            "timing_and_type": {
+              "chirp": {
+                "recall": 0.5359712230215827,
+                "total": 834,
+                "tp": 447
+              },
+              "trill": {
+                "recall": 0.5458333333333333,
+                "total": 240,
+                "tp": 131
+              }
+            },
+            "tp": 613,
+            "unmatched": 2688,
+            "unmatched_per_hour": 21.797147413661108
+          },
+          "0.5": {
+            "by_type": {
+              "chirp": {
+                "recall": 0.5083932853717026,
+                "total": 834,
+                "tp": 424
+              },
+              "trill": {
+                "recall": 0.49583333333333335,
+                "total": 240,
+                "tp": 119
+              }
+            },
+            "f2": 0.357377912333816,
+            "precision": 0.1644956073916995,
+            "recall": 0.505586592178771,
+            "strata_by_type": {
+              "faint": {
+                "chirp_hits": 21,
+                "chirp_total": 78,
+                "trill_hits": 8,
+                "trill_total": 28
+              },
+              "high_band": {
+                "chirp_hits": 10,
+                "chirp_total": 43,
+                "trill_hits": 2,
+                "trill_total": 4
+              },
+              "isolated": {
+                "chirp_hits": 19,
+                "chirp_total": 35,
+                "trill_hits": 25,
+                "trill_total": 53
+              },
+              "short": {
+                "chirp_hits": 2,
+                "chirp_total": 16
+              }
+            },
+            "timing": {
+              "median_abs_end_ms": 18.399999993107485,
+              "median_abs_start_ms": 19.94583333328137,
+              "median_iou": 0.7196954317003019,
+              "median_signed_end_ms": -1.578560656753325,
+              "median_signed_start_ms": 7.833333333337578
+            },
+            "timing_and_type": {
+              "chirp": {
+                "recall": 0.4832134292565947,
+                "total": 834,
+                "tp": 403
+              },
+              "trill": {
+                "recall": 0.45,
+                "total": 240,
+                "tp": 108
+              }
+            },
+            "tp": 543,
+            "unmatched": 2758,
+            "unmatched_per_hour": 22.364781460891866
+          }
+        }
+      },
+      "review_10": {
+        "budget": {
+          "actual": 1233,
+          "requested": 1233,
+          "shortfall": 0
+        },
+        "metrics": {
+          "0.3": {
+            "by_type": {
+              "chirp": {
+                "recall": 0.290167865707434,
+                "total": 834,
+                "tp": 242
+              },
+              "trill": {
+                "recall": 0.36666666666666664,
+                "total": 240,
+                "tp": 88
+              }
+            },
+            "f2": 0.2984264785675529,
+            "precision": 0.26763990267639903,
+            "recall": 0.30726256983240224,
+            "strata_by_type": {
+              "faint": {
+                "chirp_hits": 5,
+                "chirp_total": 78,
+                "trill_hits": 4,
+                "trill_total": 28
+              },
+              "high_band": {
+                "chirp_hits": 6,
+                "chirp_total": 43,
+                "trill_hits": 2,
+                "trill_total": 4
+              },
+              "isolated": {
+                "chirp_hits": 12,
+                "chirp_total": 35,
+                "trill_hits": 16,
+                "trill_total": 53
+              },
+              "short": {
+                "chirp_hits": 0,
+                "chirp_total": 16
+              }
+            },
+            "timing": {
+              "median_abs_end_ms": 24.654840827452063,
+              "median_abs_start_ms": 27.31250000010732,
+              "median_iou": 0.6543504465210859,
+              "median_signed_end_ms": -6.97916667007803,
+              "median_signed_start_ms": 13.054166666506717
+            },
+            "timing_and_type": {
+              "chirp": {
+                "recall": 0.27577937649880097,
+                "total": 834,
+                "tp": 230
+              },
+              "trill": {
+                "recall": 0.3375,
+                "total": 240,
+                "tp": 81
+              }
+            },
+            "tp": 330,
+            "unmatched": 903,
+            "unmatched_per_hour": 7.322479209276778
+          },
+          "0.5": {
+            "by_type": {
+              "chirp": {
+                "recall": 0.23980815347721823,
+                "total": 834,
+                "tp": 200
+              },
+              "trill": {
+                "recall": 0.2833333333333333,
+                "total": 240,
+                "tp": 68
+              }
+            },
+            "f2": 0.242358473503346,
+            "precision": 0.21735604217356042,
+            "recall": 0.24953445065176907,
+            "strata_by_type": {
+              "faint": {
+                "chirp_hits": 2,
+                "chirp_total": 78,
+                "trill_hits": 3,
+                "trill_total": 28
+              },
+              "high_band": {
+                "chirp_hits": 5,
+                "chirp_total": 43,
+                "trill_hits": 2,
+                "trill_total": 4
+              },
+              "isolated": {
+                "chirp_hits": 9,
+                "chirp_total": 35,
+                "trill_hits": 12,
+                "trill_total": 53
+              },
+              "short": {
+                "chirp_hits": 0,
+                "chirp_total": 16
+              }
+            },
+            "timing": {
+              "median_abs_end_ms": 20.305282997242102,
+              "median_abs_start_ms": 22.597916666654783,
+              "median_iou": 0.6973659408659127,
+              "median_signed_end_ms": -6.333333330758251,
+              "median_signed_start_ms": 12.062500000070031
+            },
+            "timing_and_type": {
+              "chirp": {
+                "recall": 0.22541966426858512,
+                "total": 834,
+                "tp": 188
+              },
+              "trill": {
+                "recall": 0.25416666666666665,
+                "total": 240,
+                "tp": 61
+              }
+            },
+            "tp": 268,
+            "unmatched": 965,
+            "unmatched_per_hour": 7.825240793966878
+          }
+        }
+      },
+      "review_2": {
+        "budget": {
+          "actual": 247,
+          "requested": 247,
+          "shortfall": 0
+        },
+        "metrics": {
+          "0.3": {
+            "by_type": {
+              "chirp": {
+                "recall": 0.07434052757793765,
+                "total": 834,
+                "tp": 62
+              },
+              "trill": {
+                "recall": 0.0875,
+                "total": 240,
+                "tp": 21
+              }
+            },
+            "f2": 0.09134932863746423,
+            "precision": 0.3360323886639676,
+            "recall": 0.07728119180633147,
+            "timing_and_type": {
+              "chirp": {
+                "recall": 0.07194244604316546,
+                "total": 834,
+                "tp": 60
+              },
+              "trill": {
+                "recall": 0.0625,
+                "total": 240,
+                "tp": 15
+              }
+            },
+            "tp": 83,
+            "unmatched": 164,
+            "unmatched_per_hour": 1.3298854820834902
+          },
+          "0.5": {
+            "by_type": {
+              "chirp": {
+                "recall": 0.05995203836930456,
+                "total": 834,
+                "tp": 50
+              },
+              "trill": {
+                "recall": 0.058333333333333334,
+                "total": 240,
+                "tp": 14
+              }
+            },
+            "f2": 0.07043803653973145,
+            "precision": 0.2591093117408907,
+            "recall": 0.0595903165735568,
+            "timing_and_type": {
+              "chirp": {
+                "recall": 0.05875299760191847,
+                "total": 834,
+                "tp": 49
+              },
+              "trill": {
+                "recall": 0.041666666666666664,
+                "total": 240,
+                "tp": 10
+              }
+            },
+            "tp": 64,
+            "unmatched": 183,
+            "unmatched_per_hour": 1.4839575806175531
+          }
+        }
+      },
+      "review_50": {
+        "budget": {
+          "actual": 6166,
+          "requested": 6166,
+          "shortfall": 0
+        },
+        "metrics": {
+          "0.3": {
+            "by_type": {
+              "chirp": {
+                "recall": 0.6486810551558753,
+                "total": 834,
+                "tp": 541
+              },
+              "trill": {
+                "recall": 0.6708333333333333,
+                "total": 240,
+                "tp": 161
+              }
+            },
+            "f2": 0.33549990441598165,
+            "precision": 0.11385014596172559,
+            "recall": 0.6536312849162011,
+            "timing_and_type": {
+              "chirp": {
+                "recall": 0.6139088729016786,
+                "total": 834,
+                "tp": 512
+              },
+              "trill": {
+                "recall": 0.6291666666666667,
+                "total": 240,
+                "tp": 151
+              }
+            },
+            "tp": 702,
+            "unmatched": 5464,
+            "unmatched_per_hour": 44.30789191526945
+          },
+          "0.5": {
+            "by_type": {
+              "chirp": {
+                "recall": 0.5875299760191847,
+                "total": 834,
+                "tp": 490
+              },
+              "trill": {
+                "recall": 0.5791666666666667,
+                "total": 240,
+                "tp": 139
+              }
+            },
+            "f2": 0.30061173771745364,
+            "precision": 0.10201102821926694,
+            "recall": 0.5856610800744879,
+            "timing_and_type": {
+              "chirp": {
+                "recall": 0.5587529976019184,
+                "total": 834,
+                "tp": 466
+              },
+              "trill": {
+                "recall": 0.525,
+                "total": 240,
+                "tp": 126
+              }
+            },
+            "tp": 629,
+            "unmatched": 5537,
+            "unmatched_per_hour": 44.89985313595296
+          }
+        }
+      }
+    },
+    "selected_geometry": {
+      "f2": {
+        "metrics": {
+          "0.3": {
+            "by_type": {
+              "chirp": {
+                "recall": 0.43285371702637887,
+                "total": 834,
+                "tp": 361
+              },
+              "trill": {
+                "recall": 0.5958333333333333,
+                "total": 240,
+                "tp": 143
+              }
+            },
+            "f2": 0.3829787234042553,
+            "precision": 0.22066549912434325,
+            "recall": 0.4692737430167598,
+            "strata_by_type": {
+              "faint": {
+                "chirp_hits": 17,
+                "chirp_total": 78,
+                "trill_hits": 9,
+                "trill_total": 28
+              },
+              "high_band": {
+                "chirp_hits": 14,
+                "chirp_total": 43,
+                "trill_hits": 2,
+                "trill_total": 4
+              },
+              "isolated": {
+                "chirp_hits": 20,
+                "chirp_total": 35,
+                "trill_hits": 32,
+                "trill_total": 53
+              },
+              "short": {
+                "chirp_hits": 2,
+                "chirp_total": 16
+              }
+            },
+            "timing": {
+              "median_abs_end_ms": 23.808233506088072,
+              "median_abs_start_ms": 24.952083333232622,
+              "median_iou": 0.7050881909298568,
+              "median_signed_end_ms": -3.1490588326050784,
+              "median_signed_start_ms": 6.056249999915053
+            },
+            "timing_and_type": {
+              "chirp": {
+                "recall": 0.4136690647482014,
+                "total": 834,
+                "tp": 345
+              },
+              "trill": {
+                "recall": 0.5833333333333334,
+                "total": 240,
+                "tp": 140
+              }
+            },
+            "tp": 504,
+            "unmatched": 1780,
+            "unmatched_per_hour": 14.434122915296417
+          },
+          "0.5": {
+            "by_type": {
+              "chirp": {
+                "recall": 0.38609112709832133,
+                "total": 834,
+                "tp": 322
+              },
+              "trill": {
+                "recall": 0.5,
+                "total": 240,
+                "tp": 120
+              }
+            },
+            "f2": 0.33586626139817627,
+            "precision": 0.19352014010507881,
+            "recall": 0.41154562383612664,
+            "strata_by_type": {
+              "faint": {
+                "chirp_hits": 15,
+                "chirp_total": 78,
+                "trill_hits": 7,
+                "trill_total": 28
+              },
+              "high_band": {
+                "chirp_hits": 12,
+                "chirp_total": 43,
+                "trill_hits": 2,
+                "trill_total": 4
+              },
+              "isolated": {
+                "chirp_hits": 17,
+                "chirp_total": 35,
+                "trill_hits": 29,
+                "trill_total": 53
+              },
+              "short": {
+                "chirp_hits": 2,
+                "chirp_total": 16
+              }
+            },
+            "timing": {
+              "median_abs_end_ms": 20.438500834984552,
+              "median_abs_start_ms": 21.283333333485643,
+              "median_iou": 0.7285298850031283,
+              "median_signed_end_ms": -2.7662093419849043,
+              "median_signed_start_ms": 5.904166666596211
+            },
+            "timing_and_type": {
+              "chirp": {
+                "recall": 0.37170263788968827,
+                "total": 834,
+                "tp": 310
+              },
+              "trill": {
+                "recall": 0.475,
+                "total": 240,
+                "tp": 114
+              }
+            },
+            "tp": 442,
+            "unmatched": 1842,
+            "unmatched_per_hour": 14.936884499986517
+          }
+        }
+      },
+      "review_10": {
+        "budget": {
+          "actual": 1233,
+          "requested": 1233,
+          "shortfall": 0
+        },
+        "metrics": {
+          "0.3": {
+            "by_type": {
+              "chirp": {
+                "recall": 0.3237410071942446,
+                "total": 834,
+                "tp": 270
+              },
+              "trill": {
+                "recall": 0.475,
+                "total": 240,
+                "tp": 114
+              }
+            },
+            "f2": 0.34725990233315246,
+            "precision": 0.31143552311435524,
+            "recall": 0.3575418994413408,
+            "strata_by_type": {
+              "faint": {
+                "chirp_hits": 5,
+                "chirp_total": 78,
+                "trill_hits": 6,
+                "trill_total": 28
+              },
+              "high_band": {
+                "chirp_hits": 8,
+                "chirp_total": 43,
+                "trill_hits": 2,
+                "trill_total": 4
+              },
+              "isolated": {
+                "chirp_hits": 13,
+                "chirp_total": 35,
+                "trill_hits": 25,
+                "trill_total": 53
+              },
+              "short": {
+                "chirp_hits": 0,
+                "chirp_total": 16
+              }
+            },
+            "timing": {
+              "median_abs_end_ms": 23.65345983696443,
+              "median_abs_start_ms": 26.279166666540732,
+              "median_iou": 0.6995051567454027,
+              "median_signed_end_ms": -2.7662093419849043,
+              "median_signed_start_ms": 8.504166666511992
+            },
+            "timing_and_type": {
+              "chirp": {
+                "recall": 0.3057553956834532,
+                "total": 834,
+                "tp": 255
+              },
+              "trill": {
+                "recall": 0.4666666666666667,
+                "total": 240,
+                "tp": 112
+              }
+            },
+            "tp": 384,
+            "unmatched": 849,
+            "unmatched_per_hour": 6.884590087127336
+          },
+          "0.5": {
+            "by_type": {
+              "chirp": {
+                "recall": 0.2865707434052758,
+                "total": 834,
+                "tp": 239
+              },
+              "trill": {
+                "recall": 0.4,
+                "total": 240,
+                "tp": 96
+              }
+            },
+            "f2": 0.3029480918791825,
+            "precision": 0.27169505271695055,
+            "recall": 0.31191806331471134,
+            "strata_by_type": {
+              "faint": {
+                "chirp_hits": 4,
+                "chirp_total": 78,
+                "trill_hits": 6,
+                "trill_total": 28
+              },
+              "high_band": {
+                "chirp_hits": 7,
+                "chirp_total": 43,
+                "trill_hits": 2,
+                "trill_total": 4
+              },
+              "isolated": {
+                "chirp_hits": 11,
+                "chirp_total": 35,
+                "trill_hits": 22,
+                "trill_total": 53
+              },
+              "short": {
+                "chirp_hits": 0,
+                "chirp_total": 16
+              }
+            },
+            "timing": {
+              "median_abs_end_ms": 20.179166672733118,
+              "median_abs_start_ms": 21.583333333410337,
+              "median_iou": 0.7248144516911452,
+              "median_signed_end_ms": -2.4366506800106436,
+              "median_signed_start_ms": 7.933333333312476
+            },
+            "timing_and_type": {
+              "chirp": {
+                "recall": 0.2733812949640288,
+                "total": 834,
+                "tp": 228
+              },
+              "trill": {
+                "recall": 0.375,
+                "total": 240,
+                "tp": 90
+              }
+            },
+            "tp": 335,
+            "unmatched": 898,
+            "unmatched_per_hour": 7.281933920188867
+          }
+        }
+      },
+      "review_2": {
+        "budget": {
+          "actual": 247,
+          "requested": 247,
+          "shortfall": 0
+        },
+        "metrics": {
+          "0.3": {
+            "by_type": {
+              "chirp": {
+                "recall": 0.0815347721822542,
+                "total": 834,
+                "tp": 68
+              },
+              "trill": {
+                "recall": 0.1625,
+                "total": 240,
+                "tp": 39
+              }
+            },
+            "f2": 0.11776359233986353,
+            "precision": 0.4331983805668016,
+            "recall": 0.09962756052141528,
+            "timing_and_type": {
+              "chirp": {
+                "recall": 0.07673860911270983,
+                "total": 834,
+                "tp": 64
+              },
+              "trill": {
+                "recall": 0.15833333333333333,
+                "total": 240,
+                "tp": 38
+              }
+            },
+            "tp": 107,
+            "unmatched": 140,
+            "unmatched_per_hour": 1.1352680944615159
+          },
+          "0.5": {
+            "by_type": {
+              "chirp": {
+                "recall": 0.06594724220623502,
+                "total": 834,
+                "tp": 55
+              },
+              "trill": {
+                "recall": 0.11666666666666667,
+                "total": 240,
+                "tp": 28
+              }
+            },
+            "f2": 0.09134932863746423,
+            "precision": 0.3360323886639676,
+            "recall": 0.07728119180633147,
+            "timing_and_type": {
+              "chirp": {
+                "recall": 0.06115107913669065,
+                "total": 834,
+                "tp": 51
+              },
+              "trill": {
+                "recall": 0.1,
+                "total": 240,
+                "tp": 24
+              }
+            },
+            "tp": 83,
+            "unmatched": 164,
+            "unmatched_per_hour": 1.3298854820834902
+          }
+        }
+      },
+      "review_50": {
+        "budget": {
+          "actual": 6166,
+          "requested": 6166,
+          "shortfall": 0
+        },
+        "metrics": {
+          "0.3": {
+            "by_type": {
+              "chirp": {
+                "recall": 0.5899280575539568,
+                "total": 834,
+                "tp": 492
+              },
+              "trill": {
+                "recall": 0.7166666666666667,
+                "total": 240,
+                "tp": 172
+              }
+            },
+            "f2": 0.31733894092907666,
+            "precision": 0.10768731754784301,
+            "recall": 0.6182495344506518,
+            "timing_and_type": {
+              "chirp": {
+                "recall": 0.5563549160671463,
+                "total": 834,
+                "tp": 464
+              },
+              "trill": {
+                "recall": 0.6791666666666667,
+                "total": 240,
+                "tp": 163
+              }
+            },
+            "tp": 664,
+            "unmatched": 5502,
+            "unmatched_per_hour": 44.616036112337575
+          },
+          "0.5": {
+            "by_type": {
+              "chirp": {
+                "recall": 0.539568345323741,
+                "total": 834,
+                "tp": 450
+              },
+              "trill": {
+                "recall": 0.5833333333333334,
+                "total": 240,
+                "tp": 140
+              }
+            },
+            "f2": 0.281972854138788,
+            "precision": 0.0956860201102822,
+            "recall": 0.5493482309124768,
+            "timing_and_type": {
+              "chirp": {
+                "recall": 0.5083932853717026,
+                "total": 834,
+                "tp": 424
+              },
+              "trill": {
+                "recall": 0.5416666666666666,
+                "total": 240,
+                "tp": 130
+              }
+            },
+            "tp": 590,
+            "unmatched": 5576,
+            "unmatched_per_hour": 45.21610639083866
+          }
+        }
+      }
+    }
+  },
+  "arms": {
+    "selected": {
+      "calibration_infeasibility": {
+        "recall_first": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "recall_match": [
+          "A",
+          "D"
+        ]
+      },
+      "ceilings": {
+        "decoded_cut_union": {
+          "0.3": {
+            "f2": 0.0017185716476140177,
+            "hits": [
+              588,
+              219
+            ],
+            "precision": 0.00034434438876524163,
+            "recalls": [
+              0.7050359712230215,
+              0.9125
+            ],
+            "reviews": 2343584,
+            "totals": [
+              834,
+              240
+            ],
+            "tp": 807,
+            "unmatched": 2342777,
+            "unmatched_per_hour": 18997.714146701866
+          },
+          "0.5": {
+            "f2": 0.0012266384994122357,
+            "hits": [
+              393,
+              183
+            ],
+            "precision": 0.0002457774075945219,
+            "recalls": [
+              0.4712230215827338,
+              0.7625
+            ],
+            "reviews": 2343584,
+            "totals": [
+              834,
+              240
+            ],
+            "tp": 576,
+            "unmatched": 2343008,
+            "unmatched_per_hour": 18999.587339057725
+          }
+        },
+        "labels_at_or_below_one_frame": {
+          "chirp": 0,
+          "trill": 0
+        },
+        "review_pool": {
+          "0.3": {
+            "f2": 0.0018727442318490271,
+            "hits": [
+              367,
+              202
+            ],
+            "precision": 0.0003756110280454034,
+            "recalls": [
+              0.44004796163069543,
+              0.8416666666666667
+            ],
+            "reviews": 1514865,
+            "totals": [
+              834,
+              240
+            ],
+            "tp": 569,
+            "unmatched": 1514296,
+            "unmatched_per_hour": 12279.513816933515
+          },
+          "0.5": {
+            "f2": 0.0010170087304768882,
+            "hits": [
+              182,
+              127
+            ],
+            "precision": 0.000203978572348031,
+            "recalls": [
+              0.2182254196642686,
+              0.5291666666666667
+            ],
+            "reviews": 1514865,
+            "totals": [
+              834,
+              240
+            ],
+            "tp": 309,
+            "unmatched": 1514556,
+            "unmatched_per_hour": 12281.622171966086
+          }
+        },
+        "same_peak_suppressed": {
+          "0.3": {
+            "f2": 0.001830111694606372,
+            "hits": [
+              368,
+              202
+            ],
+            "precision": 0.00036703486058470584,
+            "recalls": [
+              0.4412470023980815,
+              0.8416666666666667
+            ],
+            "reviews": 1552986,
+            "totals": [
+              834,
+              240
+            ],
+            "tp": 570,
+            "unmatched": 1552416,
+            "unmatched_per_hour": 12588.631100939749
+          },
+          "0.5": {
+            "f2": 0.0009953239040841671,
+            "hits": [
+              183,
+              127
+            ],
+            "precision": 0.00019961545049343652,
+            "recalls": [
+              0.21942446043165467,
+              0.5291666666666667
+            ],
+            "reviews": 1552986,
+            "totals": [
+              834,
+              240
+            ],
+            "tp": 310,
+            "unmatched": 1552676,
+            "unmatched_per_hour": 12590.739455972322
+          }
+        }
+      },
+      "points": {
+        "f2": {
+          "cross_stream_suppressed": 3,
+          "metrics": {
+            "0.3": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.03117505995203837,
+                  "total": 834,
+                  "tp": 26
+                },
+                "trill": {
+                  "recall": 0.26666666666666666,
+                  "total": 240,
+                  "tp": 64
+                }
+              },
+              "f2": 0.05062436719541006,
+              "precision": 0.019595035924232528,
+              "recall": 0.08379888268156424,
+              "strata_by_type": {
+                "faint": {
+                  "chirp_hits": 0,
+                  "chirp_total": 78,
+                  "trill_hits": 1,
+                  "trill_total": 28
+                },
+                "high_band": {
+                  "chirp_hits": 4,
+                  "chirp_total": 43,
+                  "trill_hits": 0,
+                  "trill_total": 4
+                },
+                "isolated": {
+                  "chirp_hits": 4,
+                  "chirp_total": 35,
+                  "trill_hits": 17,
+                  "trill_total": 53
+                },
+                "short": {
+                  "chirp_hits": 0,
+                  "chirp_total": 16
+                }
+              },
+              "timing": {
+                "median_abs_end_ms": 42.499999999449756,
+                "median_abs_start_ms": 46.30000000008749,
+                "median_iou": 0.6410548114391545,
+                "median_signed_end_ms": -29.429618999756713,
+                "median_signed_start_ms": 24.850000000128603
+              },
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.023980815347721823,
+                  "total": 834,
+                  "tp": 20
+                },
+                "trill": {
+                  "recall": 0.25416666666666665,
+                  "total": 240,
+                  "tp": 61
+                }
+              },
+              "tp": 90,
+              "unmatched": 4503,
+              "unmatched_per_hour": 36.515087352572905
+            },
+            "0.5": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.023980815347721823,
+                  "total": 834,
+                  "tp": 20
+                },
+                "trill": {
+                  "recall": 0.20416666666666666,
+                  "total": 240,
+                  "tp": 49
+                }
+              },
+              "f2": 0.03881201484981438,
+              "precision": 0.015022860875244938,
+              "recall": 0.06424581005586592,
+              "strata_by_type": {
+                "faint": {
+                  "chirp_hits": 0,
+                  "chirp_total": 78,
+                  "trill_hits": 1,
+                  "trill_total": 28
+                },
+                "high_band": {
+                  "chirp_hits": 4,
+                  "chirp_total": 43,
+                  "trill_hits": 0,
+                  "trill_total": 4
+                },
+                "isolated": {
+                  "chirp_hits": 4,
+                  "chirp_total": 35,
+                  "trill_hits": 14,
+                  "trill_total": 53
+                },
+                "short": {
+                  "chirp_hits": 0,
+                  "chirp_total": 16
+                }
+              },
+              "timing": {
+                "median_abs_end_ms": 34.49000000136948,
+                "median_abs_start_ms": 44.800000000122964,
+                "median_iou": 0.7019216393906049,
+                "median_signed_end_ms": -22.199076995775613,
+                "median_signed_start_ms": 13.100000000122236
+              },
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.016786570743405275,
+                  "total": 834,
+                  "tp": 14
+                },
+                "trill": {
+                  "recall": 0.19583333333333333,
+                  "total": 240,
+                  "tp": 47
+                }
+              },
+              "tp": 69,
+              "unmatched": 4524,
+              "unmatched_per_hour": 36.68537756674213
+            }
+          }
+        },
+        "f2_no_duration": {
+          "cross_stream_suppressed": 3,
+          "metrics": {
+            "0.3": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.03117505995203837,
+                  "total": 834,
+                  "tp": 26
+                },
+                "trill": {
+                  "recall": 0.26666666666666666,
+                  "total": 240,
+                  "tp": 64
+                }
+              },
+              "f2": 0.028744809964867453,
+              "precision": 0.007923232678933004,
+              "recall": 0.08379888268156424,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.02158273381294964,
+                  "total": 834,
+                  "tp": 18
+                },
+                "trill": {
+                  "recall": 0.25833333333333336,
+                  "total": 240,
+                  "tp": 62
+                }
+              },
+              "tp": 90,
+              "unmatched": 11269,
+              "unmatched_per_hour": 91.38097254633445
+            },
+            "0.5": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.02158273381294964,
+                  "total": 834,
+                  "tp": 18
+                },
+                "trill": {
+                  "recall": 0.20833333333333334,
+                  "total": 240,
+                  "tp": 50
+                }
+              },
+              "f2": 0.0217183008623443,
+              "precision": 0.005986442468527159,
+              "recall": 0.0633147113594041,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.016786570743405275,
+                  "total": 834,
+                  "tp": 14
+                },
+                "trill": {
+                  "recall": 0.2,
+                  "total": 240,
+                  "tp": 48
+                }
+              },
+              "tp": 68,
+              "unmatched": 11291,
+              "unmatched_per_hour": 91.55937181832127
+            }
+          }
+        },
+        "release_0.5_corrected_edges": {
+          "cross_stream_suppressed": 0,
+          "metrics": {
+            "0.3": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.005995203836930456,
+                  "total": 834,
+                  "tp": 5
+                },
+                "trill": {
+                  "recall": 0.15416666666666667,
+                  "total": 240,
+                  "tp": 37
+                }
+              },
+              "f2": 0.042971147943523635,
+              "precision": 0.07106598984771574,
+              "recall": 0.03910614525139665,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.005995203836930456,
+                  "total": 834,
+                  "tp": 5
+                },
+                "trill": {
+                  "recall": 0.15,
+                  "total": 240,
+                  "tp": 36
+                }
+              },
+              "tp": 42,
+              "unmatched": 549,
+              "unmatched_per_hour": 4.451872741852659
+            },
+            "0.5": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.005995203836930456,
+                  "total": 834,
+                  "tp": 5
+                },
+                "trill": {
+                  "recall": 0.1125,
+                  "total": 240,
+                  "tp": 27
+                }
+              },
+              "f2": 0.032739922242684676,
+              "precision": 0.05414551607445008,
+              "recall": 0.0297951582867784,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.005995203836930456,
+                  "total": 834,
+                  "tp": 5
+                },
+                "trill": {
+                  "recall": 0.1125,
+                  "total": 240,
+                  "tp": 27
+                }
+              },
+              "tp": 32,
+              "unmatched": 559,
+              "unmatched_per_hour": 4.532963320028482
+            }
+          }
+        },
+        "review_10": {
+          "budget": {
+            "actual": 1233,
+            "requested": 1233,
+            "shortfall": 0
+          },
+          "metrics": {
+            "0.3": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.007194244604316547,
+                  "total": 834,
+                  "tp": 6
+                },
+                "trill": {
+                  "recall": 0.05416666666666667,
+                  "total": 240,
+                  "tp": 13
+                }
+              },
+              "f2": 0.01718213058419244,
+              "precision": 0.015409570154095702,
+              "recall": 0.017690875232774673,
+              "strata_by_type": {
+                "faint": {
+                  "chirp_hits": 0,
+                  "chirp_total": 78,
+                  "trill_hits": 0,
+                  "trill_total": 28
+                },
+                "high_band": {
+                  "chirp_hits": 0,
+                  "chirp_total": 43,
+                  "trill_hits": 0,
+                  "trill_total": 4
+                },
+                "isolated": {
+                  "chirp_hits": 0,
+                  "chirp_total": 35,
+                  "trill_hits": 6,
+                  "trill_total": 53
+                },
+                "short": {
+                  "chirp_hits": 0,
+                  "chirp_total": 16
+                }
+              },
+              "timing": {
+                "median_abs_end_ms": 159.70000001834705,
+                "median_abs_start_ms": 121.30000000024665,
+                "median_iou": 0.5025797733591446,
+                "median_signed_end_ms": 159.70000001834705,
+                "median_signed_start_ms": -119.0999999998894
+              },
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.007194244604316547,
+                  "total": 834,
+                  "tp": 6
+                },
+                "trill": {
+                  "recall": 0.016666666666666666,
+                  "total": 240,
+                  "tp": 4
+                }
+              },
+              "tp": 19,
+              "unmatched": 1214,
+              "unmatched_per_hour": 9.84439619054486
+            },
+            "0.5": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.0035971223021582736,
+                  "total": 834,
+                  "tp": 3
+                },
+                "trill": {
+                  "recall": 0.029166666666666667,
+                  "total": 240,
+                  "tp": 7
+                }
+              },
+              "f2": 0.009043226623259178,
+              "precision": 0.008110300081103,
+              "recall": 0.00931098696461825,
+              "strata_by_type": {
+                "faint": {
+                  "chirp_hits": 0,
+                  "chirp_total": 78,
+                  "trill_hits": 0,
+                  "trill_total": 28
+                },
+                "high_band": {
+                  "chirp_hits": 0,
+                  "chirp_total": 43,
+                  "trill_hits": 0,
+                  "trill_total": 4
+                },
+                "isolated": {
+                  "chirp_hits": 0,
+                  "chirp_total": 35,
+                  "trill_hits": 6,
+                  "trill_total": 53
+                },
+                "short": {
+                  "chirp_hits": 0,
+                  "chirp_total": 16
+                }
+              },
+              "timing": {
+                "median_abs_end_ms": 108.53806299223834,
+                "median_abs_start_ms": 117.2999999998865,
+                "median_iou": 0.5514740519528658,
+                "median_signed_end_ms": 108.53806299223834,
+                "median_signed_start_ms": -117.2999999998865
+              },
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.0035971223021582736,
+                  "total": 834,
+                  "tp": 3
+                },
+                "trill": {
+                  "recall": 0.008333333333333333,
+                  "total": 240,
+                  "tp": 2
+                }
+              },
+              "tp": 10,
+              "unmatched": 1223,
+              "unmatched_per_hour": 9.9173777109031
+            }
+          }
+        },
+        "review_2": {
+          "budget": {
+            "actual": 247,
+            "requested": 247,
+            "shortfall": 0
+          },
+          "metrics": {
+            "0.3": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.0035971223021582736,
+                  "total": 834,
+                  "tp": 3
+                },
+                "trill": {
+                  "recall": 0.025,
+                  "total": 240,
+                  "tp": 6
+                }
+              },
+              "f2": 0.009905348888399735,
+              "precision": 0.03643724696356275,
+              "recall": 0.008379888268156424,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.0035971223021582736,
+                  "total": 834,
+                  "tp": 3
+                },
+                "trill": {
+                  "recall": 0.008333333333333333,
+                  "total": 240,
+                  "tp": 2
+                }
+              },
+              "tp": 9,
+              "unmatched": 238,
+              "unmatched_per_hour": 1.9299557605845772
+            },
+            "0.5": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.001199040767386091,
+                  "total": 834,
+                  "tp": 1
+                },
+                "trill": {
+                  "recall": 0.0125,
+                  "total": 240,
+                  "tp": 3
+                }
+              },
+              "f2": 0.004402377283733216,
+              "precision": 0.016194331983805668,
+              "recall": 0.0037243947858473,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.001199040767386091,
+                  "total": 834,
+                  "tp": 1
+                },
+                "trill": {
+                  "recall": 0.004166666666666667,
+                  "total": 240,
+                  "tp": 1
+                }
+              },
+              "tp": 4,
+              "unmatched": 243,
+              "unmatched_per_hour": 1.9705010496724884
+            }
+          }
+        },
+        "review_50": {
+          "budget": {
+            "actual": 6166,
+            "requested": 6166,
+            "shortfall": 0
+          },
+          "metrics": {
+            "0.3": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.013189448441247002,
+                  "total": 834,
+                  "tp": 11
+                },
+                "trill": {
+                  "recall": 0.14583333333333334,
+                  "total": 240,
+                  "tp": 35
+                }
+              },
+              "f2": 0.02198432422099025,
+              "precision": 0.007460265974699967,
+              "recall": 0.04283054003724395,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.013189448441247002,
+                  "total": 834,
+                  "tp": 11
+                },
+                "trill": {
+                  "recall": 0.075,
+                  "total": 240,
+                  "tp": 18
+                }
+              },
+              "tp": 46,
+              "unmatched": 6120,
+              "unmatched_per_hour": 49.62743384360341
+            },
+            "0.5": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.004796163069544364,
+                  "total": 834,
+                  "tp": 4
+                },
+                "trill": {
+                  "recall": 0.10416666666666667,
+                  "total": 240,
+                  "tp": 25
+                }
+              },
+              "f2": 0.01385968266105907,
+              "precision": 0.004703211157963023,
+              "recall": 0.027001862197392923,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.004796163069544364,
+                  "total": 834,
+                  "tp": 4
+                },
+                "trill": {
+                  "recall": 0.0375,
+                  "total": 240,
+                  "tp": 9
+                }
+              },
+              "tp": 29,
+              "unmatched": 6137,
+              "unmatched_per_hour": 49.76528782650231
+            }
+          }
+        }
+      },
+      "retrospective": {
+        "0.3": {
+          "equal_or_better_per_type": null,
+          "recall_above_90": null,
+          "reference_hits": [
+            473,
+            140
+          ]
+        },
+        "0.5": {
+          "equal_or_better_per_type": null,
+          "recall_above_90": null,
+          "reference_hits": [
+            424,
+            119
+          ]
+        }
+      },
+      "retrospective_grid_max_separate_type_hits": {
+        "0.3": [
+          347,
+          170
+        ],
+        "0.5": [
+          227,
+          102
+        ]
+      },
+      "target_changes": {
+        "f2": {
+          "archive_extent": {
+            "0.3": {
+              "gained": {
+                "chirp": 2,
+                "trill": 7
+              },
+              "lost": {
+                "chirp": 449,
+                "trill": 83
+              }
+            },
+            "0.5": {
+              "gained": {
+                "chirp": 3,
+                "trill": 14
+              },
+              "lost": {
+                "chirp": 407,
+                "trill": 84
+              }
+            }
+          },
+          "selected_geometry": {
+            "0.3": {
+              "gained": {
+                "chirp": 2,
+                "trill": 3
+              },
+              "lost": {
+                "chirp": 337,
+                "trill": 82
+              }
+            },
+            "0.5": {
+              "gained": {
+                "chirp": 5,
+                "trill": 9
+              },
+              "lost": {
+                "chirp": 307,
+                "trill": 80
+              }
+            }
+          }
+        },
+        "review_10": {
+          "archive_extent": {
+            "0.3": {
+              "gained": {
+                "trill": 3
+              },
+              "lost": {
+                "chirp": 236,
+                "trill": 78
+              }
+            },
+            "0.5": {
+              "gained": {
+                "trill": 3
+              },
+              "lost": {
+                "chirp": 197,
+                "trill": 64
+              }
+            }
+          },
+          "selected_geometry": {
+            "0.3": {
+              "gained": {},
+              "lost": {
+                "chirp": 264,
+                "trill": 101
+              }
+            },
+            "0.5": {
+              "gained": {
+                "trill": 1
+              },
+              "lost": {
+                "chirp": 236,
+                "trill": 90
+              }
+            }
+          }
+        }
+      }
+    },
+    "speed_1": {
+      "calibration_infeasibility": {
+        "recall_first": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "recall_match": [
+          "A",
+          "D"
+        ]
+      },
+      "ceilings": {
+        "decoded_cut_union": {
+          "0.3": {
+            "f2": 0.0015586563442624491,
+            "hits": [
+              541,
+              222
+            ],
+            "precision": 0.0003122793733948615,
+            "recalls": [
+              0.6486810551558753,
+              0.925
+            ],
+            "reviews": 2443325,
+            "totals": [
+              834,
+              240
+            ],
+            "tp": 763,
+            "unmatched": 2442562,
+            "unmatched_per_hour": 19806.87648102931
+          },
+          "0.5": {
+            "f2": 0.0010683843617945751,
+            "hits": [
+              340,
+              183
+            ],
+            "precision": 0.00021405257180276877,
+            "recalls": [
+              0.407673860911271,
+              0.7625
+            ],
+            "reviews": 2443325,
+            "totals": [
+              834,
+              240
+            ],
+            "tp": 523,
+            "unmatched": 2442802,
+            "unmatched_per_hour": 19808.82265490553
+          }
+        },
+        "labels_at_or_below_one_frame": {
+          "chirp": 0,
+          "trill": 0
+        },
+        "review_pool": {
+          "0.3": {
+            "f2": 0.0021506595817070845,
+            "hits": [
+              419,
+              203
+            ],
+            "precision": 0.00043141356608395777,
+            "recalls": [
+              0.5023980815347722,
+              0.8458333333333333
+            ],
+            "reviews": 1441772,
+            "totals": [
+              834,
+              240
+            ],
+            "tp": 622,
+            "unmatched": 1441150,
+            "unmatched_per_hour": 11686.368673808644
+          },
+          "0.5": {
+            "f2": 0.0010718721387929198,
+            "hits": [
+              169,
+              141
+            ],
+            "precision": 0.00021501319209972172,
+            "recalls": [
+              0.2026378896882494,
+              0.5875
+            ],
+            "reviews": 1441772,
+            "totals": [
+              834,
+              240
+            ],
+            "tp": 310,
+            "unmatched": 1441462,
+            "unmatched_per_hour": 11688.89869984773
+          }
+        },
+        "same_peak_suppressed": {
+          "0.3": {
+            "f2": 0.0021058283003139904,
+            "hits": [
+              422,
+              204
+            ],
+            "precision": 0.00042238648363252375,
+            "recalls": [
+              0.5059952038369304,
+              0.85
+            ],
+            "reviews": 1482055,
+            "totals": [
+              834,
+              240
+            ],
+            "tp": 626,
+            "unmatched": 1481429,
+            "unmatched_per_hour": 12012.993413643038
+          },
+          "0.5": {
+            "f2": 0.0010461862642135,
+            "hits": [
+              170,
+              141
+            ],
+            "precision": 0.0002098437642327714,
+            "recalls": [
+              0.2038369304556355,
+              0.5875
+            ],
+            "reviews": 1482055,
+            "totals": [
+              834,
+              240
+            ],
+            "tp": 311,
+            "unmatched": 1481744,
+            "unmatched_per_hour": 12015.547766855578
+          }
+        }
+      },
+      "points": {
+        "f2": {
+          "cross_stream_suppressed": 5,
+          "metrics": {
+            "0.3": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.027577937649880094,
+                  "total": 834,
+                  "tp": 23
+                },
+                "trill": {
+                  "recall": 0.22083333333333333,
+                  "total": 240,
+                  "tp": 53
+                }
+              },
+              "f2": 0.053124563120369075,
+              "precision": 0.026601330066503327,
+              "recall": 0.07076350093109869,
+              "strata_by_type": {
+                "faint": {
+                  "chirp_hits": 1,
+                  "chirp_total": 78,
+                  "trill_hits": 1,
+                  "trill_total": 28
+                },
+                "high_band": {
+                  "chirp_hits": 1,
+                  "chirp_total": 43,
+                  "trill_hits": 0,
+                  "trill_total": 4
+                },
+                "isolated": {
+                  "chirp_hits": 3,
+                  "chirp_total": 35,
+                  "trill_hits": 13,
+                  "trill_total": 53
+                },
+                "short": {
+                  "chirp_hits": 0,
+                  "chirp_total": 16
+                }
+              },
+              "timing": {
+                "median_abs_end_ms": 34.47509399151727,
+                "median_abs_start_ms": 45.100000000161344,
+                "median_iou": 0.6594811217617966,
+                "median_signed_end_ms": -30.89259498960928,
+                "median_signed_start_ms": 17.399999999952342
+              },
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.017985611510791366,
+                  "total": 834,
+                  "tp": 15
+                },
+                "trill": {
+                  "recall": 0.2125,
+                  "total": 240,
+                  "tp": 51
+                }
+              },
+              "tp": 76,
+              "unmatched": 2781,
+              "unmatched_per_hour": 22.551289790696256
+            },
+            "0.5": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.02158273381294964,
+                  "total": 834,
+                  "tp": 18
+                },
+                "trill": {
+                  "recall": 0.1625,
+                  "total": 240,
+                  "tp": 39
+                }
+              },
+              "f2": 0.03984342234027681,
+              "precision": 0.019950997549877492,
+              "recall": 0.05307262569832402,
+              "strata_by_type": {
+                "faint": {
+                  "chirp_hits": 1,
+                  "chirp_total": 78,
+                  "trill_hits": 0,
+                  "trill_total": 28
+                },
+                "high_band": {
+                  "chirp_hits": 1,
+                  "chirp_total": 43,
+                  "trill_hits": 0,
+                  "trill_total": 4
+                },
+                "isolated": {
+                  "chirp_hits": 2,
+                  "chirp_total": 35,
+                  "trill_hits": 11,
+                  "trill_total": 53
+                },
+                "short": {
+                  "chirp_hits": 0,
+                  "chirp_total": 16
+                }
+              },
+              "timing": {
+                "median_abs_end_ms": 32.39999997776977,
+                "median_abs_start_ms": 37.900000000036016,
+                "median_iou": 0.7679798826361548,
+                "median_signed_end_ms": -18.292593998467055,
+                "median_signed_start_ms": 13.399999999819556
+              },
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.015587529976019185,
+                  "total": 834,
+                  "tp": 13
+                },
+                "trill": {
+                  "recall": 0.1625,
+                  "total": 240,
+                  "tp": 39
+                }
+              },
+              "tp": 57,
+              "unmatched": 2800,
+              "unmatched_per_hour": 22.705361889230318
+            }
+          }
+        },
+        "f2_no_duration": {
+          "cross_stream_suppressed": 4,
+          "metrics": {
+            "0.3": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.03117505995203837,
+                  "total": 834,
+                  "tp": 26
+                },
+                "trill": {
+                  "recall": 0.22083333333333333,
+                  "total": 240,
+                  "tp": 53
+                }
+              },
+              "f2": 0.047418967587034816,
+              "precision": 0.019583539910758552,
+              "recall": 0.07355679702048418,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.017985611510791366,
+                  "total": 834,
+                  "tp": 15
+                },
+                "trill": {
+                  "recall": 0.2125,
+                  "total": 240,
+                  "tp": 51
+                }
+              },
+              "tp": 79,
+              "unmatched": 3955,
+              "unmatched_per_hour": 32.07132366853783
+            },
+            "0.5": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.02158273381294964,
+                  "total": 834,
+                  "tp": 18
+                },
+                "trill": {
+                  "recall": 0.15,
+                  "total": 240,
+                  "tp": 36
+                }
+              },
+              "f2": 0.03241296518607443,
+              "precision": 0.013386217154189391,
+              "recall": 0.05027932960893855,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.015587529976019185,
+                  "total": 834,
+                  "tp": 13
+                },
+                "trill": {
+                  "recall": 0.15,
+                  "total": 240,
+                  "tp": 36
+                }
+              },
+              "tp": 54,
+              "unmatched": 3980,
+              "unmatched_per_hour": 32.27405011397738
+            }
+          }
+        },
+        "release_0.5_corrected_edges": {
+          "cross_stream_suppressed": 0,
+          "metrics": {
+            "0.3": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.007194244604316547,
+                  "total": 834,
+                  "tp": 6
+                },
+                "trill": {
+                  "recall": 0.13333333333333333,
+                  "total": 240,
+                  "tp": 32
+                }
+              },
+              "f2": 0.039378238341968914,
+              "precision": 0.07183364839319471,
+              "recall": 0.035381750465549346,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.004796163069544364,
+                  "total": 834,
+                  "tp": 4
+                },
+                "trill": {
+                  "recall": 0.13333333333333333,
+                  "total": 240,
+                  "tp": 32
+                }
+              },
+              "tp": 38,
+              "unmatched": 491,
+              "unmatched_per_hour": 3.981547388432888
+            },
+            "0.5": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.002398081534772182,
+                  "total": 834,
+                  "tp": 2
+                },
+                "trill": {
+                  "recall": 0.09166666666666666,
+                  "total": 240,
+                  "tp": 22
+                }
+              },
+              "f2": 0.024870466321243522,
+              "precision": 0.045368620037807186,
+              "recall": 0.0223463687150838,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.001199040767386091,
+                  "total": 834,
+                  "tp": 1
+                },
+                "trill": {
+                  "recall": 0.09166666666666666,
+                  "total": 240,
+                  "tp": 22
+                }
+              },
+              "tp": 24,
+              "unmatched": 505,
+              "unmatched_per_hour": 4.09507419787904
+            }
+          }
+        },
+        "review_10": {
+          "budget": {
+            "actual": 1233,
+            "requested": 1233,
+            "shortfall": 0
+          },
+          "metrics": {
+            "0.3": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.005995203836930456,
+                  "total": 834,
+                  "tp": 5
+                },
+                "trill": {
+                  "recall": 0.1,
+                  "total": 240,
+                  "tp": 24
+                }
+              },
+              "f2": 0.02622535720745162,
+              "precision": 0.023519870235198703,
+              "recall": 0.027001862197392923,
+              "strata_by_type": {
+                "faint": {
+                  "chirp_hits": 0,
+                  "chirp_total": 78,
+                  "trill_hits": 0,
+                  "trill_total": 28
+                },
+                "high_band": {
+                  "chirp_hits": 0,
+                  "chirp_total": 43,
+                  "trill_hits": 0,
+                  "trill_total": 4
+                },
+                "isolated": {
+                  "chirp_hits": 1,
+                  "chirp_total": 35,
+                  "trill_hits": 8,
+                  "trill_total": 53
+                },
+                "short": {
+                  "chirp_hits": 0,
+                  "chirp_total": 16
+                }
+              },
+              "timing": {
+                "median_abs_end_ms": 171.88000000294323,
+                "median_abs_start_ms": 324.20000000047366,
+                "median_iou": 0.4855319149043229,
+                "median_signed_end_ms": 113.99999998411658,
+                "median_signed_start_ms": -219.40000000040527
+              },
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.004796163069544364,
+                  "total": 834,
+                  "tp": 4
+                },
+                "trill": {
+                  "recall": 0.09583333333333334,
+                  "total": 240,
+                  "tp": 23
+                }
+              },
+              "tp": 29,
+              "unmatched": 1204,
+              "unmatched_per_hour": 9.763305612369038
+            },
+            "0.5": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.001199040767386091,
+                  "total": 834,
+                  "tp": 1
+                },
+                "trill": {
+                  "recall": 0.05,
+                  "total": 240,
+                  "tp": 12
+                }
+              },
+              "f2": 0.011756194610236933,
+              "precision": 0.010543390105433901,
+              "recall": 0.012104283054003724,
+              "strata_by_type": {
+                "faint": {
+                  "chirp_hits": 0,
+                  "chirp_total": 78,
+                  "trill_hits": 0,
+                  "trill_total": 28
+                },
+                "high_band": {
+                  "chirp_hits": 0,
+                  "chirp_total": 43,
+                  "trill_hits": 0,
+                  "trill_total": 4
+                },
+                "isolated": {
+                  "chirp_hits": 0,
+                  "chirp_total": 35,
+                  "trill_hits": 4,
+                  "trill_total": 53
+                },
+                "short": {
+                  "chirp_hits": 0,
+                  "chirp_total": 16
+                }
+              },
+              "timing": {
+                "median_abs_end_ms": 171.88000000294323,
+                "median_abs_start_ms": 163.50000000011278,
+                "median_iou": 0.554862979997651,
+                "median_signed_end_ms": 117.40000002782836,
+                "median_signed_start_ms": -131.3000000000102
+              },
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.001199040767386091,
+                  "total": 834,
+                  "tp": 1
+                },
+                "trill": {
+                  "recall": 0.04583333333333333,
+                  "total": 240,
+                  "tp": 11
+                }
+              },
+              "tp": 13,
+              "unmatched": 1220,
+              "unmatched_per_hour": 9.893050537450353
+            }
+          }
+        },
+        "review_2": {
+          "budget": {
+            "actual": 247,
+            "requested": 247,
+            "shortfall": 0
+          },
+          "metrics": {
+            "0.3": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.004796163069544364,
+                  "total": 834,
+                  "tp": 4
+                },
+                "trill": {
+                  "recall": 0.029166666666666667,
+                  "total": 240,
+                  "tp": 7
+                }
+              },
+              "f2": 0.012106537530266344,
+              "precision": 0.044534412955465584,
+              "recall": 0.010242085661080074,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.004796163069544364,
+                  "total": 834,
+                  "tp": 4
+                },
+                "trill": {
+                  "recall": 0.025,
+                  "total": 240,
+                  "tp": 6
+                }
+              },
+              "tp": 11,
+              "unmatched": 236,
+              "unmatched_per_hour": 1.9137376449494126
+            },
+            "0.5": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.001199040767386091,
+                  "total": 834,
+                  "tp": 1
+                },
+                "trill": {
+                  "recall": 0.0125,
+                  "total": 240,
+                  "tp": 3
+                }
+              },
+              "f2": 0.004402377283733216,
+              "precision": 0.016194331983805668,
+              "recall": 0.0037243947858473,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.001199040767386091,
+                  "total": 834,
+                  "tp": 1
+                },
+                "trill": {
+                  "recall": 0.008333333333333333,
+                  "total": 240,
+                  "tp": 2
+                }
+              },
+              "tp": 4,
+              "unmatched": 243,
+              "unmatched_per_hour": 1.9705010496724884
+            }
+          }
+        },
+        "review_50": {
+          "budget": {
+            "actual": 6166,
+            "requested": 6166,
+            "shortfall": 0
+          },
+          "metrics": {
+            "0.3": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.013189448441247002,
+                  "total": 834,
+                  "tp": 11
+                },
+                "trill": {
+                  "recall": 0.1875,
+                  "total": 240,
+                  "tp": 45
+                }
+              },
+              "f2": 0.02676352513859683,
+              "precision": 0.009082062925721699,
+              "recall": 0.0521415270018622,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.008393285371702638,
+                  "total": 834,
+                  "tp": 7
+                },
+                "trill": {
+                  "recall": 0.17916666666666667,
+                  "total": 240,
+                  "tp": 43
+                }
+              },
+              "tp": 56,
+              "unmatched": 6110,
+              "unmatched_per_hour": 49.54634326542759
+            },
+            "0.5": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.002398081534772182,
+                  "total": 834,
+                  "tp": 2
+                },
+                "trill": {
+                  "recall": 0.1125,
+                  "total": 240,
+                  "tp": 27
+                }
+              },
+              "f2": 0.01385968266105907,
+              "precision": 0.004703211157963023,
+              "recall": 0.027001862197392923,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.002398081534772182,
+                  "total": 834,
+                  "tp": 2
+                },
+                "trill": {
+                  "recall": 0.09583333333333334,
+                  "total": 240,
+                  "tp": 23
+                }
+              },
+              "tp": 29,
+              "unmatched": 6137,
+              "unmatched_per_hour": 49.76528782650231
+            }
+          }
+        }
+      },
+      "retrospective": {
+        "0.3": {
+          "equal_or_better_per_type": null,
+          "recall_above_90": null,
+          "reference_hits": [
+            473,
+            140
+          ]
+        },
+        "0.5": {
+          "equal_or_better_per_type": null,
+          "recall_above_90": null,
+          "reference_hits": [
+            424,
+            119
+          ]
+        }
+      },
+      "retrospective_grid_max_separate_type_hits": {
+        "0.3": [
+          367,
+          167
+        ],
+        "0.5": [
+          190,
+          107
+        ]
+      },
+      "target_changes": {
+        "f2": {
+          "archive_extent": {
+            "0.3": {
+              "gained": {
+                "chirp": 1,
+                "trill": 4
+              },
+              "lost": {
+                "chirp": 451,
+                "trill": 91
+              }
+            },
+            "0.5": {
+              "gained": {
+                "chirp": 4,
+                "trill": 7
+              },
+              "lost": {
+                "chirp": 410,
+                "trill": 87
+              }
+            }
+          },
+          "selected_geometry": {
+            "0.3": {
+              "gained": {
+                "chirp": 2,
+                "trill": 3
+              },
+              "lost": {
+                "chirp": 340,
+                "trill": 93
+              }
+            },
+            "0.5": {
+              "gained": {
+                "chirp": 5,
+                "trill": 4
+              },
+              "lost": {
+                "chirp": 309,
+                "trill": 85
+              }
+            }
+          }
+        },
+        "review_10": {
+          "archive_extent": {
+            "0.3": {
+              "gained": {
+                "trill": 10
+              },
+              "lost": {
+                "chirp": 237,
+                "trill": 74
+              }
+            },
+            "0.5": {
+              "gained": {
+                "trill": 7
+              },
+              "lost": {
+                "chirp": 199,
+                "trill": 63
+              }
+            }
+          },
+          "selected_geometry": {
+            "0.3": {
+              "gained": {
+                "chirp": 1,
+                "trill": 6
+              },
+              "lost": {
+                "chirp": 266,
+                "trill": 96
+              }
+            },
+            "0.5": {
+              "gained": {
+                "trill": 6
+              },
+              "lost": {
+                "chirp": 238,
+                "trill": 90
+              }
+            }
+          }
+        }
+      }
+    },
+    "speed_2": {
+      "calibration_infeasibility": {
+        "recall_first": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "recall_match": [
+          "A",
+          "D"
+        ]
+      },
+      "ceilings": {
+        "decoded_cut_union": {
+          "0.3": {
+            "f2": 0.001733891564544686,
+            "hits": [
+              614,
+              219
+            ],
+            "precision": 0.00034739961172984573,
+            "recalls": [
+              0.7362110311750599,
+              0.9125
+            ],
+            "reviews": 2397815,
+            "totals": [
+              834,
+              240
+            ],
+            "tp": 833,
+            "unmatched": 2396982,
+            "unmatched_per_hour": 19437.26562570391
+          },
+          "0.5": {
+            "f2": 0.0012509829895454457,
+            "hits": [
+              415,
+              186
+            ],
+            "precision": 0.00025064485792273384,
+            "recalls": [
+              0.49760191846522783,
+              0.775
+            ],
+            "reviews": 2397815,
+            "totals": [
+              834,
+              240
+            ],
+            "tp": 601,
+            "unmatched": 2397214,
+            "unmatched_per_hour": 19439.14692711759
+          }
+        },
+        "labels_at_or_below_one_frame": {
+          "chirp": 0,
+          "trill": 0
+        },
+        "review_pool": {
+          "0.3": {
+            "f2": 0.0018202558852241214,
+            "hits": [
+              364,
+              198
+            ],
+            "precision": 0.0003650671054400845,
+            "recalls": [
+              0.4364508393285372,
+              0.825
+            ],
+            "reviews": 1539443,
+            "totals": [
+              834,
+              240
+            ],
+            "tp": 562,
+            "unmatched": 1538881,
+            "unmatched_per_hour": 12478.875003378773
+          },
+          "0.5": {
+            "f2": 0.000987861290023767,
+            "hits": [
+              179,
+              126
+            ],
+            "precision": 0.0001981236070448857,
+            "recalls": [
+              0.2146282973621103,
+              0.525
+            ],
+            "reviews": 1539443,
+            "totals": [
+              834,
+              240
+            ],
+            "tp": 305,
+            "unmatched": 1539138,
+            "unmatched_per_hour": 12480.959031237893
+          }
+        },
+        "same_peak_suppressed": {
+          "0.3": {
+            "f2": 0.0017837951697103989,
+            "hits": [
+              365,
+              199
+            ],
+            "precision": 0.0003577311472831144,
+            "recalls": [
+              0.43764988009592326,
+              0.8291666666666667
+            ],
+            "reviews": 1576603,
+            "totals": [
+              834,
+              240
+            ],
+            "tp": 564,
+            "unmatched": 1576039,
+            "unmatched_per_hour": 12780.191373764495
+          },
+          "0.5": {
+            "f2": 0.0009709665196827881,
+            "hits": [
+              181,
+              126
+            ],
+            "precision": 0.00019472245073743992,
+            "recalls": [
+              0.2170263788968825,
+              0.525
+            ],
+            "reviews": 1576603,
+            "totals": [
+              834,
+              240
+            ],
+            "tp": 307,
+            "unmatched": 1576296,
+            "unmatched_per_hour": 12782.275401623614
+          }
+        }
+      },
+      "points": {
+        "f2": {
+          "cross_stream_suppressed": 3,
+          "metrics": {
+            "0.3": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.04196642685851319,
+                  "total": 834,
+                  "tp": 35
+                },
+                "trill": {
+                  "recall": 0.275,
+                  "total": 240,
+                  "tp": 66
+                }
+              },
+              "f2": 0.055191256830601096,
+              "precision": 0.02080758137618459,
+              "recall": 0.09404096834264432,
+              "strata_by_type": {
+                "faint": {
+                  "chirp_hits": 0,
+                  "chirp_total": 78,
+                  "trill_hits": 1,
+                  "trill_total": 28
+                },
+                "high_band": {
+                  "chirp_hits": 3,
+                  "chirp_total": 43,
+                  "trill_hits": 0,
+                  "trill_total": 4
+                },
+                "isolated": {
+                  "chirp_hits": 4,
+                  "chirp_total": 35,
+                  "trill_hits": 17,
+                  "trill_total": 53
+                },
+                "short": {
+                  "chirp_hits": 0,
+                  "chirp_total": 16
+                }
+              },
+              "timing": {
+                "median_abs_end_ms": 42.49999999206011,
+                "median_abs_start_ms": 43.70000000017171,
+                "median_iou": 0.6791618583513355,
+                "median_signed_end_ms": -27.337897001643796,
+                "median_signed_start_ms": 18.499999999903594
+              },
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.03477218225419664,
+                  "total": 834,
+                  "tp": 29
+                },
+                "trill": {
+                  "recall": 0.26666666666666666,
+                  "total": 240,
+                  "tp": 64
+                }
+              },
+              "tp": 101,
+              "unmatched": 4753,
+              "unmatched_per_hour": 38.54235180696847
+            },
+            "0.5": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.03477218225419664,
+                  "total": 834,
+                  "tp": 29
+                },
+                "trill": {
+                  "recall": 0.21666666666666667,
+                  "total": 240,
+                  "tp": 52
+                }
+              },
+              "f2": 0.04426229508196721,
+              "precision": 0.01668726823238566,
+              "recall": 0.07541899441340782,
+              "strata_by_type": {
+                "faint": {
+                  "chirp_hits": 0,
+                  "chirp_total": 78,
+                  "trill_hits": 1,
+                  "trill_total": 28
+                },
+                "high_band": {
+                  "chirp_hits": 3,
+                  "chirp_total": 43,
+                  "trill_hits": 0,
+                  "trill_total": 4
+                },
+                "isolated": {
+                  "chirp_hits": 4,
+                  "chirp_total": 35,
+                  "trill_hits": 15,
+                  "trill_total": 53
+                },
+                "short": {
+                  "chirp_hits": 0,
+                  "chirp_total": 16
+                }
+              },
+              "timing": {
+                "median_abs_end_ms": 34.90354802056572,
+                "median_abs_start_ms": 43.49999999999454,
+                "median_iou": 0.7200941643669125,
+                "median_signed_end_ms": -20.944677990883065,
+                "median_signed_start_ms": 7.2999999999865395
+              },
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.027577937649880094,
+                  "total": 834,
+                  "tp": 23
+                },
+                "trill": {
+                  "recall": 0.20833333333333334,
+                  "total": 240,
+                  "tp": 50
+                }
+              },
+              "tp": 81,
+              "unmatched": 4773,
+              "unmatched_per_hour": 38.70453296332011
+            }
+          }
+        },
+        "f2_no_duration": {
+          "cross_stream_suppressed": 2,
+          "metrics": {
+            "0.3": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.0407673860911271,
+                  "total": 834,
+                  "tp": 34
+                },
+                "trill": {
+                  "recall": 0.275,
+                  "total": 240,
+                  "tp": 66
+                }
+              },
+              "f2": 0.028873361436738465,
+              "precision": 0.007679901697258275,
+              "recall": 0.0931098696461825,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.03237410071942446,
+                  "total": 834,
+                  "tp": 27
+                },
+                "trill": {
+                  "recall": 0.2708333333333333,
+                  "total": 240,
+                  "tp": 65
+                }
+              },
+              "tp": 100,
+              "unmatched": 12921,
+              "unmatched_per_hour": 104.77713606098034
+            },
+            "0.5": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.03117505995203837,
+                  "total": 834,
+                  "tp": 26
+                },
+                "trill": {
+                  "recall": 0.225,
+                  "total": 240,
+                  "tp": 54
+                }
+              },
+              "f2": 0.023098689149390773,
+              "precision": 0.00614392135780662,
+              "recall": 0.074487895716946,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.026378896882494004,
+                  "total": 834,
+                  "tp": 22
+                },
+                "trill": {
+                  "recall": 0.21666666666666667,
+                  "total": 240,
+                  "tp": 52
+                }
+              },
+              "tp": 80,
+              "unmatched": 12941,
+              "unmatched_per_hour": 104.93931721733199
+            }
+          }
+        },
+        "release_0.5_corrected_edges": {
+          "cross_stream_suppressed": 0,
+          "metrics": {
+            "0.3": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.007194244604316547,
+                  "total": 834,
+                  "tp": 6
+                },
+                "trill": {
+                  "recall": 0.1625,
+                  "total": 240,
+                  "tp": 39
+                }
+              },
+              "f2": 0.04495504495504495,
+              "precision": 0.06346967559943582,
+              "recall": 0.04189944134078212,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.007194244604316547,
+                  "total": 834,
+                  "tp": 6
+                },
+                "trill": {
+                  "recall": 0.15833333333333333,
+                  "total": 240,
+                  "tp": 38
+                }
+              },
+              "tp": 45,
+              "unmatched": 664,
+              "unmatched_per_hour": 5.3844143908746185
+            },
+            "0.5": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.007194244604316547,
+                  "total": 834,
+                  "tp": 6
+                },
+                "trill": {
+                  "recall": 0.12083333333333333,
+                  "total": 240,
+                  "tp": 29
+                }
+              },
+              "f2": 0.03496503496503497,
+              "precision": 0.04936530324400564,
+              "recall": 0.032588454376163874,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.007194244604316547,
+                  "total": 834,
+                  "tp": 6
+                },
+                "trill": {
+                  "recall": 0.12083333333333333,
+                  "total": 240,
+                  "tp": 29
+                }
+              },
+              "tp": 35,
+              "unmatched": 674,
+              "unmatched_per_hour": 5.465504969050441
+            }
+          }
+        },
+        "review_10": {
+          "budget": {
+            "actual": 1233,
+            "requested": 1233,
+            "shortfall": 0
+          },
+          "metrics": {
+            "0.3": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.008393285371702638,
+                  "total": 834,
+                  "tp": 7
+                },
+                "trill": {
+                  "recall": 0.058333333333333334,
+                  "total": 240,
+                  "tp": 14
+                }
+              },
+              "f2": 0.018990775908844276,
+              "precision": 0.0170316301703163,
+              "recall": 0.019553072625698324,
+              "strata_by_type": {
+                "faint": {
+                  "chirp_hits": 0,
+                  "chirp_total": 78,
+                  "trill_hits": 0,
+                  "trill_total": 28
+                },
+                "high_band": {
+                  "chirp_hits": 0,
+                  "chirp_total": 43,
+                  "trill_hits": 0,
+                  "trill_total": 4
+                },
+                "isolated": {
+                  "chirp_hits": 0,
+                  "chirp_total": 35,
+                  "trill_hits": 6,
+                  "trill_total": 53
+                },
+                "short": {
+                  "chirp_hits": 0,
+                  "chirp_total": 16
+                }
+              },
+              "timing": {
+                "median_abs_end_ms": 159.70000001834705,
+                "median_abs_start_ms": 119.0999999998894,
+                "median_iou": 0.48306455234864387,
+                "median_signed_end_ms": 159.70000001834705,
+                "median_signed_start_ms": -115.49999999988358
+              },
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.008393285371702638,
+                  "total": 834,
+                  "tp": 7
+                },
+                "trill": {
+                  "recall": 0.016666666666666666,
+                  "total": 240,
+                  "tp": 4
+                }
+              },
+              "tp": 21,
+              "unmatched": 1212,
+              "unmatched_per_hour": 9.828178074909696
+            },
+            "0.5": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.0035971223021582736,
+                  "total": 834,
+                  "tp": 3
+                },
+                "trill": {
+                  "recall": 0.029166666666666667,
+                  "total": 240,
+                  "tp": 7
+                }
+              },
+              "f2": 0.009043226623259178,
+              "precision": 0.008110300081103,
+              "recall": 0.00931098696461825,
+              "strata_by_type": {
+                "faint": {
+                  "chirp_hits": 0,
+                  "chirp_total": 78,
+                  "trill_hits": 0,
+                  "trill_total": 28
+                },
+                "high_band": {
+                  "chirp_hits": 0,
+                  "chirp_total": 43,
+                  "trill_hits": 0,
+                  "trill_total": 4
+                },
+                "isolated": {
+                  "chirp_hits": 0,
+                  "chirp_total": 35,
+                  "trill_hits": 5,
+                  "trill_total": 53
+                },
+                "short": {
+                  "chirp_hits": 0,
+                  "chirp_total": 16
+                }
+              },
+              "timing": {
+                "median_abs_end_ms": 108.53806299223834,
+                "median_abs_start_ms": 112.54999999982829,
+                "median_iou": 0.6051135950037025,
+                "median_signed_end_ms": 108.53806299223834,
+                "median_signed_start_ms": -112.54999999982829
+              },
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.0035971223021582736,
+                  "total": 834,
+                  "tp": 3
+                },
+                "trill": {
+                  "recall": 0.008333333333333333,
+                  "total": 240,
+                  "tp": 2
+                }
+              },
+              "tp": 10,
+              "unmatched": 1223,
+              "unmatched_per_hour": 9.9173777109031
+            }
+          }
+        },
+        "review_2": {
+          "budget": {
+            "actual": 247,
+            "requested": 247,
+            "shortfall": 0
+          },
+          "metrics": {
+            "0.3": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.004796163069544364,
+                  "total": 834,
+                  "tp": 4
+                },
+                "trill": {
+                  "recall": 0.025,
+                  "total": 240,
+                  "tp": 6
+                }
+              },
+              "f2": 0.01100594320933304,
+              "precision": 0.04048582995951417,
+              "recall": 0.00931098696461825,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.004796163069544364,
+                  "total": 834,
+                  "tp": 4
+                },
+                "trill": {
+                  "recall": 0.008333333333333333,
+                  "total": 240,
+                  "tp": 2
+                }
+              },
+              "tp": 10,
+              "unmatched": 237,
+              "unmatched_per_hour": 1.921846702766995
+            },
+            "0.5": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.001199040767386091,
+                  "total": 834,
+                  "tp": 1
+                },
+                "trill": {
+                  "recall": 0.0125,
+                  "total": 240,
+                  "tp": 3
+                }
+              },
+              "f2": 0.004402377283733216,
+              "precision": 0.016194331983805668,
+              "recall": 0.0037243947858473,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.001199040767386091,
+                  "total": 834,
+                  "tp": 1
+                },
+                "trill": {
+                  "recall": 0.004166666666666667,
+                  "total": 240,
+                  "tp": 1
+                }
+              },
+              "tp": 4,
+              "unmatched": 243,
+              "unmatched_per_hour": 1.9705010496724884
+            }
+          }
+        },
+        "review_50": {
+          "budget": {
+            "actual": 6166,
+            "requested": 6166,
+            "shortfall": 0
+          },
+          "metrics": {
+            "0.3": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.016786570743405275,
+                  "total": 834,
+                  "tp": 14
+                },
+                "trill": {
+                  "recall": 0.15,
+                  "total": 240,
+                  "tp": 36
+                }
+              },
+              "f2": 0.02389600458803288,
+              "precision": 0.008108984755108661,
+              "recall": 0.04655493482309125,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.016786570743405275,
+                  "total": 834,
+                  "tp": 14
+                },
+                "trill": {
+                  "recall": 0.0625,
+                  "total": 240,
+                  "tp": 15
+                }
+              },
+              "tp": 50,
+              "unmatched": 6116,
+              "unmatched_per_hour": 49.59499761233308
+            },
+            "0.5": {
+              "by_type": {
+                "chirp": {
+                  "recall": 0.004796163069544364,
+                  "total": 834,
+                  "tp": 4
+                },
+                "trill": {
+                  "recall": 0.10416666666666667,
+                  "total": 240,
+                  "tp": 25
+                }
+              },
+              "f2": 0.01385968266105907,
+              "precision": 0.004703211157963023,
+              "recall": 0.027001862197392923,
+              "timing_and_type": {
+                "chirp": {
+                  "recall": 0.004796163069544364,
+                  "total": 834,
+                  "tp": 4
+                },
+                "trill": {
+                  "recall": 0.029166666666666667,
+                  "total": 240,
+                  "tp": 7
+                }
+              },
+              "tp": 29,
+              "unmatched": 6137,
+              "unmatched_per_hour": 49.76528782650231
+            }
+          }
+        }
+      },
+      "retrospective": {
+        "0.3": {
+          "equal_or_better_per_type": null,
+          "recall_above_90": null,
+          "reference_hits": [
+            473,
+            140
+          ]
+        },
+        "0.5": {
+          "equal_or_better_per_type": null,
+          "recall_above_90": null,
+          "reference_hits": [
+            424,
+            119
+          ]
+        }
+      },
+      "retrospective_grid_max_separate_type_hits": {
+        "0.3": [
+          385,
+          169
+        ],
+        "0.5": [
+          265,
+          106
+        ]
+      },
+      "target_changes": {
+        "f2": {
+          "archive_extent": {
+            "0.3": {
+              "gained": {
+                "chirp": 1,
+                "trill": 7
+              },
+              "lost": {
+                "chirp": 439,
+                "trill": 81
+              }
+            },
+            "0.5": {
+              "gained": {
+                "chirp": 1,
+                "trill": 14
+              },
+              "lost": {
+                "chirp": 396,
+                "trill": 81
+              }
+            }
+          },
+          "selected_geometry": {
+            "0.3": {
+              "gained": {
+                "chirp": 2,
+                "trill": 4
+              },
+              "lost": {
+                "chirp": 328,
+                "trill": 81
+              }
+            },
+            "0.5": {
+              "gained": {
+                "chirp": 4,
+                "trill": 10
+              },
+              "lost": {
+                "chirp": 297,
+                "trill": 78
+              }
+            }
+          }
+        },
+        "review_10": {
+          "archive_extent": {
+            "0.3": {
+              "gained": {
+                "trill": 2
+              },
+              "lost": {
+                "chirp": 235,
+                "trill": 76
+              }
+            },
+            "0.5": {
+              "gained": {
+                "trill": 2
+              },
+              "lost": {
+                "chirp": 197,
+                "trill": 63
+              }
+            }
+          },
+          "selected_geometry": {
+            "0.3": {
+              "gained": {},
+              "lost": {
+                "chirp": 263,
+                "trill": 100
+              }
+            },
+            "0.5": {
+              "gained": {},
+              "lost": {
+                "chirp": 236,
+                "trill": 89
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "exposure": {
+    "by_type": {
+      "chirp": 834,
+      "trill": 240
+    },
+    "files": 150,
+    "files_with_targets": 49,
+    "seconds": 443948.0
+  },
+  "selected_and_controls_by_date": {
+    "archive_extent": {
+      "f2": {
+        "0.3": {
+          "20260408": {
+            "hits": [
+              0,
+              1
+            ],
+            "reviews": 50,
+            "totals": [
+              0,
+              1
+            ],
+            "unmatched": 49
+          },
+          "20260409": {
+            "hits": [
+              3,
+              8
+            ],
+            "reviews": 111,
+            "totals": [
+              30,
+              48
+            ],
+            "unmatched": 100
+          },
+          "20260410": {
+            "hits": [
+              20,
+              10
+            ],
+            "reviews": 168,
+            "totals": [
+              35,
+              27
+            ],
+            "unmatched": 138
+          },
+          "20260411": {
+            "hits": [
+              187,
+              40
+            ],
+            "reviews": 633,
+            "totals": [
+              326,
+              59
+            ],
+            "unmatched": 406
+          },
+          "20260412": {
+            "hits": [
+              0,
+              37
+            ],
+            "reviews": 744,
+            "totals": [
+              0,
+              46
+            ],
+            "unmatched": 707
+          },
+          "20260413": {
+            "hits": [
+              107,
+              13
+            ],
+            "reviews": 614,
+            "totals": [
+              157,
+              15
+            ],
+            "unmatched": 494
+          },
+          "20260414": {
+            "hits": [
+              48,
+              19
+            ],
+            "reviews": 611,
+            "totals": [
+              119,
+              26
+            ],
+            "unmatched": 544
+          },
+          "20260415": {
+            "hits": [
+              108,
+              12
+            ],
+            "reviews": 370,
+            "totals": [
+              167,
+              18
+            ],
+            "unmatched": 250
+          }
+        },
+        "0.5": {
+          "20260408": {
+            "hits": [
+              0,
+              1
+            ],
+            "reviews": 50,
+            "totals": [
+              0,
+              1
+            ],
+            "unmatched": 49
+          },
+          "20260409": {
+            "hits": [
+              3,
+              8
+            ],
+            "reviews": 111,
+            "totals": [
+              30,
+              48
+            ],
+            "unmatched": 100
+          },
+          "20260410": {
+            "hits": [
+              18,
+              8
+            ],
+            "reviews": 168,
+            "totals": [
+              35,
+              27
+            ],
+            "unmatched": 142
+          },
+          "20260411": {
+            "hits": [
+              173,
+              36
+            ],
+            "reviews": 633,
+            "totals": [
+              326,
+              59
+            ],
+            "unmatched": 424
+          },
+          "20260412": {
+            "hits": [
+              0,
+              29
+            ],
+            "reviews": 744,
+            "totals": [
+              0,
+              46
+            ],
+            "unmatched": 715
+          },
+          "20260413": {
+            "hits": [
+              92,
+              9
+            ],
+            "reviews": 614,
+            "totals": [
+              157,
+              15
+            ],
+            "unmatched": 513
+          },
+          "20260414": {
+            "hits": [
+              41,
+              17
+            ],
+            "reviews": 611,
+            "totals": [
+              119,
+              26
+            ],
+            "unmatched": 553
+          },
+          "20260415": {
+            "hits": [
+              97,
+              11
+            ],
+            "reviews": 370,
+            "totals": [
+              167,
+              18
+            ],
+            "unmatched": 262
+          }
+        }
+      },
+      "review_10": {
+        "0.3": {
+          "20260408": {
+            "hits": [
+              0,
+              1
+            ],
+            "reviews": 8,
+            "totals": [
+              0,
+              1
+            ],
+            "unmatched": 7
+          },
+          "20260409": {
+            "hits": [
+              1,
+              3
+            ],
+            "reviews": 26,
+            "totals": [
+              30,
+              48
+            ],
+            "unmatched": 22
+          },
+          "20260410": {
+            "hits": [
+              11,
+              2
+            ],
+            "reviews": 51,
+            "totals": [
+              35,
+              27
+            ],
+            "unmatched": 38
+          },
+          "20260411": {
+            "hits": [
+              111,
+              26
+            ],
+            "reviews": 334,
+            "totals": [
+              326,
+              59
+            ],
+            "unmatched": 197
+          },
+          "20260412": {
+            "hits": [
+              0,
+              28
+            ],
+            "reviews": 352,
+            "totals": [
+              0,
+              46
+            ],
+            "unmatched": 324
+          },
+          "20260413": {
+            "hits": [
+              79,
+              11
+            ],
+            "reviews": 257,
+            "totals": [
+              157,
+              15
+            ],
+            "unmatched": 167
+          },
+          "20260414": {
+            "hits": [
+              6,
+              11
+            ],
+            "reviews": 124,
+            "totals": [
+              119,
+              26
+            ],
+            "unmatched": 107
+          },
+          "20260415": {
+            "hits": [
+              34,
+              6
+            ],
+            "reviews": 81,
+            "totals": [
+              167,
+              18
+            ],
+            "unmatched": 41
+          }
+        },
+        "0.5": {
+          "20260408": {
+            "hits": [
+              0,
+              0
+            ],
+            "reviews": 8,
+            "totals": [
+              0,
+              1
+            ],
+            "unmatched": 8
+          },
+          "20260409": {
+            "hits": [
+              1,
+              3
+            ],
+            "reviews": 26,
+            "totals": [
+              30,
+              48
+            ],
+            "unmatched": 22
+          },
+          "20260410": {
+            "hits": [
+              10,
+              0
+            ],
+            "reviews": 51,
+            "totals": [
+              35,
+              27
+            ],
+            "unmatched": 41
+          },
+          "20260411": {
+            "hits": [
+              92,
+              24
+            ],
+            "reviews": 334,
+            "totals": [
+              326,
+              59
+            ],
+            "unmatched": 218
+          },
+          "20260412": {
+            "hits": [
+              0,
+              21
+            ],
+            "reviews": 352,
+            "totals": [
+              0,
+              46
+            ],
+            "unmatched": 331
+          },
+          "20260413": {
+            "hits": [
+              63,
+              8
+            ],
+            "reviews": 257,
+            "totals": [
+              157,
+              15
+            ],
+            "unmatched": 186
+          },
+          "20260414": {
+            "hits": [
+              4,
+              7
+            ],
+            "reviews": 124,
+            "totals": [
+              119,
+              26
+            ],
+            "unmatched": 113
+          },
+          "20260415": {
+            "hits": [
+              30,
+              5
+            ],
+            "reviews": 81,
+            "totals": [
+              167,
+              18
+            ],
+            "unmatched": 46
+          }
+        }
+      }
+    },
+    "selected": {
+      "f2": {
+        "0.3": {
+          "20260408": {
+            "hits": [
+              0,
+              1
+            ],
+            "reviews": 178,
+            "totals": [
+              0,
+              1
+            ],
+            "unmatched": 177
+          },
+          "20260409": {
+            "hits": [
+              1,
+              4
+            ],
+            "reviews": 105,
+            "totals": [
+              30,
+              48
+            ],
+            "unmatched": 100
+          },
+          "20260410": {
+            "hits": [
+              3,
+              8
+            ],
+            "reviews": 204,
+            "totals": [
+              35,
+              27
+            ],
+            "unmatched": 193
+          },
+          "20260411": {
+            "hits": [
+              1,
+              12
+            ],
+            "reviews": 215,
+            "totals": [
+              326,
+              59
+            ],
+            "unmatched": 202
+          },
+          "20260412": {
+            "hits": [
+              0,
+              21
+            ],
+            "reviews": 2881,
+            "totals": [
+              0,
+              46
+            ],
+            "unmatched": 2860
+          },
+          "20260413": {
+            "hits": [
+              16,
+              5
+            ],
+            "reviews": 373,
+            "totals": [
+              157,
+              15
+            ],
+            "unmatched": 352
+          },
+          "20260414": {
+            "hits": [
+              0,
+              7
+            ],
+            "reviews": 107,
+            "totals": [
+              119,
+              26
+            ],
+            "unmatched": 100
+          },
+          "20260415": {
+            "hits": [
+              5,
+              6
+            ],
+            "reviews": 530,
+            "totals": [
+              167,
+              18
+            ],
+            "unmatched": 519
+          }
+        },
+        "0.5": {
+          "20260408": {
+            "hits": [
+              0,
+              0
+            ],
+            "reviews": 178,
+            "totals": [
+              0,
+              1
+            ],
+            "unmatched": 178
+          },
+          "20260409": {
+            "hits": [
+              1,
+              3
+            ],
+            "reviews": 105,
+            "totals": [
+              30,
+              48
+            ],
+            "unmatched": 101
+          },
+          "20260410": {
+            "hits": [
+              3,
+              6
+            ],
+            "reviews": 204,
+            "totals": [
+              35,
+              27
+            ],
+            "unmatched": 195
+          },
+          "20260411": {
+            "hits": [
+              0,
+              8
+            ],
+            "reviews": 215,
+            "totals": [
+              326,
+              59
+            ],
+            "unmatched": 207
+          },
+          "20260412": {
+            "hits": [
+              0,
+              16
+            ],
+            "reviews": 2881,
+            "totals": [
+              0,
+              46
+            ],
+            "unmatched": 2865
+          },
+          "20260413": {
+            "hits": [
+              11,
+              3
+            ],
+            "reviews": 373,
+            "totals": [
+              157,
+              15
+            ],
+            "unmatched": 359
+          },
+          "20260414": {
+            "hits": [
+              0,
+              7
+            ],
+            "reviews": 107,
+            "totals": [
+              119,
+              26
+            ],
+            "unmatched": 100
+          },
+          "20260415": {
+            "hits": [
+              5,
+              6
+            ],
+            "reviews": 530,
+            "totals": [
+              167,
+              18
+            ],
+            "unmatched": 519
+          }
+        }
+      },
+      "review_10": {
+        "0.3": {
+          "20260408": {
+            "hits": [
+              0,
+              0
+            ],
+            "reviews": 32,
+            "totals": [
+              0,
+              1
+            ],
+            "unmatched": 32
+          },
+          "20260409": {
+            "hits": [
+              0,
+              2
+            ],
+            "reviews": 197,
+            "totals": [
+              30,
+              48
+            ],
+            "unmatched": 195
+          },
+          "20260410": {
+            "hits": [
+              0,
+              0
+            ],
+            "reviews": 212,
+            "totals": [
+              35,
+              27
+            ],
+            "unmatched": 212
+          },
+          "20260411": {
+            "hits": [
+              0,
+              4
+            ],
+            "reviews": 13,
+            "totals": [
+              326,
+              59
+            ],
+            "unmatched": 9
+          },
+          "20260412": {
+            "hits": [
+              0,
+              5
+            ],
+            "reviews": 167,
+            "totals": [
+              0,
+              46
+            ],
+            "unmatched": 162
+          },
+          "20260413": {
+            "hits": [
+              6,
+              0
+            ],
+            "reviews": 307,
+            "totals": [
+              157,
+              15
+            ],
+            "unmatched": 301
+          },
+          "20260414": {
+            "hits": [
+              0,
+              1
+            ],
+            "reviews": 158,
+            "totals": [
+              119,
+              26
+            ],
+            "unmatched": 157
+          },
+          "20260415": {
+            "hits": [
+              0,
+              1
+            ],
+            "reviews": 147,
+            "totals": [
+              167,
+              18
+            ],
+            "unmatched": 146
+          }
+        },
+        "0.5": {
+          "20260408": {
+            "hits": [
+              0,
+              0
+            ],
+            "reviews": 32,
+            "totals": [
+              0,
+              1
+            ],
+            "unmatched": 32
+          },
+          "20260409": {
+            "hits": [
+              0,
+              1
+            ],
+            "reviews": 197,
+            "totals": [
+              30,
+              48
+            ],
+            "unmatched": 196
+          },
+          "20260410": {
+            "hits": [
+              0,
+              0
+            ],
+            "reviews": 212,
+            "totals": [
+              35,
+              27
+            ],
+            "unmatched": 212
+          },
+          "20260411": {
+            "hits": [
+              0,
+              3
+            ],
+            "reviews": 13,
+            "totals": [
+              326,
+              59
+            ],
+            "unmatched": 10
+          },
+          "20260412": {
+            "hits": [
+              0,
+              2
+            ],
+            "reviews": 167,
+            "totals": [
+              0,
+              46
+            ],
+            "unmatched": 165
+          },
+          "20260413": {
+            "hits": [
+              3,
+              0
+            ],
+            "reviews": 307,
+            "totals": [
+              157,
+              15
+            ],
+            "unmatched": 304
+          },
+          "20260414": {
+            "hits": [
+              0,
+              0
+            ],
+            "reviews": 158,
+            "totals": [
+              119,
+              26
+            ],
+            "unmatched": 158
+          },
+          "20260415": {
+            "hits": [
+              0,
+              1
+            ],
+            "reviews": 147,
+            "totals": [
+              167,
+              18
+            ],
+            "unmatched": 146
+          }
+        }
+      }
+    },
+    "selected_geometry": {
+      "f2": {
+        "0.3": {
+          "20260408": {
+            "hits": [
+              0,
+              1
+            ],
+            "reviews": 41,
+            "totals": [
+              0,
+              1
+            ],
+            "unmatched": 40
+          },
+          "20260409": {
+            "hits": [
+              3,
+              10
+            ],
+            "reviews": 47,
+            "totals": [
+              30,
+              48
+            ],
+            "unmatched": 34
+          },
+          "20260410": {
+            "hits": [
+              20,
+              21
+            ],
+            "reviews": 171,
+            "totals": [
+              35,
+              27
+            ],
+            "unmatched": 130
+          },
+          "20260411": {
+            "hits": [
+              109,
+              37
+            ],
+            "reviews": 328,
+            "totals": [
+              326,
+              59
+            ],
+            "unmatched": 182
+          },
+          "20260412": {
+            "hits": [
+              0,
+              36
+            ],
+            "reviews": 411,
+            "totals": [
+              0,
+              46
+            ],
+            "unmatched": 375
+          },
+          "20260413": {
+            "hits": [
+              103,
+              14
+            ],
+            "reviews": 761,
+            "totals": [
+              157,
+              15
+            ],
+            "unmatched": 644
+          },
+          "20260414": {
+            "hits": [
+              31,
+              12
+            ],
+            "reviews": 231,
+            "totals": [
+              119,
+              26
+            ],
+            "unmatched": 188
+          },
+          "20260415": {
+            "hits": [
+              95,
+              12
+            ],
+            "reviews": 294,
+            "totals": [
+              167,
+              18
+            ],
+            "unmatched": 187
+          }
+        },
+        "0.5": {
+          "20260408": {
+            "hits": [
+              0,
+              1
+            ],
+            "reviews": 41,
+            "totals": [
+              0,
+              1
+            ],
+            "unmatched": 40
+          },
+          "20260409": {
+            "hits": [
+              3,
+              9
+            ],
+            "reviews": 47,
+            "totals": [
+              30,
+              48
+            ],
+            "unmatched": 35
+          },
+          "20260410": {
+            "hits": [
+              16,
+              18
+            ],
+            "reviews": 171,
+            "totals": [
+              35,
+              27
+            ],
+            "unmatched": 137
+          },
+          "20260411": {
+            "hits": [
+              99,
+              32
+            ],
+            "reviews": 328,
+            "totals": [
+              326,
+              59
+            ],
+            "unmatched": 197
+          },
+          "20260412": {
+            "hits": [
+              0,
+              29
+            ],
+            "reviews": 411,
+            "totals": [
+              0,
+              46
+            ],
+            "unmatched": 382
+          },
+          "20260413": {
+            "hits": [
+              87,
+              11
+            ],
+            "reviews": 761,
+            "totals": [
+              157,
+              15
+            ],
+            "unmatched": 663
+          },
+          "20260414": {
+            "hits": [
+              28,
+              9
+            ],
+            "reviews": 231,
+            "totals": [
+              119,
+              26
+            ],
+            "unmatched": 194
+          },
+          "20260415": {
+            "hits": [
+              89,
+              11
+            ],
+            "reviews": 294,
+            "totals": [
+              167,
+              18
+            ],
+            "unmatched": 194
+          }
+        }
+      },
+      "review_10": {
+        "0.3": {
+          "20260408": {
+            "hits": [
+              0,
+              1
+            ],
+            "reviews": 8,
+            "totals": [
+              0,
+              1
+            ],
+            "unmatched": 7
+          },
+          "20260409": {
+            "hits": [
+              1,
+              7
+            ],
+            "reviews": 21,
+            "totals": [
+              30,
+              48
+            ],
+            "unmatched": 13
+          },
+          "20260410": {
+            "hits": [
+              15,
+              10
+            ],
+            "reviews": 80,
+            "totals": [
+              35,
+              27
+            ],
+            "unmatched": 55
+          },
+          "20260411": {
+            "hits": [
+              103,
+              33
+            ],
+            "reviews": 293,
+            "totals": [
+              326,
+              59
+            ],
+            "unmatched": 157
+          },
+          "20260412": {
+            "hits": [
+              0,
+              35
+            ],
+            "reviews": 372,
+            "totals": [
+              0,
+              46
+            ],
+            "unmatched": 337
+          },
+          "20260413": {
+            "hits": [
+              82,
+              12
+            ],
+            "reviews": 250,
+            "totals": [
+              157,
+              15
+            ],
+            "unmatched": 156
+          },
+          "20260414": {
+            "hits": [
+              16,
+              8
+            ],
+            "reviews": 93,
+            "totals": [
+              119,
+              26
+            ],
+            "unmatched": 69
+          },
+          "20260415": {
+            "hits": [
+              53,
+              8
+            ],
+            "reviews": 116,
+            "totals": [
+              167,
+              18
+            ],
+            "unmatched": 55
+          }
+        },
+        "0.5": {
+          "20260408": {
+            "hits": [
+              0,
+              1
+            ],
+            "reviews": 8,
+            "totals": [
+              0,
+              1
+            ],
+            "unmatched": 7
+          },
+          "20260409": {
+            "hits": [
+              1,
+              5
+            ],
+            "reviews": 21,
+            "totals": [
+              30,
+              48
+            ],
+            "unmatched": 15
+          },
+          "20260410": {
+            "hits": [
+              13,
+              9
+            ],
+            "reviews": 80,
+            "totals": [
+              35,
+              27
+            ],
+            "unmatched": 58
+          },
+          "20260411": {
+            "hits": [
+              94,
+              29
+            ],
+            "reviews": 293,
+            "totals": [
+              326,
+              59
+            ],
+            "unmatched": 170
+          },
+          "20260412": {
+            "hits": [
+              0,
+              29
+            ],
+            "reviews": 372,
+            "totals": [
+              0,
+              46
+            ],
+            "unmatched": 343
+          },
+          "20260413": {
+            "hits": [
+              67,
+              9
+            ],
+            "reviews": 250,
+            "totals": [
+              157,
+              15
+            ],
+            "unmatched": 174
+          },
+          "20260414": {
+            "hits": [
+              15,
+              7
+            ],
+            "reviews": 93,
+            "totals": [
+              119,
+              26
+            ],
+            "unmatched": 71
+          },
+          "20260415": {
+            "hits": [
+              49,
+              7
+            ],
+            "reviews": 116,
+            "totals": [
+              167,
+              18
+            ],
+            "unmatched": 60
+          }
+        }
+      }
+    }
+  },
+  "validation": {
+    "calibration_sha256": "81f1e047774bfa67554160916d4145b9c48db14ba3792689f4a00cd91b490c7a",
+    "checked_ious": [
+      0.3,
+      0.5
+    ],
+    "phase": "held",
+    "raven_tables": 900,
+    "results_sha256": "7024c75724c7f09d8a58e4571d70a01146e94308466348a02e3c1ca757cd93dc",
+    "unique_recordings": 150
+  }
+}
