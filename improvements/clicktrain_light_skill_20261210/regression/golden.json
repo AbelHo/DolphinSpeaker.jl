@@ -1,0 +1,274 @@
+{
+ "auto": {
+  "close_copies": {
+   "ceilings": {
+    "false_trains": 0,
+    "fragmentation": 1.0
+   },
+   "floors": {
+    "arrival_first": 0.622,
+    "click_precision": 0.622,
+    "pair_f1": 0.978,
+    "right": 0.978
+   },
+   "measured": {
+    "arrival_first": 0.6429872495446266,
+    "click_precision": 0.6429872495446266,
+    "copy_trains": 1,
+    "false_trains": 0,
+    "fragmentation": 1.0,
+    "n_pred_trains": 4,
+    "pair_f1": 0.9984788638774911,
+    "right": 0.9981818181818182
+   },
+   "provisional": true
+  },
+  "clutter_only": {
+   "ceilings": {
+    "false_trains": 0,
+    "fragmentation": null
+   },
+   "floors": {
+    "arrival_first": null,
+    "click_precision": null,
+    "pair_f1": null,
+    "right": null
+   },
+   "measured": {
+    "arrival_first": null,
+    "click_precision": null,
+    "copy_trains": 0,
+    "false_trains": 0,
+    "fragmentation": null,
+    "n_pred_trains": 0,
+    "pair_f1": null,
+    "right": null
+   },
+   "provisional": true
+  },
+  "d3like_n2_pair": {
+   "ceilings": {
+    "false_trains": 0,
+    "fragmentation": 1.0
+   },
+   "floors": {
+    "arrival_first": 0.98,
+    "click_precision": 0.979,
+    "pair_f1": 0.98,
+    "right": 0.98
+   },
+   "measured": {
+    "arrival_first": 1.0,
+    "click_precision": 0.9990319457889641,
+    "copy_trains": 0,
+    "false_trains": 0,
+    "fragmentation": 1.0,
+    "n_pred_trains": 9,
+    "pair_f1": 1.0,
+    "right": 1.0
+   },
+   "provisional": true
+  },
+  "d3like_n3_d3": {
+   "ceilings": {
+    "false_trains": 0,
+    "fragmentation": 1.0
+   },
+   "floors": {
+    "arrival_first": 0.98,
+    "click_precision": 0.98,
+    "pair_f1": 0.978,
+    "right": 0.979
+   },
+   "measured": {
+    "arrival_first": 1.0,
+    "click_precision": 1.0,
+    "copy_trains": 0,
+    "false_trains": 0,
+    "fragmentation": 1.0,
+    "n_pred_trains": 9,
+    "pair_f1": 0.9985362373207994,
+    "right": 0.999031007751938
+   },
+   "provisional": true
+  },
+  "d3like_n4_tetra": {
+   "ceilings": {
+    "false_trains": 0,
+    "fragmentation": 1.0
+   },
+   "floors": {
+    "arrival_first": 0.98,
+    "click_precision": 0.98,
+    "pair_f1": 0.98,
+    "right": 0.98
+   },
+   "measured": {
+    "arrival_first": 1.0,
+    "click_precision": 1.0,
+    "copy_trains": 0,
+    "false_trains": 0,
+    "fragmentation": 1.0,
+    "n_pred_trains": 9,
+    "pair_f1": 1.0,
+    "right": 1.0
+   },
+   "provisional": true
+  },
+  "d3like_n8_ring": {
+   "ceilings": {
+    "false_trains": 0,
+    "fragmentation": 1.0
+   },
+   "floors": {
+    "arrival_first": 0.98,
+    "click_precision": 0.979,
+    "pair_f1": 0.977,
+    "right": 0.978
+   },
+   "measured": {
+    "arrival_first": 1.0,
+    "click_precision": 0.9990300678952473,
+    "copy_trains": 0,
+    "false_trains": 0,
+    "fragmentation": 1.0,
+    "n_pred_trains": 9,
+    "pair_f1": 0.9973125602833224,
+    "right": 0.998062015503876
+   },
+   "provisional": true
+  },
+  "interleaved": {
+   "ceilings": {
+    "false_trains": 0,
+    "fragmentation": 1.25
+   },
+   "floors": {
+    "arrival_first": 0.888,
+    "click_precision": 0.763,
+    "pair_f1": 0.8,
+    "right": 0.916
+   },
+   "measured": {
+    "arrival_first": 0.9086251067463706,
+    "click_precision": 0.7835051546391752,
+    "copy_trains": 0,
+    "false_trains": 0,
+    "fragmentation": 1.25,
+    "n_pred_trains": 5,
+    "pair_f1": 0.8207500672103235,
+    "right": 0.9360511590727418
+   },
+   "provisional": true
+  },
+  "masked_burst": {
+   "ceilings": {
+    "false_trains": 0,
+    "fragmentation": 1.0
+   },
+   "floors": {
+    "arrival_first": 0.98,
+    "click_precision": 0.98,
+    "pair_f1": 0.98,
+    "right": 0.98
+   },
+   "measured": {
+    "arrival_first": 1.0,
+    "click_precision": 1.0,
+    "copy_trains": 0,
+    "false_trains": 0,
+    "fragmentation": 1.0,
+    "n_pred_trains": 3,
+    "pair_f1": 1.0,
+    "right": 1.0
+   },
+   "provisional": true
+  },
+  "open_water": {
+   "ceilings": {
+    "false_trains": 0,
+    "fragmentation": 1.0
+   },
+   "floors": {
+    "arrival_first": 0.98,
+    "click_precision": 0.98,
+    "pair_f1": 0.98,
+    "right": 0.98
+   },
+   "measured": {
+    "arrival_first": 1.0,
+    "click_precision": 1.0,
+    "copy_trains": 0,
+    "false_trains": 0,
+    "fragmentation": 1.0,
+    "n_pred_trains": 9,
+    "pair_f1": 1.0,
+    "right": 1.0
+   },
+   "provisional": true
+  },
+  "rate96k": {
+   "ceilings": {
+    "false_trains": 0,
+    "fragmentation": 1.1111111111111112
+   },
+   "floors": {
+    "arrival_first": 0.978,
+    "click_precision": 0.977,
+    "pair_f1": 0.975,
+    "right": 0.978
+   },
+   "measured": {
+    "arrival_first": 0.9980563654033042,
+    "click_precision": 0.9970873786407767,
+    "copy_trains": 0,
+    "false_trains": 0,
+    "fragmentation": 1.1111111111111112,
+    "n_pred_trains": 10,
+    "pair_f1": 0.995420746521387,
+    "right": 0.9980601357904947
+   },
+   "provisional": true
+  }
+ },
+ "auto_margin": 0.02,
+ "level_c": {
+  "_note": "null test of the light run on the real D3 recording (d3_dolphin_pool preset)",
+  "chance_chains_without_direction": 1200,
+  "recommended_threshold": 3.0,
+  "tsum_max": 3.27
+ },
+ "made": {
+  "date": "2026-12-11",
+  "git_commit": "2fa7e49",
+  "part": "all",
+  "python": "3.12.2"
+ },
+ "preset": {
+  "close_copies": {
+   "md5": {
+    "clicktrains__audacity.txt": "daef0f63d729d95d743741fa7e255a1a",
+    "impulses_relabeled__audacity.txt": "a733f3150f81df551b4507e42151e875"
+   },
+   "old_equals_new": true,
+   "source": "scripts of 3e4f7eb, D3 config"
+  },
+  "d3like_n3_d3": {
+   "md5": {
+    "clicktrains__audacity.txt": "4fb4fef4461deccd1f3d6d4612dee619",
+    "impulses_relabeled__audacity.txt": "64033768db86d2c1faf8ee6e97e487d4"
+   },
+   "old_equals_new": true,
+   "source": "scripts of 3e4f7eb, D3 config"
+  },
+  "interleaved": {
+   "md5": {
+    "clicktrains__audacity.txt": "4c2a9decb56cf4d88a571846e0ab1e5b",
+    "impulses_relabeled__audacity.txt": "5f4dddf117a708a1c0a18ef1a5bb310f"
+   },
+   "old_equals_new": true,
+   "source": "scripts of 3e4f7eb, D3 config"
+  }
+ },
+ "provisional": true
+}
