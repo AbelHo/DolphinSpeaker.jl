@@ -23,6 +23,7 @@
     "consensus_min_train_events": 5,
     "group_vote_same_min": 0.5,
     "group_vote_diff_max": 0.1,
+    "group_vote_local_events": 10,
     "interval_bins_ms": [2, 5, 20, 100],
     "interval_labels": ["<2", "2-5", "5-20", "20-100", ">100"],
     "level_bins_db": [-80, -70, -60],
@@ -35,6 +36,7 @@
     "control_ranks": [6, 12],
     "top_ranks_one_per_bout": 12,
     "max_windows_per_bout": 2,
+    "windows_frozen": "data/windows_frozen.csv",
     "tag_groups": {
       "echo-like": ["echo", "multipath", "reverb"],
       "noise-like": ["noise", "clutter", "tonal"],
@@ -44,5 +46,21 @@
       {"x": "A", "y": "E", "tmax_ms": 6, "P": 0.836, "R": 0.804, "F1": 0.819, "same": 0.929},
       {"x": "A", "y": "light", "tmax_ms": 6, "P": 0.923, "R": 0.764, "F1": 0.836, "same": 0.897}
     ]
-  }
+  },
+  "eszter": {"margins_s": [0.25, 0.5, 1.0], "min_clicks": 3},
+  "strata": {"n_boot": 1000, "seed": 0},
+  "figures": {"timeline_bin_s": 5.0, "eszter_margin_s": 0.5},
+  "plot_case": {"highpass_hz": 5000, "nfft": "auto", "fmax_khz": 96, "pad_s": 0.0, "label_every_max": 40},
+  "review_pack": {"pad_s": 1.0},
+  "cases": [
+    {"name": "agreement", "t0": 1409.30, "t1": 1409.40, "what": "clean 2 ms train, all five runs and the consensus agree"},
+    {"name": "burst_vs_echo", "t0": 1093.70, "t1": 1093.76, "what": "dense 0.5-1 ms detection field: A takes every other detection, D two interleaved trains, C/E/light echo or noise"},
+    {"name": "weak_train", "t0": 773.33, "t1": 773.39, "what": "weak regular train with stable TDOA, found only by light (D 2 clicks)"},
+    {"name": "split_merge", "t0": 602.90, "t1": 603.30, "what": "A and light keep one long train (A train_147); C, D, E cut it at 603.06 s"},
+    {"name": "two_animals", "t0": 1720.79, "t1": 1720.85, "what": "two interleaved ~20 ms trains (different TDOA); A, E, light separate them, C merges, D picks the 0.5 ms later arrival"},
+    {"name": "multipath_or_second_source", "t0": 447.00, "t1": 447.05, "what": "two 2 ms trains 0.7 ms apart, TDOA -4 vs -17: A/E echo, D/light second train"},
+    {"name": "arrival_choice", "t0": 938.35, "t1": 938.41, "what": "D takes the arrival 3 ms after the one the others chose"},
+    {"name": "rate_halving", "t0": 1258.82, "t1": 1258.85, "what": "clean 2 ms train; D keeps every other click"},
+    {"name": "noise_rejected", "t0": 357.13, "t1": 357.18, "what": "42 detections in 50 ms, all five runs call them false"}
+  ]
 }

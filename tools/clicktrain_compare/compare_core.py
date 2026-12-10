@@ -291,8 +291,9 @@ def consensus(ev, members, runs, cfg):
                                         for q in range(len(a))],
                           "runs_diff": [";".join(names[k] for k in range(len(names)) if both[q, k] and ta[q, k] != tb[q, k])
                                         for q in range(len(a))]})
-    uf, merged = group_vote_merge(a, b, s, d, kept, tr_in, ev.t_median.values, cfg)
+    uf, merged, votes = group_vote_merge(a, b, s, d, kept, tr_in, ev.t_median.values, cfg)
     links["merged"] = merged
+    links["group_same"], links["group_diff"] = votes[:, 0], votes[:, 1]     # -1: groups already joined
     groups = collections.defaultdict(list)
     for e in np.flatnonzero(cons):
         groups[uf.find(int(e))].append(int(e))
@@ -312,15 +313,31 @@ def group_vote_merge(a, b, s, d, kept, tr_in, t_ev, cfg):
     group_vote_same_min, 'different' if rate < group_vote_diff_max, and abstains in between (a run that is itself
     inconsistent across the two groups does not decide). Join if same > different and same >=
     consensus_link_min_support. Without this, one weak link joins two whole trains (seen at 1720.8 s: two
-    interleaved trains that A, E and light keep apart were one consensus train)."""
+    interleaved trains that A, E and light keep apart were one consensus train).
+    group_vote_local_events = K > 0: each run judges only its K events of each group nearest the link in time (its
+    local opinion at the junction; at 603.06 s C keeps the train whole there but cuts it elsewhere in the group,
+    which made it abstain). K = 0: all events of both groups."""
+    import bisect
     n_ev, n_runs = tr_in.shape
+    K = int(cfg.get("group_vote_local_events") or 0)
     uf = UnionFind(n_ev)
-    cnt = {}                                     # root -> list per run of Counter(train -> events)
+    mem = {}                       # root -> per run: (times, trains) sorted by time, or None
     for e in set(a[kept].tolist()) | set(b[kept].tolist()):
-        cnt[e] = [collections.Counter({int(tr_in[e, k]): 1}) if tr_in[e, k] >= 0 else None for k in range(n_runs)]
+        mem[e] = [([float(t_ev[e])], [int(tr_in[e, k])]) if tr_in[e, k] >= 0 else None for k in range(n_runs)]
+
+    def near(m, tm):
+        times, trains = m
+        if K <= 0 or len(times) <= K:
+            return trains
+        i = bisect.bisect_left(times, tm)
+        lo, hi = max(0, i - K), min(len(times), i + K)
+        sel = sorted(range(lo, hi), key=lambda j: (abs(times[j] - tm), j))[:K]
+        return [trains[j] for j in sel]
+
     q = np.flatnonzero(kept)
     q = q[np.lexsort((t_ev[a[q]], -s[q], -(s[q] - d[q])))]
     merged = np.zeros(len(a), bool)
+    votes = np.full((len(a), 2), -1)            # group vote (same, different) where the link was judged
     min_s = cfg["consensus_link_min_support"]
     same_min, diff_max = cfg["group_vote_same_min"], cfg["group_vote_diff_max"]
     for k in q.tolist():
@@ -328,30 +345,43 @@ def group_vote_merge(a, b, s, d, kept, tr_in, t_ev, cfg):
         if ra == rb:
             merged[k] = True
             continue
-        ca, cb = cnt[ra], cnt[rb]
+        tm = 0.5 * (t_ev[a[k]] + t_ev[b[k]])
+        ma, mb = mem[ra], mem[rb]
         vs = vd = 0
         for r in range(n_runs):
-            x, y = ca[r], cb[r]
-            if x is None or y is None:
+            if ma[r] is None or mb[r] is None:
                 continue
-            if len(x) > len(y):
-                x, y = y, x
+            x, y = collections.Counter(near(ma[r], tm)), collections.Counter(near(mb[r], tm))
             rate = sum(v * y.get(t, 0) for t, v in x.items()) / (sum(x.values()) * sum(y.values()))
             vs += rate > same_min
             vd += rate < diff_max
+        votes[k] = (vs, vd)
         if vs > vd and vs >= min_s:
             uf.union(ra, rb)
             root = uf.find(ra)
             other = rb if root == ra else ra
             for r in range(n_runs):
-                if cnt[other][r] is not None:
-                    if cnt[root][r] is None:
-                        cnt[root][r] = cnt[other][r]
-                    else:
-                        cnt[root][r].update(cnt[other][r])
-            del cnt[other]
+                o = mem[other][r]
+                if o is None:
+                    continue
+                g = mem[root][r]
+                if g is None:
+                    mem[root][r] = o
+                    continue
+                if len(o[0]) > len(g[0]):
+                    g, o = o, g
+                if len(o[0]) <= 16:
+                    for t, tr in zip(*o):
+                        j = bisect.bisect_right(g[0], t)
+                        g[0].insert(j, t)
+                        g[1].insert(j, tr)
+                else:
+                    z = sorted(zip(g[0] + o[0], g[1] + o[1]))
+                    g = ([t for t, _ in z], [tr for _, tr in z])
+                mem[root][r] = g
+            del mem[other]
             merged[k] = True
-    return uf, merged
+    return uf, merged, votes
 
 
 def consensus_labels(ev, ctrain, t_all, col3_src_lines):
@@ -567,6 +597,25 @@ def rank_windows(win, items, ev, names, cfg):
     return out[cols + [c for c in out.columns if c not in cols]], imp
 
 
+def frozen_windows(f, win, items, names):
+    """The window set handed to the user, re-scored with the current tables (times, rank, category and question
+    text stay as handed out)."""
+    rows = []
+    for r in f.itertuples():
+        hit = win[(np.abs(win.start - r.start) < 1e-5) & (np.abs(win.end - r.end) < 1e-5)]
+        if not len(hit):
+            sys.exit(f"frozen window {r.rank} ({r.start}-{r.end}) is not on the window grid")
+        x = hit.iloc[0]
+        sub = items[(items.t >= x.start) & (items.t < x.end) & (items.cat == r.category)]
+        a, b = stance_text(sub, names) if r.category in CATS else ([], [])
+        rows.append(dict(rank=r.rank, start=x.start, end=x.end, bout_id=x.bout_id, category=r.category, D=x.D,
+                         disputed_events=x.disputed_events, disputed_links=x.disputed_links,
+                         runs_disagreeing=f"yes:{';'.join(a)}|no:{';'.join(b)}" if r.category in CATS else "",
+                         question=r.question, **{f"D_{c}": x[f"D_{c}"] for c in CATS}, dominant=x.dominant,
+                         events=x.events, agreed_events=x.agreed_events, detections=x.detections))
+    return pd.DataFrame(rows)
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -718,6 +767,12 @@ def main():
     win, items = score_windows(ev, links, t_all, feat, names, cfg)
     win.to_csv(dd("windows_scored.csv"), index=False)
     ranked, imp = rank_windows(win, items, ev, names, cfg)
+    fz = os.path.join(out, cfg["windows_frozen"]) if cfg.get("windows_frozen") else None
+    if fz and os.path.isfile(fz):
+        # the user labels the set already handed out; the ranking the current tables would give is kept beside it
+        ranked.to_csv(dd("windows_ranked_recomputed.csv"), index=False)
+        ranked = frozen_windows(pd.read_csv(fz), win, items, names)
+        checks["windows_frozen"] = cfg["windows_frozen"]
     ranked.to_csv(dd("windows_ranked.csv"), index=False)
     imp = imp.rename("D_total").to_frame()
     imp["share"] = imp.D_total / imp.D_total.sum()
