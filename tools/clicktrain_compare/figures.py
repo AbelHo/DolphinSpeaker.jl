@@ -422,52 +422,87 @@ def fig10():
     sc, bw, js = data("assoc_scores.csv"), data("assoc_scores_by_window.csv"), data("assoc_judgement_summary.csv")
     if sc is None or bw is None:
         return print("fig10: no assoc_scores.csv (assoc_score.py runs once review/user_assoc_*.json exists)")
+    echo = data(os.path.join("assoc_echo_reading", "assoc_scores.csv"))
     runs = ordered_runs(sc["run"])
     sc = sc.set_index("run").loc[runs]
+    echo = echo.set_index("run") if echo is not None else None
     nwin = int(sc["windows"].max())
-    fig, axs = plt.subplots(2, 2, figsize=(13, 8), gridspec_kw={"height_ratios": [1, 1.15]})
+    judged = js is not None and len(js)
+    layout = [["head", "scores"], ["win", "fate"]] + ([["judge", "judge"]] if judged else [])
+    fig, axs = plt.subplot_mosaic(layout, figsize=(13, 11.5 if judged else 8),
+                                  gridspec_kw={"height_ratios": [1, 1.15] + ([0.9] if judged else [])})
 
     def dots(ax, cols, labels, ylab, title):
-        k = len(cols)
+        """cols: (frame, column, filled marker); one x position per entry, runs side by side."""
         for j, r in enumerate(runs):
-            for i, (c, mfill) in enumerate(cols):
+            for i, (df, c, mfill) in enumerate(cols):
+                if df is None or r not in df.index:
+                    continue
                 x = i + (j - (len(runs) - 1) / 2) * 0.12
-                y = sc.loc[r, c]
-                lo, hi = sc.loc[r].get(f"{c}_lo", np.nan), sc.loc[r].get(f"{c}_hi", np.nan)
+                lo, hi = df.loc[r].get(f"{c}_lo", np.nan), df.loc[r].get(f"{c}_hi", np.nan)
                 if np.isfinite(lo) and np.isfinite(hi):
                     ax.plot([x, x], [lo, hi], color=RUN_COLORS.get(r, GREY), lw=1.2)
-                ax.plot(x, y, RUN_MARKERS.get(r, "o"), color=RUN_COLORS.get(r, GREY), ms=7,
+                ax.plot(x, df.loc[r, c], RUN_MARKERS.get(r, "o"), color=RUN_COLORS.get(r, GREY), ms=7,
                         mfc=RUN_COLORS.get(r, GREY) if mfill else "white", mew=1.5, label=r if i == 0 else None)
-        ax.set_xticks(range(k), labels)
+        ax.set_xticks(range(len(cols)), labels)
         ax.set(ylim=(0, 1.02), ylabel=ylab, title=title)
 
-    dots(axs[0, 0], [("right_train_share", True), ("right_train_share_overlap", False)],
-         ["all marked clicks", "while two or more of your\ntrains are active"],
-         "share of your train clicks\nin the right train",
-         "Headline: your clicks put in the right train (95 % CI, bootstrap over windows)")
-    axs[0, 0].legend(ncol=len(runs), fontsize=8, loc="lower center", bbox_to_anchor=(0.5, -0.32))
-    dots(axs[0, 1], [("pair_f1", True), ("bcubed_f1", True), ("click_recall", True), ("click_precision", True)],
+    head = [(sc, "right_train_share", True), (sc, "right_train_share_overlap", False)]
+    head_lab = ["all scored clicks", "while two or more of the\nuser's trains are active"]
+    if echo is not None:
+        head.append((echo, "right_train_share", True))
+        head_lab.append("echo reading: later-arrival\ntrains left out (all clicks)")
+    dots(axs["head"], head, head_lab, "share of the user's train\nclicks in the right train",
+         "Headline: the user's clicks put in the right train (95 % CI, bootstrap over windows)")
+    axs["head"].legend(ncol=len(runs), fontsize=8, loc="lower center", bbox_to_anchor=(0.5, -0.36))
+    dots(axs["scores"], [(sc, c, True) for c in ("pair_f1", "bcubed_f1", "click_recall", "click_precision")],
          ["pair F1", "B-cubed F1", "click recall", "click precision"], "score", "Association and click scores")
 
-    ax = axs[1, 0]
+    ax = axs["win"]
     bw = bw.copy()
     bw["share"] = bw["correct"] / bw["n_user_lettered"].where(bw["n_user_lettered"] > 0)
     M = bw.pivot(index="rank", columns="run", values="share").reindex(columns=runs)
-    cat = bw.drop_duplicates("rank").set_index("rank")["category"]
+    meta = bw.drop_duplicates("rank").set_index("rank")
+    flag = meta["flagged"].astype(str).str.lower() == "true" if "flagged" in meta else pd.Series(False, meta.index)
+    und = meta["n_user_undetected"] if "n_user_undetected" in meta else pd.Series(0, meta.index)
+    ylab = [f"A{r:02d} {meta.loc[r, 'category']}" + (" (o)" if flag.get(r, False) else "")
+            + (f", {int(und.loc[r])} undet." if und.get(r, 0) else "") for r in M.index]
     im = ax.imshow(M.to_numpy(float), aspect="auto", cmap="Blues", vmin=0, vmax=1)
     ax.set_xticks(range(len(runs)), runs)
-    ax.set_yticks(range(len(M)), [f"A{r:02d} {cat.get(r, '')}" for r in M.index], fontsize=7)
+    ax.set_yticks(range(len(M)), ylab, fontsize=7)
     ax.grid(False)
     for i in range(M.shape[0]):
         for j in range(M.shape[1]):
             v = M.iat[i, j]
             if np.isfinite(v):
                 ax.text(j, i, f"{v:.2f}", ha="center", va="center", fontsize=7, color="white" if v > 0.6 else TEXT)
-    ax.set_title("Per reviewed window: share of your train clicks in the right train")
+    ax.set_title("Per reviewed window: share in the right train\n((o) = flagged by the user's comment; "
+                 "undet. = user clicks with no detection, not scored)", fontsize=9)
     fig.colorbar(im, ax=ax, fraction=0.04)
 
-    ax = axs[1, 1]
-    if js is not None and len(js):
+    ax = axs["fate"]
+    parts = [("right train", "right_train_share", "#164d8c"), ("wrong train", "wrong_train_share", "#ec4647"),
+             ("missed (no run click)", "missed_share", "#cccccc")]
+    w = 0.36
+    for k, (suf, xoff, tag) in enumerate([("", -0.2, "all"), ("_overlap", 0.2, "overlap")]):
+        x = np.arange(len(runs)) + xoff
+        bottom = np.zeros(len(runs))
+        for name, col, color in parts:
+            v = sc[col + suf].to_numpy(float)
+            ax.bar(x, v, width=w, bottom=bottom, color=color, edgecolor="white", lw=1, label=name if k == 0 else None)
+            bottom += np.nan_to_num(v)
+        for xi, v in zip(x, sc["right_train_share" + suf].to_numpy(float)):
+            if np.isfinite(v):
+                ax.text(xi, v / 2, f"{v:.2f}", ha="center", va="center", fontsize=7, color="white", rotation=90)
+            ax.text(xi, 1.02, tag, ha="center", va="bottom", fontsize=6.5, color=TEXT2)
+    ax.set_xticks(range(len(runs)), runs)
+    ax.set(ylim=(0, 1.12), ylabel="share of the user's scored train clicks",
+           title="Where the user's train clicks end up: all clicks and at overlap times")
+    ax.legend(fontsize=8, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.08))
+    ax.grid(axis="x", visible=False)
+
+    if judged:
+        ax = axs["judge"]
         js = js.set_index("run").reindex([r for r in runs if r != "consensus"]).fillna(0)
         words = ["merge", "split", "swap", "miss", "extra", "arrival"]
         wcol = {"merge": "#6a4ce2", "split": "#ec4647", "swap": "#f2a600", "miss": GREY, "extra": "#008a17",
@@ -479,15 +514,13 @@ def fig10():
             ax.bar(x + 0.2, js[wd], width=0.35, bottom=bottom, color=wcol[wd], label=wd, edgecolor="white", lw=0.5)
             bottom += js[wd].to_numpy()
         ax.set_xticks(x, js.index)
-        ax.set(ylabel="windows", title="Phase B (your judgement, names unshuffled): best and error words")
-        ax.legend(fontsize=7, ncol=7, loc="upper center", bbox_to_anchor=(0.5, -0.08))
+        ax.set(ylabel="windows", title="Phase B (the user's judgement, names unshuffled): best and error words")
+        ax.legend(fontsize=7, ncol=7, loc="upper center", bbox_to_anchor=(0.5, -0.12))
         ax.set_ylim(0, max(js["best"].max(), bottom.max()) * 1.15 + 0.5)
         ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(integer=True))
-    else:
-        ax.axis("off")
-        ax.text(0.5, 0.5, "no phase-B judgements", ha="center", va="center", color=TEXT2)
-    fig.suptitle(f"Association listening set: the five runs and the consensus against your marks "
-                 f"({nwin} reviewed windows; one listener's reading)", x=0.0, ha="left")
+    fig.suptitle(f"Association listening set: the five runs and the consensus against the user's marks "
+                 f"({nwin} reviewed windows, phase A{' and B' if judged else ' only'}; one listener's reading)",
+                 x=0.0, ha="left")
     fig.tight_layout()
     save(fig, "fig10_assoc_scores.png")
 
