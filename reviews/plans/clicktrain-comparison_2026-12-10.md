@@ -342,7 +342,8 @@ Changes from the spot checks (10 disputed events, 10 disputed links, read row by
 
 1. **Consensus trains (4.5)**: the plain rule (connected components of kept links) let one weak link join two whole
    trains. At 1720.8 s two interleaved trains (about 20 ms each, different TDOA) that A, E and light keep apart became
-   one consensus train; 50 consensus trains were interleaved merges by 3 or more runs, 19 were split by all 5 runs.
+   one consensus train; the plain rule gave 726 trains (equal to A's count by coincidence; median Jaccard with A's
+   trains 0.77), 50 of them interleaved merges by 3 or more runs and 19 split by all 5 runs.
    Now kept links are joined strongest first ((s - d), then s), and two groups join only if the runs agree at group
    level: per run, rate = share of its cross pairs in one of its trains; 'same' if rate > 0.5, 'different' if rate
    < 0.1, abstain in between; join if same > different and same >= 2. Result: 1,020 trains, 8 interleaved by 3+
