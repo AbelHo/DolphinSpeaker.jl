@@ -1,0 +1,13 @@
+{
+  "description": "ophk_acoustic_D3, Two-way_2males_06_10_2025, New_device_short (combined 251006_001_0001-0003)",
+  "base": "/media/spin/anas2/data/calf/upload/results/tmp_20261007/Two-way_2males_06_10_2025/New_device_short",
+  "features": "combined_impulse__audacity__features.csv",
+  "labels": "combined_impulse__audacity.txt",
+  "audio": "combined__251006_001_0001.WAV_251006_001_0002.WAV_251006_001_0003.WAV.WAV",
+  "audio_note": "RF64 WAV, 2048 s, 192 kHz, 5 ch, 24-bit, 5.9 GB",
+  "facts": "D3_two_males_20251006.facts.md",
+  "folder_prefix": "manual_clicktrains_",
+  "other_protected": ["archive_manual-first-run/"],
+  "earlier_automatic_outputs": ["*train*", "default/", "exp2*", "_method_batch_*", "rh2/", "new/",
+    "combined_impulse__*update*", "combined_impulse__20.58*", "combined_impulse__97817*", "*.labels____test.txt"]
+}
