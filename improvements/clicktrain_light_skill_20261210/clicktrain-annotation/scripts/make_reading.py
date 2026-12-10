@@ -57,15 +57,24 @@ def main():
             sys.exit(f"{p} is missing: run review.py first")
         cc = pd.read_csv(p)
         added = clicks = 0
+        sides = {"after": 0, "before": 0}
+        skipped = []
         for r in cc.itertuples():
             idx = np.array([int(x) - 1 for x in str(r.idx).split()])
-            idx = idx[group[idx] == ""]                    # only detections that are not train clicks
+            idx = idx[group[idx] == ""]                    # only detections not already in a train or another copy
             if len(idx) < min_n:
+                skipped.append(f"train_{int(r.train):03d} ({r.side})")
                 continue
-            group[idx] = f"copy_of_train_{int(r.train):03d}"
+            group[idx] = f"copy_of_train_{int(r.train):03d}_{r.side}"
             added += 1; clicks += len(idx)
-        notes.append(f"- {added} close copies ({clicks} detections labelled echo/multipath by the method) are trains "
-                     f"of their own (review/01_close_copies.csv lists them with their lag and level).")
+            sides[r.side] = sides.get(r.side, 0) + 1
+        notes.append(f"- {added} of the {len(cc)} close copies in review/01_close_copies.csv ({clicks} detections the "
+                     f"method labelled echo/multipath) are trains of their own: {sides.get('after', 0)} follow their "
+                     f"train, {sides.get('before', 0)} run ahead of it (column `side`).")
+        if skipped:
+            notes.append(f"- {len(skipped)} close copies stay echo: fewer than {min_n} of their detections were still "
+                         f"free (the rest already belong to a train or to another copy): copies of "
+                         + ", ".join(skipped) + ".")
         name.append("copies_as_trains")
 
     if args.bursts_as_false:
