@@ -1,0 +1,511 @@
+{
+  "revision": "2c5a4ae51db093142f2c9b9852e9f1cb98c87c8a",
+  "weights_sha256": "446140a40ad1893b4bc6da1f0a37b65a0418299717b3f8a195d3a53e7885f91e",
+  "panel_sha256": "cacddca46e7ac3dcfb9fbf10408c739c872f60caae1abe945ceed70c048e84f1",
+  "device": "cpu",
+  "matched_trainable_tensors": 149,
+  "absent_unused_auxiliary_params": [
+    "feat_encoder.type_enc"
+  ],
+  "trainable_parameter_count": 116146941,
+  "numpy_version": "1.26.4",
+  "torch_version": "2.11.0+cu130",
+  "experiments": {
+    "1": {
+      "long_api": {
+        "positive_prompts": 1,
+        "added_negative_prompts": 0,
+        "unchanged_logit_frames": 500,
+        "max_abs_logit_delta": 0.0,
+        "min_duration_model_seconds": [
+          1.167625000000001,
+          0.06812500000000021
+        ],
+        "synthetic_active_frames_before_after": [
+          0,
+          6
+        ]
+      },
+      "held_query_excerpts": {
+        "2": {
+          "observation": "water sound",
+          "frame_centers_inside": 3,
+          "scores": {
+            "local_chirp": {
+              "mean_logit": -4.71771764755249,
+              "peak_logit": -3.9820497035980225,
+              "mean_probability": 0.010870375670492649
+            },
+            "local_trill": {
+              "mean_logit": -5.494176864624023,
+              "peak_logit": -5.3147101402282715,
+              "mean_probability": 0.004173873923718929
+            },
+            "local_water": {
+              "mean_logit": -6.786736011505127,
+              "peak_logit": -5.290184497833252,
+              "mean_probability": 0.0021347003057599068
+            },
+            "sham_water": {
+              "mean_logit": -5.726282596588135,
+              "peak_logit": -4.948894023895264,
+              "mean_probability": 0.003959438297897577
+            },
+            "local_chirp_minus_local_water": {
+              "mean_logit": -4.721986770629883,
+              "peak_logit": -3.9920806884765625,
+              "mean_probability": 0.010801884345710278
+            },
+            "local_chirp_minus_sham_water": {
+              "mean_logit": -4.725636005401611,
+              "peak_logit": -3.9961323738098145,
+              "mean_probability": 0.010759018361568451
+            },
+            "local_trill_minus_local_water": {
+              "mean_logit": -5.498445987701416,
+              "peak_logit": -5.316987037658691,
+              "mean_probability": 0.004154629539698362
+            },
+            "local_trill_minus_sham_water": {
+              "mean_logit": -5.502095699310303,
+              "peak_logit": -5.321537971496582,
+              "mean_probability": 0.004138840362429619
+            }
+          }
+        },
+        "7": {
+          "observation": "chirp",
+          "frame_centers_inside": 6,
+          "scores": {
+            "local_chirp": {
+              "mean_logit": 1.2476979494094849,
+              "peak_logit": 2.6900885105133057,
+              "mean_probability": 0.7371241450309753
+            },
+            "local_trill": {
+              "mean_logit": -4.279849529266357,
+              "peak_logit": -4.162222862243652,
+              "mean_probability": 0.013779453001916409
+            },
+            "local_water": {
+              "mean_logit": -3.5736351013183594,
+              "peak_logit": -3.0402565002441406,
+              "mean_probability": 0.03132513538002968
+            },
+            "sham_water": {
+              "mean_logit": -6.430628299713135,
+              "peak_logit": -6.237356185913086,
+              "mean_probability": 0.0016323248855769634
+            },
+            "local_chirp_minus_local_water": {
+              "mean_logit": 1.1850477457046509,
+              "peak_logit": 2.6133227348327637,
+              "mean_probability": 0.7312473654747009
+            },
+            "local_chirp_minus_sham_water": {
+              "mean_logit": 1.2444332838058472,
+              "peak_logit": 2.687100648880005,
+              "mean_probability": 0.7367977499961853
+            },
+            "local_trill_minus_local_water": {
+              "mean_logit": -4.34250020980835,
+              "peak_logit": -4.224184513092041,
+              "mean_probability": 0.01296259555965662
+            },
+            "local_trill_minus_sham_water": {
+              "mean_logit": -4.283114433288574,
+              "peak_logit": -4.166125297546387,
+              "mean_probability": 0.013734876178205013
+            }
+          }
+        },
+        "8": {
+          "observation": "trill",
+          "frame_centers_inside": 51,
+          "scores": {
+            "local_chirp": {
+              "mean_logit": -4.228122711181641,
+              "peak_logit": -1.3611483573913574,
+              "mean_probability": 0.029004836454987526
+            },
+            "local_trill": {
+              "mean_logit": -2.699927806854248,
+              "peak_logit": -2.0424883365631104,
+              "mean_probability": 0.06667435169219971
+            },
+            "local_water": {
+              "mean_logit": -5.652000427246094,
+              "peak_logit": -3.618624210357666,
+              "mean_probability": 0.006148780230432749
+            },
+            "sham_water": {
+              "mean_logit": -5.398092269897461,
+              "peak_logit": -3.201578140258789,
+              "mean_probability": 0.00889438297599554
+            },
+            "local_chirp_minus_local_water": {
+              "mean_logit": -4.240420341491699,
+              "peak_logit": -1.3844048976898193,
+              "mean_probability": 0.028511490672826767
+            },
+            "local_chirp_minus_sham_water": {
+              "mean_logit": -4.245911598205566,
+              "peak_logit": -1.3818460702896118,
+              "mean_probability": 0.028418410569429398
+            },
+            "local_trill_minus_local_water": {
+              "mean_logit": -2.7122254371643066,
+              "peak_logit": -2.0445775985717773,
+              "mean_probability": 0.06601686030626297
+            },
+            "local_trill_minus_sham_water": {
+              "mean_logit": -2.717716693878174,
+              "peak_logit": -2.0443806648254395,
+              "mean_probability": 0.06576183438301086
+            }
+          }
+        },
+        "9": {
+          "observation": "diffuse noise",
+          "frame_centers_inside": 33,
+          "scores": {
+            "local_chirp": {
+              "mean_logit": -4.106678009033203,
+              "peak_logit": -0.43675896525382996,
+              "mean_probability": 0.06199122965335846
+            },
+            "local_trill": {
+              "mean_logit": -5.206284999847412,
+              "peak_logit": -4.599591255187988,
+              "mean_probability": 0.006155171897262335
+            },
+            "local_water": {
+              "mean_logit": -5.146635055541992,
+              "peak_logit": -3.9641308784484863,
+              "mean_probability": 0.007529340218752623
+            },
+            "sham_water": {
+              "mean_logit": -5.157583713531494,
+              "peak_logit": -4.089730739593506,
+              "mean_probability": 0.006923389621078968
+            },
+            "local_chirp_minus_local_water": {
+              "mean_logit": -4.121736526489258,
+              "peak_logit": -0.4414944052696228,
+              "mean_probability": 0.06159307062625885
+            },
+            "local_chirp_minus_sham_water": {
+              "mean_logit": -4.1205244064331055,
+              "peak_logit": -0.44181472063064575,
+              "mean_probability": 0.061563074588775635
+            },
+            "local_trill_minus_local_water": {
+              "mean_logit": -5.221344947814941,
+              "peak_logit": -4.613110065460205,
+              "mean_probability": 0.006074116099625826
+            },
+            "local_trill_minus_sham_water": {
+              "mean_logit": -5.220132350921631,
+              "peak_logit": -4.618069648742676,
+              "mean_probability": 0.006078564096242189
+            }
+          }
+        },
+        "12": {
+          "observation": "chirp",
+          "frame_centers_inside": 3,
+          "scores": {
+            "local_chirp": {
+              "mean_logit": -2.693063497543335,
+              "peak_logit": -2.583172559738159,
+              "mean_probability": 0.06365539133548737
+            },
+            "local_trill": {
+              "mean_logit": -6.310347080230713,
+              "peak_logit": -6.234811782836914,
+              "mean_probability": 0.001819848082959652
+            },
+            "local_water": {
+              "mean_logit": -5.0048508644104,
+              "peak_logit": -4.820135593414307,
+              "mean_probability": 0.0067241680808365345
+            },
+            "sham_water": {
+              "mean_logit": -5.205671310424805,
+              "peak_logit": -4.751407623291016,
+              "mean_probability": 0.005776191130280495
+            },
+            "local_chirp_minus_local_water": {
+              "mean_logit": -2.7065117359161377,
+              "peak_logit": -2.5960090160369873,
+              "mean_probability": 0.06286690384149551
+            },
+            "local_chirp_minus_sham_water": {
+              "mean_logit": -2.704615592956543,
+              "peak_logit": -2.592956781387329,
+              "mean_probability": 0.06298885494470596
+            },
+            "local_trill_minus_local_water": {
+              "mean_logit": -6.323795318603516,
+              "peak_logit": -6.250813961029053,
+              "mean_probability": 0.0017953580245375633
+            },
+            "local_trill_minus_sham_water": {
+              "mean_logit": -6.3218994140625,
+              "peak_logit": -6.2519426345825195,
+              "mean_probability": 0.0017985374433919787
+            }
+          }
+        }
+      }
+    },
+    "2": {
+      "long_api": {
+        "positive_prompts": 1,
+        "added_negative_prompts": 0,
+        "unchanged_logit_frames": 500,
+        "max_abs_logit_delta": 0.0,
+        "min_duration_model_seconds": [
+          2.3352500000000003,
+          0.13625000000000043
+        ],
+        "synthetic_active_frames_before_after": [
+          0,
+          6
+        ]
+      },
+      "held_query_excerpts": {
+        "2": {
+          "observation": "water sound",
+          "frame_centers_inside": 7,
+          "scores": {
+            "local_chirp": {
+              "mean_logit": -2.640770673751831,
+              "peak_logit": -1.1674095392227173,
+              "mean_probability": 0.11222827434539795
+            },
+            "local_trill": {
+              "mean_logit": -2.150770425796509,
+              "peak_logit": -1.8340439796447754,
+              "mean_probability": 0.10528016090393066
+            },
+            "local_water": {
+              "mean_logit": -4.201826572418213,
+              "peak_logit": -2.4157168865203857,
+              "mean_probability": 0.02850925736129284
+            },
+            "sham_water": {
+              "mean_logit": -4.0216755867004395,
+              "peak_logit": -2.324507713317871,
+              "mean_probability": 0.03263099864125252
+            },
+            "local_chirp_minus_local_water": {
+              "mean_logit": -2.697789430618286,
+              "peak_logit": -1.2723947763442993,
+              "mean_probability": 0.10392547398805618
+            },
+            "local_chirp_minus_sham_water": {
+              "mean_logit": -2.7060325145721436,
+              "peak_logit": -1.2964990139007568,
+              "mean_probability": 0.10275797545909882
+            },
+            "local_trill_minus_local_water": {
+              "mean_logit": -2.2077889442443848,
+              "peak_logit": -1.9390292167663574,
+              "mean_probability": 0.09962719678878784
+            },
+            "local_trill_minus_sham_water": {
+              "mean_logit": -2.2160325050354004,
+              "peak_logit": -1.963133454322815,
+              "mean_probability": 0.09883438050746918
+            }
+          }
+        },
+        "7": {
+          "observation": "chirp",
+          "frame_centers_inside": 11,
+          "scores": {
+            "local_chirp": {
+              "mean_logit": -1.392985224723816,
+              "peak_logit": -0.19705207645893097,
+              "mean_probability": 0.24928583204746246
+            },
+            "local_trill": {
+              "mean_logit": -2.7796339988708496,
+              "peak_logit": -2.538499355316162,
+              "mean_probability": 0.05923037603497505
+            },
+            "local_water": {
+              "mean_logit": -3.8055593967437744,
+              "peak_logit": -3.1651384830474854,
+              "mean_probability": 0.024502437561750412
+            },
+            "sham_water": {
+              "mean_logit": -3.3766705989837646,
+              "peak_logit": -2.827536106109619,
+              "mean_probability": 0.036412421613931656
+            },
+            "local_chirp_minus_local_water": {
+              "mean_logit": -1.4419900178909302,
+              "peak_logit": -0.23769012093544006,
+              "mean_probability": 0.24043770134449005
+            },
+            "local_chirp_minus_sham_water": {
+              "mean_logit": -1.4658100605010986,
+              "peak_logit": -0.2738008499145508,
+              "mean_probability": 0.23592709004878998
+            },
+            "local_trill_minus_local_water": {
+              "mean_logit": -2.828639030456543,
+              "peak_logit": -2.5584523677825928,
+              "mean_probability": 0.05646786838769913
+            },
+            "local_trill_minus_sham_water": {
+              "mean_logit": -2.8524587154388428,
+              "peak_logit": -2.5844221115112305,
+              "mean_probability": 0.05517168343067169
+            }
+          }
+        },
+        "8": {
+          "observation": "trill",
+          "frame_centers_inside": 101,
+          "scores": {
+            "local_chirp": {
+              "mean_logit": -4.031286716461182,
+              "peak_logit": -2.117400646209717,
+              "mean_probability": 0.028890300542116165
+            },
+            "local_trill": {
+              "mean_logit": -1.9012842178344727,
+              "peak_logit": -1.365298867225647,
+              "mean_probability": 0.13412855565547943
+            },
+            "local_water": {
+              "mean_logit": -4.968675136566162,
+              "peak_logit": -2.211944103240967,
+              "mean_probability": 0.016054822131991386
+            },
+            "sham_water": {
+              "mean_logit": -4.10911750793457,
+              "peak_logit": -2.3201186656951904,
+              "mean_probability": 0.022143740206956863
+            },
+            "local_chirp_minus_local_water": {
+              "mean_logit": -4.063396453857422,
+              "peak_logit": -2.177182912826538,
+              "mean_probability": 0.02739674039185047
+            },
+            "local_chirp_minus_sham_water": {
+              "mean_logit": -4.0755743980407715,
+              "peak_logit": -2.1895339488983154,
+              "mean_probability": 0.02714710682630539
+            },
+            "local_trill_minus_local_water": {
+              "mean_logit": -1.9333938360214233,
+              "peak_logit": -1.3759616613388062,
+              "mean_probability": 0.13018286228179932
+            },
+            "local_trill_minus_sham_water": {
+              "mean_logit": -1.9455714225769043,
+              "peak_logit": -1.3899059295654297,
+              "mean_probability": 0.12895356118679047
+            }
+          }
+        },
+        "9": {
+          "observation": "diffuse noise",
+          "frame_centers_inside": 67,
+          "scores": {
+            "local_chirp": {
+              "mean_logit": -3.8989052772521973,
+              "peak_logit": -0.8783969879150391,
+              "mean_probability": 0.049744319170713425
+            },
+            "local_trill": {
+              "mean_logit": -3.8871395587921143,
+              "peak_logit": -3.2090117931365967,
+              "mean_probability": 0.021095985546708107
+            },
+            "local_water": {
+              "mean_logit": -5.042529106140137,
+              "peak_logit": -3.0006232261657715,
+              "mean_probability": 0.010658820159733295
+            },
+            "sham_water": {
+              "mean_logit": -4.007150173187256,
+              "peak_logit": -2.275784492492676,
+              "mean_probability": 0.025034088641405106
+            },
+            "local_chirp_minus_local_water": {
+              "mean_logit": -3.9202234745025635,
+              "peak_logit": -0.8894525766372681,
+              "mean_probability": 0.04910457134246826
+            },
+            "local_chirp_minus_sham_water": {
+              "mean_logit": -3.9489736557006836,
+              "peak_logit": -0.896644651889801,
+              "mean_probability": 0.04791303351521492
+            },
+            "local_trill_minus_local_water": {
+              "mean_logit": -3.908456802368164,
+              "peak_logit": -3.2269415855407715,
+              "mean_probability": 0.02063937485218048
+            },
+            "local_trill_minus_sham_water": {
+              "mean_logit": -3.9372074604034424,
+              "peak_logit": -3.2652735710144043,
+              "mean_probability": 0.020110921934247017
+            }
+          }
+        },
+        "12": {
+          "observation": "chirp",
+          "frame_centers_inside": 5,
+          "scores": {
+            "local_chirp": {
+              "mean_logit": -0.23296594619750977,
+              "peak_logit": -0.04473104700446129,
+              "mean_probability": 0.442613422870636
+            },
+            "local_trill": {
+              "mean_logit": -2.5005393028259277,
+              "peak_logit": -2.4139719009399414,
+              "mean_probability": 0.07610251009464264
+            },
+            "local_water": {
+              "mean_logit": -3.5445609092712402,
+              "peak_logit": -3.3333775997161865,
+              "mean_probability": 0.02846526727080345
+            },
+            "sham_water": {
+              "mean_logit": -2.8460445404052734,
+              "peak_logit": -2.777810573577881,
+              "mean_probability": 0.05496682599186897
+            },
+            "local_chirp_minus_local_water": {
+              "mean_logit": -0.28989651799201965,
+              "peak_logit": -0.11361849308013916,
+              "mean_probability": 0.42866426706314087
+            },
+            "local_chirp_minus_sham_water": {
+              "mean_logit": -0.3428996205329895,
+              "peak_logit": -0.16180123388767242,
+              "mean_probability": 0.41586047410964966
+            },
+            "local_trill_minus_local_water": {
+              "mean_logit": -2.5574700832366943,
+              "peak_logit": -2.4713592529296875,
+              "mean_probability": 0.07221738994121552
+            },
+            "local_trill_minus_sham_water": {
+              "mean_logit": -2.610473155975342,
+              "peak_logit": -2.5304598808288574,
+              "mean_probability": 0.06874291598796844
+            }
+          }
+        }
+      }
+    }
+  }
+}
