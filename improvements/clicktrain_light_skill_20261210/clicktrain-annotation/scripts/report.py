@@ -106,8 +106,9 @@ def main():
     w("## Least sure about\n")
     cc, lo, ov = V.get("close_copies", {}), V.get("low_evidence_trains", {}), V.get("same_interval_overlaps", {})
     wp, mc, la = V.get("weak_pieces_near_trains", {}), V.get("missing_clicks", {}), V.get("louder_later_arrivals", {})
-    w(f"- **Echo or second animal** (`review/01_close_copies`): {cc.get('trains', '?')} trains have a regular copy at a "
-      f"locked 0.3-1.5 ms lag ({cc.get('copy_clicks', '?'):,} detections) labelled `false echo`/`multipath`. A listener "
+    w(f"- **Echo or second animal** (`review/01_close_copies`): {cc.get('trains', '?')} regular copies at a locked "
+      f"0.3-1.5 ms lag from a train ({cc.get('after', '?')} behind it, {cc.get('before', '?')} ahead of it; "
+      f"{cc.get('copy_clicks', '?'):,} detections) are labelled `false echo`/`multipath`. A listener "
       f"marked such copies as a second train in 4 of 12 test windows and doubted 2 of them; the requester should "
       f"decide (make_reading.py --copies-as-trains).")
     w(f"- **Trains on timing alone** (`review/02_low_evidence_trains`): {lo.get('trains', '?')} trains "

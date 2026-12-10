@@ -245,7 +245,9 @@ def main():
     write_audacity(R("01_close_copies__audacity.txt"),
                    [(r.t0, r.t1, f"copy of train_{r.train:03d}: {r.n_copy} clicks {lagtxt(r)}, "
                                  f"{r.level_diff_db:+.1f} dB vs the train; echo or second animal?") for r in cc.itertuples()])
-    summ["close_copies"] = dict(trains=len(cc), copy_clicks=int(cc.n_copy.sum()) if len(cc) else 0)
+    summ["close_copies"] = dict(trains=len(cc), copy_clicks=int(cc.n_copy.sum()) if len(cc) else 0,
+                                after=int((cc.side == "after").sum()) if len(cc) else 0,
+                                before=int((cc.side == "before").sum()) if len(cc) else 0)
     louder.to_csv(R("06_louder_later_arrivals.csv"), index=False)
     write_audacity(R("06_louder_later_arrivals__audacity.txt"),
                    [(r.t0, r.t1, f"train_{r.train:03d} kept the first arrival; {r.n_copy} arrivals {lagtxt(r)} are "
@@ -287,8 +289,9 @@ def main():
              "Import the audio in Audacity, then each `*__audacity.txt` file as a label track. Nothing here changed "
              "the labels; see the skill's references/review_guide.md for what to listen for.", "",
              "| List | Count | What to check |", "|---|---|---|",
-             f"| 01_close_copies | {summ['close_copies']['trains']} trains, {summ['close_copies']['copy_clicks']} copy clicks | "
-             "a second regular sequence 0.3-1.5 ms from the train, labelled echo: echo or second animal? |",
+             f"| 01_close_copies | {summ['close_copies']['trains']} copies ({summ['close_copies']['after']} behind their train, "
+             f"{summ['close_copies']['before']} ahead of it), {summ['close_copies']['copy_clicks']} copy clicks | "
+             "a second regular sequence 0.3-1.5 ms from a train, labelled echo: echo or second animal? |",
              f"| 02_low_evidence_trains | {summ['low_evidence_trains']['trains']} trains, {summ['low_evidence_trains']['clicks']} clicks | "
              "accepted on timing alone: real train, echo path or chance? |",
              f"| 03_same_interval_overlaps | {summ['same_interval_overlaps']['pairs']} pairs ({summ['same_interval_overlaps']['locked']} locked), "
