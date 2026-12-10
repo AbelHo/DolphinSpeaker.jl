@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Figures 1-9 of spec 7.1 (figure 10 after the user's labels), PNG, one per item, consistent run colours.
+"""Figures 1-10 of spec 7.1 (figure 10: association listening set, spec 14.3, once the user's marks exist), PNG, one per item, consistent run colours.
 
     python3 -I figures.py            # every figure whose input tables exist
     python3 -I figures.py 3 5        # only figures 3 and 5
@@ -417,7 +417,82 @@ def fig9():
     save(fig, "fig09_eszter_gauge.png")
 
 
-FIGS = {1: fig1, 2: fig2, 3: fig3, 4: fig4, 5: fig5, 6: fig6, 7: fig7, 8: fig8, 9: fig9}
+# ---------------------------------------------------------------- figure 10
+def fig10():
+    sc, bw, js = data("assoc_scores.csv"), data("assoc_scores_by_window.csv"), data("assoc_judgement_summary.csv")
+    if sc is None or bw is None:
+        return print("fig10: no assoc_scores.csv (assoc_score.py runs once review/user_assoc_*.json exists)")
+    runs = ordered_runs(sc["run"])
+    sc = sc.set_index("run").loc[runs]
+    nwin = int(sc["windows"].max())
+    fig, axs = plt.subplots(2, 2, figsize=(13, 8), gridspec_kw={"height_ratios": [1, 1.15]})
+
+    def dots(ax, cols, labels, ylab, title):
+        k = len(cols)
+        for j, r in enumerate(runs):
+            for i, (c, mfill) in enumerate(cols):
+                x = i + (j - (len(runs) - 1) / 2) * 0.12
+                y = sc.loc[r, c]
+                lo, hi = sc.loc[r].get(f"{c}_lo", np.nan), sc.loc[r].get(f"{c}_hi", np.nan)
+                if np.isfinite(lo) and np.isfinite(hi):
+                    ax.plot([x, x], [lo, hi], color=RUN_COLORS.get(r, GREY), lw=1.2)
+                ax.plot(x, y, RUN_MARKERS.get(r, "o"), color=RUN_COLORS.get(r, GREY), ms=7,
+                        mfc=RUN_COLORS.get(r, GREY) if mfill else "white", mew=1.5, label=r if i == 0 else None)
+        ax.set_xticks(range(k), labels)
+        ax.set(ylim=(0, 1.02), ylabel=ylab, title=title)
+
+    dots(axs[0, 0], [("right_train_share", True), ("right_train_share_overlap", False)],
+         ["all marked clicks", "while two or more of your\ntrains are active"],
+         "share of your train clicks\nin the right train",
+         "Headline: your clicks put in the right train (95 % CI, bootstrap over windows)")
+    axs[0, 0].legend(ncol=len(runs), fontsize=8, loc="lower center", bbox_to_anchor=(0.5, -0.32))
+    dots(axs[0, 1], [("pair_f1", True), ("bcubed_f1", True), ("click_recall", True), ("click_precision", True)],
+         ["pair F1", "B-cubed F1", "click recall", "click precision"], "score", "Association and click scores")
+
+    ax = axs[1, 0]
+    bw = bw.copy()
+    bw["share"] = bw["correct"] / bw["n_user_lettered"].where(bw["n_user_lettered"] > 0)
+    M = bw.pivot(index="rank", columns="run", values="share").reindex(columns=runs)
+    cat = bw.drop_duplicates("rank").set_index("rank")["category"]
+    im = ax.imshow(M.to_numpy(float), aspect="auto", cmap="Blues", vmin=0, vmax=1)
+    ax.set_xticks(range(len(runs)), runs)
+    ax.set_yticks(range(len(M)), [f"A{r:02d} {cat.get(r, '')}" for r in M.index], fontsize=7)
+    ax.grid(False)
+    for i in range(M.shape[0]):
+        for j in range(M.shape[1]):
+            v = M.iat[i, j]
+            if np.isfinite(v):
+                ax.text(j, i, f"{v:.2f}", ha="center", va="center", fontsize=7, color="white" if v > 0.6 else TEXT)
+    ax.set_title("Per reviewed window: share of your train clicks in the right train")
+    fig.colorbar(im, ax=ax, fraction=0.04)
+
+    ax = axs[1, 1]
+    if js is not None and len(js):
+        js = js.set_index("run").reindex([r for r in runs if r != "consensus"]).fillna(0)
+        words = ["merge", "split", "swap", "miss", "extra", "arrival"]
+        wcol = {"merge": "#6a4ce2", "split": "#ec4647", "swap": "#f2a600", "miss": GREY, "extra": "#008a17",
+                "arrival": "#257de0"}
+        x = np.arange(len(js))
+        ax.bar(x - 0.2, js["best"], width=0.35, color=TEXT, label="judged best")
+        bottom = np.zeros(len(js))
+        for wd in words:
+            ax.bar(x + 0.2, js[wd], width=0.35, bottom=bottom, color=wcol[wd], label=wd, edgecolor="white", lw=0.5)
+            bottom += js[wd].to_numpy()
+        ax.set_xticks(x, js.index)
+        ax.set(ylabel="windows", title="Phase B (your judgement, names unshuffled): best and error words")
+        ax.legend(fontsize=7, ncol=7, loc="upper center", bbox_to_anchor=(0.5, -0.08))
+        ax.set_ylim(0, max(js["best"].max(), bottom.max()) * 1.15 + 0.5)
+        ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(integer=True))
+    else:
+        ax.axis("off")
+        ax.text(0.5, 0.5, "no phase-B judgements", ha="center", va="center", color=TEXT2)
+    fig.suptitle(f"Association listening set: the five runs and the consensus against your marks "
+                 f"({nwin} reviewed windows; one listener's reading)", x=0.0, ha="left")
+    fig.tight_layout()
+    save(fig, "fig10_assoc_scores.png")
+
+
+FIGS = {1: fig1, 2: fig2, 3: fig3, 4: fig4, 5: fig5, 6: fig6, 7: fig7, 8: fig8, 9: fig9, 10: fig10}
 
 
 def main(argv):
