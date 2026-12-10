@@ -1,0 +1,48 @@
+{
+  "core": {
+    "data_dir": "/media/spin/anas2/data/calf/upload/results/tmp_20261007/Two-way_2males_06_10_2025/New_device_short",
+    "out_dir": "/media/spin/anas2/data/calf/upload/results/tmp_20261007/Two-way_2males_06_10_2025/New_device_short/manual_click_comparison",
+    "detections": "combined_impulse__audacity.txt",
+    "features": "combined_impulse__audacity__features.csv",
+    "runs": {
+      "A": "manual_clicktrains_20261108",
+      "C": "manual_clicktrains_20261108_c",
+      "D": "manual_clicktrains_20261108_d",
+      "E": "manual_clicktrains_20261108_e",
+      "light": "manual_clicktrains_20261112_light"
+    },
+    "tmax_ms": [1, 3, 6],
+    "tmax_main_ms": 6,
+    "tau_alpha": 0.5,
+    "tau_alpha_sensitivity": [0.25],
+    "split_min_clicks": 3,
+    "split_min_frac": 0.1,
+    "found_only_jaccard": 0.1,
+    "consensus_min_votes": 3,
+    "consensus_link_min_support": 2,
+    "consensus_min_train_events": 5,
+    "group_vote_same_min": 0.5,
+    "group_vote_diff_max": 0.1,
+    "interval_bins_ms": [2, 5, 20, 100],
+    "interval_labels": ["<2", "2-5", "5-20", "20-100", ">100"],
+    "level_bins_db": [-80, -70, -60],
+    "level_labels": ["<-80", "-80..-70", "-70..-60", ">=-60"],
+    "window_s": 2.5,
+    "window_step_s": 0.5,
+    "burst_gap_ms": 2,
+    "burst_interval_ms": 5,
+    "n_windows": 40,
+    "control_ranks": [6, 12],
+    "top_ranks_one_per_bout": 12,
+    "max_windows_per_bout": 2,
+    "tag_groups": {
+      "echo-like": ["echo", "multipath", "reverb"],
+      "noise-like": ["noise", "clutter", "tonal"],
+      "isolated-like": ["isolated", "weak"]
+    },
+    "pilot_check": [
+      {"x": "A", "y": "E", "tmax_ms": 6, "P": 0.836, "R": 0.804, "F1": 0.819, "same": 0.929},
+      {"x": "A", "y": "light", "tmax_ms": 6, "P": 0.923, "R": 0.764, "F1": 0.836, "same": 0.897}
+    ]
+  }
+}
