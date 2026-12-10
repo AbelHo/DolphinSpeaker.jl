@@ -267,7 +267,10 @@ channel or xcorr bin: `min_bin_anchors`) or an anchor set more than 30 % chance.
 spreads; on D3 it came out at 0.39 (2.5x narrower). Applied, it raised the null-test threshold from 3.0 to 5.5 and
 lowered both the agreement with light (click F1 0.91) and the share of clicks a listener put in the right train (0.58
 against 0.61, paired bootstrap P = 0.95). On the synthetic scenarios the estimate was 1.2-2x off the truth. So
-`calibration.fit_timing_spread` is off by default and the factor is only reported.
+`calibration.fit_timing_spread` is off by default and the factor is only reported. It is meant for the opposite
+case: clicks less regular than light's model (a measured factor of 1.5 or more, which calibration.md flags with a
+TIMING HINT, or a species with fast-changing intervals). There a fit widens the spreads, so that real trains are not
+cut, and the agent may turn it on (SKILL.md step 4).
 
 **Validation.**
 - *D3, auto mode against light:* click F1 0.936, pair F1 0.977, 1,255 trains against 1,204; threshold 3.0. The
