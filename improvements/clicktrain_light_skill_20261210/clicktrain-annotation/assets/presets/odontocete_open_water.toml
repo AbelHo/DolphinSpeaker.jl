@@ -1,0 +1,27 @@
+# Preset: echolocating toothed whales (dolphins, porpoises) in open water, recorded by a compact array of 2 or more
+# hydrophones. Open water has no wall echoes: later arrivals are mostly surface and bottom reflections, a few ms
+# after the click, so the echo-delay range is shorter than in a pool. Array facts are REQUIRED; cue statistics are
+# fitted (calibrate.py) and the timing threshold comes from the null test. Check species.click_interval_ms against
+# the species (porpoises: slower, narrow-band clicks).
+
+[array]
+sample_rate_hz = "REQUIRED"
+sound_speed_m_s = 1500.0
+ref_channel = "REQUIRED"
+sensors = "REQUIRED"
+check = "pairwise"
+max_tdoa_samples = "auto"
+lag_search_edge_samples = "auto"
+scale_by_baseline = true
+
+[species]
+click_interval_ms = [1.0, 250.0]
+
+[environment]
+echo_delay_ms = [0.3, 20.0]     # surface/bottom reflections only (set the upper value from depth: 2 x depth / c)
+
+[cues]
+mode = "auto"
+
+[acceptance]
+timing_threshold = "auto"

@@ -1,20 +1,20 @@
 """Stage 1b: slow / irregular trains among the detections that stage 1 left unchained.
 
-Same DP as tracker.py but with intervals of 30-500 ms, a loose timing model (interval ratio 0.47-2.1, no
-missed-click states) and only edges with positive feature evidence (in practice: matching direction).
-Ported unchanged from the "light" run; paths come from the config.
-Run: python3 slowpass.py --config <out_dir>/config.json  -> <out_dir>/work/chains_slow.pkl
+Same DP as tracker.py but with intervals in species.slow_interval_ms (30-500 ms), a loose timing model (|log interval
+ratio| <= slowpass.timing_gate, no missed-click states) and only edges with positive feature evidence (in practice:
+matching direction). Light's slow pass, with its constants from the parameter file. species.slow_pass = false skips it
+(an empty chain list is written).
+Run: python3 slowpass.py --params <out_dir>/params.toml  -> <out_dir>/work/chains_slow.pkl
 """
 import os, sys, pickle, time
 sys.dont_write_bytecode = True   # keep the skill folder free of __pycache__
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import load_config, load_features, parser, work   # sets NUMBA_CACHE_DIR first
+from common import load_params, load_features, parser, work   # sets NUMBA_CACHE_DIR first
 from math import log, exp
 import numpy as np
 from numba import njit
 import tracker
 
-S_DMIN = 0.030; S_DMAX = 0.5; S_FPRUNE = 1.0; S_SIG = 0.3; S_GATE = 0.75; S_TMIN = 8.0
 
 
 @njit(cache=True)
@@ -53,46 +53,53 @@ def best_edge1(e0, e1, S):
     return be, bs
 
 
-def extract_slow(a, lam_full, sub):
+def extract_slow(a, P, lam_full, sub):
     """sub: indices (into the full table) of the detections to use"""
+    d = P["_d"]; SP = P["slowpass"]
+    S_DMIN, S_DMAX, S_FPRUNE = d["slow_dmin_s"], d["slow_dmax_s"], float(SP["prune_llr"])
+    S_SIG, S_GATE, S_TMIN = float(SP["timing_sigma"]), float(SP["timing_gate"]), float(SP["min_chain_score"])
     t = a['t'][sub]; n = len(t)
-    args = [np.ascontiguousarray(a[k][sub]) for k in ('L3', 'L4', 'L5', 'td3', 'td4', 'xe3', 'xe4')]
-    Bn = np.ascontiguousarray(a['Bn'][sub])
+    args = [np.ascontiguousarray(a[k][sub]) for k in ('LV', 'TD', 'XE', 'Bn')]
     lam = lam_full[sub]
-    estart, esrc, edst, efeat, in_ptr, in_idx = tracker.build_edges(t, *args, Bn, S_DMIN, S_DMAX, S_FPRUNE)
-    blocked = tracker.mark_blocked(estart, esrc, edst, efeat, tracker.B_THR)
+    estart, esrc, edst, efeat, in_ptr, in_idx = tracker.build_edges(t, *args, a['CH'], a['CP'], a['edges'], a['probs'],
+                                                                    S_DMIN, S_DMAX, S_FPRUNE)
+    blocked = tracker.mark_blocked(estart, esrc, edst, efeat, float(P["tracker"]["block_llr"]))
     print(f"slow pass: {n} detections, {len(esrc)} edges, {blocked.sum()} blocked", flush=True)
-    S = np.full(len(esrc), -1e9); P = np.full(len(esrc), -1, np.int64)
+    S = np.full(len(esrc), -1e9); Pr = np.full(len(esrc), -1, np.int64)
     alive = np.ones(n, np.bool_)
     brk = np.where(np.diff(t) > S_DMAX)[0] + 1
     seg0 = np.r_[0, brk]; seg1 = np.r_[brk, n]
     chains = []
     for n0, n1 in zip(seg0, seg1):
         if n1 - n0 < 3: continue
-        run_dp_slow(n0, n1, t, lam, estart, esrc, edst, efeat, in_ptr, in_idx, alive, S, P, blocked, S_SIG, S_GATE)
+        run_dp_slow(n0, n1, t, lam, estart, esrc, edst, efeat, in_ptr, in_idx, alive, S, Pr, blocked, S_SIG, S_GATE)
         while True:
             be, bs = best_edge1(estart[n0], estart[n1], S)
             if be < 0 or bs < S_TMIN: break
             nodes = [edst[be]]; e = be
             while e >= 0:
-                nodes.append(esrc[e]); e = P[e]
+                nodes.append(esrc[e]); e = Pr[e]
             nodes = np.array(nodes[::-1])
             chains.append((sub[nodes], float(bs)))
             alive[nodes] = False
-            run_dp_slow(n0, n1, t, lam, estart, esrc, edst, efeat, in_ptr, in_idx, alive, S, P, blocked, S_SIG, S_GATE)
+            run_dp_slow(n0, n1, t, lam, estart, esrc, edst, efeat, in_ptr, in_idx, alive, S, Pr, blocked, S_SIG, S_GATE)
     return chains
 
 
 if __name__ == '__main__':
-    cfg = load_config(parser(__doc__).parse_args().config)
-    df = load_features(cfg); a = tracker.prepare(df, cfg)
-    raw = pickle.load(open(work(cfg, 'chains_stage1.pkl'), 'rb'))
+    P = load_params(parser(__doc__).parse_args().params)
+    if not P["species"]["slow_pass"]:
+        pickle.dump(dict(chains=[]), open(work(P, 'chains_slow.pkl'), 'wb'))
+        print("slow pass switched off (species.slow_pass = false)"); sys.exit(0)
+    df = load_features(P); a = tracker.prepare(df, P)
+    raw = pickle.load(open(work(P, 'chains_stage1.pkl'), 'rb'))
+    mn = int(P["species"]["min_train_clicks"])
     used = np.zeros(len(df), bool)
     for nodes, sc in raw['chains']:
-        if len(nodes) >= 5: used[nodes] = True
+        if len(nodes) >= mn: used[nodes] = True
     sub = np.where(~used)[0]
     t0 = time.time()
-    chains = extract_slow(a, raw['lam'], sub)
-    ln = np.array([len(c[0]) for c in chains])
-    print(f"slow chains: {len(chains)}; n>=5: {(ln >= 5).sum()}; detections in n>=5: {ln[ln >= 5].sum()}; {time.time()-t0:.0f}s")
-    pickle.dump(dict(chains=chains), open(work(cfg, 'chains_slow.pkl'), 'wb'))
+    chains = extract_slow(a, P, raw['lam'], sub)
+    ln = np.array([len(c[0]) for c in chains], int)
+    print(f"slow chains: {len(chains)}; n>={mn}: {(ln >= mn).sum()}; detections in n>={mn}: {ln[ln >= mn].sum()}; {time.time()-t0:.0f}s")
+    pickle.dump(dict(chains=chains), open(work(P, 'chains_slow.pkl'), 'wb'))

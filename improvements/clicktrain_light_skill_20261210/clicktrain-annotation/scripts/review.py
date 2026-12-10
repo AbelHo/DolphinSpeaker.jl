@@ -18,12 +18,12 @@ summary.json with the counts. Nothing here changes the labels.
                          weak first arrival as the click (its arrival rule). Not a second animal; listed so the
                          requester can see how often the loudest arrival differs from the first one.
 
-Run:  python3 review.py --config <out_dir>/config.json
+Run:  python3 review.py --params <out_dir>/params.toml
 """
 import os, sys, json
 sys.dont_write_bytecode = True   # keep the skill folder free of __pycache__
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import load_config, load_features, columns, parser, read_labels, work
+from common import load_params, load_features, columns, parser, read_labels, work
 import numpy as np
 import pandas as pd
 
@@ -37,11 +37,12 @@ def final_labels(path):
     return train, tag
 
 
-def tdoa_med(df, cols, idx):
+def tdoa_med(df, cols, idx, thr=0.6):
+    """median TDOA per TDOA channel over the reliable clicks (samples at the recording's rate)"""
     out = []
-    for td, xc in (("td_a", "xc_a"), ("td_b", "xc_b")):
-        ok = df[cols[xc]].values[idx] >= 0.6
-        out.append(round(float(np.median(df[cols[td]].values[idx][ok])), 1) if ok.sum() >= 2 else np.nan)
+    for td, xc in zip(cols["td"], cols["xc"]):
+        ok = df[xc].values[idx] >= thr
+        out.append(round(float(np.median(df[td].values[idx][ok])), 1) if ok.sum() >= 2 else np.nan)
     return out
 
 
@@ -213,14 +214,14 @@ def missing_clicks(t, members):
 
 
 def main():
-    cfg = load_config(parser(__doc__).parse_args().config)
+    cfg = load_params(parser(__doc__).parse_args().params)
     os.makedirs(cfg["review_dir"], exist_ok=True)
     R = lambda name: os.path.join(cfg["review_dir"], name)
     df = load_features(cfg)
     cols = columns(cfg)
     t = df.peak_time_s.values.astype(float)
     L = df.pp_db.values.astype(float)
-    train, tag = final_labels(os.path.join(cfg["out_dir"], "impulses_relabeled__audacity.txt"))
+    train, tag = final_labels(os.path.join(cfg["inputs"]["out_dir"], "impulses_relabeled__audacity.txt"))
     lab = read_labels(cfg)
     order = np.argsort(t, kind="stable")
     members = {}
@@ -235,8 +236,11 @@ def main():
     rej = pd.read_csv(rejp) if os.path.isfile(rejp) else None
     summ = {}
 
-    allc = close_copies(t, L, train, tag, members, cfg["close_copy"])
-    gain = float(cfg["close_copy"].get("max_level_gain_db", 6.0))
+    RV = cfg["review"]
+    ccp = dict(min_lag_ms=RV["copy_lag_ms"][0], max_lag_ms=RV["copy_lag_ms"][1], max_level_drop_db=RV["copy_max_level_drop_db"],
+               max_lag_iqr_ms=RV["copy_max_lag_iqr_ms"], min_share=RV["copy_min_share"], min_clicks=RV["copy_min_clicks"])
+    allc = close_copies(t, L, train, tag, members, ccp)
+    gain = float(RV["copy_max_level_gain_db"])
     louder = allc[allc.level_diff_db > gain] if len(allc) else allc
     cc = allc[allc.level_diff_db <= gain] if len(allc) else allc
     cc.to_csv(R("01_close_copies.csv"), index=False)
