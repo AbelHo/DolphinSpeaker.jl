@@ -25,11 +25,12 @@ step "Eszter gauge" "$here/eszter.py" evaluate
 step "LESSONS claims" "$here/claims.py"
 step "stratified tables, bootstrap intervals" "$here/strata.py"
 out="$(python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from common import out_dir; print(out_dir())' "$here")"
-if compgen -G "$out/review/user_assoc_*.json" > /dev/null; then
+if compgen -G "$out/review/user_assoc_*.json" > /dev/null || compgen -G "$out/review/user/user_assoc_*.json" > /dev/null; then
   step "association scores against the user's marks (spec 14.3)" "$here/assoc_score.py"
+  step "association scores, echo reading (sensitivity)" "$here/assoc_score.py" --echo-reading
   step "REPORT section 5 tables" "$here/report_assoc.py"
 else
-  echo "== association scores: no review/user_assoc_*.json yet, skipped"
+  echo "== association scores: no review/user_assoc_*.json or review/user/user_assoc_*.json yet, skipped"
 fi
 step "figures 1-10" "$here/figures.py"
 step "example cases" "$here/plot_case.py" --all
