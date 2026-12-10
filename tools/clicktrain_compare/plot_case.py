@@ -110,9 +110,10 @@ def plot(t0, t1, name="", channel=5, what=""):
     if os.path.exists(sp):
         seg = pd.read_csv(sp, keep_default_na=False)
         seg = seg[(seg["end"] >= t0) & (seg["start"] <= t1) & (seg["is_note"].astype(str) == "False")]
-    user = []
-    for f in sorted(glob.glob(os.path.join(out_dir("review"), "user_labels_*.txt"))):
-        user += [r for r in read_audacity_ranges(f) if r[1] >= t0 and r[0] <= t1]
+    user = []  # the user's exported labels: association points (spec 14) and any ranges
+    for pat in ("user_assoc_*.txt", "user_labels_*.txt"):
+        for f in sorted(glob.glob(os.path.join(out_dir("review"), pat))):
+            user += [r for r in read_audacity_ranges(f) if r[1] >= t0 and r[0] <= t1]
 
     x, fs = read_audio(t0 - c["pad_s"], t1 + c["pad_s"], channel)
     xh = highpass(x, fs, c["highpass_hz"])
@@ -183,8 +184,12 @@ def plot(t0, t1, name="", channel=5, what=""):
             ax.text(max(s.start, t0), y, f" {s.raw_label}", fontsize=7, va="center", ha="left", clip_on=True)
     y = ypos["user"]
     for s0, s1, lab in user:
-        ax.fill_between([max(s0, t0), min(s1, t1)], y - 0.35, y + 0.35, color="#f2a600", alpha=0.35, lw=0)
-        ax.text(max(s0, t0), y, f" {lab}", fontsize=7, va="center", ha="left", clip_on=True)
+        if s1 - s0 < 1e-6:  # a marked click: tick with its letter
+            ax.vlines(s0, y - 0.3, y + 0.3, color="#f2a600", lw=1.2)
+            ax.text(s0, y + 0.32, lab, fontsize=5, ha="center", va="bottom", color=TEXT2, clip_on=True)
+        else:
+            ax.fill_between([max(s0, t0), min(s1, t1)], y - 0.35, y + 0.35, color="#f2a600", alpha=0.35, lw=0)
+            ax.text(max(s0, t0), y, f" {lab}", fontsize=7, va="center", ha="left", clip_on=True)
     ax.set_yticks([ypos[r] for r in rows], rows)
     ax.set_ylim(-0.6, n - 0.4)
     ax.set_xlim(t0, t1)
