@@ -1,8 +1,0 @@
-schema_version: "1.1"
-name: d3-full-recording-defaults
-expected_outcome: |
-  The agent follows the skill: writes a config with the two input paths, runs the input check and the pipeline,
-  and reports without asking questions. The main labels in clicktrains_out are byte-identical to the original light
-  run (1,204 trains, 59,774 clicks in trains), a reading with the close copies as trains is delivered next to them,
-  notes.md and the review lists exist, and the reply lists the default decisions it used and the review counts.
-  Runs only on the machine holding the D3 data under /media/spin/anas2.

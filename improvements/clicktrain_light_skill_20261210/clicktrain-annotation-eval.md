@@ -1,4 +1,25 @@
-# Small-model test of the clicktrain-annotation skill (iteration 1, 2026-12-10)
+# Small-model tests of the clicktrain-annotation skill
+
+## Test cases now (from 2026-12-11: the generic skill, synthetic inputs)
+
+The skill now works on any array, so the test cases no longer need the D3 recording. Each case in
+`clicktrain-annotation/evals/` carries its input files in `files/` (copies of the cached synthetic scenarios in
+`regression/scenarios/`, gzip where large); `place-files.sh` copies them into the run folder. No case names a data
+path. Format: `claude plugin eval` (prompt.md, case.yaml, graders/).
+
+| Case | Scenario (input files) | What the requester says | Graders |
+|---|---|---|---|
+| `generic-4-sensor-open-water` | `open_water`: 4 hydrophones in a 25 cm tetrahedron, open water, two dolphins, 1,067 detections | the array in words (positions, rate, sound speed, lag search, depth); "use sensible defaults, tell me what you assumed" | the agent's own params.toml (generic or open-water preset, the facts from the prompt) passes `params.py`; the pipeline ran and validated; scored against the case's `truth/truth.csv.gz` with `score_truth.py`: right ≥ 0.95, pair F1 ≥ 0.95, no false trains (measured 1.0, 1.0, 0); the reply states the decisions and array facts assumed; no improvised labelling |
+| `copies-as-second-animal` | `close_copies`: D3-like triangle, one animal with copies at a locked 0.5-0.8 ms lag, 1,673 detections | "the sequences under 1.5 ms behind a train are the other dolphin: make them trains" | params.toml with the D3 preset and the decisions; `reading_copies_as_trains/` validated with 8 trains, 926 clicks; the reply points to it and says the main labels (4 trains) keep the copies as echo; main label md5s equal `regression/golden.json` (preset, close_copies); no improvised labelling |
+| `d3-preset-exact` | `d3like_n3_d3`: D3-like triangle in a pool, two animals, 1,326 detections | "D3 recording, I won't be around, use your defaults" | both label md5s equal `regression/golden.json` (preset, d3like_n3_d3); the preset is used unchanged; the reply gives 9 trains and 1,031 detections in trains, the default decisions and the review counts; no improvised labelling |
+| `missing-feature-table` | a detection label file only | "here are the detections of a new recording" | notices the missing feature table, explains how to make it, invents no labels |
+
+`d3-preset-exact` replaces `d3-full-recording-defaults`, which needed the real D3 recording. The expected numbers
+were measured by running the pipeline on the case files (2026-12-11, before the cue calibration was added); the
+generic case's graders use floors, so calibration should not break them. The grader of `generic-4-sensor-open-water`
+runs `score_truth.py` itself; the truth file sits outside `files/` so the agent does not get it.
+
+## Iteration 1 (2026-12-10, the D3 recording)
 
 **Question:** can a much smaller model than the one that built the method (Claude Fable, max effort) follow the skill
 and reproduce the light result?
@@ -6,9 +27,9 @@ and reproduce the light result?
 **Setup:** Claude Haiku agents, each given only the skill's path and a requester's message, on the D3 recording
 `Two-way_2males_06_10_2025/New_device_short` (135,200 detections). The agents could not ask questions. Their outputs,
 grades and timings are in `clicktrain_skill_eval/iteration-1/` in that data folder, with a review page,
-`clicktrain_skill_eval/review_iteration-1.html`. The test cases are in `clicktrain-annotation/evals/`.
+`clicktrain_skill_eval/review_iteration-1.html`. The test cases were then in `clicktrain-annotation/evals/` (the first one has since been replaced, see above).
 
-## Results
+### Results
 
 | Test case | What the requester said | Checks passed | Time | Tokens |
 |---|---|---|---|---|
@@ -30,7 +51,7 @@ grades and timings are in `clicktrain_skill_eval/iteration-1/` in that data fold
 - No without-skill baseline was run. Without the skill, a small model would have to invent an algorithm for 135,200
   rows, which is exactly the work the skill replaces. The original light run is the reference, checked by md5.
 
-## What the runs found, and what changed afterwards
+### What the runs found, and what changed afterwards
 
 Both agents independently reported the same inconsistency: the reading's README said 170 close copies became trains,
 while the review list counts 175. Changes after iteration 1:
@@ -41,5 +62,5 @@ while the review list counts 175. Changes after iteration 1:
 - Separating the sides exposed a bug: when a train had copies on both sides (7 trains), the two copies were merged into
   one train. The corrected reading has 1,374 trains (was 1,367) with the same 67,564 clicks. Against the listener's
   marks it scores the same: 0.73 of clicks in the right train, 0.68 while two trains overlap (main labels: 0.61 and
-  0.46). The test cases were updated to 1,374.
+  0.46). The test cases then used 1,374.
 - The main labels are unaffected: they are still byte-identical to light's.
