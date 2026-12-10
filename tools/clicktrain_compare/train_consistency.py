@@ -102,7 +102,7 @@ def main():
     ap.add_argument("--chan", type=int, default=5, help="channel, 1-based (5 = the detection channel)")
     ap.add_argument("--hp-khz", type=float, default=5.0)
     ap.add_argument("--half-ms", type=float, default=0.2)
-    ap.add_argument("--lag-ms", type=float, default=0.05)
+    ap.add_argument("--lag-ms", type=float, default=0.01)
     ap.add_argument("--xc-min", type=float, default=0.5)
     ap.add_argument("--tdoa-off", type=float, default=2.0)
     ap.add_argument("--min-clicks", type=int, default=3)
