@@ -266,8 +266,8 @@ below.
   and HOWTO, claims table, stratified tables and bootstrap intervals, ground-truth scoring, REPORT.md draft with every
   number, `run_all.sh`, md5 bookkeeping, the move of `manual_click.*`, commit preparation.
 - Both run `/compact` before starting; this file is the shared reference. Messages:
-  `herdr agent prompt clicktrain-lead1 "..."` / `herdr agent prompt clicktrain-lead2 "..."` (`hagent send` fails while
-  both panes share one session id).
+  `hagent send clicktrain-lead1 "..."` / `hagent send clicktrain-lead2 "..."` (lead2 rebound with
+  `hagent init clicktrain-lead2 --rebind`, so the shared-session-id conflict is fixed).
 
 Table formats written by `compare_core.py` into `data/` (lead2 builds figures and reports against these from the
 start):
@@ -315,7 +315,7 @@ None. The user's answers of 2026-12-10 are folded into sections 0, 5, 6 and 9.
 - Spec reviewed with the user; the user is about to say "go". Nothing has been sent to lead2 yet; no comparison code
   exists except `tools/clicktrain_compare/prototype_matching.py` (lead1's matching prototype that produced the pilot
   values in 4.2; numpy only, run with `python3 -I`).
-- Next for lead1 on "go": (1) send lead2 stage 1b via `herdr agent prompt clicktrain-lead2 "..."`, pointing it at
+- Next for lead1 on "go": (1) send lead2 stage 1b via `hagent send clicktrain-lead2 "..."`, pointing it at
   this file; (2) write `tools/clicktrain_compare/compare_core.py` (stage 1a), starting from the prototype.
 - Names: lead1 = hagent `clicktrain-lead1` (pane wQ:pW), lead2 = `clicktrain-lead2` (pane wQ:p3B). Old names
   clicktrain-lead-1108a / -1110a are unbound.
