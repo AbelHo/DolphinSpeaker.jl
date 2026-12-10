@@ -75,7 +75,8 @@ def case_audit(out,records,inventory):
         assert round(c.boxes[idx,0]*SR)==case["box"]["start"] and round(c.boxes[idx,1]*SR)==case["box"]["end"]
         sources=(("archive_extent","extent",c.previous[TAGS[0]],TAGS[0]),
                  ("reviewed_extent","extent",c.previous[TAGS[1]],TAGS[1]),
-                 ("selected","guarded",rank[choose],TAGS[0]))
+                 ("selected","guarded",rank[choose],TAGS[0]),
+                 ("selected_geometry","geometry",rank[choose],TAGS[0]))
         points={}
         for name,mode,scores,tag in sources:
             ev=events(records[key],c,scores,mode,geom,tag)
@@ -248,7 +249,36 @@ def export_primary_changes(out,destination):
         reader=csv.DictReader(src,delimiter="\t")
         wr=csv.DictWriter(dst,reader.fieldnames,delimiter="\t",lineterminator="\n")
         wr.writeheader()
-        wr.writerows(row for row in reader if row["profile"]=="review_10" and row["method"] in INSPECT)
+        wr.writerows(row for row in reader if row["profile"]=="review_10" and
+                     row["method"] in ("selected","selected_geometry","selected_no_assembly"))
+
+
+def verify_frozen(out,inventory,freeze):
+    recipe=read(out/"RANK_FREEZE.json")
+    assert digest(out/"FEATURE_FREEZE.json")==recipe["feature_freeze_sha256"]
+    assert all(digest(HERE/k)==v for k,v in recipe["sources"].items())
+    for group in GROUPS:
+        saved=read(out/"calibration"/group/"cuts.json")
+        model=out/"fits"/group/"models.joblib"
+        lineage=read(model.with_suffix(".json"))
+        assert lineage["experiment_sha256"]==freeze["recipe_sha256"]
+        assert digest(model)==lineage["model_sha256"]==saved["model_sha256"]
+        assert lineage["rotation"]==saved["rotation"]==group
+        assert lineage["calibration"]==saved["calibration_group"]==ROLES[group]["calibration"]
+        assert set(lineage["fitting"])==set(saved["fit"])==set(ROLES[group]["fit"])
+        assert saved["chooser"]==max(NEW_SCORES,key=lambda k:saved["profiles"][k]["calibrated_f2"]["f2"])
+        assert digest(out/"calibration"/group/"score_distributions.npz")==saved["distribution_sha256"]
+        for key,e in lineage["inputs"].items():
+            source_group=inventory["recordings"][key]["group"]
+            assert {source_group,e["generator"]}==set(lineage["fitting"])
+            assert digest(Role(e["generator"],source_group,key).features(out))==e["features_sha256"]
+        for scope in (group,ROLES[group]["calibration"]):
+            rows=[(key,item) for key,item in inventory["recordings"].items() if item["group"]==scope]
+            for key,_ in rows:
+                score=out/"scores"/group/scope/f"{key}.npz"
+                score_meta=read(score.with_suffix(".json"))
+                assert digest(score)==score_meta["raw_scores_sha256"]
+                assert score_meta["model_sha256"]==lineage["model_sha256"]
 
 
 def main():
@@ -263,6 +293,7 @@ def main():
     assert source["calibration_sha256"]==digest(out/"CALIBRATION_FREEZE.json")
     assert check["recipe_sha256"]==digest(out/"RANK_FREEZE.json")
     assert all(digest(out/"calibration"/g/"cuts.json")==sha for g,sha in check["rotations"].items())
+    verify_frozen(out,inventory,check)
     assert source["recordings"]==150 and round(source["hours"],5)==123.31889
     assert source["target_changes_sha256"]==digest(out/"target_changes.tsv.gz")
     assert source["candidate_changes_sha256"]==digest(out/"review10_candidate_changes.tsv.gz")
@@ -273,15 +304,15 @@ def main():
     ranking=ordinal_audit(records,inventory,out)
     diagnostics=dict(owner=owner,boundary_cases=boundary,original_pulse_boat_overlap=mixed,ranking=ranking)
     dump(out/"DIAGNOSTICS.json",diagnostics)
-    keys=("tp","unmatched","missed","selections","hits","strata","precision","f2","unmatched_per_hour",
-          "paired","candidate_changes","diagnostics","timing","deltas_by_day")
+    keys=("tp","unmatched","missed","selections","hits","precision","f2","unmatched_per_hour")
+    diagnostics_keys=("strata","paired","candidate_changes","diagnostics","timing","deltas_by_day")
     primary={}
     for method,profiles in source["outcomes"].items():
         primary[method]={}
         for k,paired in profiles.items():
+            fields=keys+diagnostics_keys if k=="review_10" and method in INSPECT else keys
             primary[method][k]=None if not paired else {
-                iou:{f:row[f] for f in keys if f in row and (f!="deltas_by_day" or k=="review_10")}
-                for iou,row in paired.items()}
+                iou:{f:row[f] for f in fields if f in row} for iou,row in paired.items()}
     cuts={}
     for g in GROUPS:
         doc=read(out/"calibration"/g/"cuts.json")
@@ -293,6 +324,13 @@ def main():
                  recordings=source["recordings"],hours=source["hours"],cutoffs=cuts,outcomes=primary,
                  hindsight=source["hindsight"],band_ceilings=source["band_ceilings"],
                  rank_diagnostics=ranking)
+    crossed=out/"CROSSED_GEOMETRY.json"
+    if crossed.exists():
+        side=read(crossed)
+        assert side["frozen_rank_sha256"]==digest(out/"RANK_FREEZE.json")
+        receipt["post_freeze_crossed_geometry"]=dict(sha256=digest(crossed),results={
+            tag:{p:{iou:{k:x[k] for k in keys} for iou,x in pair.items()}
+                 for p,pair in doc["metrics"].items()} for tag,doc in side["results"].items()})
     dump(args.receipt,receipt)
     export_primary_changes(out,args.receipt.with_name("target_changes_10h.tsv"))
     print(f"Read back {tables} Raven tables, checked four calibration receipts and diagnosed 12 owner cases",flush=True)

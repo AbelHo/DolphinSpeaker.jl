@@ -17,7 +17,9 @@ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python "$launcher" "$root/runs/nuisance
   python -u "$method/features_cache.py" --workers 6
 OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 python "$launcher" "$root/runs/nuisance_april_replay.log" \
   python -u "$method/replay_rank.py" both
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python "$method/cross_geometry.py"
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python "$method/check.py"
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python "$method/mixed_probe.py"
 (cd "$method" && OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m unittest -v test_nuisance)
 ```
 
