@@ -42,3 +42,6 @@
 /legacy/
 /native_verification/
 /validation_d120426/
+
+# Artifacts from tonal ridge experiments.
+artifacts/
