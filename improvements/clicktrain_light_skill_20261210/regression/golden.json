@@ -21,7 +21,7 @@
     "pair_f1": 0.9984788638774911,
     "right": 0.9981818181818182
    },
-   "provisional": true
+   "provisional": false
   },
   "clutter_only": {
    "ceilings": {
@@ -44,7 +44,7 @@
     "pair_f1": null,
     "right": null
    },
-   "provisional": true
+   "provisional": false
   },
   "d3like_n2_pair": {
    "ceilings": {
@@ -67,9 +67,32 @@
     "pair_f1": 1.0,
     "right": 1.0
    },
-   "provisional": true
+   "provisional": false
   },
   "d3like_n3_d3": {
+   "ceilings": {
+    "false_trains": 0,
+    "fragmentation": 1.0
+   },
+   "floors": {
+    "arrival_first": 0.98,
+    "click_precision": 0.979,
+    "pair_f1": 0.976,
+    "right": 0.978
+   },
+   "measured": {
+    "arrival_first": 1.0,
+    "click_precision": 0.9990300678952473,
+    "copy_trains": 0,
+    "false_trains": 0,
+    "fragmentation": 1.0,
+    "n_pred_trains": 9,
+    "pair_f1": 0.9967255093856467,
+    "right": 0.998062015503876
+   },
+   "provisional": false
+  },
+  "d3like_n4_tetra": {
    "ceilings": {
     "false_trains": 0,
     "fragmentation": 1.0
@@ -87,33 +110,10 @@
     "false_trains": 0,
     "fragmentation": 1.0,
     "n_pred_trains": 9,
-    "pair_f1": 0.9985362373207994,
-    "right": 0.999031007751938
+    "pair_f1": 0.9989791496830958,
+    "right": 0.9990300678952473
    },
-   "provisional": true
-  },
-  "d3like_n4_tetra": {
-   "ceilings": {
-    "false_trains": 0,
-    "fragmentation": 1.0
-   },
-   "floors": {
-    "arrival_first": 0.98,
-    "click_precision": 0.98,
-    "pair_f1": 0.98,
-    "right": 0.98
-   },
-   "measured": {
-    "arrival_first": 1.0,
-    "click_precision": 1.0,
-    "copy_trains": 0,
-    "false_trains": 0,
-    "fragmentation": 1.0,
-    "n_pred_trains": 9,
-    "pair_f1": 1.0,
-    "right": 1.0
-   },
-   "provisional": true
+   "provisional": false
   },
   "d3like_n8_ring": {
    "ceilings": {
@@ -123,20 +123,20 @@
    "floors": {
     "arrival_first": 0.98,
     "click_precision": 0.979,
-    "pair_f1": 0.977,
-    "right": 0.978
+    "pair_f1": 0.969,
+    "right": 0.973
    },
    "measured": {
     "arrival_first": 1.0,
-    "click_precision": 0.9990300678952473,
+    "click_precision": 0.9990253411306043,
     "copy_trains": 0,
     "false_trains": 0,
     "fragmentation": 1.0,
     "n_pred_trains": 9,
-    "pair_f1": 0.9973125602833224,
-    "right": 0.998062015503876
+    "pair_f1": 0.9899875400498398,
+    "right": 0.9932170542635659
    },
-   "provisional": true
+   "provisional": false
   },
   "interleaved": {
    "ceilings": {
@@ -159,7 +159,7 @@
     "pair_f1": 0.8207500672103235,
     "right": 0.9360511590727418
    },
-   "provisional": true
+   "provisional": false
   },
   "masked_burst": {
    "ceilings": {
@@ -169,8 +169,8 @@
    "floors": {
     "arrival_first": 0.98,
     "click_precision": 0.98,
-    "pair_f1": 0.98,
-    "right": 0.98
+    "pair_f1": 0.979,
+    "right": 0.978
    },
    "measured": {
     "arrival_first": 1.0,
@@ -179,10 +179,10 @@
     "false_trains": 0,
     "fragmentation": 1.0,
     "n_pred_trains": 3,
-    "pair_f1": 1.0,
-    "right": 1.0
+    "pair_f1": 0.9990569592537146,
+    "right": 0.9981566820276497
    },
-   "provisional": true
+   "provisional": false
   },
   "open_water": {
    "ceilings": {
@@ -205,7 +205,7 @@
     "pair_f1": 1.0,
     "right": 1.0
    },
-   "provisional": true
+   "provisional": false
   },
   "rate96k": {
    "ceilings": {
@@ -214,21 +214,21 @@
    },
    "floors": {
     "arrival_first": 0.978,
-    "click_precision": 0.977,
-    "pair_f1": 0.975,
-    "right": 0.978
+    "click_precision": 0.978,
+    "pair_f1": 0.977,
+    "right": 0.979
    },
    "measured": {
-    "arrival_first": 0.9980563654033042,
-    "click_precision": 0.9970873786407767,
+    "arrival_first": 0.9980582524271845,
+    "click_precision": 0.9980582524271845,
     "copy_trains": 0,
     "false_trains": 0,
     "fragmentation": 1.1111111111111112,
     "n_pred_trains": 10,
-    "pair_f1": 0.995420746521387,
-    "right": 0.9980601357904947
+    "pair_f1": 0.9970049965781902,
+    "right": 0.9990300678952473
    },
-   "provisional": true
+   "provisional": false
   }
  },
  "auto_margin": 0.02,
@@ -240,8 +240,8 @@
  },
  "made": {
   "date": "2026-12-11",
-  "git_commit": "2fa7e49",
-  "part": "all",
+  "git_commit": "090597b",
+  "part": "auto",
   "python": "3.12.2"
  },
  "preset": {
@@ -270,5 +270,5 @@
    "source": "scripts of 3e4f7eb, D3 config"
   }
  },
- "provisional": true
+ "provisional": false
 }

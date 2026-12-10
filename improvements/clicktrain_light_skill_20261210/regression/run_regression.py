@@ -7,8 +7,9 @@ Level A (Python only, a few minutes at most): every cached scenario in scenarios
 and run to stage3, then scored against its truth with score_truth.py. Two modes:
   - auto: params.toml (generic preset; cues fitted, null test). Every scenario. The metrics must stay within the
     floors and ceilings of golden.json.
-  - preset: params_d3.toml (d3_dolphin_pool preset). Only the D3-layout scenarios. The md5s of both label files must
-    equal golden.json; those md5s are made with the scripts of commit 3e4f7eb (make_golden.py).
+  - preset: params_d3.toml (d3_dolphin_pool preset). Only the D3-layout scenarios, run through every step (review,
+    readings and report included). The md5s of both label files must equal golden.json; those md5s are made with
+    the scripts of commit 3e4f7eb (make_golden.py).
 Level B (Julia + Python): regenerates the cached set with make_scenarios.jl into a temporary folder. It compares the
   new set with the cache statistically: detection counts, the shares of first / later / clutter, the scenario
   gates. Then it runs Level A's scoring on both sets and requires every metric within 0.05. Bytes are not compared:
@@ -80,7 +81,8 @@ def run_scenario(name, src_root, tmp_root, threads):
         p = os.path.join(d, prm)
         if not os.path.isfile(p):
             continue
-        ok, sec, tail = run_pipeline(p, threads=threads)
+        # preset mode runs every step (review, readings, report too); auto mode stops after stage3
+        ok, sec, tail = run_pipeline(p, to="report" if mode == "preset" else "stage3", threads=threads)
         r = dict(ok=ok, seconds=round(sec, 1))
         if ok:
             out = out_dir_of(p)
