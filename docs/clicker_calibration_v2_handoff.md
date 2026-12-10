@@ -1,4 +1,4 @@
-# Camera–hydrophone calibration v2: hand-off (updated 2026-12-10)
+# Camera–hydrophone calibration v2: hand-off (updated 2026-12-11)
 
 Wrap-up of the lead session that ran from 2026-11-16 to 2026-12-08: what was built, what was decided, where
 everything lives, and what is still open. §1–§6 describe the system and the conventions; §7–§10 record the work from
@@ -72,6 +72,8 @@ turnkey system). Superseded profiles live in `calibrations/archive/` (their entr
       setting + date) and records it in `calibration_used.json`.
     - `set_rig_calibration!(:A; setting="off")` pins one setting.
     - Runnable examples: `src/run_multitdoa_3.jl` (loop) and `src/run_multitdoa_3.1.jl` (three explicit steps).
+    - Optional (2026-12-11, off by default): `click_features=true` / `click_trains=true` add the click feature table
+      and the click-train association (§13).
   - `run_contiguous_folders_calibrated_2_1(folder, rig_file; res_dir)`: Impulse1 + tonal with video, per-detection
     status reasons.
 - **End-to-end verified on the real A/B data** (T18). It reproduces the hand-made lenses, events, fits (rotation
@@ -502,4 +504,42 @@ Plan: `reviews/plans/rgb-bands-analysis-setting-2026-12-10.md` (first draft `_v0
   master clock, rate 1/k, gentle correction). Test: `node tools/web/test_sync_player.mjs`; it reproduces every TDA
   detection's `t_video_s` to within 0.001 µs, and the simulated loop stays within 4.3 ms.
 - `docs/sync_delay.md`: the full table and formulas.
+
+## 13. Click features and click trains in the runner (2026-12-11)
+- **What.** Two optional steps at the end of `run_contiguous_folders_multitdoa_2`, both off by default, after
+  `combined_impulse__audacity.txt` is written. Plan: `reviews/plans/clicktrain-runner-integration_2026-12-11.md`.
+  - `click_features=true`: `combined_impulse__audacity__features.csv`, the click feature table
+    (`extract_click_features`).
+  - `click_trains=true` (implies the features): the static "light" click-train method on that table, then Audacity
+    and Raven labels of every click with its train and of every train, on the joined recorder timeline and per
+    recorder file. Outputs in `<res>/<folder>/clicktrains/`; the list is in the quickstart.
+- **Code.**
+  - `src/clicktrain_runner.jl`: `clicktrains_for_results_2` (also usable on an existing result folder),
+    `clicktrain_features_2`, `clicktrain_params_2`, `run_clicktrains_2`, `clicktrain_raven_2`.
+  - `src/python/clicktrain/`: a byte-identical copy of the skill's scripts and presets
+    (`improvements/clicktrain_light_skill_20261210/clicktrain-annotation/`). The test
+    `regression/tests/test_runner_copy.py` in the improvements folder fails while the two differ, so change the skill
+    first and copy.
+  - `src/run_multitdoa_2.jl`: keywords `click_features`, `click_trains`, `clicktrain_preset`, `clicktrain_params`,
+    `click_features_kw`, `clicktrain_python`; a failure becomes `click_trains_error` and status
+    `completed_with_errors`.
+  - `src/run_multitdoa_3.jl`: flags `--folder`, `--click-features`, `--click-trains`, `--clicktrain-preset`,
+    `--close-copies`, `--whole-files`.
+- **How the features match one joined recording.** The D3 reference table was made from the three WAVs joined into
+  one. The runner reads each recorder file once, plus a margin of its neighbours (the noise block that straddles the
+  join and the click window), so a click near a file boundary sees the same samples and the same noise blocks.
+  Peak times are put back on the joined timeline, and the bout and ICI columns are recomputed over the whole table.
+  Memory stays at one recorder file.
+- **Settings.** The D3 array (channels 3–5 on the 0.18 m triangle at 192 kHz, rigs A and B): channels 3–5,
+  reference 5, 5 kHz high-pass, 0.15 ms lag search, preset `d3_dolphin_pool`. The detector's global `ref_channel` is
+  3; the reference table used 5, and the preset's cue values were fitted on that table, so 5 is kept. Other arrays:
+  preset `generic` with the sensors of `rx_vect`, the global `ref_channel`, `impulsive_band_pass`, `c`, and
+  `max_tdoa_s = max(0.15 ms, 1.15 × aperture / c)`.
+- **Checked on `Two-way_2males_06_10_2025/New_device`** (3 WAVs, 2.1 + 2.1 + 1.6 GB):
+  - **The new steps alone**, on the reference detection labels
+    (`results/tmp_20261007/.../New_device_short/combined_impulse__audacity.txt`, 135,200 lines): both label files
+    are byte-identical to the light run's (`clicktrains__audacity.txt` md5 7f04107b…, `impulses_relabeled__audacity.txt`
+    md5 4d144526…; 1,204 trains, 59,774 clicks in trains). The feature table equals the reference table, except 21
+    rows whose values differ by one step in the last rounded digit (scattered in time, not at the file joins). The
+    Raven tables hold the same labels and times as the Audacity files. Time: features 84 s, trains about 2 min.
 

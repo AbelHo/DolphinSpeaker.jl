@@ -96,6 +96,10 @@ on its own, with the reason.
 
 A complete, runnable example for all three devices is [`src/run_multitdoa_3.jl`](../../run_multitdoa_3.jl):
 `julia --project=. --threads=auto src/run_multitdoa_3.jl [A] [B] [Old] [data folder] [results folder]`.
+For one recording folder: `src/run_multitdoa_3.jl A --folder <recording folder> <results folder>`. Optional, off by
+default: `--click-features` (click feature table), `--click-trains` (click trains with Audacity and Raven labels),
+`--clicktrain-preset`, `--close-copies`, `--whole-files`; see the script's header and
+[the quickstart](../../../docs/clicker_calibration_v2_quickstart.md).
 
 Interactive use: run Julia from the repository's `src/` folder (the scripts include each other by relative path).
 `res_dir` is where the results go; it must not be inside a recording folder.
