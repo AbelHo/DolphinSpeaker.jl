@@ -345,7 +345,10 @@ def fig8():
     ax.grid(False)
     ax.set_yticks([0.5, 1.5, 2.5], ["bouts", "Eszter", "windows"])
     ax.set_ylim(0, 3)
-    bt = ev.groupby("bout_id")["t_median"].agg(["min", "max"])
+    if ws is not None:  # every bout, including bouts with false detections only
+        bt = ws.groupby("bout_id").agg(min=("start", "min"), max=("end", "max"))
+    else:
+        bt = ev.groupby("bout_id")["t_median"].agg(["min", "max"])
     for k, (lo, hi) in enumerate(bt.itertuples(index=False)):
         ax.axvspan(lo, max(hi, lo + 0.5), ymin=0.02, ymax=0.31, color="#bbbbbb" if k % 2 else "#888888", lw=0)
     seg = data("eszter_segments.csv")
@@ -361,7 +364,10 @@ def fig8():
                 ax.text((s.start + s.end) / 2, 3.0 + 0.45 * (s.rank % 2), f"W{s.rank:02d}", fontsize=6,
                         ha="center", va="bottom", color=TEXT, clip_on=False)
     ax.set_xlabel("time in the combined recording (s)")
-    ax.set_xlim(0, ev["t_last" if "t_last" in ev else "t_median"].max() + 10)
+    t_end = ev["t_last" if "t_last" in ev else "t_median"].max()
+    if ws is not None:  # windows cover every bout, including bouts with false detections only
+        t_end = max(t_end, ws["end"].max())
+    ax.set_xlim(0, t_end + 10)
     fig.tight_layout()
     save(fig, "fig08_timeline.png")
 
