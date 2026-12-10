@@ -125,8 +125,9 @@ def main():
       f"was built on, a listener marked such copies as a second train in 4 of 12 test windows and doubted 2 of them; "
       f"the requester should decide (make_reading.py --copies-as-trains).")
     w(f"- **Trains on timing alone** (`review/02_low_evidence_trains`): {lo.get('trains', '?')} trains "
-      f"({num(lo.get('clicks'))} clicks) have no direction or echo-family support, mostly short quiet pieces of "
-      f"~2 ms bursts. Some may be echo paths or fragments of a neighbouring train.")
+      f"({num(lo.get('clicks'))} clicks) have no direction or echo-family support (on the recording the method was "
+      f"built on, mostly short quiet pieces of ~2 ms bursts). Some may be echo paths or fragments of a neighbouring "
+      f"train.")
     w(f"- **Same-interval overlaps** (`review/03_same_interval_overlaps`): {ov.get('pairs', '?')} pairs of overlapping "
       f"trains share an interval ({ov.get('overlap_s', '?')} s; {ov.get('locked', '?')} with a locked lag, i.e. likely "
       f"unlinked echo copies; the rest drift, i.e. likely two animals).")
