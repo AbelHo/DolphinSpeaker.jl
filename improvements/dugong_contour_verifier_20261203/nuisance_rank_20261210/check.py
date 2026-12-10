@@ -1,0 +1,255 @@
+"""Independently recount Raven tables and diagnose frozen case ranks and boundary outcomes."""
+import argparse
+from collections import Counter
+import csv
+import gzip
+from pathlib import Path
+
+import numpy as np
+
+from inputs import ARTIFACTS, ASSEMBLY, GROUPS, HERE, KINDS, OUT, ROLES, SR, TAGS, Role, digest, read
+from common import april, dump
+from event import intervals, match
+from metrics import _matching
+from raven_io import read_table
+from replay_rank import METHODS, NEW_SCORES, PROFILES, assembly, events, new_values
+from rank import Candidate, SIMPLE, feature_data
+
+OWNER=ARTIFACTS/"review/public/human_annotation/april-b409d89fc5282a9d-review.json"
+CLARIFY=HERE.parent/"alert_review/owner_clarifications_20261210.json"
+ANCHOR="archive_extent"
+INSPECT=("archive_box","archive_extent","reviewed_extent","selected","selected_no_assembly",
+         "selected_geometry","selected_unguarded")
+CHECK_PROFILES=("saved_f2","calibrated_f2","calibration_recall_match","review_10")
+CHECK_IOU=(.30,.50)
+
+
+def raven(out,method,profile,recording):
+    return out/"predictions"/method/profile/"raven"/f"{recording}.Table.1.selections.txt"
+
+
+def archived_ranks(out,role):
+    data=read(out/"calibration"/role.rotation/"cuts.json")
+    prior={}
+    types={}
+    for tag in TAGS:
+        label=read(role.prior_root(tag)/"calibration.json")["selected"]
+        with np.load(role.prior_scores(tag),allow_pickle=False) as d:
+            prior[tag]=d[label].astype(np.float64)
+            types[tag]=d[f"type_{label}"]
+    with np.load(out/"scores"/role.rotation/role.group/f"{role.key}.npz",allow_pickle=False) as d:
+        raw={k:d[k] for k in SIMPLE}
+    with np.load(out/"calibration"/role.rotation/"score_distributions.npz",allow_pickle=False) as d:
+        maps={k:d[k] for k in d.files}
+    from inputs import source_boxes
+    identity=read(ARTIFACTS/"inventory.json")["recordings"][role.key]
+    boxes=source_boxes(role,identity)
+    c=Candidate(boxes,prior,types,raw,{})
+    return c,new_values(c,maps),data["chooser"]
+
+
+def rank_position(scores,index):
+    value=scores[index]
+    higher=(scores>value).sum()
+    return dict(score=float(value), first=int(higher)+1,last=int((scores>=value).sum()),candidates=len(scores))
+
+
+def case_audit(out,records,inventory):
+    owner,decisions=read(OWNER),read(CLARIFY)
+    if digest(OWNER)!=decisions["export_sha256"] or owner["packet"]!=decisions["packet"]:
+        raise ValueError("Owner export differs from decisions receipt")
+    classifications={x["case_id"]:x["owner_sound_source"] for x in decisions["clarifications"]}
+    results=[]
+    for display,case in enumerate(owner["cases"],1):
+        key=case["file"]
+        idx=int(case["box"]["id"])-1
+        g=inventory["recordings"][key]["group"]
+        role=Role(ROLES[g]["fit"],g,key)
+        c,rank,choose=archived_ranks(out,role)
+        geom=assembly(role,digest(role.path))
+        before=case["arm"]
+        label=owner["answers"][case["id"]]
+        marks=[m for m in label["marks"] if m["tool"]=="Contour point"]
+        segs=Counter(m["segment"] for m in marks)
+        assert round(c.boxes[idx,0]*SR)==case["box"]["start"] and round(c.boxes[idx,1]*SR)==case["box"]["end"]
+        sources=(("archive_extent","extent",c.previous[TAGS[0]],TAGS[0]),
+                 ("reviewed_extent","extent",c.previous[TAGS[1]],TAGS[1]),
+                 ("selected","guarded",rank[choose],TAGS[0]))
+        points={}
+        for name,mode,scores,tag in sources:
+            ev=events(records[key],c,scores,mode,geom,tag)
+            rep=int(ev.representatives[idx])
+            survival={}
+            for profile in CHECK_PROFILES:
+                path=raven(out,name,profile,key)
+                if not path.is_file():
+                    continue
+                _,ids,_=read_table(path)
+                survival[profile]=dict(source_selected=bool(idx in ids),representative_selected=bool(rep in ids))
+            owner_point_count=Counter()
+            for m in marks:
+                t,f=m["sample"]/SR,m["hz"]
+                a,b,l,h=ev.rows[rep,:4]
+                if a<=t<b and l<=f<=h:
+                    owner_point_count[m["segment"]]+=1
+            points[name]=dict(representative=rep+1,rank=rank_position(scores,idx),survival=survival,
+                              point_coverage={seg:(owner_point_count[seg],n) for seg,n in segs.items()})
+        results.append(dict(display=display,case=case["id"],file=key,candidate=idx+1,original_arm=before,
+                            verdict=label["verdict"],classification=classifications.get(case["id"],label["detail"]),
+                            chooser=choose,comparisons=points))
+    return results
+
+
+def band_case(out,record,truth,method,profile):
+    p=raven(out,method,profile,record.key)
+    if not p.exists():
+        return None
+    rows,ids,_=read_table(p)
+    result={}
+    for iou in CHECK_IOU:
+        selected=_matching(truth,rows,iou,.10)
+        result[str(iou)]={truth[i].selection:dict(candidate=int(ids[j])+1,iou=float(overlap),
+                                                 box=rows[j,:4].tolist()) for i,j,overlap in selected}
+    return result
+
+
+def boundary_audit(out,records):
+    checks={
+        "apr13_chirp_153":("20260413",("153",),"chirp"),
+        "apr09_faint_trill_141":("20260409",("141",),"trill"),
+        "close_pair_633_634":("20260411",("633","634"),"chirp"),
+    }
+    all_results={}
+    for name,(date,ids,kind) in checks.items():
+        found=[]
+        for key,record in records.items():
+            if not record.path.name.startswith(date):
+                continue
+            truth=[x for x in record.targets if x.selection in ids and x.kind==kind]
+            if not truth:
+                continue
+            methods={m:{p:band_case(out,record,truth,m,p) for p in CHECK_PROFILES} for m in INSPECT}
+            g=next(a for a in GROUPS if a==read(ARTIFACTS/"inventory.json")["recordings"][key]["group"])
+            role=Role(ROLES[g]["fit"],g,key)
+            c,scores,choose=archived_ranks(out,role)
+            geom=assembly(role,digest(role.path))
+            current=events(record,c,scores[choose],"guarded",geom)
+            pool={str(iou):{truth[i].selection:int(current.ids[j])+1
+                            for i,j,_ in _matching(truth,current.rows[current.ids],iou,.10)} for iou in CHECK_IOU}
+            found.append(dict(key=key,targets=[dict(id=x.selection,box=[x.start,x.end,x.low,x.high],faint=x.faint)
+                                                for x in truth],selected_pool=pool,methods=methods))
+        if not found:
+            raise ValueError(f"Requested boundary case missing: {name}")
+        all_results[name]=found
+    return all_results
+
+
+def mixed_annotation(records,out):
+    # These are original annotation overlaps, not verified nuisance taxonomy.
+    overlap={}
+    for key,r in records.items():
+        sources=[x for x in r.labels if x.kind in ("boat","pulse")]
+        overlap[key]={i for i,t in enumerate(r.targets) if any(s.start<t.end and s.end>t.start for s in sources)}
+    counts=Counter(records[k].targets[i].kind for k,indices in overlap.items() for i in indices)
+    out_doc={"reference_totals":dict(counts),"profile_hits":{}}
+    for m in INSPECT:
+        out_doc["profile_hits"][m]={}
+        for profile in CHECK_PROFILES:
+            hits=Counter()
+            for key,indices in overlap.items():
+                if not indices or not raven(out,m,profile,key).exists():
+                    continue
+                rows,_,_=read_table(raven(out,m,profile,key))
+                r=records[key]
+                for i,_,_ in match(intervals(r.targets),rows[:,:2],.30):
+                    if i in indices:
+                        hits[r.targets[i].kind]+=1
+            out_doc["profile_hits"][m][profile]=dict(hits)
+    return out_doc
+
+
+def verify_outputs(out,results,records):
+    tables=0
+    for method,profiles in results["outcomes"].items():
+        for profile,pair in profiles.items():
+            pred=out/"predictions"/method/profile
+            if pair is None or not pred.exists():
+                continue
+            manifest=read(pred/"raven_manifest.json")
+            if set(manifest)!=set(records):
+                raise ValueError(f"Raven exposure mismatch: {pred}")
+            points={str(iou):Counter() for iou in CHECK_IOU}
+            for key,r in records.items():
+                p=raven(out,method,profile,key)
+                assert digest(p)==manifest[key]["sha256"],p
+                rows,ids,_=read_table(p)
+                assert len(rows)==len(np.unique(ids))==manifest[key]["rows"],p
+                rows=rows[np.argsort(ids)]
+                truth=r.targets
+                for iou in CHECK_IOU:
+                    pairs=match(intervals(truth),rows[:,:2],iou)
+                    points[str(iou)].update(tp=len(pairs),unmatched=len(rows)-len(pairs),missed=len(truth)-len(pairs))
+                    points[str(iou)].update(truth[i].kind for i,_,_ in pairs)
+                tables+=1
+            for iou,v in points.items():
+                row=pair[iou]
+                assert all(row[k]==v[k] for k in ("tp","unmatched","missed")), (method,profile,iou)
+                assert all(row["hits"][k]==v[k] for k in KINDS)
+    return tables
+
+
+def export_primary_changes(out,destination):
+    with (gzip.open(out/"target_changes.tsv.gz","rt",newline="") as src,destination.open("w",newline="") as dst):
+        reader=csv.DictReader(src,delimiter="\t")
+        wr=csv.DictWriter(dst,reader.fieldnames,delimiter="\t",lineterminator="\n")
+        wr.writeheader()
+        wr.writerows(row for row in reader if row["profile"]=="review_10" and row["method"] in INSPECT)
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--output",type=Path,default=OUT)
+    p.add_argument("--receipt",type=Path,default=HERE/"metrics_compact.json")
+    args=p.parse_args()
+    out=args.output
+    records,_,inventory=april(ARTIFACTS)
+    source=read(out/"RESULTS.json")
+    check=read(out/"CALIBRATION_FREEZE.json")
+    assert source["calibration_sha256"]==digest(out/"CALIBRATION_FREEZE.json")
+    assert check["recipe_sha256"]==digest(out/"RANK_FREEZE.json")
+    assert all(digest(out/"calibration"/g/"cuts.json")==sha for g,sha in check["rotations"].items())
+    assert source["recordings"]==150 and round(source["hours"],5)==123.31889
+    assert source["target_changes_sha256"]==digest(out/"target_changes.tsv.gz")
+    assert source["candidate_changes_sha256"]==digest(out/"review10_candidate_changes.tsv.gz")
+    tables=verify_outputs(out,source,records)
+    owner=case_audit(out,records,inventory)
+    boundary=boundary_audit(out,records)
+    mixed=mixed_annotation(records,out)
+    diagnostics=dict(owner=owner,boundary_cases=boundary,original_pulse_boat_overlap=mixed)
+    dump(out/"DIAGNOSTICS.json",diagnostics)
+    keys=("tp","unmatched","missed","selections","hits","strata","precision","f2","unmatched_per_hour",
+          "paired","candidate_changes","diagnostics","timing","deltas_by_day")
+    primary={}
+    for method,profiles in source["outcomes"].items():
+        primary[method]={}
+        for k,paired in profiles.items():
+            primary[method][k]=None if not paired else {
+                iou:{f:row[f] for f in keys if f in row and (f!="deltas_by_day" or k=="review_10")}
+                for iou,row in paired.items()}
+    cuts={}
+    for g in GROUPS:
+        doc=read(out/"calibration"/g/"cuts.json")
+        cuts[g]=dict(chooser=doc["chooser"],fitting=doc["fit"],calibration=doc["calibration_group"],
+                     profiles={m:{k:(x["cutoff"] if isinstance(x,dict) else x) for k,x in v.items()}
+                               for m,v in doc["profiles"].items()})
+    receipt=dict(raven_tables_verified=tables,results_sha256=digest(out/"RESULTS.json"),
+                 calibration_sha256=source["calibration_sha256"],diagnostics_sha256=digest(out/"DIAGNOSTICS.json"),
+                 recordings=source["recordings"],hours=source["hours"],cutoffs=cuts,outcomes=primary,
+                 hindsight=source["hindsight"],band_ceilings=source["band_ceilings"])
+    dump(args.receipt,receipt)
+    export_primary_changes(out,args.receipt.with_name("target_changes_10h.tsv"))
+    print(f"Read back {tables} Raven tables, checked four calibration receipts and diagnosed 12 owner cases",flush=True)
+
+
+if __name__=="__main__":
+    main()
