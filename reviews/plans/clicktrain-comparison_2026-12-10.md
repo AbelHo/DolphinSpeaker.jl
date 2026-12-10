@@ -318,6 +318,12 @@ None. The user's answers of 2026-12-10 are folded into sections 0, 5, 6 and 9.
   recall only), figures 1-9, strata and bootstrap, case plots, review pack + HOWTO. Next for lead1: check the review
   pack (stage 2r) and give it to the user; then wait for the user's labels (stage 3).
 - (Original state at "go": nothing sent to lead2 yet; only `prototype_matching.py` existed.)
+- Update 2026-12-10 evening: stages 1-2r done and committed (code up to 8fdbc23). The user has the review pack
+  (40 frozen windows, blind-first HOWTO) and is labelling (stage 3). REPORT.md (all sections except 5 and the final
+  conclusions) and GUIDELINE.md + `data/lessons_claims_verdicts.csv` are drafted in the data folder; claims marked
+  "pending listening set" and conclusion 4 wait for the labels. Next on the user's export
+  (`review/user_labels_<date>.*`): lead2 scores (6.4) and makes figure 10; lead1 revises the summary, conclusions,
+  GUIDELINE verdicts, and runs the final review.
 - Names: lead1 = hagent `clicktrain-lead1` (pane wQ:pW), lead2 = `clicktrain-lead2` (pane wQ:p3B). Old names
   clicktrain-lead-1108a / -1110a are unbound.
 - Not committed yet (section 10): `src/click_features.jl`, `tools/clicktrain_agent_template/`, this file,
