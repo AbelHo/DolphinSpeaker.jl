@@ -1,0 +1,5 @@
+/artifacts/
+/vendor/
+/runs/
+/.venv/
+__pycache__/
