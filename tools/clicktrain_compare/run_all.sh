@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuild every table, label file, figure, case plot and the review pack of the click-train comparison
+# Rebuild every table, label file, figure, case plot and the review packs of the click-train comparison
 # (spec reviews/plans/clicktrain-comparison_2026-12-10.md) from the inputs. Deterministic (fixed seeds).
 #
 #   tools/clicktrain_compare/run_all.sh              # everything
@@ -24,7 +24,14 @@ step "Eszter segments (approved mapping)" "$here/eszter.py" segments
 step "Eszter gauge" "$here/eszter.py" evaluate
 step "LESSONS claims" "$here/claims.py"
 step "stratified tables, bootstrap intervals" "$here/strata.py"
-step "figures 1-9" "$here/figures.py"
+out="$(python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from common import out_dir; print(out_dir())' "$here")"
+if compgen -G "$out/review/user_assoc_*.json" > /dev/null; then
+  step "association scores against the user's marks (spec 14.3)" "$here/assoc_score.py"
+  step "REPORT section 5 tables" "$here/report_assoc.py"
+else
+  echo "== association scores: no review/user_assoc_*.json yet, skipped"
+fi
+step "figures 1-10" "$here/figures.py"
 step "example cases" "$here/plot_case.py" --all
 step "superseded presence-window pack" "$here/review_pack.py"
 step "association review pack (spec 14.2)" "$here/review_pack_assoc.py"
