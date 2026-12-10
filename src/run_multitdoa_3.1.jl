@@ -25,6 +25,10 @@ function report(device, result)
     haskey(used, "file_errors") && println(">>> $device: files with errors: ", join(keys(used["file_errors"]), ", "))
 end
 
+# Optional (off by default): click_features=true writes the click feature table, click_trains=true also the click
+# trains (Audacity + Raven labels of every click and every train in <results>/<folder>/clicktrains/), e.g.
+#   run_contiguous_folders_multitdoa_2(joinpath(DATA, "A"); res_dir=RES, click_trains=true)
+
 # ---- Rig A: GoPro A + D3 array. Recognised by the camera serial; profile by its stabilisation setting and date.
 set_rig_calibration!(:A)
 result_A = run_contiguous_folders_multitdoa_2(joinpath(DATA, "A"); res_dir=RES)
