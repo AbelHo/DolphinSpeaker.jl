@@ -1,0 +1,43 @@
+# Job file for the click-train pipeline. Copy to <out_dir>/params.toml and fill in.
+# Every key you do not set comes from the preset, then from the built-in defaults
+# (python3 scripts/params.py --template lists every key; references/parameters.md explains them).
+# Check it with:  python3 scripts/params.py <out_dir>/params.toml
+
+preset = "generic"            # generic | odontocete_open_water | d3_dolphin_pool (that device only)
+
+[inputs]
+features_csv = "/path/to/detections__audacity__features.csv"   # from extract_click_features
+labels_txt = "/path/to/detections__audacity.txt"                # the label file the features were made from
+out_dir = "."                                                    # relative to this file
+
+[array]
+sample_rate_hz = 192000.0     # of the recording
+sound_speed_m_s = 1500.0      # water about 1480-1540, air 343
+ref_channel = 1               # the feature table's reference channel
+
+# one block per sensor: its channel number in the feature table and its position in metres
+# (any right-handed frame; only distances between sensors matter)
+[[array.sensors]]
+channel = 1
+position_m = [0.0, 0.0, 0.0]
+[[array.sensors]]
+channel = 2
+position_m = [0.2, 0.0, 0.0]
+[[array.sensors]]
+channel = 3
+position_m = [0.0, 0.2, 0.0]
+[[array.sensors]]
+channel = 4
+position_m = [0.0, 0.0, 0.2]
+
+[species]
+click_interval_ms = [1.0, 250.0]   # shortest and longest interval between clicks of one train
+min_train_clicks = 5
+
+[environment]
+echo_delay_ms = [0.3, 30.0]        # later arrivals: pool walls up to ~30 ms; open water: 2 x depth / sound speed
+
+[decisions]
+arrival = "first"                  # the first arrival of a click is labelled
+bursts_are_trains = true           # false: a second reading labels burst pulses `false burst`
+close_copies = "both"              # echo | train | both: copies at a locked 0.3-1.5 ms lag
