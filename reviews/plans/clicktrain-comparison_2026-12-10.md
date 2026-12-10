@@ -323,3 +323,69 @@ None. The user's answers of 2026-12-10 are folded into sections 0, 5, 6 and 9.
   `tools/clicktrain_compare/`. Repo branch `dev2` has other people's pending changes: never stage those.
 - The prepared but never spawned `manual_clicktrains_20261112_eyes/` (no-code agent) stays unspawned unless the user
   asks.
+
+## 13. Stage 1a/1r results and changes (lead1, 2026-12-10)
+
+Stage 1a done: `compare_core.py` reproduces the pilot values, every matching is symmetric (checked at all three
+T_MAX), every train click is in exactly one event, the consensus files pass `check_outputs.py`, the run files are
+unchanged (md5). 87,526 events (votes 1-5: 17,351 / 13,464 / 12,491 / 16,332 / 27,888), 56,711 consensus events,
+1,020 consensus trains. 5,969 components needed the anchor split.
+
+Changes from the spot checks (10 disputed events, 10 disputed links, read row by row):
+
+1. **Consensus trains (4.5)**: the plain rule (connected components of kept links) let one weak link join two whole
+   trains. At 1720.8 s two interleaved trains (about 20 ms each, different TDOA) that A, E and light keep apart became
+   one consensus train; 50 consensus trains were interleaved merges by 3 or more runs, 19 were split by all 5 runs.
+   Now kept links are joined strongest first ((s - d), then s), and two groups join only if the runs agree at group
+   level: per run, rate = share of its cross pairs in one of its trains; 'same' if rate > 0.5, 'different' if rate
+   < 0.1, abstain in between; join if same > different and same >= 2. Result: 1,020 trains, 8 interleaved by 3+
+   runs, none split by 4+ runs. (A pair-majority vote without abstain gave 1,101 trains but let D, which fragments
+   its own trains, decide splits, e.g. at 686.8 s.)
+2. **Candidate consensus links**: consecutive *consensus* events within a run's train (a run's clicks that are not
+   consensus events are skipped), so one extra click does not cut a train.
+3. **"Found only by X" (4.4)**: share of the X train's clicks matched to any Y train click < 0.1 (`matched_frac`), not
+   Jaccard < 0.1, which counts a train cut into pieces as not found (C 0.40 vs 0.19, D 0.46 vs 0.23).
+4. **Tolerance**: kept alpha 0.5. In dense fields of two interleaved sources (890.56 s: about 1.9 ms per source,
+   0.4 ms apart) a match can pair different sources; alpha 0.25 raises the same-detection share from 0.917 to 0.947
+   and lowers the mean F1 from 0.773 to 0.747 (`pairwise_click_alpha.csv`, reported as sensitivity). 9 % of events hold
+   more than one detection (4-5 % below 5 ms, 23 % at 20-100 ms: arrival choice at slow rates).
+
+What the 20 rows showed (for the report; all need the listening set to settle):
+- D picks a later arrival (0.5 ms or 3 ms after the loudest) in slow trains (938.4 s, 1720.8 s), halves the rate of
+  clean 2 ms trains (1258.8 s: every other click 'echo') or splits one train into two alternating trains (763.0 s),
+  and moves single clicks into other trains (459.1 s, 1436.3 s). C does the same single-click moves (1409.3 s).
+- A calls a clean 2.2 ms train (622.4 s, 4 runs agree) all echo, and once follows the wrong source in a two-source
+  field (890.56-890.76 s).
+- Two sources at a fixed 0.5-0.7 ms offset with a different TDOA (447.0 s, 454.1 s, 1678.3 s): A and E call the
+  second one echo; D and light (447.0 s) or C (1678.3 s) call it a second train. Multipath or second animal is the key
+  open question for the listening set (two_animals / burst_vs_echo).
+- light alone finds weak, regular trains with a stable TDOA (773.3 s: 11 clicks, td3 -19 ± 0.6, -78 dB) that the
+  others call echo or isolated: minority-correct candidates, so a 1-2 vote event is not automatically wrong.
+
+Example cases for 7.2 (lead2 plots them with `plot_case.py`; window lengths can be widened for context):
+
+| Case | Window (s) | What it shows |
+|---|---|---|
+| agreement | 1409.30-1409.40 | clean 2 ms train, all five runs and the consensus agree |
+| burst_vs_echo | 1093.70-1093.76 | dense 0.5-1 ms detection field: A takes every other detection, D two interleaved trains, C/E/light echo or noise |
+| weak_train | 773.33-773.39 | weak regular train with stable TDOA, found only by light (D 2 clicks) |
+| split_merge | 602.90-603.30 | A and light keep one long train (A train_147); C, D, E cut it at 603.06 s |
+| two_animals | 1720.79-1720.85 | two interleaved ~20 ms trains (different TDOA); A, E, light separate them, C merges, D picks the 0.5 ms later arrival |
+| multipath_or_second_source | 447.00-447.05 | two 2 ms trains 0.7 ms apart, TDOA -4 vs -17: A/E echo, D/light second train |
+| arrival_choice | 938.35-938.41 | D takes the arrival 3 ms after the one the others chose |
+| rate_halving | 1258.82-1258.85 | clean 2 ms train; D keeps every other click |
+| noise_rejected | 357.13-357.18 | 42 detections in 50 ms, all five runs call them false |
+
+Stage 2 (lead1 part) done: window scoring and ranking in `compare_core.py`; `data/windows_scored.csv` (949 windows,
+all bouts), `data/windows_ranked.csv` (40), `data/dispute_categories.csv`. Rules as in 6.1-6.2, made exact:
+- Every disputed event (votes 1-4, weight min(v, 5 - v)) is **burst_vs_echo** if its representative detection is
+  < 2 ms after the previous detection and its interval < 5 ms, else **weak_train** (a train only some runs found, at
+  any rate). Every disputed link (weight 1) is **two_animals** if 2 or more consensus trains are active at its
+  midpoint, else **split_merge**.
+- Shares of the total disagreement: weak_train 0.49, burst_vs_echo 0.34, split_merge 0.13, two_animals 0.05; this is
+  the round-robin order.
+- A window is picked for a category by that category's own weight in it (not total D), so each category gets the
+  windows richest in its dispute; `dominant` records the largest category. Controls: clean = D 0 with the most agreed
+  clicks; noise = no train click in any run, most detections.
+- Checks: windows do not overlap; all four categories in the top 8; at most one window per bout in the top 12 and two
+  overall. The questions name the runs on each side by majority over the window's items of that category.
