@@ -6,10 +6,11 @@ import gzip
 from pathlib import Path
 
 import numpy as np
+from sklearn.metrics import average_precision_score
 
 from inputs import ARTIFACTS, ASSEMBLY, GROUPS, HERE, KINDS, OUT, ROLES, SR, TAGS, Role, digest, read
 from common import april, dump
-from event import intervals, match
+from event import intervals, iou_matrix, match
 from metrics import _matching
 from raven_io import read_table
 from replay_rank import METHODS, NEW_SCORES, PROFILES, assembly, events, new_values
@@ -168,6 +169,44 @@ def mixed_annotation(records,out):
     return out_doc
 
 
+def ordinal_audit(records,inventory,out):
+    scores= {m:[] for m in ("archive_box","reviewed_box",*NEW_SCORES,"selected")}
+    eligible=[]
+    target_ranks=[]
+    for key,record in records.items():
+        group=inventory["recordings"][key]["group"]
+        role=Role(ROLES[group]["fit"],group,key)
+        candidate,ranks,selected=archived_ranks(out,role)
+        all_ranks=dict(archive_box=candidate.previous[TAGS[0]],reviewed_box=candidate.previous[TAGS[1]],
+                       selected=ranks[selected],**ranks)
+        truth=record.targets
+        t = intervals(truth)
+        f = np.asarray([(x.low,x.high) for x in truth]).reshape(-1,2)
+        good=(iou_matrix(t,candidate.boxes[:,:2])>=.30)&(iou_matrix(f,candidate.boxes[:,2:4])>=.10)
+        eligible.append(good.any(axis=0))
+        for name,series in all_ranks.items():
+            scores[name].append(series)
+        for ref,valid in zip(truth,good,strict=True):
+            if not valid.any():
+                continue
+            old,new=all_ranks["archive_box"],all_ranks["selected"]
+            old_best=int(np.flatnonzero(valid)[np.argmax(old[valid])])
+            new_best=int(np.flatnonzero(valid)[np.argmax(new[valid])])
+            target_ranks.append((ref.kind,rank_position(old,old_best)["first"],
+                                 rank_position(new,new_best)["first"]))
+    y=np.concatenate(eligible)
+    rank_receipt={}
+    for k in KINDS:
+        pairs=np.asarray([(o,n) for kind,o,n in target_ranks if kind==k])
+        rank_receipt[k]=dict(n=len(pairs),median_archive=float(np.median(pairs[:,0])),
+                             median_selected=float(np.median(pairs[:,1])),
+                             better=int((pairs[:,1]<pairs[:,0]).sum()),
+                             worse=int((pairs[:,1]>pairs[:,0]).sum()))
+    return dict(total=len(y),joint_eligible=int(y.sum()),
+                candidate_ap={m:float(average_precision_score(y,np.concatenate(v))) for m,v in scores.items()},
+                best_candidate_rank_within_file=rank_receipt)
+
+
 def verify_outputs(out,results,records):
     tables=0
     for method,profiles in results["outcomes"].items():
@@ -184,6 +223,12 @@ def verify_outputs(out,results,records):
                 assert digest(p)==manifest[key]["sha256"],p
                 rows,ids,_=read_table(p)
                 assert len(rows)==len(np.unique(ids))==manifest[key]["rows"],p
+                if method in ("archive_box","archive_extent","reviewed_box","reviewed_extent") and (
+                        profile=="saved_f2" or profile.startswith("review_")):
+                    tag=TAGS[int(method.startswith("reviewed"))]
+                    geom="extent" if method.endswith("extent") else "baseline"
+                    original=ASSEMBLY/"predictions"/tag/geom/profile/"raven"/f"{key}.Table.1.selections.txt"
+                    assert digest(p)==digest(original),(method,profile,key)
                 rows=rows[np.argsort(ids)]
                 truth=r.targets
                 for iou in CHECK_IOU:
@@ -225,7 +270,8 @@ def main():
     owner=case_audit(out,records,inventory)
     boundary=boundary_audit(out,records)
     mixed=mixed_annotation(records,out)
-    diagnostics=dict(owner=owner,boundary_cases=boundary,original_pulse_boat_overlap=mixed)
+    ranking=ordinal_audit(records,inventory,out)
+    diagnostics=dict(owner=owner,boundary_cases=boundary,original_pulse_boat_overlap=mixed,ranking=ranking)
     dump(out/"DIAGNOSTICS.json",diagnostics)
     keys=("tp","unmatched","missed","selections","hits","strata","precision","f2","unmatched_per_hour",
           "paired","candidate_changes","diagnostics","timing","deltas_by_day")
@@ -245,7 +291,8 @@ def main():
     receipt=dict(raven_tables_verified=tables,results_sha256=digest(out/"RESULTS.json"),
                  calibration_sha256=source["calibration_sha256"],diagnostics_sha256=digest(out/"DIAGNOSTICS.json"),
                  recordings=source["recordings"],hours=source["hours"],cutoffs=cuts,outcomes=primary,
-                 hindsight=source["hindsight"],band_ceilings=source["band_ceilings"])
+                 hindsight=source["hindsight"],band_ceilings=source["band_ceilings"],
+                 rank_diagnostics=ranking)
     dump(args.receipt,receipt)
     export_primary_changes(out,args.receipt.with_name("target_changes_10h.tsv"))
     print(f"Read back {tables} Raven tables, checked four calibration receipts and diagnosed 12 owner cases",flush=True)
