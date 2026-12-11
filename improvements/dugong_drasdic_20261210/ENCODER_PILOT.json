@@ -1,0 +1,23 @@
+{
+  "batch": 16,
+  "device": "cuda",
+  "followup_projection_minutes": 2.945387692140272,
+  "identity": {
+    "bytes": 191444640,
+    "frames": 144000000,
+    "group": "D",
+    "modified_ns": 1775847000000000000,
+    "pcm_md5": "0ab84caa442bca1666b4510d56d23f41"
+  },
+  "parity": {
+    "bf16_p99_abs": 0.04307889938354492,
+    "frontend_max_abs": 0.000469207763671875,
+    "independent_prefix_max_abs": 2.7418136596679688e-06,
+    "precision": "bf16"
+  },
+  "peak_gpu_bytes": 447980032,
+  "recording": "D1_080426/20260411_020000.flac",
+  "scan_seconds": 2.8971026670042193,
+  "source_seconds": 3000.0,
+  "weights_sha256": "80fb90c6a24b595a15eb6d0c8d73cb1c6363980a641a0962e63acf9a2b9b4431"
+}
