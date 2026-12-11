@@ -1,0 +1,10 @@
+{
+  "calibration_files": 11,
+  "calibration_sha256": "0d1168e184aa8fd1f1c4187f22a3679d6555c8518e85a1591bbba940241b4302",
+  "fit_sha256": "563811be930c780d01c848cd071d9abc78b3defebb393cfc9d54f8583d5aa004",
+  "inference_precision": "bf16",
+  "query_files": 51,
+  "raven_tables": 510,
+  "results_sha256": "4d27b817ca4ea066a6a183f97589443290ea51cd93a34a0885c77d54be3e76e0",
+  "source_files": 62
+}

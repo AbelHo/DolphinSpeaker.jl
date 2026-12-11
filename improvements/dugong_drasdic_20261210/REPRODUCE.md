@@ -68,6 +68,7 @@ curl --fail --location "$model_url" --output "$openl3_dir/weights/linear_env.h5.
 gzip -dc "$openl3_dir/weights/linear_env.h5.gz" > "$openl3_dir/weights/linear_env.h5"
 "$python_d" "$launcher" "$d/runs/encoder_pilot.log" "$python_d" -u "$d/pilot_encoder.py"
 "$python_d" "$launcher" "$d/runs/encoder_trial.log" "$python_d" -u "$d/encoder_trial.py"
+"$python_d" "$d/verify_encoder.py"
 ```
 
 The encoder trial reuses the fixed April feedback chronology and the already verified read-only comparator results. It saves source feature checkpoints, frozen fit heads, calibrated cuts, separate query score archives, waveform tables and detailed outcomes under `artifacts/encoder/`. [Encoder protocol](ENCODER_PROTOCOL.md)
