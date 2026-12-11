@@ -1,0 +1,11 @@
+{
+  "calibration_sha256": "2c88fdb41da261715136113da987d86cdd6a9b08b62fdf4cc74022ee039f06b8",
+  "checked_ious": [
+    0.3,
+    0.5
+  ],
+  "phase": "local",
+  "raven_tables": 1428,
+  "results_sha256": "5bd6feb9210daad8860e8563119dcef00ff1eb8ba09367e684d19eed919493f3",
+  "unique_recordings": 51
+}

@@ -45,6 +45,7 @@ export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1
 "$python_d" "$launcher" "$d/runs/april_evaluation.log" "$python_d" -u "$d/qualify.py" held
 "$python_d" "$d/verify_events.py" held
 "$python_d" "$launcher" "$d/runs/local_feedback.log" "$python_d" -u "$d/feedback.py" both
+"$python_d" "$d/verify_feedback.py"
 "$python_d" "$d/verify_events.py" local
 (cd "$d" && "$python_d" -m unittest -v test_drasdic)
 ```
