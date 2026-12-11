@@ -55,3 +55,19 @@ Launch long scoring calls with a detached user service in the repository root an
 The held scan requires the base calibration freeze as input. The held evaluator verifies all saved frame scores and the freeze again before decoding and writing `APRIL_RESULTS.json` and source-time waveform selection tables to `artifacts/raven/selected/`. The local run independently freezes source-only cuts and speed before scoring the 51-query episode. It writes local metrics, case rank checks and separate Raven tables under `artifacts/local/`. DRASDIC is a timing-only model, so Waveform selection tables carry source time, frame-score provenance and originating prompt stream. Frequency limits are absent.
 
 `verify_replay.py` checks exact file membership, score array hashes and cadence, date split lineage, rank maps and frozen cut selection for the complete April matrix. `verify_events.py` reads the exported waveform tables and verifies source sample coordinates, totals and one-to-one target counts at both IoUs.
+
+## Conditional full-band replay
+
+The comparison uses the distributed linear-environment audio trunk from OpenL3 and the inherited HDF5 reader `h5py` 3.15.1. TensorFlow and a second accelerator environment are unnecessary. The weights are pinned to the upstream models branch revision. The code validates the decompressed weights against SHA-256 `80fb90c6a24b595a15eb6d0c8d73cb1c6363980a641a0962e63acf9a2b9b4431`.
+
+```bash
+openl3_dir="$d/vendor/openl3"
+model_url=https://raw.githubusercontent.com/marl/openl3/c2321e8c1e68213357431f1868380a0ef224ce03/openl3_audio_linear_env-v0_4_0.h5.gz
+mkdir -p "$openl3_dir/weights"
+curl --fail --location "$model_url" --output "$openl3_dir/weights/linear_env.h5.gz"
+gzip -dc "$openl3_dir/weights/linear_env.h5.gz" > "$openl3_dir/weights/linear_env.h5"
+"$python_d" "$launcher" "$d/runs/encoder_pilot.log" "$python_d" -u "$d/pilot_encoder.py"
+"$python_d" "$launcher" "$d/runs/encoder_trial.log" "$python_d" -u "$d/encoder_trial.py"
+```
+
+The encoder trial reuses the fixed April feedback chronology and the already verified read-only comparator results. It saves source feature checkpoints, frozen fit heads, calibrated cuts, separate query score archives, waveform tables and detailed outcomes under `artifacts/encoder/`. [Encoder protocol](ENCODER_PROTOCOL.md)
