@@ -360,7 +360,7 @@ Tested on 13 December from a fresh clone in a new environment without a GPU: all
 |---|---|---|---|
 | 1 | Read the blind session that is already drawn (`reread.py`) | A fairer precision figure without anyone's time | `results/blind_reread/precision.json` exists |
 | 2 | Merge split calls and harmonics in `calls.py` | Abel asked for it, and it makes every count honest | All 7 known pairs merge, no confirmed separate calls merge, April recall does not fall |
-| 3 | Look at the missed calls in April 14 05:00 | Tells whether hearing or ranking loses them | Each missed call is classed as unheard, heard but ranked low, or swallowed by a neighbour |
+| 3 | Check the 54 voices in April 14 05:00 that were heard but ranked below the cut | Tells whether ranking loses real calls there | Each is judged blind, with scrambled controls |
 | 4 | Short review reel: about 60 random unmarked detections from many recordings in one sound file with one table | The only way to know precision across the data | Abel's verdicts are in `results/review/` |
 | 5 | Teach the naming model with all verdicts (`teach` command) | The correction in 2.12 showed that better labels pay directly | Better than now on held-out dates, then frozen as version 2 |
 | 6 | Recognise speech, splashing and handling | Most false calls in June | The June deployment and retrieval minutes are rejected without being told the times |
@@ -369,7 +369,7 @@ Details for 1–4:
 
 - **1.** 366 sounds at four window lengths: 80 vetted calls, 140 April and 81 June detections nobody marked, 65 scrambled controls. The pictures are in `results/blind_reread/` on this machine (not in git, `python reread.py draw` redraws them). Read them without opening `sheet_key.json`, write `judgements.json` (`{"0": "call" | "possible" | "other" | "none", …}`), then run `python reread.py count`. The formula was fixed beforehand in the script.
 - **2.** The table has two same-line splits (ratio 1.02 and 1.09, overlapping by 21–26 ms: rows 54/55 and 93/94) and five harmonic pairs at 1.96–2.09 (rows 81/82, 84/85, 87/88, 104/105, 108/109). For harmonics, compare the contours after the best time shift of a few milliseconds, or let the tolerance grow with the slope. For splits, join pieces that overlap or nearly touch, differ by under about 10% in frequency and continue each other's slope. Two different animals calling at once must stay separate.
-- **3.** Of 173 voices heard in that recording, 54 rank below the cut. Ask Abel to box the missed ones if needed. With them, this bout gives the first true recall figure.
+- **3.** Of 173 voices heard in that recording, 54 rank below the cut. Abel will not box the missed calls: most are very faint, several are audible but barely visible in a spectrogram, and only a few could be marked. So true recall cannot be measured here, and the misses sit near the limit of what can be seen. Blind checks of such calls would need listening, not only pictures.
 - **4.** Add a few scrambled controls and say so.
 
 ### Broad directions
