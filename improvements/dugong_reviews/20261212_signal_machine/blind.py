@@ -13,6 +13,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from scipy.signal import stft
+import torch
 
 import data
 import ear
@@ -29,6 +30,8 @@ def cut(recording, items):
         src = (s if i["tag"] == "scrambled" else w)[max(0, a):max(0, a + n)].cpu().numpy()
         i["wave"] = np.pad(src, (max(0, -a), max(0, n - len(src) - max(0, -a))))
         i["half"] = half - 1.0
+    del w, s
+    torch.cuda.empty_cache()
 
 
 def close_up(ax, i, number, win=1024, hop=96):

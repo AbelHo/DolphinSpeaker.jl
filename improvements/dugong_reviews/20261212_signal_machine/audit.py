@@ -3,7 +3,8 @@
     python audit.py draw heard/june_b results/blind2       # sheets and a sealed key
     python audit.py count results/blind2                   # after writing judgements.json
 
-judgements.json maps panel numbers to "call", "possible" or "none".
+judgements.json maps panel numbers to "call", "possible", "other" (a clear voice
+that does not look like a dugong: flat machine line, speech) or "none".
 """
 import argparse
 from collections import Counter, defaultdict
@@ -15,12 +16,14 @@ import numpy as np
 import blind
 import calls
 import data
+import decode
 import hear
 import name as N
 import table as T
 
-BANDS = ((0, 1233), (1233, 3000), (3000, 5000))
-TAKE = (30, 40, 30)
+BANDS = ((0, 1233), (1233, 2467), (2467, 3453))                       # 10, 20 and 28 calls per hour
+TAKE = (30, 45, 65)
+CONTROLS = dict(annotated=25, scrambled=35)
 
 
 def at_mark(rec, e, slack=0.25):
@@ -29,7 +32,7 @@ def at_mark(rec, e, slack=0.25):
 
 def draw(folder, out, seed=2):
     t = N.settled(T.load(folder))
-    s = np.load(T.ART / folder / "named_by_sound.npy")
+    s = np.load(T.ART / folder / "named_by_sound_and_company.npy")
     order = np.argsort(-s)
     rng = np.random.default_rng(seed)
     items, frame = [], {}
@@ -43,11 +46,11 @@ def draw(folder, out, seed=2):
         frame[f"{lo}-{hi}"] = dict(listed=hi - lo, unannotated=len(free))
         for i in rng.choice(free, n, replace=False):
             add(i, f"{lo}-{hi}")
-    for i in rng.choice([i for i in order[:3000] if t["word"][i] in data.KINDS], 30, replace=False):
+    for i in rng.choice([i for i in order[:BANDS[-1][1]] if t["word"][i] in data.KINDS], CONTROLS["annotated"], replace=False):
         add(i, "annotated")
     null = [(k, e) for k, v in hear.pool(folder, "null").items() for e in calls.group(v)]
-    null = sorted(null, key=lambda p: -p[1]["odds"].mean() * min(1, len(p[1]["frame"]) / 8))[:150]
-    for j in rng.choice(len(null), 30, replace=False):
+    null = sorted(null, key=lambda p: -decode.confidence(p[1]))[:150]
+    for j in rng.choice(len(null), CONTROLS["scrambled"], replace=False):
         k, e = null[j]
         items.append(dict(recording=k, start=e["start"], end=e["end"], freq=e["freq"], low=e["low"], high=e["high"], tag="scrambled"))
     out = data.HERE / out
@@ -75,6 +78,15 @@ def count(out):
         sure += marked + f["unannotated"] * c["call"] / n
         maybe += marked + f["unannotated"] * (c["call"] + c["possible"]) / n
         result["cumulative"][f"top {total:.0f}"] = dict(clear=round(sure / total, 3), clear_or_possible=round(maybe / total, 3))
+        boots = []
+        rng = np.random.default_rng(0)
+        for _ in range(2000):                                         # sampling error of the panels judged so far
+            x = 0.0
+            for b, q in list(frame.items())[:len(result["cumulative"])]:
+                k = sum(tab[b].values())
+                x += q["listed"] - q["unannotated"] + q["unannotated"] * rng.binomial(k, tab[b]["call"] / k) / k
+            boots.append(x / total)
+        result["cumulative"][f"top {total:.0f}"]["clear_90_percent"] = np.percentile(boots, [5, 95]).round(3).tolist()
         print(f"top {total:.0f}: {100 * sure / total:.0f}% clear calls, {100 * maybe / total:.0f}% with possible ones")
     (out / "precision.json").write_text(json.dumps(result, indent=1))
 
