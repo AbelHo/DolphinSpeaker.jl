@@ -50,3 +50,15 @@ Scientific and engineering findings that should outlive this experiment. Newest 
 - **April, held-out dates, 28/h:** 93% of chirps and 94% of trills found, 75% clear calls in a blind audit.
 - **June, frozen settings:** 115 of 123 chirps and 61 of 63 trills found in 923 detections over 82 h. The earlier network needed 164,022 for similar recall. Recall transferred fully. The same score gave 11/h instead of 24/h, so a fixed score, not a fixed rate, is the setting to carry over.
 - **Speech is the main false alarm.** A fixed three-minute skip failed in June, where deployment took ten minutes and retrieval was also recorded. Use the field log to trim recordings.
+
+## From the first expert vetting
+
+- **114 of 119 detections in an unannotated recording are real calls** of the right type, 5 are uncertain, none is clearly wrong (April 14 05:00, all ranks down to 28/h). [Verdicts](results/review/)
+- **One spectrogram window is not enough to judge faint calls.** With a 1024-sample window only, an AI reader recognised 49/54, 33/43 and 6/17 of the confirmed calls in falling score bands. Redrawn at 512 samples most of the missed ones show a clear contour, because steep sweeps smear in longer windows. Show 256 to 2048 side by side, and correct audits for what the reader misses. [`calibrate.py`](calibrate.py)
+- **Short steep harmonics escape a fixed ratio test.** Five harmonic pairs measured 1.96–2.09 instead of 2: a few milliseconds of offset on a steep sweep shift the ratio beyond 2.5%.
+
+## Shipping a model
+
+- **Store tree ensembles as plain arrays.** Nodes of scikit-learn boosted trees in one `.npz` with a 10-line walker give bit-identical scores, with no pickle and no library version to match.
+- **Split long sound on the network's own chunk grid.** Pieces that start off the grid changed 15% of borderline detections, on the grid 5%.
+- **Check `.gitattributes` before committing binaries.** `* eol=lf` marks every unlisted file as text and can rewrite bytes in weights.

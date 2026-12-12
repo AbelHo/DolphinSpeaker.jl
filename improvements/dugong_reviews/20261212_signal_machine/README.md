@@ -27,6 +27,7 @@ The goal is above 90% recall for each type and above 80% precision at one settin
 
 - **Found** means matched one-to-one at temporal IoU ≥ 0.30, or at least half traversed by a heard contour inside the annotated band. The second clause is new. It matters for trills, because the annotator often boxed only the loud stretches of one continuous call. By IoU alone, everything the ear hears covers 770 of 834 chirps and 193 of 240 trills.
 - **Clear calls** comes from a blind audit of 200 spectrogram close-ups with hidden controls. The reader was an AI, not a dugong expert. It called 23 of 25 annotated controls and 2 of 35 scrambled-noise controls clear. Detections touching an annotation count as calls.
+- **A person has since vetted one recording.** April 14 05:00 had no annotation. Of the 119 detections there at 28 per hour, Abel confirmed 114 as calls of the right type, was unsure about 5 and rejected none. The same calls show that the AI reader misses many faint ones, so the table understates precision. Corrected for that, it would be about 90% at 20 and 28 per hour (86–98% at 28). This rests on a single calling bout. [Verdicts](results/review/), [calibration](results/blind_calibration/calibration.json)
 - The settings were developed on April. Only the naming step was held out by date.
 
 ![Operating points](results/figures/operating_point.png)
@@ -80,12 +81,14 @@ Matched chirp filters plus dynamic programming, scored as a likelihood ratio, wi
 
 ## What I would do next
 
-1. **Spend one hour of expert time, once.** Review the detections above 10 per hour that carry no annotation, starting with whole unannotated bouts. That fixes the benchmark for every future method. [`audit.py`](audit.py) draws the sheets.
+1. **Have a person check about 60 unannotated detections drawn at random from many recordings.** One vetted bout cannot stand for all. That would settle precision and repair the benchmark for every future method.
 2. **Qualify on new recordings.** Both months are now used. Annotate a few fresh, randomly chosen hours in full, without showing the detector's output.
 3. **Extend the dream** to pulsed and noisy calls, and to clicks, if the aim is every sound and not only tonal ones.
 
 ## Known weak spots
 
+- One call can be listed twice: as a harmonic at twice the frequency (5 pairs among the 119 vetted detections) or split by a click (2 pairs). To be merged.
+- A few calls in the vetted minutes were not detected.
 - Found at 28 per hour: 34 of 47 calls above 8 kHz, 85 of 106 marked faint, and 58 of 78 on April 9. [By group](results/strata_heard_june_b2_28.json)
 - Using neighbouring calls helps overall but costs isolated calls on short lists (42 against 58 of 88 at 10 per hour). At 28 per hour the cost is 78 against 82.
 - People talking over the recorder are voices too. The first three minutes of each deployment are skipped, which was too short in June. Trim recordings to the time in the water, using the field log.
@@ -108,4 +111,4 @@ This writes one Raven table per recording and a list of all calls. [USAGE.md](US
 | Audit by eye | `python audit.py draw heard/NAME results/blindN`, then `count` |
 | June exam | `python june.py freeze ...`, commit, `python june.py test` |
 
-Scans and tables are in `artifacts/`, which is not tracked. The final weights are in `weights/`, which is. Findings worth keeping are in [learnings.md](learnings.md).
+Scans and tables are in `artifacts/`, which is not tracked. The final weights are in `weights/`, which is. [DEVELOPMENT.md](DEVELOPMENT.md) tells how it was built, everything that was tried and how to train it again. Findings worth keeping are in [learnings.md](learnings.md).
