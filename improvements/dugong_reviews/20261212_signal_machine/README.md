@@ -93,10 +93,12 @@ Matched chirp filters plus dynamic programming, scored as a likelihood ratio, wi
 ## Run it
 
 ```bash
-python find_calls.py run RECORDINGS OUT --ear ears/april_b.pt --names names/april.pkl --keep 24
+pip install -r requirements.txt
+python find_calls.py check
+python find_calls.py run MY_RECORDINGS MY_RESULTS
 ```
 
-This writes one Raven table per recording, in time order, with a score for each call. Long steps should go through [`job.py`](job.py), which runs them outside the terminal with a memory cap and records failures in `docs/error.log`.
+This writes one Raven table per recording and a list of all calls. [USAGE.md](USAGE.md) explains the settings, the results and what to do when something goes wrong. The weights are in [`weights/`](weights/), so nothing else is needed. Long steps should go through [`job.py`](job.py), which runs them outside the terminal with a memory cap and records failures in `docs/error.log`.
 
 | To reproduce | Command |
 |---|---|
@@ -106,4 +108,4 @@ This writes one Raven table per recording, in time order, with a score for each 
 | Audit by eye | `python audit.py draw heard/NAME results/blindN`, then `count` |
 | June exam | `python june.py freeze ...`, commit, `python june.py test` |
 
-Weights, scans and tables are in `artifacts/`, which is not tracked. Findings worth keeping are in [learnings.md](learnings.md).
+Scans and tables are in `artifacts/`, which is not tracked. The final weights are in `weights/`, which is. Findings worth keeping are in [learnings.md](learnings.md).

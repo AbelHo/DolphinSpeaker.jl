@@ -23,8 +23,8 @@ def main(rec, first, folder="heard/june_b2", rate=28):
     s = np.load(T.ART / folder / "named_by_sound_and_company.npy")
     cut = np.sort(s)[::-1][int(rate * S.HOURS) - 1]
     ids = [i for i in np.argsort(-s) if t["rec"][i] == rec and s[i] >= cut]
-    trill = N.learn(T.load(folder))["kind"].predict(N.matrix(t)[ids]) if ids else []
-    kind = dict(zip(ids, trill))
+    _, trill = N.score(N.learn(T.load(folder)), t)
+    kind = {i: trill[i] for i in ids}
     out = data.HERE / "results" / "review"
     out.mkdir(parents=True, exist_ok=True)
     stem = rec.split("/")[-1].split(".")[0]
