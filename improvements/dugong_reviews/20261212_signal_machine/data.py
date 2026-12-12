@@ -6,6 +6,7 @@ from collections import defaultdict
 import csv
 from functools import lru_cache
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -15,7 +16,22 @@ HERE = Path(__file__).resolve().parent
 IMPROVEMENTS = HERE.parents[1]
 VERIFIER = IMPROVEMENTS / "dugong_contour_verifier_20261203"
 ALERTS = HERE.parent / "20261212_low_supervision_options" / "results" / "harmonics_by_box.tsv"
-ROOT = Path("/media/spin/anas2/data/marecet/Acoustics-Abel/Hydromoth - PAM/DRC - dugong")
+
+
+def _root():
+    """The recordings. The same disk comes up as anas or anas2, and a dead mount still looks present."""
+    places = [os.environ.get("DUGONG_AUDIO")] + [f"/media/spin/{m}/data/marecet/Acoustics-Abel/Hydromoth - PAM/DRC - dugong"
+                                                 for m in ("anas2", "anas")]
+    for p in filter(None, places):
+        try:
+            if next(os.scandir(p), None):
+                return Path(p)
+        except OSError:
+            continue
+    raise FileNotFoundError(f"recordings not found at any of {places}")
+
+
+ROOT = _root()
 SR = 48000
 KINDS = ("chirp", "trill")
 

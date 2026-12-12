@@ -52,7 +52,9 @@ def freeze(april, june):
 def labels():
     """June chirps and trills in score.TRUTH form, and the recorded hours."""
     old = data.IMPROVEMENTS / "dugong_chirp_trill_20261201"
-    sys.path.insert(0, str(old))
+    sys.path[:0] = [str(old), str(data.IMPROVEMENTS / "tonal_ridge_20261128")]
+    import batch
+    batch.ROOT = data.ROOT                                           # the disk may have come up elsewhere
     from corpus import JUNE, full
     records, _, _ = full((JUNE,))
     truth = {}
