@@ -20,6 +20,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 JOBS = HERE / "artifacts" / "jobs"
 ERROR_LOG = HERE.parents[2] / "docs" / "error.log"
+LIMIT = 70                                                           # GB all work on this machine may use together
 KEEP = ("PATH", "HOME", "LD_LIBRARY_PATH", "NUMBA_CACHE_DIR", "PYTORCH_KERNEL_CACHE_PATH", "OMP_NUM_THREADS",
         "OPENBLAS_NUM_THREADS", "PYTHONDONTWRITEBYTECODE")
 
@@ -28,6 +29,11 @@ def start(args):
     command = args.command
     if not command:
         sys.exit("give a command after --")
+    mem = {k: int(v.split()[0]) / 2 ** 20 for k, v in (x.split(":") for x in open("/proc/meminfo"))}
+    used = mem["MemTotal"] - mem["MemAvailable"]
+    print(f"{used:.0f} GB in use, this step may take {args.memory} GB")
+    if used + args.memory > LIMIT:
+        sys.exit(f"that could exceed {LIMIT} GB. Wait, or lower --memory.")
     JOBS.mkdir(parents=True, exist_ok=True)
     log = JOBS / f"{args.name}.log"
     after = f"{sys.executable} {HERE / 'job.py'} ended {args.name}"
@@ -75,7 +81,7 @@ if __name__ == "__main__":
     sub = ap.add_subparsers(dest="what", required=True)
     a = sub.add_parser("start")
     a.add_argument("name")
-    a.add_argument("--memory", type=int, default=16, help="GB of RAM the step may use")
+    a.add_argument("--memory", type=int, default=24, help="GB of RAM the step may use")
     a = sub.add_parser("ended")
     a.add_argument("name")
     sub.add_parser("list")
