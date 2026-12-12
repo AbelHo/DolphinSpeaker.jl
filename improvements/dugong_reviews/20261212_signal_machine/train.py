@@ -129,8 +129,21 @@ def main():
     opt = torch.optim.AdamW(net.parameters(), lr=args.lr, weight_decay=0.01, betas=(0.9, 0.99))
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, args.lr, total_steps=args.steps, pct_start=0.05)
     scaler = torch.amp.GradScaler("cuda")
-    tally = np.zeros(3)
-    for step in range(1, args.steps + 1):
+    tally, begin = np.zeros(3), 0
+    state = out.with_suffix(".resume")                               # everything needed to go on after a kill
+    if state.exists():
+        r = torch.load(state, weights_only=False)                    # written below by this script
+        if {k: v for k, v in r["args"].items()} != vars(args):
+            raise ValueError(f"{state} belongs to another recipe. Remove it to start afresh.")
+        net.load_state_dict(r["net"])
+        opt.load_state_dict(r["opt"])
+        sched.load_state_dict(r["sched"])
+        scaler.load_state_dict(r["scaler"])
+        ema, begin = {k: v.cuda() for k, v in r["ema"].items()}, r["step"]
+        g.manual_seed(args.seed + begin)
+        gcpu.manual_seed(args.seed + begin)
+        print(f"resumed at step {begin}", flush=True)
+    for step in range(begin + 1, args.steps + 1):
         with torch.no_grad():
             x, truth = dream.make(noise.draw(args.batch, g, gcpu), prior, g)
             feats = front(x)[..., :768].to(memory_format=torch.channels_last)
@@ -157,8 +170,14 @@ def main():
             print(f"step {step} detect {tally[0] / 200:.4f} slope {tally[1] / 200:.4f} order {tally[2] / 200:.4f} "
                   f"{(time.time() - t0) / 60:.1f} min", flush=True)
             tally[:] = 0
+        if step % 500 == 0 and step < args.steps:
+            tmp = state.with_suffix(".tmp")
+            torch.save(dict(net=net.state_dict(), opt=opt.state_dict(), sched=sched.state_dict(), scaler=scaler.state_dict(),
+                            ema=ema, step=step, args=vars(args)), tmp)
+            tmp.replace(state)
         if step % 2000 == 0 or step == args.steps:
             torch.save(dict(ema=ema, step=step, args=vars(args)), out)
+    state.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
