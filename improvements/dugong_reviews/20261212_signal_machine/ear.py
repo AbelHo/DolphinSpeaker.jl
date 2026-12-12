@@ -126,6 +126,6 @@ def whitened(x, device="cuda"):
 
 def load(path, device="cuda"):
     state = torch.load(path, map_location=device, weights_only=True)
-    net = Ear().to(device)
+    net = Ear(width=tuple(state["args"].get("width", (32, 48, 80, 128, 160)))).to(device)
     net.load_state_dict(state["ema"])
     return net.eval()
