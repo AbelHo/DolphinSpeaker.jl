@@ -7,11 +7,9 @@ re-weighting confident "negatives" would punish exactly the unmarked calls.
 
 Every April date group is scored by a model that never saw it.
 """
+from numba import njit
 import numpy as np
-from sklearn.ensemble import HistGradientBoostingClassifier
-from sklearn.linear_model import LogisticRegression
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import QuantileTransformer
+from scipy.stats import norm
 
 import data
 import describe
@@ -59,11 +57,15 @@ def weights(t, y):
 
 
 def trees(seed=0):
+    from sklearn.ensemble import HistGradientBoostingClassifier      # needed to teach names, not to use them
     return HistGradientBoostingClassifier(max_iter=250, learning_rate=0.04, max_leaf_nodes=12, min_samples_leaf=25,
                                           l2_regularization=5.0, max_features=0.4, random_state=seed)
 
 
 def logistic():
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import QuantileTransformer
     return make_pipeline(QuantileTransformer(output_distribution="normal", n_quantiles=200, subsample=None),
                          LogisticRegression(C=0.05, max_iter=2000))
 
@@ -127,7 +129,7 @@ def ranked(t, score):
 
 
 def learn(t):
-    """Final naming model from every marked April date, for recordings elsewhere."""
+    """Final naming model from every marked call in `t`, as plain arrays that any library version can read."""
     t = settled(t)
     x, y, g = matrix(t), target(t), groups(t["rec"])
     w = weights(t, y)
@@ -135,10 +137,59 @@ def learn(t):
     kind = logistic()
     m = np.isin(t["word"], data.KINDS)
     kind.fit(x[m], t["word"][m] == "trill")
-    return dict(rank=unlabelled(x[ok], y[ok], w[ok], g[ok]), kind=kind, marks=int(m.sum()))
+    return dict(pack(unlabelled(x[ok], y[ok], w[ok], g[ok]), kind), marks=int(m.sum()),
+                features=np.array([*describe.NAMES, *T.NEAR]))
+
+
+def pack(models, kind):
+    """Tree nodes of all bags end to end, and the chirp/trill rule, without any scikit-learn object."""
+    nodes, start, bag = [], [0], []
+    for b, m in enumerate(models):
+        for stage in m._predictors:
+            nodes.append(stage[0].nodes)
+            start.append(start[-1] + len(nodes[-1]))
+            bag.append(b)
+    n = np.concatenate(nodes)
+    spread, line = kind[0], kind[1]
+    return dict(tree_start=np.array(start), tree_bag=np.array(bag, np.int16), feature=n["feature_idx"].astype(np.int16),
+                threshold=n["num_threshold"].astype(np.float64), left=n["left"].astype(np.int32), right=n["right"].astype(np.int32),
+                leaf=n["is_leaf"].astype(bool), value=n["value"].astype(np.float64),
+                base=np.array([float(np.ravel(m._baseline_prediction)[0]) for m in models]),
+                kind_quantiles=spread.quantiles_, kind_levels=spread.references_, kind_weight=line.coef_[0], kind_offset=line.intercept_[0])
+
+
+@njit(cache=True)
+def _walk(x, start, bag, feature, threshold, left, right, leaf, value, out):
+    for i in range(len(x)):
+        for k in range(len(bag)):
+            j = start[k]
+            while not leaf[j]:
+                j = start[k] + (left[j] if x[i, feature[j]] <= threshold[j] else right[j])
+            out[i, bag[k]] += value[j]
 
 
 def score(model, t):
     """Log-odds that a heard voice is a call, and whether it looks like a trill."""
-    x = matrix(t)
-    return apply(model["rank"], x), model["kind"].predict(x).astype(bool)
+    x = matrix(t).astype(np.float64)
+    if x.shape[1] != len(model["features"]):
+        raise ValueError("these calls were described by a different version of describe.py")
+    raw = np.tile(model["base"], (len(x), 1))
+    _walk(x, *(model[k] for k in ("tree_start", "tree_bag", "feature", "threshold", "left", "right", "leaf", "value")), raw)
+    p = (1 / (1 + np.exp(-raw))).mean(1).clip(1e-7, 1 - 1e-7)
+    q, r = model["kind_quantiles"], model["kind_levels"]
+    z = np.empty(x.shape, np.float32)
+    for c, v in enumerate(x.astype(np.float32).T):                    # each measurement to its rank among marked calls
+        u = 0.5 * (np.interp(v, q[:, c], r) - np.interp(-v, -q[::-1, c], -r[::-1]))
+        u[v + np.float32(1e-7) > q[-1, c]] = 1                        # single precision, as when the rule was learned
+        u[v - np.float32(1e-7) < q[0, c]] = 0
+        z[:, c] = norm.ppf(u).clip(norm.ppf(1e-7), norm.ppf(1 - 1e-7))
+    return np.log(p / (1 - p)), z @ model["kind_weight"] + model["kind_offset"] > 0
+
+
+def save(path, model):
+    np.savez_compressed(path, **model)
+
+
+def load(path):
+    with np.load(path, allow_pickle=False) as f:
+        return {k: f[k] for k in f.files}

@@ -10,7 +10,6 @@ detectors were scored on once. The ear has heard no June sound in training.
 import argparse
 from hashlib import sha256
 import json
-import pickle
 import sys
 
 import numpy as np
@@ -34,10 +33,9 @@ def freeze(april, june):
     t = N.settled(T.load(april))
     s = np.sort(N.held_out(N.matrix(t), t))[::-1]
     model = N.learn(T.load(april))
-    names = T.ART / "names" / "june_exam.pkl"
+    names = T.ART / "names" / "june_exam.npz"
     names.parent.mkdir(exist_ok=True)
-    with names.open("wb") as f:
-        pickle.dump(model, f)
+    N.save(names, model)
     u = N.settled(T.load(june))
     scores, trill = N.score(model, u)
     np.savez(T.ART / june / "exam.npz", score=scores, trill=trill)

@@ -31,7 +31,14 @@ def _root():
     raise FileNotFoundError(f"recordings not found at any of {places}")
 
 
-ROOT = _root()
+def __getattr__(name):
+    """`data.ROOT`, looked up on first use. Finding calls in other recordings does not need this disk."""
+    if name == "ROOT":
+        globals()["ROOT"] = _root()
+        return globals()["ROOT"]
+    raise AttributeError(name)
+
+
 SR = 48000
 KINDS = ("chirp", "trill")
 
@@ -72,9 +79,9 @@ def alerts():
     return out
 
 
-def read(recording, start=0.0, duration=None, root=ROOT):
+def read(recording, start=0.0, duration=None):
     """Mono float32 on the source clock, zero-padded outside the file."""
-    with sf.SoundFile(root / recording) as f:
+    with sf.SoundFile(__getattr__("ROOT") / recording) as f:
         n = f.frames if duration is None else int(round(duration * f.samplerate))
         a = int(round(start * f.samplerate))
         out = np.zeros(n, np.float32)
