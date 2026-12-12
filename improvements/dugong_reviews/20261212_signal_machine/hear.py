@@ -29,7 +29,8 @@ def save(path, events, seconds):
     tmp = path.with_suffix(".tmp.npz")
     np.savez_compressed(tmp, score=np.array([e["score"] for e in events], np.float32), seconds=seconds,
                         offset=np.concatenate([[0], np.cumsum(n)]).astype(np.int64),
-                        order=np.array([e["order"] for e in events], np.int32).reshape(-1, 5), **cat)
+                        order=np.array([e["order"] for e in events], np.int32).reshape(-1, 5),
+                        core=np.array([e["core"] for e in events], np.int32).reshape(-1, 2), **cat)
     tmp.replace(path)
 
 
@@ -40,7 +41,8 @@ def load(path):
     for i, s in enumerate(v["score"]):
         a, b = v["offset"][i], v["offset"][i + 1]
         e = {k: v[k][a:b] for k in FIELDS}
-        out.append(dict(e, id=i, score=float(s), order=v["order"][i], start=float((e["frame"][0] - 0.5) * decode.FRAME),
+        core = tuple(v["core"][i]) if "core" in v else (0, b - a)
+        out.append(dict(e, id=i, score=float(s), order=v["order"][i], core=core, start=float((e["frame"][0] - 0.5) * decode.FRAME),
                         end=float((e["frame"][-1] + 0.5) * decode.FRAME), low=float(e["freq"].min()), high=float(e["freq"].max())))
     return out
 
@@ -53,8 +55,8 @@ def pool(folder, tag="real", keys=None):
 
 
 @torch.no_grad()
-def hear(net, front, w, floor=3.0):
-    logit, slope, order = ear.listen(net, front, w)
+def hear(net, front, w, floor=3.0, batch=12):
+    logit, slope, order = ear.listen(net, front, w, batch=batch)
     return decode.decode(logit.cpu().numpy(), slope.cpu().numpy(), order.cpu().numpy(), floor=floor)
 
 
@@ -65,6 +67,7 @@ def main():
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--folder", help="scan every recording of this deployment instead of April")
     ap.add_argument("--no-null", action="store_true")
+    ap.add_argument("--batch", type=int, default=12, help="lower it to share the GPU")
     args = ap.parse_args()
     if args.folder:
         todo = [f"{args.folder}/{p.name}" for p in sorted((data.ROOT / args.folder).glob("*.flac"))]
@@ -91,7 +94,9 @@ def main():
                     path = ART / args.out / tag / f"{key}.npz"
                     if not path.exists():
                         sound = w if tag == "real" else voice.scramble(w, ear.SR, period=0.0007, seed=1)
-                        save(path, hear(net, front, sound), len(x) / ear.SR)
+                        save(path, hear(net, front, sound, batch=args.batch), len(x) / ear.SR)
+                w = sound = None                                     # whitening the next one needs the room
+                torch.cuda.empty_cache()
             except Exception:
                 log_error(f"hear {key}")
                 raise

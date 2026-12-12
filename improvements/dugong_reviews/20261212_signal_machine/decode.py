@@ -76,13 +76,54 @@ def _harvest(t, k, score, prev, floor, frames, bins, guard):
     return start[:count], length[:count], value[:count], cells[:filled]
 
 
-def decode(logit, slope, order, floor=6.0, cell=-1.0, prior=1.6, reach=10, gap_cost=1.0, off_cost=1.0, drop=12.0):
-    """Events from maps [frames, BINS] (numpy). `prior` undoes the training weight on voice cells."""
-    v = logit.astype(np.float32) - prior
+@njit(cache=True)
+def _grow(t, k, v, s, first, end, way, claimed, most=60):
+    """Follow the ridge outward from one end of an event through cells the detector itself would not count."""
+    out = []
+    i, misses = end, 0
+    f, b, slope = t[i], float(k[i]), s[i]
+    for _ in range(most):
+        f += way
+        if f < 0 or f + 1 >= len(first):
+            break
+        want = b + way * slope
+        best, arg = -1e9, -1
+        for j in range(first[f], first[f + 1]):
+            off = abs(k[j] - want)
+            if off <= 1.5 + misses and v[j] - off > best:
+                best, arg = v[j] - off, j
+        if arg < 0:
+            misses += 1
+            b = want
+            if misses > 2:
+                break
+            continue
+        if claimed[t[arg], k[arg]]:
+            break
+        misses = 0
+        b, slope = float(k[arg]), 0.5 * (slope + s[arg])
+        out.append(arg)
+    return out
+
+
+def confidence(e):
+    """Mean log-odds over the detected part, held back for blips under eight frames."""
+    a, b = e.get("core", (0, len(e["odds"])))
+    return float(e["odds"][a:b].mean() * min(1, (e["frame"][b - 1] - e["frame"][a] + 1) / 8))
+
+
+def decode(logit, slope, order, floor=6.0, cell=-1.0, faint=-3.0, prior=1.6, reach=10, gap_cost=1.0, off_cost=1.0, drop=12.0):
+    """Events from maps [frames, BINS] (numpy). `prior` undoes the training weight on voice cells.
+
+    Cells above `cell` decide whether there is an event. Its ends are then
+    followed outward through cells above `faint`.
+    """
+    whole = logit.astype(np.float32) - prior
     # keep ridge tops: cells no weaker than their two neighbours in frequency
-    w = np.pad(v, ((0, 0), (1, 1)), constant_values=-99)
-    top = (v >= w[:, :-2]) & (v >= w[:, 2:]) & (v > cell)
-    t, k = np.nonzero(top)
+    w = np.pad(whole, ((0, 0), (1, 1)), constant_values=-99)
+    ridge = (whole >= w[:, :-2]) & (whole >= w[:, 2:])
+    v = whole
+    t, k = np.nonzero(ridge & (v > cell))
     if not len(t):
         return []
     val = np.minimum(v[t, k], TOP)
@@ -90,14 +131,27 @@ def decode(logit, slope, order, floor=6.0, cell=-1.0, prior=1.6, reach=10, gap_c
     first = np.searchsorted(t, np.arange(len(v) + 1))
     score, prev = _link(t, k, val, step, first, reach, gap_cost, off_cost, drop)
     a, n, s, cells = _harvest(t, k, score, prev, floor, len(v), v.shape[1], 3)
+    tf, kf = np.nonzero(ridge & (v > faint))
+    vf, sf = v[tf, kf], slope[tf, kf].astype(np.float32) * 50000.0 * FRAME / dream.DF
+    ff = np.searchsorted(tf, np.arange(len(v) + 1))
+    where = {(x, y): j for j, (x, y) in enumerate(zip(tf.tolist(), kf.tolist()))}
+    claimed = np.zeros(v.shape, bool)
+    for i in range(len(s)):
+        c = cells[a[i]:a[i] + n[i]]
+        claimed[t[c], k[c]] = True
     out = []
     for i in range(len(s)):
         c = cells[a[i]:a[i] + n[i]][::-1]
-        tt, kk = t[c], k[c]
+        c = np.array([where[x, y] for x, y in zip(t[c].tolist(), k[c].tolist())])
+        before = _grow(tf, kf, vf, sf, ff, c[0], -1, claimed)
+        after = _grow(tf, kf, vf, sf, ff, c[-1], 1, claimed)
+        core = len(before), len(before) + len(c)                      # what the detector itself linked
+        c = np.concatenate((np.array(before[::-1], np.int64), c, np.array(after, np.int64)))
+        tt, kk = tf[c], kf[c]
         f = (kk + dream.B0) * dream.DF
         o = np.bincount(order[tt, kk], minlength=6)[1:6]
         out.append(dict(score=float(s[i]), frame=tt.astype(np.int32), freq=f.astype(np.float32), odds=v[tt, kk],
-                        slope=(step[c] * dream.DF / FRAME).astype(np.float32), order=o,
+                        slope=(sf[c] * dream.DF / FRAME).astype(np.float32), order=o, core=core,
                         start=float((tt[0] - 0.5) * FRAME), end=float((tt[-1] + 0.5) * FRAME),
                         low=float(f.min()), high=float(f.max())))
     return sorted(out, key=lambda e: e["start"])

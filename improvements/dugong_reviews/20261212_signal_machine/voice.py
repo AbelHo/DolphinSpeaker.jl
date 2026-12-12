@@ -56,13 +56,12 @@ def whiten(x, sr, nfft=2048, block=20.0, highpass=0.0):
     hop = nfft // 2
     w = torch.hann_window(nfft, device=x.device).sqrt()
     z = torch.stft(x, nfft, hop, window=w, return_complex=True, center=True)
-    p = torch.view_as_real(z).square().sum(-1)
-    n = max(1, round(p.shape[1] * hop / sr / block))
-    med = torch.stack([q.median(dim=1).values for q in torch.tensor_split(p, n, dim=1)], 1)
-    med = F.interpolate(med[None], size=p.shape[1], mode="linear", align_corners=False)[0]
-    gain = (med / LN2 / w.square().sum() + 1e-20).rsqrt()
+    n = max(1, round(z.shape[1] * hop / sr / block))
+    med = torch.stack([torch.view_as_real(q).square().sum(-1).median(dim=1).values for q in torch.tensor_split(z, n, dim=1)], 1)
+    gain = F.interpolate(med[None], size=z.shape[1], mode="linear", align_corners=False)[0]
+    gain = gain.div_(LN2 * w.square().sum()).add_(1e-20).rsqrt_()
     gain[:math.ceil(highpass * nfft / sr)] = 0
-    return torch.istft(z * gain, nfft, hop, window=w, length=len(x), center=True)
+    return torch.istft(z.mul_(gain), nfft, hop, window=w, length=len(x), center=True)
 
 
 def instantaneous_level(x, sr, win=96, hop=24, low=1500.0, high=20000.0):
