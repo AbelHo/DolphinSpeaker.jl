@@ -1,0 +1,3 @@
+# generated results kept out of git (the files stay on the machine that made them)
+results/*.png
+results/probe_*.tsv
