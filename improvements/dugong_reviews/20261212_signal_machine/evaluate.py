@@ -13,6 +13,7 @@ import numpy as np
 
 import calls
 import data
+import decode
 import describe
 import hear
 import name as N
@@ -71,15 +72,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("folder")
     args = ap.parse_args()
-    t = T.load(args.folder)
+    t = N.settled(T.load(args.folder))
     out = dict(hours=round(S.HOURS, 3), calls=len(t["ev"]), references=dict(chirp=834, trill=240))
-    col = describe.NAMES.index
     through = reach(t)
     null = [e for v in hear.pool(args.folder, "null").values() for e in calls.group(v)]
-    length = lambda e: e["frame"][-1] - e["frame"][0] + 1
-    brief = lambda o, n: o * np.minimum(1, n / 8)                     # mean odds, short blips held back
-    loud = brief(t["x"][:, col("odds_mean")], np.array([length(e) for e in t["ev"]]))
-    quiet = np.sort([brief(e["odds"].mean(), length(e)) for e in null])[::-1]
+    loud = np.array([decode.confidence(e) for e in t["ev"]])
+    quiet = np.sort([decode.confidence(e) for e in null])[::-1]
     out["ear alone"] = rows(t, loud, "ear alone, no labels", through)
     out["scrambled control"] = {}
     for rate in (0.1, 0.5, 2, 10):
@@ -92,6 +90,14 @@ def main():
         s = N.held_out(N.matrix(t, near), t)
         np.save(T.ART / args.folder / f"{label.replace(' ', '_')}.npy", s)
         out[label] = rows(t, s, label, through)
+        sweep = {}
+        order = np.sort(s)[::-1]
+        for rate in (10, 16, 20, 24, 28, 32, 40):
+            n = int(rate * S.HOURS)
+            f = found(t, s, order[n - 1], through)
+            sweep[f"{rate}/h"] = dict(calls=n, score=float(order[n - 1]), chirp=round(f["chirp"] / 834, 3), trill=round(f["trill"] / 240, 3))
+        out[label]["sweep"] = sweep
+        print("   ", "  ".join(f"{k}: {100 * v['chirp']:.1f}%C {100 * v['trill']:.1f}%T" for k, v in sweep.items()), flush=True)
     path = data.HERE / "results" / f"{args.folder.replace('/', '_')}.json"
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps(out, indent=1))

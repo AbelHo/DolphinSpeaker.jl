@@ -1,7 +1,7 @@
 """Find and name calls in a folder of recordings. Writes one Raven table per recording.
 
-    python find_calls.py learn heard/june_b names/april.pkl          # once, from marks that exist
-    python find_calls.py run RECORDINGS OUT --ear ears/june_b.pt --names names/april.pkl --keep 24
+    python find_calls.py learn heard/april_b names/april.pkl          # once, from marks that exist
+    python find_calls.py run RECORDINGS OUT --ear ears/april_b.pt --names names/april.pkl --keep 24
 
 `--keep` is the number of calls per hour to export, best first, over the whole
 folder. `--score` exports everything above a fixed score instead, which is what
@@ -19,7 +19,6 @@ import soundfile as sf
 from pathlib import Path
 
 import calls
-import data
 import describe
 import ear
 import hear
@@ -29,18 +28,6 @@ from scan import ART, log_error
 
 COLUMNS = ["Selection", "View", "Channel", "Begin Time (s)", "End Time (s)", "Low Freq (Hz)", "High Freq (Hz)",
            "Begin File", "Type", "Score", "Voice Odds", "Lines"]
-
-
-def learn(folder):
-    """Ranking model from all marked dates, and chirp against trill from the marks themselves."""
-    t = T.load(folder)
-    x, y = N.matrix(t, near=False), N.target(t)
-    ok = y >= 0
-    rank = N.fit(x[ok], y[ok], N.weights(t, y)[ok])
-    m = np.isin(t["word"], data.KINDS)
-    kind = N.logistic()
-    kind.fit(x[m], t["word"][m] == "trill")
-    return dict(rank=rank, kind=kind, features=describe.NAMES, source=folder, marks=int(m.sum()))
 
 
 def read(path):
@@ -56,11 +43,13 @@ def read(path):
 
 
 def describe_file(net, front, x):
+    """Calls of one recording with their description and company."""
     w = ear.whitened(x)
-    ev = calls.group(hear.hear(net, front, w))
+    ev = calls.group(hear.hear(net, front, w, batch=4))
     if not ev:
-        return [], np.zeros((0, len(describe.NAMES)), np.float32)
-    return ev, np.stack([describe.features(e, v) for e, v in zip(ev, describe.ride(w, ev))])
+        return None
+    feats = np.stack([describe.features(e, v) for e, v in zip(ev, describe.ride(w, ev))])
+    return dict(ev=ev, x=feats, near=T.setting(ev, feats))
 
 
 def write(path, file, events, kinds, scores):
@@ -82,7 +71,7 @@ def main():
     a = sub.add_parser("run")
     a.add_argument("recordings")
     a.add_argument("out")
-    a.add_argument("--ear", default="ears/june_b.pt")
+    a.add_argument("--ear", default="ears/april_b.pt")
     a.add_argument("--names", default="names/april.pkl")
     a.add_argument("--keep", type=float, default=24)
     a.add_argument("--score", type=float)
@@ -91,7 +80,7 @@ def main():
         path = ART / args.names
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("wb") as f:
-            pickle.dump(learn(args.folder), f)
+            pickle.dump(N.learn(T.load(args.folder)), f)
         return
     with (ART / args.names).open("rb") as f:                          # written by `learn`
         names = pickle.load(f)
@@ -104,13 +93,13 @@ def main():
             if len(x) < ear.SR:
                 continue
             hours += len(x) / ear.SR / 3600
-            ev, feats = describe_file(net, front, x)
-            if ev:
-                found.append((p.name, ev, N.apply(names["rank"], feats), names["kind"].predict(feats)))
+            t = describe_file(net, front, x)
+            if t:
+                found.append((p.name, t["ev"], *N.score(names, t)))
         except Exception:
             log_error(f"find_calls {p.name}")
             raise
-        print(f"[{n + 1}/{len(files)}] {p.name}: {len(ev)} voices, {time.time() - t0:.0f}s", flush=True)
+        print(f"[{n + 1}/{len(files)}] {p.name}: {len(t["ev"]) if t else 0} voices, {time.time() - t0:.0f}s", flush=True)
     every = np.sort(np.concatenate([f[2] for f in found]))[::-1] if found else np.zeros(0)
     cut = args.score if args.score is not None else (every[min(len(every), int(args.keep * hours)) - 1] if len(every) else np.inf)
     total = 0
