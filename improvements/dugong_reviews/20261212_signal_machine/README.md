@@ -96,7 +96,7 @@ Matched chirp filters plus dynamic programming, scored as a likelihood ratio, wi
 python find_calls.py run RECORDINGS OUT --ear ears/april_b.pt --names names/april.pkl --keep 24
 ```
 
-This writes one Raven table per recording, best calls first by score. Long steps should go through [`job.py`](job.py), which runs them outside the terminal with a memory cap and records failures in `docs/error.log`.
+This writes one Raven table per recording, in time order, with a score for each call. Long steps should go through [`job.py`](job.py), which runs them outside the terminal with a memory cap and records failures in `docs/error.log`.
 
 | To reproduce | Command |
 |---|---|
