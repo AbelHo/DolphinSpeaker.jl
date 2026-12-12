@@ -1,5 +1,8 @@
 artifacts/
 __pycache__/
+# large and redrawn exactly by `reread.py draw` and `calibrate.py draw`
+results/blind_reread/*.png
+results/blind_calibration/*.png
 
 # generated results kept out of git (the files stay on the machine that made them)
 results/blind*/sheet_*.png
