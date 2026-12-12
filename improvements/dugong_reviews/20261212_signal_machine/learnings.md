@@ -18,3 +18,19 @@ Scientific and engineering findings that should outlive this experiment. Newest 
 ## Learning from dreamed sounds
 
 - **A network trained only on synthetic voices in unlabelled sea noise transfers to real dugong calls.** The teacher is a renderer (smooth contour, harmonics, envelope, multipath, SNR) plus distractors (bubbles, bursts, steady lines). Truth is exact at every time-frequency cell, positives are unlimited, and no unverified negative is needed.
+- **First ear, 19 minutes of training, June noise only, scored on all of April.** No labels: 923 marked calls in 50 alerts/h (best earlier queue 802). Every marked call except about 5% is heard somewhere in 90 events/h. The earlier detectors needed about 1,900/h for 90%.
+- **The ear joins what the annotator split.** 37 of 51 "missed" trills lie under one longer contour. The sound really is continuous; the annotator boxed the loud stretches. Report one-to-one IoU for comparison with history, and "half traversed by a heard contour" for science.
+- **It hears any voice.** People talking during deployment fill the first minutes of two recordings with harmonic stacks. Existence (is there a voice?) and identity (whose?) are separate questions and should be separate stages.
+
+## Naming
+
+- **Existing marks plus a held-out date split rank heard calls at 194 / 652 / 928 marked calls per 2 / 10 / 50 alerts/h** (history: 107 / 384 / 802).
+- **Ten chirps and ten trills are enough.** Shrinkage discriminants from a handful of marks against all heard voices give 444 marked calls at 10/h with 3+3 marks, 533 with 10+10, 593 with 30+30, 609 with all of them. Labels stop mattering at about 30 per type once detection is solved without them. [Numbers](results/few_heard_june_a.json)
+- **Riding the contour beats a foundation model.** 32 measurements of the demodulated call (shape, harmonics, steadiness, envelope) rank 647 marked calls at 10/h. Perch 2.0 embeddings of the same calls rank 513–560. Added together they gain a little (found in 3,000: 937 vs 918).
+
+## Truth
+
+- **Whole calling bouts are missing from the reference.** April 14 05:00 has no annotation and about 59 evenly spaced arch chirps between 375 s and 825 s. [Spectrogram](results/unannotated_bout_20260414_050000.png)
+- **Blind read with hidden controls** (one AI reader, not an expert): 0 of 24 scrambled controls looked like a call, 22 of 24 annotated ones did, and so did 17 of 24 unannotated detections in the top 1,233 (3 more were human speech). In ranks 1,233–3,000 it was 6 of 24 clear and 4 possible. [Judgements](results/blind1/judgements.json), [key](results/blind1/key.json)
+- **Calling rhythm agrees.** Share of unannotated detections with a similar voice within 10 s, compared with annotated calls and displaced times, implies 76% calls [62–100] in the top 1,233. Other sources that come in runs inflate this, so treat it as an upper estimate lower in the list.
+- **AUC against Raven is saturated.** If about one unlabelled voice in eight is a real call, a perfect classifier scores about 0.94. The sound-only ranker is at 0.92. Raven can no longer tell good rankers apart.
