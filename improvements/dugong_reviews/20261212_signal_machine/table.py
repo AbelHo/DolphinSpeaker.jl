@@ -6,6 +6,7 @@ import sys
 import time
 
 import numpy as np
+import torch
 
 import calls
 import data
@@ -77,6 +78,7 @@ def build(folder, keys, workers=4):
             ev = calls.group(hear.load(ART / folder / "real" / f"{key}.npz"))
             if ev:
                 env = describe.ride(ear.whitened(x), ev)
+                torch.cuda.empty_cache()
                 feats = np.stack([describe.features(e, v) for e, v in zip(ev, env)])
                 table["rec"] += [key] * len(ev)
                 table["ev"] += ev

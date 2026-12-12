@@ -22,7 +22,7 @@ JOBS = HERE / "artifacts" / "jobs"
 ERROR_LOG = HERE.parents[2] / "docs" / "error.log"
 LIMIT = 70                                                           # GB all work on this machine may use together
 KEEP = ("PATH", "HOME", "LD_LIBRARY_PATH", "NUMBA_CACHE_DIR", "PYTORCH_KERNEL_CACHE_PATH", "OMP_NUM_THREADS",
-        "OPENBLAS_NUM_THREADS", "PYTHONDONTWRITEBYTECODE")
+        "OPENBLAS_NUM_THREADS", "PYTHONDONTWRITEBYTECODE", "PYTORCH_CUDA_ALLOC_CONF")
 
 
 def start(args):

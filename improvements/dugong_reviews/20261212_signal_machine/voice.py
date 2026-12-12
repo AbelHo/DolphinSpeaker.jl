@@ -67,10 +67,15 @@ def whiten(x, sr, nfft=2048, block=20.0, highpass=0.0):
 def instantaneous_level(x, sr, win=96, hop=24, low=1500.0, high=20000.0):
     """Noise power against time from the median across sub-bands, at the audio rate."""
     w = torch.hann_window(win, device=x.device)
-    z = torch.stft(x, win, hop, window=w, return_complex=True, center=True)
-    f = torch.arange(z.shape[0], device=x.device) * sr / win
-    p = torch.view_as_real(z[(f >= low) & (f <= high)]).square().sum(-1)
-    g = p.median(dim=0).values / LN2 / w.square().sum()
+    f = torch.arange(win // 2 + 1, device=x.device) * sr / win
+    band = (f >= low) & (f <= high)
+    pad = F.pad(x[None], (win // 2, win // 2), mode="reflect")[0]
+    frames, some = len(x) // hop + 1, 400000                         # 200 s at a time
+    g = []
+    for i in range(0, frames, some):
+        z = torch.stft(pad[i * hop:(min(i + some, frames) - 1) * hop + win], win, hop, window=w, return_complex=True, center=False)
+        g.append(torch.view_as_real(z[band]).square().sum(-1).median(dim=0).values)
+    g = torch.cat(g) / LN2 / w.square().sum()
     return F.interpolate(g[None, None].clamp_min(0.25), size=len(x), mode="linear", align_corners=False)[0, 0]
 
 

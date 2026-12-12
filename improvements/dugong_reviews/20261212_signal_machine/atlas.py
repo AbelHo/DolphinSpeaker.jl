@@ -19,6 +19,7 @@ from sklearn.preprocessing import QuantileTransformer
 
 import data
 import describe
+import name as N
 import table as T
 
 USE = dict(log_dur=1.6, log_f=1.4, shape1=1.4, shape2=1.4, shape3=0.6, rough=0.8, bend_rate=1.0, h2_db=0.5, h3_db=0.4,
@@ -70,7 +71,7 @@ def main():
     ap.add_argument("folder")
     ap.add_argument("--examples", type=int, default=8)
     args = ap.parse_args()
-    t = T.load(args.folder)
+    t = N.settled(T.load(args.folder))
     keep = np.flatnonzero(clear(t))
     kind, _, z, g = kinds(t["x"][keep])
     used, size = np.unique(kind, return_counts=True)
