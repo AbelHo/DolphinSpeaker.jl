@@ -2,7 +2,16 @@
 
 **Recommendation: replace the box-proposal detectors with this one.** It learns to hear voices from synthetic calls mixed into unlabelled sea noise, so it needs no annotation to detect. A handful of existing marks then tells it which voices are dugongs. On April dates its naming step never saw, it finds 93% of annotated chirps and 94% of annotated trills at 28 detections per hour. The earlier detectors needed about 1,900 per hour for 90%.
 
-JUNE_PLACEHOLDER
+**June, the independent exam.** Settings were frozen and committed before its labels were read, and the ear was trained on April noise only. The setting worth 24 detections per hour in April gave 923 detections (11 per hour) over 82 hours:
+
+| June, 123 chirps and 63 trills | Detections | Matched at IoU ≥ 0.30 | Found |
+|---|---:|---:|---:|
+| Earlier network, high recall | 164,022 | 110 + 58 | – |
+| Earlier ridge detector, review setting | 599 | 35 + 43 | – |
+| **This detector, frozen setting** | **923** | **108 + 49** | **115 + 61 (93% and 97%)** |
+| This detector, best 599 | 599 | 103 + 47 | 108 + 58 |
+
+The recall goal is met on independent data. The precision goal is not: a blind audit (one AI reader) rates 64% of the 923 clear calls (58–71%), or 75% with possible ones. Most of the shortfall is people talking while the recorder was deployed for ten minutes and later retrieved. Dropping those two stretches removes no annotated call and gives an estimated 80% clear (91% with possible ones) at 9.3 per hour. That fix was found after seeing June, so new recordings must confirm it. [Exam](results/june_exam.json), [frozen settings](results/june_frozen.json), [audit](results/blind_june/precision.json), [after the fact](results/june_posthoc.json)
 
 ![What the recorder heard and what the ear hears](results/figures/listening.png)
 
@@ -79,7 +88,7 @@ Matched chirp filters plus dynamic programming, scored as a likelihood ratio, wi
 
 - Found at 28 per hour: 34 of 47 calls above 8 kHz, 85 of 106 marked faint, and 58 of 78 on April 9. [By group](results/strata_heard_june_b2_28.json)
 - Using neighbouring calls helps overall but costs isolated calls on short lists (42 against 58 of 88 at 10 per hour). At 28 per hour the cost is 78 against 82.
-- The first three minutes of each deployment are skipped. People talking over the recorder are voices too.
+- People talking over the recorder are voices too. The first three minutes of each deployment are skipped, which was too short in June. Trim recordings to the time in the water, using the field log.
 
 ## Run it
 
