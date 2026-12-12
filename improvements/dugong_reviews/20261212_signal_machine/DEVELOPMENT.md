@@ -2,7 +2,7 @@
 
 The full trail, 12–13 December 2026: what was tried, in order, how each attempt performed, why it was kept or dropped, and how to build the final version again. [README.md](README.md) has the result, [USAGE.md](USAGE.md) the instructions, [learnings.md](learnings.md) the findings worth reusing.
 
-**Contents.** [1 Starting point](#1-starting-point) · [2 What was tried](#2-what-was-tried-in-order) · [3 The final version](#3-the-final-version-in-detail) · [4 Which data did what](#4-which-data-did-what) · [5 Build it again](#5-build-it-again) · [6 Why it looks the way it does](#6-why-it-looks-the-way-it-does) · [7 Open work](#7-open-work)
+**Contents.** [1 Starting point](#1-starting-point) · [2 What was tried, in order](#2-what-was-tried-in-order) · [3 What was observed](#3-what-was-observed) · [4 The final version in detail](#4-the-final-version-in-detail) · [5 Why it looks the way it does](#5-why-it-looks-the-way-it-does) · [6 Which data did what](#6-which-data-did-what) · [7 Build it again](#7-build-it-again) · [8 Use it](#8-use-it) · [9 What comes next](#9-what-comes-next)
 
 Terms used throughout:
 
@@ -188,7 +188,7 @@ All audits were read by an AI from spectrogram close-ups, blind, with annotated 
 - A few calls in the same minutes were not detected.
 - **The faint ones only become clear at other window lengths.**
 
-**That calibrates the AI reader** (`calibrate.py`). On calls Abel confirmed, the one-window reading recognised 49 of 54, 33 of 43 and 6 of 17 in the three score bands, and it called 4 of 180 scrambled controls clear. So the audits understate precision. Corrected for this, April precision is 98% at 10/h, 90% at 20/h and 93% at 28/h (90% interval 86–98). The last two differ only by noise: the lowest band rests on 17 calls. All of it rests on one recording, whose calls are about as loud as those elsewhere in the same band. Section 7 describes the better measurement that is prepared.
+**That calibrates the AI reader** (`calibrate.py`). On calls Abel confirmed, the one-window reading recognised 49 of 54, 33 of 43 and 6 of 17 in the three score bands, and it called 4 of 180 scrambled controls clear. So the audits understate precision. Corrected for this, April precision is 98% at 10/h, 90% at 20/h and 93% at 28/h (90% interval 86–98). The last two differ only by noise: the lowest band rests on 17 calls. All of it rests on one recording, whose calls are about as loud as those elsewhere in the same band. Section 9 describes the better measurement that is prepared.
 
 ### 2.16 Mishaps worth remembering
 
@@ -197,7 +197,35 @@ All audits were read by an AI from spectrogram close-ups, blind, with annotated 
 - The first close-ups were too small and one window only. Both made real calls look like nothing.
 - The repository's `* eol=lf` rule corrupts binary files. See `.gitattributes` here.
 
-## 3. The final version in detail
+## 3. What was observed
+
+### Science: the calls and the sea
+
+- **Chirps** are ∩-shaped or falling sweeps, mostly 60–150 ms at 3–5 kHz, with a smaller group at 7–10 kHz. Some of those are second harmonics of a fainter fundamental. Steep parts reach several tens of kHz per second.
+- **Trills** are one unbroken wavering line at 2–5 kHz for 0.2–6 s, sometimes with stair-like pitch steps. What was annotated as several trills in a row is often one continuous sound with loud and faint stretches.
+- **Harmonics are weak and unreliable.** The second harmonic of marked chirps is typically 21 dB below the main line, and sometimes it is the louder one. They must never be required, only merged.
+- **Chirps come in regular runs**, about every 0.5 s in the April 11 bout and 0.7 s on April 14. That rhythm is evidence in itself: 60% of unannotated detections near the top have a similar voice within 10 s, against 6% by chance.
+- **Loudness.** Signal-to-noise of one 21 ms look, averaged over the call (10th / 50th / 90th percentile): marked chirps 9 / 14 / 19 dB, marked trills 7 / 13 / 21 dB, unmarked voices 4 / 9 / 14 dB. People mark the loud ones, which is why ranking by loudness looks good against the marks.
+- **The best window depends on the sweep.** A tone sweeping at rate r stays in one bin only for about 1/√r, so steep chirps show at 256–512 samples and trills at 1024–2048. Tilting the window to the sweep removes the conflict, which is why the ear gets five tilts.
+- **The background** is dominated by snaps every few tens of milliseconds, strongest above 2 kHz. Below 1.2 kHz there are water and contact bumps. The recorder's noise floor steps near 5.3 kHz, so pictures need levelling per frequency.
+- **What else has a voice here:** people talking at deployment and retrieval (dense harmonic stacks), flat machine or boat lines lasting seconds, and bubble tones, which ring for a few milliseconds only.
+- **Marks are concentrated.** One 50-minute file holds 321 of 1,074. Weighting recordings by the square root of their marks stops it from owning the naming model.
+
+### Engineering
+
+- **Two harmonics of one call drift apart in ratio on steep sweeps**, so a fixed ratio tolerance fails exactly for chirps.
+- **The sign-flip period matters.** Flips every 1.5 ms left smeared remains of strong trills. 0.7 ms does not.
+- **The U-Net is not shift-invariant.** Its poolings give a 16-frame grid (85 ms). Long files must be cut on the 9.984 s chunk grid.
+- **Training on scarce truth:** the share of voice cells is about 0.3%, so they carry up to five times the weight, and the decoder subtracts 1.6 (≈ ln 5) again.
+- **Slope output earns its place.** It tells the linker where a ridge goes next, so crossings and short gaps resolve without search.
+- **Speed.** A 50-minute recording takes 5 s end to end on an RTX 4090 and about 8 min on 28 CPU threads. Peak memory is 7.5 GB of GPU for a whole recording, or 1.7 GB in 10-minute pieces, and 5 GB of RAM.
+- **GPU whitening of an hour** needs several GB in one go. Do it in place and free the previous recording first.
+- `complex.abs()` in this PyTorch build needs a runtime compiler library that is not on the default path. Use squared real and imaginary parts.
+- Boosted trees slowed to a crawl while another job used the cores. Limit their threads (`OMP_NUM_THREADS`) on a shared machine.
+- Detached steps need their own systemd unit. `nohup` stays in the terminal's memory group and dies with it.
+- The USB disk can reappear under another mount (`anas`, `anas2`). `data.py` looks for the live one when first needed.
+
+## 4. The final version in detail
 
 ```mermaid
 flowchart LR
@@ -238,7 +266,23 @@ Truth is 1 on every line with more than 14 nats of evidence. Lines with 2.5–14
 
 **Naming** (`name.py`). 32 measurements of the call plus 10 of its company (how many voices and how many similar ones within 10 s, 60 s and 600 s, gaps before and after). Six bags of 250 small trees (12 leaves, learning rate 0.04). Each recording weighs with the square root of its marks. Marks of other kinds are left out. Unmarked voices enter twice, as call and as not-call, in proportion to a first cross-fitted estimate (Elkan and Noto 2008). Chirp or trill: logistic regression on ranks. Cuts: 0.79 clean, −2.60 balanced, −4.76 complete.
 
-## 4. Which data did what
+## 5. Why it looks the way it does
+
+| Choice | Reason |
+|---|---|
+| Synthetic calls instead of marks | 1,074 marks from a few bouts are too few, correlated and incomplete. The renderer gives unlimited, varied calls with exact truth |
+| Real recorded noise, not synthetic | Shrimp, flow and recorder noise are hard to imitate and free to record |
+| Train on one deployment, test on the other | The test sea is never heard in training, so the result is transfer, not memory |
+| Scrambled sound as control | It keeps the snaps of those very minutes and cannot hold a call. It replaces verified negatives |
+| Leave undecidable lines out of the loss | Punishing guesses on inaudible calls teaches the wrong threshold |
+| Segment points, then link | Boxes hid the difference between a ridge and a burst, and broke long trills |
+| Existence before identity | Detection became label-free, and naming then needs about ten marks per type |
+| Physical measurements, not embeddings | Better, smaller, explainable, and independent of the ear |
+| Unmarked ≠ negative | Gave 30–36 more marked calls at 10/h with no new data |
+| Freeze, commit, then open June | The only protection against fooling oneself after a day of looking at April |
+| No ensembles, no foundation model | Two to three times the cost for nothing found |
+
+## 6. Which data did what
 
 | Data | Used for | Not used for |
 |---|---|---|
@@ -252,7 +296,7 @@ Truth is 1 on every line with more than 14 nats of evidence. Lines with 2.5–14
 
 April was used for development, so its numbers are optimistic in that sense. June is the independent result. Both are now used up. The shipped weights are `april_b`, the ones examined on June.
 
-## 5. Build it again
+## 7. Build it again
 
 Python 3.12, torch 2.11, RTX 4090 (24 GB). Run from this folder. Put `python job.py start NAME --memory 24 --` in front of long steps.
 
@@ -296,37 +340,43 @@ python june.py test     # only after committing results/june_frozen.json
 | `job.py`, `exam.sh` | run long steps safely |
 | `data.py`, `look.py`, `scan.py`, `figures.py` | access, pictures, tracker scan, figures |
 
-## 6. Why it looks the way it does
+## 8. Use it
 
-| Choice | Reason |
-|---|---|
-| Synthetic calls instead of marks | 1,074 marks from a few bouts are too few, correlated and incomplete. The renderer gives unlimited, varied calls with exact truth |
-| Real recorded noise, not synthetic | Shrimp, flow and recorder noise are hard to imitate and free to record |
-| Train on one deployment, test on the other | The test sea is never heard in training, so the result is transfer, not memory |
-| Scrambled sound as control | It keeps the snaps of those very minutes and cannot hold a call. It replaces verified negatives |
-| Leave undecidable lines out of the loss | Punishing guesses on inaudible calls teaches the wrong threshold |
-| Segment points, then link | Boxes hid the difference between a ridge and a burst, and broke long trills |
-| Existence before identity | Detection became label-free, and naming then needs about ten marks per type |
-| Physical measurements, not embeddings | Better, smaller, explainable, and independent of the ear |
-| Unmarked ≠ negative | Gave 30–36 more marked calls at 10/h with no new data |
-| Freeze, commit, then open June | The only protection against fooling oneself after a day of looking at April |
-| No ensembles, no foundation model | Two to three times the cost for nothing found |
+[USAGE.md](USAGE.md) is the full guide. In short:
 
-## 7. Open work
+```bash
+pip install -r requirements.txt
+python find_calls.py check                                  # should end with "OK. Everything works."
+python find_calls.py run MY_RECORDINGS MY_RESULTS           # add --setting clean or --setting complete
+```
 
-**Asked for by Abel, to be designed later**
+Tested on 13 December from a fresh clone in a new environment without a GPU: all 19 calls of the example were found. On two June recordings it gives the same 169 and 119 calls as the exam.
 
-1. **Merge duplicates.** Same-line splits (two pairs in 119: ratio 1.02 and 1.09, overlapping by 21–26 ms) and unmerged harmonics (five pairs in 119). Likely cause of the second: `calls.py` accepts ratios within 2.5%, but short steep chirps measured 1.96–2.09, because a few milliseconds of offset on a steep sweep shift the ratio. A tolerance that grows with the slope, or comparing after the best small time shift, should catch them. Splits need two overlapping pieces within about 10% in frequency to be joined.
-2. **Missed calls.** A few in April 14 05:00. Check first whether they were heard but ranked below the cut: 54 of the 173 voices heard there are.
-3. **Speech, splashing and handling** should be recognised as such by the detector. There is no field log. Broadband splashes together with many close harmonics are the likely cue.
+## 9. What comes next
 
-**In progress**
+### Next steps, in this order
 
-4. **A better precision measurement.** `reread.py` has drawn one blind session of 366 sounds at four window lengths: 80 vetted calls, 140 April and 81 June detections nobody marked, and 65 scrambled controls. Sheets are in `results/blind_reread/`. Next: read them without opening `sheet_key.json`, write `judgements.json` (`{"0": "call" | "possible" | "other" | "none", …}`), and run `python reread.py count`. The formula is fixed in the script.
-5. **Expert check across recordings.** One vetted bout cannot stand for all. Best next step: about 60 random unmarked detections from many April and June recordings, cut into one short sound file with one Raven table, with a few announced scrambled controls.
+| | Step | Why now | Done when |
+|---|---|---|---|
+| 1 | Read the blind session that is already drawn (`reread.py`) | A fairer precision figure without anyone's time | `results/blind_reread/precision.json` exists |
+| 2 | Merge split calls and harmonics in `calls.py` | Abel asked for it, and it makes every count honest | All 7 known pairs merge, no confirmed separate calls merge, April recall does not fall |
+| 3 | Look at the missed calls in April 14 05:00 | Tells whether hearing or ranking loses them | Each missed call is classed as unheard, heard but ranked low, or swallowed by a neighbour |
+| 4 | Short review reel: about 60 random unmarked detections from many recordings in one sound file with one table | The only way to know precision across the data | Abel's verdicts are in `results/review/` |
+| 5 | Teach the naming model with all verdicts (`teach` command) | The correction in 2.12 showed that better labels pay directly | Better than now on held-out dates, then frozen as version 2 |
+| 6 | Recognise speech, splashing and handling | Most false calls in June | The June deployment and retrieval minutes are rejected without being told the times |
 
-**Ideas, not started**
+Details for 1–4:
 
-6. Teach the naming model with vetted tables (Abel's 119 verdicts first), and keep doing so as results from new recordings are vetted. `find_calls.py` already keeps the measurements it needs in `OUT/heard`.
-7. Clicks, pulses and grunts need their own renderer in the dream. The rest of the chain would stay.
-8. New deployments: data may come later and will probably not be annotated, but results can be vetted.
+- **1.** 366 sounds at four window lengths: 80 vetted calls, 140 April and 81 June detections nobody marked, 65 scrambled controls. The pictures are in `results/blind_reread/` on this machine (not in git, `python reread.py draw` redraws them). Read them without opening `sheet_key.json`, write `judgements.json` (`{"0": "call" | "possible" | "other" | "none", …}`), then run `python reread.py count`. The formula was fixed beforehand in the script.
+- **2.** The table has two same-line splits (ratio 1.02 and 1.09, overlapping by 21–26 ms: rows 54/55 and 93/94) and five harmonic pairs at 1.96–2.09 (rows 81/82, 84/85, 87/88, 104/105, 108/109). For harmonics, compare the contours after the best time shift of a few milliseconds, or let the tolerance grow with the slope. For splits, join pieces that overlap or nearly touch, differ by under about 10% in frequency and continue each other's slope. Two different animals calling at once must stay separate.
+- **3.** Of 173 voices heard in that recording, 54 rank below the cut. Ask Abel to box the missed ones if needed. With them, this bout gives the first true recall figure.
+- **4.** Add a few scrambled controls and say so.
+
+### Broad directions
+
+1. **A complete reference.** Every result now hits the limit of the marks. Detector finds, person vets, model learns, and the reference grows. New recordings can enter the same loop without being annotated first.
+2. **Non-voices as first-class sounds.** Give the dream speech, splashes, engines, clicks, pulses and grunts with their own renderers, and let the ear say which kind it hears. That turns a tonal detector into a general one and solves step 6 at the root.
+3. **From calls to behaviour.** Calling rates by hour and tide, bouts, who answers whom, and individual signatures in the contour measurements. This is what the counts are for, and it needs step 2 first.
+4. **Other species and places.** The dolphin test suggests that only names need to be learned again. Try it properly: an ear trained on that sea's own noise, names from ten marks per type, and a held-out encounter.
+5. **Into DolphinSpeaker.** The network and the trees are plain arrays, so a Julia port or a call from the existing pipeline is feasible once version 2 is settled.
+6. **Not worth more effort now:** larger networks, ensembles, lower thresholds, or tuning against the April marks. Chirp detection is already within about 2 dB of the physical limit.
