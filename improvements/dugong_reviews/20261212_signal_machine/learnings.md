@@ -41,3 +41,12 @@ Scientific and engineering findings that should outlive this experiment. Newest 
 - **Longer training, a wider net and dreams seasoned with real contours bought sensitivity, not Raven agreement.** The second ear gains 0.3 dB on chirps and 1.2 dB on trills, yet April agreement is unchanged (642 vs 647 at 10/h, 967 vs 973 found at 50/h). Compare detectors with injections. Agreement with incomplete marks no longer moves.
 - **The same weights hear humpback dolphins.** SoundTrap audio played at half speed, no retraining: 1,823 of 2,089 annotated whistles match in time and band (87%), against 7% when detections are displaced in time. [Counts](results/dolphins_june_b.json)
 - **Contour descriptions carry whistle types, with limits.** From 10 examples per shape on one encounter, six contour types are named on the other with 47% balanced accuracy (chance 17%), 61% from all examples. Label-free sorting agrees only partly with the annotators' types (adjusted mutual information 0.23). [Numbers](results/dolphin_shapes_june_b.json)
+
+## Final pipeline
+
+- **Count unmarked voices partly as calls.** The positive-unlabelled correction raised matched calls at 10/h from 638 to 674 by sound alone, and from 667 to 697 with neighbouring calls. This is the gain that treating unknown as negative had been hiding.
+- **Detect with a high threshold, trace with a low one.** Following a detected ridge outward through fainter cells raised calls found on five recordings from 671 to 681 of 719. Averaging two ears or listening backwards added none.
+- **Neighbouring calls help long lists and hurt isolated calls on short ones** (42 vs 58 of 88 isolated calls at 10/h, 78 vs 82 at 28/h).
+- **April, held-out dates, 28/h:** 93% of chirps and 94% of trills found, 75% clear calls in a blind audit.
+- **June, frozen settings:** 115 of 123 chirps and 61 of 63 trills found in 923 detections over 82 h. The earlier network needed 164,022 for similar recall. Recall transferred fully. The same score gave 11/h instead of 24/h, so a fixed score, not a fixed rate, is the setting to carry over.
+- **Speech is the main false alarm.** A fixed three-minute skip failed in June, where deployment took ten minutes and retrieval was also recorded. Use the field log to trim recordings.
