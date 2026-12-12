@@ -65,7 +65,7 @@ def estimate(t, score, bands=((0, 1233), (1233, 3000), (3000, 6166)), seed=0):
 
 if __name__ == "__main__":
     import sys
-    t = T.load(sys.argv[1])
+    t = N.settled(T.load(sys.argv[1]))
     s = np.load(T.ART / sys.argv[1] / "named_by_sound.npy")
     for k, v in estimate(t, s).items():
         print(f"rank {k}: {v['free']} unannotated; company {v['with_company']:.2f} (annotated {v['annotated_with_company']:.2f}, "

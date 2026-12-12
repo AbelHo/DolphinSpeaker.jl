@@ -1,9 +1,9 @@
 """Give heard voices a name from the annotations that already exist.
 
 The annotator's marks are positives. Everything else is unlabelled, not
-negative. If marks miss calls at random, P(marked | sound) = c * P(dugong | sound),
-so a plain regularised classifier of marked against the rest ranks correctly.
-No mining: re-weighting confident "negatives" would punish the unmarked calls.
+negative. `unlabelled` estimates how likely each unmarked voice is an unmarked
+call (Elkan and Noto 2008) and lets it count partly as a positive. No mining:
+re-weighting confident "negatives" would punish exactly the unmarked calls.
 
 Every April date group is scored by a model that never saw it.
 """
@@ -18,12 +18,6 @@ import describe
 import table as T
 
 GROUPS = "ABCD"
-LOUDNESS = ("peak_db", "mean_db", "log_score", "odds_mean", "odds_max", "odds_low")
-
-
-def columns(names, near=True):
-    own = [describe.NAMES.index(n) for n in names]
-    return own, list(range(len(T.NEAR))) if near else []
 
 
 def matrix(t, near=True, drop=()):
@@ -35,6 +29,16 @@ def matrix(t, near=True, drop=()):
 def groups(rec):
     inv = data.inventory()
     return np.array([inv[r]["group"] if r in inv else "J" for r in rec])
+
+
+def settled(t, seconds=180.0):
+    """Drop what was heard while the recorder was still being deployed: people talk and handle it."""
+    opening = set()
+    for folder in {r.split("/")[0] for r in t["rec"]}:
+        opening.add(min(r for r in t["rec"] if r.startswith(folder + "/")))
+    keep = np.array([not (r in opening and e["start"] < seconds) for r, e in zip(t["rec"], t["ev"])])
+    out = {k: ([v for v, q in zip(t[k], keep) if q] if isinstance(t[k], list) else t[k][keep]) for k in t}
+    return out
 
 
 def target(t):
@@ -78,7 +82,28 @@ def apply(models, x):
     return np.log(p / (1 - p))
 
 
-def held_out(x, t, y=None, learner=fit):
+def unlabelled(x, y, w, fold):
+    """Refit with every unmarked voice split into a positive and a negative share.
+
+    A first pass, cross-fitted over `fold`, gives P(marked | sound). Its median
+    on marked calls estimates how often a call gets marked.
+    """
+    first = np.full(len(y), np.nan)
+    for f in np.unique(fold):
+        a = fold != f
+        first[~a] = apply(fit(x[a], y[a], w[a], bags=2), x[~a])
+    p = 1 / (1 + np.exp(-first))
+    marked = y == 1
+    rate = np.median(p[marked])
+    share = np.clip((1 - rate) / rate * p / (1 - p + 1e-9), 0, 1)[~marked]
+    rows = np.concatenate((x[marked], x[~marked], x[~marked]))
+    side = np.r_[np.ones(marked.sum() + len(share)), np.zeros(len(share))]
+    load = np.r_[w[marked], share, 1 - share]
+    use = load > 1e-3
+    return fit(rows[use], side[use], load[use])
+
+
+def held_out(x, t, y=None, learner=None):
     """Log-odds for every call from a model fitted on the other three date groups."""
     y = target(t) if y is None else y
     g = groups(t["rec"])
@@ -87,7 +112,8 @@ def held_out(x, t, y=None, learner=fit):
     for h in GROUPS:
         tr = (g != h) & (y >= 0)
         if (g == h).any():
-            out[g == h] = apply(learner(x[tr], y[tr], w[tr]), x[g == h])
+            models = learner(x[tr], y[tr], w[tr]) if learner else unlabelled(x[tr], y[tr], w[tr], g[tr])
+            out[g == h] = apply(models, x[g == h])
     return out
 
 
@@ -98,3 +124,21 @@ def ranked(t, score):
         i = np.flatnonzero(t["rec"] == r)
         out[r] = (np.array([(t["ev"][j]["start"], t["ev"][j]["end"]) for j in i]), np.asarray(score)[i], i)
     return out
+
+
+def learn(t):
+    """Final naming model from every marked April date, for recordings elsewhere."""
+    t = settled(t)
+    x, y, g = matrix(t), target(t), groups(t["rec"])
+    w = weights(t, y)
+    ok = y >= 0
+    kind = logistic()
+    m = np.isin(t["word"], data.KINDS)
+    kind.fit(x[m], t["word"][m] == "trill")
+    return dict(rank=unlabelled(x[ok], y[ok], w[ok], g[ok]), kind=kind, marks=int(m.sum()))
+
+
+def score(model, t):
+    """Log-odds that a heard voice is a call, and whether it looks like a trill."""
+    x = matrix(t)
+    return apply(model["rank"], x), model["kind"].predict(x).astype(bool)

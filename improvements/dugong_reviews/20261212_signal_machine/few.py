@@ -47,7 +47,7 @@ def run(t, k, seed, z, through):
 
 
 def main():
-    t = T.load(sys.argv[1])
+    t = N.settled(T.load(sys.argv[1]))
     z = spread(N.matrix(t, False))
     through = E.reach(t)
     out = {}

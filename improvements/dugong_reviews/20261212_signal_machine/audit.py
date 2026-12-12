@@ -16,6 +16,7 @@ import blind
 import calls
 import data
 import hear
+import name as N
 import table as T
 
 BANDS = ((0, 1233), (1233, 3000), (3000, 5000))
@@ -27,7 +28,7 @@ def at_mark(rec, e, slack=0.25):
 
 
 def draw(folder, out, seed=2):
-    t = T.load(folder)
+    t = N.settled(T.load(folder))
     s = np.load(T.ART / folder / "named_by_sound.npy")
     order = np.argsort(-s)
     rng = np.random.default_rng(seed)
