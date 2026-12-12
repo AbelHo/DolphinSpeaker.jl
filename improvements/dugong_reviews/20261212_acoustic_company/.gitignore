@@ -1,0 +1,12 @@
+/cache/
+/__pycache__/
+
+# generated results kept out of git (the files stay on the machine that made them)
+results/**/*.npz
+results/**/*.wav
+results/queue_both.tsv
+results/queue_local.tsv
+results/contour_catalog.tsv
+results/hybrid_50.tsv
+results/transferred_assignments.tsv
+results/atlas.tsv
