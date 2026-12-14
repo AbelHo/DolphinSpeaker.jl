@@ -9,6 +9,7 @@ import sys
 
 import numpy as np
 import torch
+from frozen_sources import original_key
 
 from common import (AC, HERE, HOP, INV, OLD, OPEN, OUT, ROLES, ROOT, SM, SPEC, SR, VER,
                     arrays, day, digest, hashes, hours, load, parent_id, read, save, sha)
@@ -182,7 +183,8 @@ def main():
              *(AC / "results" / n for n in ("padded_alerts.tsv", "transferred_alerts.tsv"))]
     commits = {v: subprocess.check_output(["git", "rev-parse", v], text=True).strip()
                for v in ("8738531", "3dfc5ec", "5643d74", "a3f2d39", "ea90fa9", "7be6d0b", "3d8974f")}
-    out = dict(revisions=commits, input_sha256=hashes(files, ROOT), recordings=inv, scans=scans, ears=lineage,
+    pins = {str(original_key(p, SM).relative_to(ROOT)): digest(p) for p in files}
+    out = dict(revisions=commits, input_sha256=pins, recordings=inv, scans=scans, ears=lineage,
                roles=role, frozen_parity=checked, reference_counts=Counter(r["kind"] for v in data.references().values() for r in v),
                april=dict(hours=hours(full=True), eligible=hours(), openings=sorted(OPEN), excluded_seconds=360,
                           excluded_annotations=excluded, excluded_legacy_hybrid=old),

@@ -2,4 +2,30 @@
 /__pycache__/
 /.pytest_cache/
 
-/results
+/.ruff_cache/
+
+# generated results kept out of git (the files stay on the machine that made them)
+results/**
+!results/**/
+!results/audit*/*.txt
+!results/audit*/*.json
+!results/audit*/*.md
+!results/audit*/*.npz
+!results/audit*/*.gz
+!results/audit*/private/*
+!results/audit*/muse/*
+!results/boundaries/*.txt
+!results/boundaries/*.json
+!results/boundaries/*.md
+!results/boundaries/*.npz
+!results/boundaries/*.gz
+!results/boundaries/private/*
+!results/boundaries/muse/*
+!results/audit_route/comparison/*
+results/audit_route/comparison/audio/
+!results/manifest.json
+!results/references.tsv
+!results/verification/*
+!results/heard_*.json
+!results/pu_ablation.json
+!results/replay.json
