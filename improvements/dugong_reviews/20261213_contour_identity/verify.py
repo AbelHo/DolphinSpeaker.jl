@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 import joblib
+from frozen_sources import REV, checked_file
 import numpy as np
 from scipy.stats import rankdata
 
@@ -23,8 +24,11 @@ DEST=OUT/"verification"
 
 def inputs():
     m=read(OUT/"manifest.json")
+    changed=[]
     for name,want in m["input_sha256"].items():
-        assert digest(ROOT/name)==want,name
+        assert digest(checked_file(name, SM))==want,name
+        if not (ROOT/name).exists() or digest(ROOT/name)!=want:
+            changed.append(name)
     for pool,z in m["scans"].items():
         folder=OLD/"heard"/pool
         for rec,v in z["entries"].items():
@@ -40,6 +44,7 @@ def inputs():
             assert digest(OLD/info["args"]["library"])==info["library_sha256"]
     assert parity()==m["frozen_parity"]
     return dict(manifest=digest(OUT/"manifest.json"),source_files=len(m["input_sha256"]),
+                pinned_source_commit=REV,live_source_differs=changed,
                 scans=sum(v["n_scans"] for v in m["scans"].values()),frozen=m["frozen_parity"]["replay_scores_sha256"])
 
 

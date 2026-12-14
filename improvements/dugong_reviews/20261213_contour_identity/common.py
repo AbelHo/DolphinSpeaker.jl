@@ -8,10 +8,11 @@ from pathlib import Path
 import sys
 
 import numpy as np
+from frozen_sources import recover
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-SM = HERE.parent / "20261212_signal_machine"
+SM = recover()
 AC = HERE.parent / "20261212_acoustic_company"
 VER = HERE.parents[1] / "dugong_contour_verifier_20261203"
 OLD = SM / "artifacts"
@@ -20,7 +21,7 @@ for d in (OUT, CACHE):
     d.mkdir(exist_ok=True)
 # SM modules import siblings by bare name. Do not put the older detector's
 # evaluate.py or our own module names ahead of it.
-sys.path.extend([str(SM), str(AC)])
+sys.path[1:1] = [str(SM), str(AC)]
 SR, HOP = 48000, 256
 DT = HOP / SR
 KINDS = ("chirp", "trill")
