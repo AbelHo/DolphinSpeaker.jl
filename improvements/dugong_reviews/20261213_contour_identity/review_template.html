@@ -74,9 +74,13 @@ footer{padding:0 0 4em}.legend{max-width:98ch}.legend p{margin:.6em 0}#alert{col
 <p class="muted" style="margin-top:7px">Judge the centered sound in the upper panel. The narrow strip below shows the surrounding audio.</p>
 <!-- BEGIN PLAYBACK -->
 <div id="playback">
-<p id="playbackLabel" class="muted">Supplementary playback with wider context. The original votes were image-only.</p>
+<div class="flex between">
+<strong id="playbackLabel">Centered sound · judge this clip</strong>
+<button type="button" id="switchClip" class="compact" hidden>Play wider context</button>
+</div>
 <audio id="clip" controls preload="none" aria-labelledby="playbackLabel"></audio>
-<p id="noAudio" role="status" hidden>No audio available for this panel.</p>
+<p id="noAudio" role="status" hidden></p>
+<small class="muted">Press Space to play or pause. Playback is supplementary. The original votes were image-only.</small>
 </div>
 <!-- END PLAYBACK -->
 </div>
@@ -118,23 +122,41 @@ footer{padding:0 0 4em}.legend{max-width:98ch}.legend p{margin:.6em 0}#alert{col
 const $=id=>document.getElementById(id);
 const {rows,metrics:m,codes,names,sides,roles,audioPanels}=JSON.parse($('payload').textContent);
 const list=Object.keys(codes), schema='dugong-route-owner-v1', check=m.inputs.sheets, dbKey=schema+'-'+check;
-const clip=$('clip'), audioIds=new Set(audioPanels);
-let playingPanel=null;
+const clip=$('clip'), switchClip=$('switchClip'), audioIds=new Set(audioPanels);
+let playingPanel=null, wider=false;
 function missingAudio(){
- clip.hidden=true;$('noAudio').hidden=false;
+ clip.hidden=true;
+ $('noAudio').textContent=wider?'No wider-context audio available.':'No audio available for the centered sound.';
+ $('noAudio').hidden=false;
 }
-if(clip)clip.onerror=missingAudio;
-function updateAudio(id){
- if(!clip||id===playingPanel)return;
- playingPanel=id;
+function loadClip(){
  clip.pause();
  clip.removeAttribute('src');
  clip.hidden=true;$('noAudio').hidden=true;
- if(audioIds.has(id)){
-  clip.src='audio/'+String(id).padStart(4,'0')+'.wav';
+ const available=audioIds.has(playingPanel);
+ switchClip.hidden=!available;
+ switchClip.textContent=wider?'Play centered sound':'Play wider context';
+ $('playbackLabel').textContent=wider?'Wider context · for reference only':'Centered sound · judge this clip';
+ if(available){
+  const folder=wider?'audio/':'audio/centered/';
+  clip.src=folder+String(playingPanel).padStart(4,'0')+'.wav';
   clip.hidden=false;
- }else if(id!==null)missingAudio();
+ }else if(playingPanel!==null)missingAudio();
  clip.load();
+}
+if(clip){
+ clip.onerror=missingAudio;
+ switchClip.onclick=()=>{
+  wider=!wider;
+  loadClip();
+  clip.play().catch(()=>{}); // Media errors are shown by onerror. Navigation can interrupt play.
+ };
+}
+function updateAudio(id){
+ if(!clip||id===playingPanel)return;
+ playingPanel=id;
+ wider=false;
+ loadClip();
 }
 let notes={}, visible=rows, mode='all', matrix=null, current=0, blind=false, details=false;
 const pct=x=>(100*x).toFixed(1)+'%', pp=x=>(x>0?'+':'')+(100*x).toFixed(2);
@@ -252,6 +274,14 @@ $('notes').maxLength=10000;$('notes').oninput=e=>{notes[current]={code:notes[cur
 $('unrate').onclick=()=>choose('');
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.shiftKey||e.metaKey||e.ctrlKey||['INPUT','TEXTAREA','SELECT','AUDIO'].includes(e.target.tagName))return;
+ if(e.code==='Space'&&clip&&!clip.hidden&&visible.length&&!e.target.closest('button,a,summary')){
+  e.preventDefault();
+  if(!e.repeat){
+   if(clip.paused)clip.play().catch(()=>{});
+   else clip.pause();
+  }
+  return;
+ }
  const c=e.key.toUpperCase();if(list.includes(c)){e.preventDefault();choose(c)}
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();adjacent(e.key==='ArrowLeft'?-1:1)}
 });

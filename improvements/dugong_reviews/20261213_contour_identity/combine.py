@@ -334,9 +334,27 @@ def compare():
     return entries, summary
 
 
+def write_playback(path, samples):
+    peak = np.max(np.abs(samples))
+    rms = np.sqrt(np.mean(samples ** 2))
+    gain = min(1.0, 0.5 / peak, 0.04 / rms) if peak else 1.0
+    pcm = np.rint(samples * (gain * 32767)).astype("<i2")
+    with NamedTemporaryFile(dir=path.parent, delete=False) as temp:
+        pending = Path(temp.name)
+        try:
+            with wave.open(temp, "wb") as clip:
+                clip.setparams((1, 2, PLAYBACK_RATE, 0, "NONE", "not compressed"))
+                clip.writeframes(pcm.tobytes())
+            temp.close()
+            pending.replace(path)
+        finally:
+            pending.unlink(missing_ok=True)
+
+
 def export_audio(panel_ids, wave_dir, output_dir, panel_hash):
-    """Write full cached waves as bounded mono PCM and return the available panel IDs."""
-    output_dir.mkdir(parents=True, exist_ok=True)
+    """Write centered and full cached waves and return the available panel IDs."""
+    centered_dir = output_dir / "centered"
+    centered_dir.mkdir(exist_ok=True, parents=True)
     available = []
     for panel_id in panel_ids:
         stem = f"{panel_id:04d}"
@@ -347,22 +365,15 @@ def export_audio(panel_ids, wave_dir, output_dir, panel_hash):
             if cache["draw"].item() != panel_hash:
                 raise ValueError(f"Wrong panel manifest in {source}")
             samples = cache["wave"].astype(np.float64)
+            half = float(cache["half"].item())
         if samples.ndim != 1 or not samples.size or not np.isfinite(samples).all():
             raise ValueError(f"Invalid mono waveform in {source}")
-        peak = np.max(np.abs(samples))
-        rms = np.sqrt(np.mean(samples ** 2))
-        gain = min(1.0, 0.5 / peak, 0.04 / rms) if peak else 1.0
-        pcm = np.rint(samples * (gain * 32767)).astype("<i2")
-        with NamedTemporaryFile(dir=output_dir, delete=False) as temp:
-            pending = Path(temp.name)
-            try:
-                with wave.open(temp, "wb") as clip:
-                    clip.setparams((1, 2, PLAYBACK_RATE, 0, "NONE", "not compressed"))
-                    clip.writeframes(pcm.tobytes())
-                temp.close()
-                pending.replace(output_dir / f"{stem}.wav")
-            finally:
-                pending.unlink(missing_ok=True)
+        # The cache adds one second on each side of the close-up window.
+        centered = samples[PLAYBACK_RATE:-PLAYBACK_RATE]
+        if not centered.size or not np.isclose(centered.size, 2 * half * PLAYBACK_RATE, rtol=0, atol=1.01):
+            raise ValueError(f"Invalid centered window in {source}")
+        write_playback(centered_dir / f"{stem}.wav", centered)
+        write_playback(output_dir / f"{stem}.wav", samples)
         available.append(panel_id)
     return available
 
