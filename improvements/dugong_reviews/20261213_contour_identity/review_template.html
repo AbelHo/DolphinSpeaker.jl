@@ -33,6 +33,7 @@ main{margin-bottom:40px}.tabs{display:flex;gap:5px;flex-wrap:wrap}.tabs button{f
 #originBtn{font-size:.85rem;border:0;padding:3px 0;margin:5px 0 12px;color:var(--sea);text-decoration:underline}#recordID{width:6em}
 footer{padding:0 0 4em}.legend{max-width:98ch}.legend p{margin:.6em 0}#alert{color:var(--coral);font-weight:650}.filelinks{margin-top:12px}
 [hidden],body.blind .reveals{display:none!important}#empty{padding:20px 0}#file{max-width:100%}
+#playback{margin-top:10px}#clip{display:block;width:100%}
 @media(max-width:820px){.row{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.box{padding:14px}.stat{padding:12px}.stat strong{font-size:1.5rem}.wrap{width:94vw}.figure{padding:8px}.crop{max-width:475px}}
 @media(max-width:440px){.classes,.judges{gap:5px}.classes button{padding:7px 4px;font-size:.78rem}.vote{padding:10px}.vote strong{font-size:1.02rem}body{font-size:14px}}
 </style>
@@ -71,6 +72,13 @@ footer{padding:0 0 4em}.legend{max-width:98ch}.legend p{margin:.6em 0}#alert{col
 <div class="crop"><img id="im" alt="Selected spectrogram and wider context"></div>
 <div class="flex between"><small>Time in ms · Frequency in kHz</small><a id="full" class="compact" target="_blank" rel="noopener">Open original sheet ↗</a></div>
 <p class="muted" style="margin-top:7px">Judge the centered sound in the upper panel. The narrow strip below shows the surrounding audio.</p>
+<!-- BEGIN PLAYBACK -->
+<div id="playback">
+<p id="playbackLabel" class="muted">Supplementary playback with wider context. The original votes were image-only.</p>
+<audio id="clip" controls preload="none" aria-labelledby="playbackLabel"></audio>
+<p id="noAudio" role="status" hidden>No audio available for this panel.</p>
+</div>
+<!-- END PLAYBACK -->
 </div>
 <div>
 <div class="flex between"><span id="panel"></span><span class="tag reveals" id="state"></span></div>
@@ -108,8 +116,26 @@ footer{padding:0 0 4em}.legend{max-width:98ch}.legend p{margin:.6em 0}#alert{col
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const {rows,metrics:m,codes,names,sides,roles}=JSON.parse($('payload').textContent);
+const {rows,metrics:m,codes,names,sides,roles,audioPanels}=JSON.parse($('payload').textContent);
 const list=Object.keys(codes), schema='dugong-route-owner-v1', check=m.inputs.sheets, dbKey=schema+'-'+check;
+const clip=$('clip'), audioIds=new Set(audioPanels);
+let playingPanel=null;
+function missingAudio(){
+ clip.hidden=true;$('noAudio').hidden=false;
+}
+if(clip)clip.onerror=missingAudio;
+function updateAudio(id){
+ if(!clip||id===playingPanel)return;
+ playingPanel=id;
+ clip.pause();
+ clip.removeAttribute('src');
+ clip.hidden=true;$('noAudio').hidden=true;
+ if(audioIds.has(id)){
+  clip.src='audio/'+String(id).padStart(4,'0')+'.wav';
+  clip.hidden=false;
+ }else if(id!==null)missingAudio();
+ clip.load();
+}
 let notes={}, visible=rows, mode='all', matrix=null, current=0, blind=false, details=false;
 const pct=x=>(100*x).toFixed(1)+'%', pp=x=>(x>0?'+':'')+(100*x).toFixed(2);
 const fmt=n=>Number(n).toLocaleString('en-US');
@@ -173,6 +199,7 @@ function render(){
  const ix=visible.findIndex(r=>r.id===current),r=rows[current],empty=!visible.length;
  $('empty').hidden=!empty;$('body').hidden=empty;$('prev').disabled=ix<=0;$('next').disabled=ix<0||ix===visible.length-1;
  $('position').textContent=empty?'0 panels':fmt(ix+1)+' of '+fmt(visible.length)+' in view';
+ updateAudio(empty?null:r.id);
  if(empty)return;
  $('panel').textContent='Panel '+r.id;$('recordID').value=r.id;
  const src='../sheets/'+r.sheet;
@@ -224,7 +251,7 @@ $('goto').onsubmit=e=>{e.preventDefault();const n=+$('recordID').value;if(!Numbe
 $('notes').maxLength=10000;$('notes').oninput=e=>{notes[current]={code:notes[current]?.code||'',note:e.target.value};save()};
 $('unrate').onclick=()=>choose('');
 document.addEventListener('keydown',e=>{
- if(e.altKey||e.shiftKey||e.metaKey||e.ctrlKey||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
+ if(e.altKey||e.shiftKey||e.metaKey||e.ctrlKey||['INPUT','TEXTAREA','SELECT','AUDIO'].includes(e.target.tagName))return;
  const c=e.key.toUpperCase();if(list.includes(c)){e.preventDefault();choose(c)}
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();adjacent(e.key==='ArrowLeft'?-1:1)}
 });

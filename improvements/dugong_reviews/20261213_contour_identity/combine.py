@@ -1,11 +1,14 @@
 """Combine the two locked readers of the exploratory switch audit, with no majority tie-break."""
 
+import argparse
 from collections import Counter, defaultdict
 import csv
 import gzip
 from hashlib import sha256
 import json
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+import wave
 
 import numpy as np
 
@@ -13,6 +16,8 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE / "results"
 AUD = OUT / "audit_route"
 DEST = AUD / "comparison"
+WAVES = HERE / "artifacts/audit_route/waves"
+PLAYBACK_RATE = 48_000
 CODES = dict(C="Clear", P="Possible", O="Other tonal", H="Speech / handling", N="No call", U="Unresolved")
 QUAL = {"sample": "Sample", "marked": "Marked control", "scrambled": "Scrambled control"}
 SIDES = {"new": "Switch only", "lost": "Context only", "shared": "Both lists"}
@@ -329,8 +334,45 @@ def compare():
     return entries, summary
 
 
-def export(entries, summary):
+def export_audio(panel_ids, wave_dir, output_dir, panel_hash):
+    """Write full cached waves as bounded mono PCM and return the available panel IDs."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    available = []
+    for panel_id in panel_ids:
+        stem = f"{panel_id:04d}"
+        source = wave_dir / f"{stem}.npz"
+        if not source.is_file():
+            continue
+        with np.load(source, allow_pickle=False) as cache:
+            if cache["draw"].item() != panel_hash:
+                raise ValueError(f"Wrong panel manifest in {source}")
+            samples = cache["wave"].astype(np.float64)
+        if samples.ndim != 1 or not samples.size or not np.isfinite(samples).all():
+            raise ValueError(f"Invalid mono waveform in {source}")
+        peak = np.max(np.abs(samples))
+        rms = np.sqrt(np.mean(samples ** 2))
+        gain = min(1.0, 0.5 / peak, 0.04 / rms) if peak else 1.0
+        pcm = np.rint(samples * (gain * 32767)).astype("<i2")
+        with NamedTemporaryFile(dir=output_dir, delete=False) as temp:
+            pending = Path(temp.name)
+            try:
+                with wave.open(temp, "wb") as clip:
+                    clip.setparams((1, 2, PLAYBACK_RATE, 0, "NONE", "not compressed"))
+                    clip.writeframes(pcm.tobytes())
+                temp.close()
+                pending.replace(output_dir / f"{stem}.wav")
+            finally:
+                pending.unlink(missing_ok=True)
+        available.append(panel_id)
+    return available
+
+
+def export(entries, summary, *, audio=True, wave_dir=WAVES):
     DEST.mkdir(exist_ok=True, parents=True)
+    if audio:
+        panel_hash = read(AUD / "draw.json")["panels"]
+        available = export_audio((r["id"] for r in entries), wave_dir, DEST / "audio", panel_hash)
+        print(f"Playback clips: {len(available)}/{len(entries)}")
     save(DEST / "combined.json", summary)
 
     def write(name, items):
@@ -383,14 +425,18 @@ def export(entries, summary):
     queue.sort(key=lambda v: (v["votes"] != 1, not v["changed"], v["id"]))
     write("disagreements.tsv", queue)
     payload = dict(rows=entries, metrics=summary, codes=CODES, names=NAMES, sides=SIDES, roles=QUAL)
+    if audio:
+        payload["audioPanels"] = available
     body = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False).replace(
         "</", "<\\/"
     )
     template = HERE / "review_template.html"
-    if template.exists():
-        text = template.read_text()
-        assert text.count("__AUDIT__") == 1
-        (DEST / "index.html").write_text(text.replace("__AUDIT__", body))
+    text = template.read_text()
+    assert text.count("__AUDIT__") == 1
+    before, playback = text.split("<!-- BEGIN PLAYBACK -->")
+    playback, after = playback.split("<!-- END PLAYBACK -->")
+    text = before + (playback if audio else "") + after
+    (DEST / "index.html").write_text(text.replace("__AUDIT__", body))
     for k, v in summary["distinct"].items():
         print(
             k,
@@ -412,5 +458,14 @@ def export(entries, summary):
         )
 
 
+def generate_review(*, audio=True, wave_dir=WAVES):
+    """Rebuild the comparison from frozen sheets and reader files."""
+    export(*compare(), audio=audio, wave_dir=wave_dir)
+
+
 if __name__ == "__main__":
-    export(*compare())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--no-audio", action="store_true", help="Build an image-only review.")
+    parser.add_argument("--wave-dir", type=Path, default=WAVES, help="Directory of cached panel NPZs.")
+    args = parser.parse_args()
+    generate_review(audio=not args.no_audio, wave_dir=args.wave_dir)
