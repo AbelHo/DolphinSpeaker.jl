@@ -25,7 +25,9 @@ python -B combine.py
 python -B combine.py --no-audio
 ```
 
-The default command exports the full cached whitened waveform for each panel from `artifacts/audit_route/waves/`. Use `--wave-dir PATH` to point to another copy of the cache. The Python entry point is `combine.generate_review(audio=True, wave_dir=Path(...))`. It checks the cached panel-manifest hash and writes 48 kHz mono, signed 16-bit PCM files under `results/audit_route/comparison/audio/`. WAV filenames are zero-padded panel IDs. The folder is Git-ignored and must travel with the page for offline playback. A missing cache entry or an unavailable WAV shows a message in the viewer.
+The default command exports two clips per panel from `artifacts/audit_route/waves/`. The centered clip matches the upper spectrogram's time window and is the sound to judge. Its WAV lives in `results/audit_route/comparison/audio/centered/`. The optional wider-context clip includes one extra second on each side and lives in `results/audit_route/comparison/audio/`. Press Space to play or pause when the page has focus outside text fields and other interactive controls.
+
+Use `--wave-dir PATH` to point to another copy of the cache. The Python entry point is `combine.generate_review(audio=True, wave_dir=Path(...))`. It checks the cached panel-manifest hash and writes 48 kHz mono, signed 16-bit PCM files named by zero-padded panel ID. The audio folder is Git-ignored and must travel with the page for offline playback. A missing cache entry or an unavailable WAV shows a message in the viewer.
 
 Playback uses one constant gain per clip, the smallest of 1, 0.5 divided by the peak, and 0.04 divided by the RMS. Silent clips keep unit gain. This caps peak and RMS at about −6 dBFS and −28 dBFS respectively, before PCM rounding, while preserving the full wider context and the cached scrambling. Playback is supplementary. Both original readers voted from images.
 
