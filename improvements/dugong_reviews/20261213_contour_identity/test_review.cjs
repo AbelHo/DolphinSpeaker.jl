@@ -3,8 +3,94 @@ const { chromium } = require("playwright");
 const { pathToFileURL } = require("url");
 const path = require("path");
 const fs = require("fs");
+const os = require("os");
 const assert = require("assert/strict");
-const target = pathToFileURL(path.join(__dirname, "results/audit_route/comparison/index.html")).href;
+const viewer = path.join(__dirname, "results/audit_route/comparison/index.html");
+const target = pathToFileURL(viewer).href;
+
+function testWave() {
+  const frames = 48000 * 8;
+  const wav = Buffer.alloc(44 + frames * 2);
+  wav.write("RIFF");
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); // PCM
+  wav.writeUInt16LE(1, 22); // Mono
+  wav.writeUInt32LE(48000, 24);
+  wav.writeUInt32LE(96000, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(frames * 2, 40);
+  return wav;
+}
+
+async function testPlayback(page, file) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dugong-review-"));
+  try {
+    const comparison = path.join(dir, "comparison");
+    fs.mkdirSync(path.join(comparison, "audio"), {recursive:true});
+    fs.symlinkSync(path.resolve(path.dirname(viewer), "../sheets"), path.join(dir, "sheets"), "dir");
+    const html = fs.readFileSync(viewer, "utf8");
+    let firstMarked;
+    // Supply one clip, one listed clip missing on disk, and an unlisted panel.
+    const fixture = html.replace(/(<script type="application\/json" id="payload">)(.*?)(<\/script>)/s,
+      (_, open, body, close) => {
+        const payload = JSON.parse(body);
+        firstMarked = payload.rows.find(row => row.role === "marked").id;
+        payload.audioPanels = [750,751,firstMarked];
+        return open + JSON.stringify(payload).replaceAll("</", "<\\/") + close;
+      });
+    const index = path.join(comparison, "index.html");
+    fs.writeFileSync(index, fixture);
+    fs.writeFileSync(path.join(comparison, "audio/0750.wav"), testWave());
+    fs.writeFileSync(path.join(comparison, "audio", String(firstMarked).padStart(4,"0")+".wav"), testWave());
+    await page.goto(pathToFileURL(index).href + "#blind&panel=750");
+    const clip = page.locator("#clip");
+    assert.equal(await page.locator("audio").count(), 1);
+    assert.equal(await clip.getAttribute("controls"), "");
+    assert.equal(await clip.getAttribute("preload"), "none");
+    assert.equal(await clip.getAttribute("src"), "audio/0750.wav");
+    assert.match(await page.locator("#playbackLabel").textContent(), /Supplementary.*original votes were image-only/);
+    for (const id of ["#left","#right","#state","#originBtn","#numbers"]) assert.equal(await page.isVisible(id), false);
+    await clip.evaluate(el => el.play());
+    assert.equal(await clip.evaluate(el => el.duration), 8);
+    await page.waitForFunction(() => document.querySelector("#clip").currentTime > 0.2);
+    await page.keyboard.press("p");
+    await page.fill("#notes", "Playback continues");
+    await page.setInputFiles("#file", file);
+    await page.waitForFunction(() => document.querySelector("#alert").textContent.includes("Imported"));
+    assert(await clip.evaluate(el => !el.paused && el.currentTime > 0.2));
+    assert.equal(await page.inputValue("#notes"), "Playback continues");
+    await page.click("#next");
+    assert.equal(await clip.getAttribute("src"), "audio/0751.wav");
+    assert(await clip.evaluate(el => el.paused && el.currentTime === 0));
+    await clip.evaluate(el => el.play().catch(() => {}));
+    await page.locator("#noAudio").waitFor({state:"visible"});
+    assert.match(await page.locator("#noAudio").textContent(), /No audio available/);
+    await page.click("#next");
+    assert.equal(await clip.getAttribute("src"), null);
+    assert(await page.isVisible("#noAudio"));
+    await page.fill("#recordID", "750");
+    await page.locator("#goto button").click();
+    await clip.evaluate(el => el.play());
+    await page.click("#blind");
+    assert(await clip.evaluate(el => !el.paused));
+    await page.selectOption("#subset","last");
+    assert(await clip.evaluate(el => !el.paused));
+    await page.selectOption("#subset","marked");
+    assert(await clip.evaluate(el => el.paused && el.currentTime === 0));
+    await clip.evaluate(el => el.play());
+    await page.selectOption("#side","new");
+    assert.equal(await page.locator("#position").textContent(), "0 panels");
+    assert.equal(await clip.getAttribute("src"), null);
+    assert(await clip.evaluate(el => el.paused && el.currentTime === 0));
+    assert.equal(await page.isVisible("#playback"), false);
+  } finally {
+    fs.rmSync(dir, {recursive:true, force:true});
+  }
+}
 (async () => {
   const browser = await chromium.launch({headless: true, executablePath: process.env.CHROMIUM_PATH || undefined});
   try {
@@ -28,6 +114,10 @@ const target = pathToFileURL(path.join(__dirname, "results/audit_route/compariso
     const download=await dl, file=await download.path();
     const saved=JSON.parse(fs.readFileSync(file,"utf8"));
     assert.equal(saved.ratings["750"].code,"P");
+    assert.equal(saved.schema,"dugong-route-owner-v1");
+    const sheetHash = await page.locator("#payload").evaluate(el => JSON.parse(el.textContent).metrics.inputs.sheets);
+    assert.equal(saved.sheet_sha256,sheetHash);
+    assert.equal(await page.evaluate(key => localStorage.getItem(key) !== null, saved.schema+"-"+sheetHash),true);
     assert.equal(Object.keys(saved.ratings).length,1);
     await page.evaluate(()=>localStorage.clear());
     await page.reload();
@@ -75,8 +165,14 @@ const target = pathToFileURL(path.join(__dirname, "results/audit_route/compariso
     assert.equal(await txt("#panel"),"Panel 1007");
     await page.keyboard.press("ArrowRight");
     assert.equal(await txt("#panel"),"Panel 1008");
+    if (process.argv.includes("--no-audio")) {
+      assert.equal(await page.locator("audio").count(),0);
+      assert.equal(await page.locator("#playback").count(),0);
+    } else {
+      await testPlayback(page,file);
+    }
     assert.deepEqual(issue,[]);
-    console.log("PASS · offline desktop and mobile · controls, filters, alignment, notes, import and export");
+    console.log("PASS · offline desktop and mobile · controls, filters, alignment, notes, import/export, and playback when enabled");
   } finally {
     await browser.close();
   }

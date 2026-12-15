@@ -18,13 +18,26 @@ python -B recount.py
 
 The report command locks in the two human-readable input file hashes, checks the sheets, recomputes the weighted reader comparisons, writes the offline page and independently reconstructs 64 proportions. It expects the later human review in [the signal-machine review folder](../20261212_signal_machine/results/review/) for the 11-panel cross-check. That lookup is optional for a checkout that lacks the later notes. Results with a missing file omit the cross-check.
 
+## Build the interactive viewer and optional playback
+
+```bash
+python -B combine.py
+python -B combine.py --no-audio
+```
+
+The default command exports the full cached whitened waveform for each panel from `artifacts/audit_route/waves/`. Use `--wave-dir PATH` to point to another copy of the cache. The Python entry point is `combine.generate_review(audio=True, wave_dir=Path(...))`. It checks the cached panel-manifest hash and writes 48 kHz mono, signed 16-bit PCM files under `results/audit_route/comparison/audio/`. WAV filenames are zero-padded panel IDs. The folder is Git-ignored and must travel with the page for offline playback. A missing cache entry or an unavailable WAV shows a message in the viewer.
+
+Playback uses one constant gain per clip, the smallest of 1, 0.5 divided by the peak, and 0.04 divided by the RMS. Silent clips keep unit gain. This caps peak and RMS at about −6 dBFS and −28 dBFS respectively, before PCM rounding, while preserving the full wider context and the cached scrambling. Playback is supplementary. Both original readers voted from images.
+
+`--no-audio` builds the page without the player and skips WAV export.
+
 The browser regression test uses Node, Playwright and local Chromium. Set `NODE_PATH` if Playwright is installed outside the Node module search path. Set `CHROMIUM_PATH` for a non-default Chromium executable.
 
 ```bash
 node test_review.cjs
 ```
 
-It checks desktop and mobile layout geometry, outcome hiding, filters, navigation, local saving, JSON export and reimport. It uses DOM measurements, no image classification. No server is required.
+It checks desktop and mobile layout geometry, outcome hiding, filters, navigation, local saving, and JSON export and reimport. The audio-enabled test uses a temporary WAV fixture to check playback, navigation, and missing clips. Run `node test_review.cjs --no-audio` after generating the image-only version. No server is required.
 
 ## Full experiment environment
 
