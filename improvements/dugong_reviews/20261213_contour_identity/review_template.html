@@ -34,6 +34,7 @@ main{margin-bottom:40px}.tabs{display:flex;gap:5px;flex-wrap:wrap}.tabs button{f
 footer{padding:0 0 4em}.legend{max-width:98ch}.legend p{margin:.6em 0}#alert{color:var(--coral);font-weight:650}.filelinks{margin-top:12px}
 [hidden],body.blind .reveals{display:none!important}#empty{padding:20px 0}#file{max-width:100%}
 #playback{margin-top:10px}#clip{display:block;width:100%}
+#customLabel{margin-bottom:8px}#addLabel{margin-top:8px}#labelMessage:empty{display:none}
 @media(max-width:820px){.row{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.box{padding:14px}.stat{padding:12px}.stat strong{font-size:1.5rem}.wrap{width:94vw}.figure{padding:8px}.crop{max-width:475px}}
 @media(max-width:440px){.classes,.judges{gap:5px}.classes button{padding:7px 4px;font-size:.78rem}.vote{padding:10px}.vote strong{font-size:1.02rem}body{font-size:14px}}
 </style>
@@ -94,6 +95,15 @@ footer{padding:0 0 4em}.legend{max-width:98ch}.legend p{margin:.6em 0}#alert{col
 <div class="actions">
 <div class="flex between"><h2>Your reading</h2><button class="compact" id="unrate">Remove rating</button></div>
 <div class="classes" id="labels"></div>
+<details class="compact" id="customLabel">
+<summary>Add a label</summary>
+<form id="addLabel" class="flex">
+<label>Key <input id="labelKey" type="text" size="2" maxlength="1" pattern="[A-Za-z0-9]" title="One letter or digit" required></label>
+<label>Label <input id="labelName" type="text" maxlength="60" required></label>
+<button type="submit">Add label</button>
+</form>
+<p id="labelMessage" role="status"></p>
+</details>
 <label for="notes" class="muted">Optional notes</label>
 <textarea id="notes" placeholder="What do you see or hear?"></textarea>
 <div class="flex between"><small id="saveState"></small><button id="fresh" class="compact">Next unrated →</button></div>
@@ -111,7 +121,7 @@ footer{padding:0 0 4em}.legend{max-width:98ch}.legend p{margin:.6em 0}#alert{col
 </section>
 <section class="box legend"><details><summary>How to read these images and use the controls</summary>
 <p>Look for a continuous arch, sweep or sustained wavering contour. The brightness of a short impulse on its own is weak evidence. A stationary line may be another sound. Use Possible for a partial or faint target and Unresolved for ambiguous sources.</p>
-<p>Press C, P, O, H, N or U to rate, then use the arrow keys to navigate. Turning on blind review clears outcome filters, hides the readers and conceals the origin. The original sheets are anonymous.</p>
+<p>Press a key shown on a rating button to rate, then use the arrow keys to navigate. Add a label with any unused letter or digit. Turning on blind review clears outcome filters, hides the readers and conceals the origin. The original sheets are anonymous.</p>
 <p>The two AI readers could disagree even when both see the same shape. Codex used the context strip. Muse reported using only the main spectrogram. Each image is a display, not necessarily a different call. Some recordings contribute several images.</p>
 </details></section>
 <footer class="muted reveals"><div class="flex filelinks"><a href="panels.tsv">All readings (TSV)</a> · <a href="disagreements.tsv">Disagreements (TSV)</a> · <a href="combined.json">Statistics (JSON)</a> · <a href="../../../REPORT.md">Experiment report</a></div></footer>
@@ -158,7 +168,7 @@ function updateAudio(id){
  wider=false;
  loadClip();
 }
-let notes={}, visible=rows, mode='all', matrix=null, current=0, blind=false, details=false;
+let notes={}, customLabels={}, visible=rows, mode='all', matrix=null, current=0, blind=false, details=false;
 const pct=x=>(100*x).toFixed(1)+'%', pp=x=>(x>0?'+':'')+(100*x).toFixed(2);
 const fmt=n=>Number(n).toLocaleString('en-US');
 const counts=m.distinct.all, sample=m.distinct.sample;
@@ -177,14 +187,32 @@ const tabs={all:'All',split:'One clear vote',different:'All disagreements',agree
 function textAlert(v){$('alert').textContent=v}
 function nice(t){return String(t).padStart(4,'0')}
 function clean(x){return x && typeof x==='object' && !Array.isArray(x)}
+function hasRatingKey(key, labels=customLabels){
+ return typeof key==='string'&&(Object.hasOwn(codes,key)||Object.hasOwn(labels,key));
+}
+function checkedLabel(key,label){
+ if(!/^[A-Z0-9]$/.test(key)||Object.hasOwn(codes,key))throw Error('Choose an unused letter or digit.');
+ if(typeof label!=='string'||!label.trim()||label.length>60)throw Error('Enter a label with 1 to 60 characters.');
+ return label.trim();
+}
 function validate(data){
  if(!clean(data)||data.schema!==schema||data.sheet_sha256!==check||!clean(data.ratings))throw Error('This review does not match the frozen sheets.');
+ const labels={};
+ if(Object.hasOwn(data,'custom_labels')){
+  if(!clean(data.custom_labels))throw Error('Invalid custom labels.');
+  for(const [key,label] of Object.entries(data.custom_labels))labels[key]=checkedLabel(key,label);
+ }
  const out={};for(const [n,v] of Object.entries(data.ratings)){
-  if(!/^(0|[1-9][0-9]*)$/.test(n)||+n>=rows.length||!clean(v)||!list.concat(['']).includes(v.code)||typeof v.note!=='string'||v.note.length>10000)throw Error('Invalid rating or note.');
+  if(!/^(0|[1-9][0-9]*)$/.test(n)||+n>=rows.length||!clean(v)||(v.code!==''&&!hasRatingKey(v.code,labels))||typeof v.note!=='string'||v.note.length>10000)throw Error('Invalid rating or note.');
   out[n]={code:v.code,note:v.note};
- }return out;
+ }
+ return {ratings:out, labels};
 }
-function record(){return {schema,sheet_sha256:check,ratings:notes}}
+function record(){
+ const data={schema,sheet_sha256:check,ratings:notes};
+ if(Object.keys(customLabels).length)data.custom_labels=customLabels;
+ return data;
+}
 function tally(){
  const n=Object.values(notes).filter(v=>v.code).length;$('count').textContent=fmt(n)+' / '+fmt(rows.length)+' panels rated';$('bar').style.width=(100*n/rows.length)+'%';
 }
@@ -192,7 +220,10 @@ function save(){
  try{localStorage.setItem(dbKey,JSON.stringify(record()));$('saveState').textContent='Saved in this browser'}catch{$('saveState').textContent='Session only · export to keep'}
  tally();
 }
-try{const saved=localStorage.getItem(dbKey); if(saved)notes=validate(JSON.parse(saved))}catch{textAlert('Saved ratings could not be loaded. Import your last exported review.')}
+try{
+ const saved=localStorage.getItem(dbKey);
+ if(saved)({ratings:notes,labels:customLabels}=validate(JSON.parse(saved)));
+}catch{textAlert('Saved ratings could not be loaded. Import your last exported review.')}
 function setblind(flag){
  blind=flag;details=false;document.body.classList.toggle('blind',flag);
  $('blind').setAttribute('aria-pressed',flag);$('blind').textContent=flag?'Show both readers':'Hide votes for blind review';
@@ -258,7 +289,30 @@ function adjacent(d){
  const n=visible.findIndex(x=>x.id===current);
  if(n>=0)move(visible[n+d]?.id);
 }
-$('labels').innerHTML=list.map(k=>'<button data-code="'+k+'"><kbd>'+k+'</kbd>'+codes[k]+'</button>').join('');
+function showLabels(){
+ const buttons=[...Object.entries(codes),...Object.entries(customLabels)].map(([key,label])=>{
+  const button=document.createElement('button'), shortcut=document.createElement('kbd');
+  button.type='button';button.dataset.code=key;button.setAttribute('aria-keyshortcuts',key);
+  shortcut.textContent=key;button.append(shortcut,label);
+  return button;
+ });
+ $('labels').replaceChildren(...buttons);
+}
+showLabels();
+$('addLabel').onsubmit=e=>{
+ e.preventDefault();
+ try{
+  const key=$('labelKey').value.trim().toUpperCase();
+  const label=checkedLabel(key,$('labelName').value);
+  if(Object.hasOwn(customLabels,key))throw Error('Shortcut '+key+' is already assigned.');
+  customLabels[key]=label;
+  e.target.reset();
+  $('customLabel').open=false;
+  $('customLabel').querySelector('summary').focus();
+  showLabels();save();render();
+  $('labelMessage').textContent='';
+ }catch(err){$('labelMessage').textContent=err.message}
+};
 $('labels').onclick=e=>{const el=e.target.closest('button');if(el)choose(el.dataset.code)};
 $('tabs').onclick=e=>{if(!e.target.dataset.mode)return;mode=e.target.dataset.mode;matrix=null;refresh(false)};
 $('matrix').onclick=e=>{const v=e.target.dataset.votes;if(!v)return;clearFilters();matrix=v;$('subset').value='sample';refresh(false);$('viewer').scrollIntoView()};
@@ -282,7 +336,7 @@ document.addEventListener('keydown',e=>{
   }
   return;
  }
- const c=e.key.toUpperCase();if(list.includes(c)){e.preventDefault();choose(c)}
+ const c=e.key.toUpperCase();if(hasRatingKey(c)){e.preventDefault();choose(c)}
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();adjacent(e.key==='ArrowLeft'?-1:1)}
 });
 $('export').onclick=()=>{const file=new Blob([JSON.stringify(record(),null,2)+'\n'],{type:'application/json'});
@@ -291,12 +345,16 @@ $('import').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
  try{
   const f=e.target.files[0];if(!f)return;
-  const imported=validate(JSON.parse(await f.text()));let added=0,conflicts=0;
+  const {ratings:imported,labels}=validate(JSON.parse(await f.text()));let added=0,conflicts=0;
+  for(const [key,label] of Object.entries(labels)){
+   if(Object.hasOwn(customLabels,key)&&customLabels[key]!==label)throw Error('Shortcut '+key+' has a different label in this review. Import into a browser profile without that shortcut.');
+  }
+  Object.assign(customLabels,labels);
   for(const [id,v] of Object.entries(imported)){
    const old=notes[id];if(old&&(old.code||old.note)){if(old.code!==v.code||old.note!==v.note)conflicts++;continue}
    notes[id]=v;added++;
   }
-  save();refresh();textAlert('Imported '+added+' panels. Kept '+conflicts+' conflicting local entries.');
+  showLabels();save();refresh();textAlert('Imported '+added+' panels. Kept '+conflicts+' conflicting local entries.');
  }catch(err){textAlert(err.message)}finally{e.target.value=''}
 };
 $('im').onerror=()=>textAlert('Missing image. Keep this page inside the comparison folder, next to its original sheets folder.');

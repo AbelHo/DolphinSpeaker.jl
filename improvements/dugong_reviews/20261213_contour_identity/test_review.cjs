@@ -26,6 +26,53 @@ function testWave(seconds = 8) {
   return wav;
 }
 
+async function testCustomLabels(page) {
+  await page.goto(target + "#blind&panel=750");
+  await page.reload();
+  const form = page.locator("#addLabel");
+  const submit = async (key, label) => {
+    await form.locator("#labelKey").fill(key);
+    await form.locator("#labelName").fill(label);
+    await form.getByRole("button", {name:"Add label"}).click();
+  };
+  await page.locator("#customLabel summary").click();
+  await submit("p", "Reserved");
+  assert.match(await page.locator("#labelMessage").textContent(), /unused letter or digit/);
+  await submit("x", "Check <contour>");
+  const rating = page.locator('#labels button[data-code="X"]');
+  assert.equal(await rating.textContent(), "XCheck <contour>");
+  await page.keyboard.press("x");
+  assert.equal(await rating.getAttribute("aria-pressed"), "true");
+  await page.reload();
+  assert.equal(await rating.getAttribute("aria-pressed"), "true");
+  await page.locator("#customLabel summary").click();
+  await submit("X", "Duplicate");
+  assert.match(await page.locator("#labelMessage").textContent(), /already assigned/);
+
+  const downloading = page.waitForEvent("download");
+  await page.click("#export");
+  const file = await (await downloading).path();
+  const data = JSON.parse(fs.readFileSync(file,"utf8"));
+  assert.equal(data.custom_labels.X, "Check <contour>");
+  assert.equal(data.ratings["750"].code, "X");
+  await page.evaluate(()=>localStorage.clear());
+  await page.reload();
+  assert.equal(await rating.count(), 0);
+  await page.setInputFiles("#file",file);
+  await page.waitForFunction(()=>document.getElementById("alert").textContent.includes("Imported"));
+  assert.equal(await rating.getAttribute("aria-pressed"), "true");
+
+  data.custom_labels.X = "Different meaning";
+  data.ratings["751"] = {code:"X",note:""};
+  await page.setInputFiles("#file",{name:"conflict.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(data))});
+  await page.waitForFunction(()=>document.getElementById("alert").textContent.includes("different label"));
+  assert.equal(await rating.textContent(), "XCheck <contour>");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await rating.getAttribute("aria-pressed"), "false");
+  await rating.click();
+  assert.equal(await rating.getAttribute("aria-pressed"), "true");
+}
+
 async function testPlayback(page, file) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dugong-review-"));
   try {
@@ -188,8 +235,9 @@ async function testPlayback(page, file) {
     } else {
       await testPlayback(page,file);
     }
+    await testCustomLabels(page);
     assert.deepEqual(issue,[]);
-    console.log("PASS · offline desktop and mobile · controls, filters, alignment, notes, import/export, and playback when enabled");
+    console.log("PASS · offline desktop and mobile · controls, filters, alignment, notes, custom labels, import/export, and playback when enabled");
   } finally {
     await browser.close();
   }

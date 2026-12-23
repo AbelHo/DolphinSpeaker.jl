@@ -33,6 +33,8 @@ Playback uses one constant gain per clip, the smallest of 1, 0.5 divided by the 
 
 `--no-audio` builds the page without the player and skips WAV export.
 
+Under **Your reading**, use **Add a label** to pair an unused letter or digit with a name. Custom labels are saved with your ratings and included in the JSON export. Import requires the same label name if a shortcut is already assigned locally.
+
 The browser regression test uses Node, Playwright and local Chromium. Set `NODE_PATH` if Playwright is installed outside the Node module search path. Set `CHROMIUM_PATH` for a non-default Chromium executable.
 
 ```bash
