@@ -1,0 +1,22 @@
+{
+  "april_b": {
+    "n": 93822,
+    "sha": "e387d5aea7ba0461b9dd94fff71283a495ff529ae6609fa0ecfd84c98e43fe3f",
+    "weights": {
+      "A": "77bf026f5af21c0cd8de9532dd492520c0688a7d49e6b6daddb1f19f479c416f",
+      "B": "64b84874aee89e713d001768f1a71adc2d77113567e1c7da1590fafe54cfa7f2",
+      "C": "06bf4de5834a84dfb4fe3de371d3573d76a5567575d261e051751cf6eee14abc",
+      "D": "3fe5daca12ed73bf56a6d25e23617be2d9d320ec68ce495c8274dacd74b3d656"
+    }
+  },
+  "june_b2": {
+    "n": 198022,
+    "sha": "42aa06c791e03251d03e59793d45f66890458be75d5a1228044eafef7e97987d",
+    "weights": {
+      "A": "263165d993ec0b1b4dbd38f717888fe7d3612543eb3dcf8bff51e03a0bbdd6b2",
+      "B": "c5571f798d272c7c619e14bee93df46b9dc8b790537dfa78fe7b074f6cca21f0",
+      "C": "663ec355ba302ff52a9e0f57a388a8c29e02924801322bc7c93ecbb12e61cc0e",
+      "D": "ce8dd1e42e707e1f5c5fad490895ce04650b2b5530d3b5124aeda7897b65b232"
+    }
+  }
+}

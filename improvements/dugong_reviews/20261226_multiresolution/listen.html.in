@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where the short pass helps · April dugong recordings</title>
+<style>
+:root{--ink:#113138;--green:#016e67;--secondary:#50656f;--line:#cddedb;--sand:#f5f7f5}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.53 system-ui,sans-serif;background:var(--sand);color:var(--ink)}
+a{color:var(--green);text-underline-offset:3px}
+header{background:#102e37;color:white;padding:24px 0}
+.wrap{max-width:1260px;margin:auto;padding:0 22px}
+header a{color:#bdedde}
+h1,h2,h3,p{margin:0 0 .6rem}
+h1{font-size:clamp(1.55rem,3.1vw,2.55rem);letter-spacing:-.035em;line-height:1.15;margin:18px 0 8px}
+h2{font-size:1.25rem}h3{font-size:1.03rem}
+header p{max-width:90ch;color:#d2e6e7;margin-bottom:0}
+nav,.between,.controls,.filters{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+nav,.between{justify-content:space-between}nav,.small{font-size:.86rem}
+.small,.note{color:var(--secondary)}
+.note{font-size:.92rem}
+section{background:white;border:1px solid #dbe6e1;border-radius:12px;padding:20px;margin:16px 0}
+button,select{font:inherit;color:var(--ink);background:#fff;border:1px solid #acc6c1;border-radius:7px;padding:8px 11px;cursor:pointer}
+button:hover{border-color:var(--green);background:#edf5f3}
+button[disabled]{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #d89237;outline-offset:2px}
+.controls {align-items:end}
+.controls label{display:grid;color:var(--secondary);font-size:.84rem;gap:4px}
+select{font-size:.95rem;max-width:100%}
+.grid{display:grid;grid-template-columns:repeat(28,minmax(0,1fr));gap:4px;margin:12px 0}
+.grid button{padding:7px 0;border-radius:5px;font-size:.8rem;letter-spacing:-.03em;min-width:0}
+.grid button.hit{background:#d6f2e9;color:#105947;border-color:#bde4d5}
+.grid button.out{background:#fff2da;color:#7a4b0f;border-color:#f2ddb8}
+.grid button[aria-pressed=true]{background:#126a64;border-color:#0d3835;color:white;box-shadow:0 0 0 2px #348e84}
+#plot{width:100%;display:block;height:376px}
+#plotBox{background:#0b202e;color:#e5f6fa;border-radius:9px;position:relative;margin:14px 0;padding:6px}
+#plotBox .filters{gap:10px 18px;font-size:.9rem;padding:8px 10px}
+.filters input{accent-color:#46c5bd}
+.filters label{cursor:pointer}
+.heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.heading h2{margin:0}
+.pill{background:#edf3f2;padding:3px 8px;border-radius:5px;font-size:.86rem}
+#decision{padding:12px 15px;background:#f1f6f5;border-left:4px solid #12786d;border-radius:4px;margin:12px 0}
+#decision.alert{background:#fff6e6;border-color:#cf9341}
+#target{color:#fff;background:#076e66;font-weight:600}
+audio{height:34px;max-width:100%;flex:1 1 220px}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem}
+td,th{padding:8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+td:first-child,th:first-child{text-align:left}
+thead th{background:#f3f6f5}
+#compare tr.active{background:#e3f5ed}
+footer{padding:0 0 25px}
+strong{font-weight:650}
+@media(max-width:1020px){.grid{grid-template-columns:repeat(14,minmax(0,1fr))}}
+@media(max-width:610px){.grid{grid-template-columns:repeat(7,minmax(0,1fr))}.wrap{padding:0 10px}section{padding:12px}#plot{height:300px}.between{gap:8px}.controls label{max-width:100%}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<nav><span>DUGONG DETECTION &nbsp; / &nbsp; APRIL 2026</span><span><a href="../REPORT.md">Scientific report</a> &nbsp; <a href="shared28.tsv">Data table</a></span></nav>
+<h1>Can a shorter window recover the missing chirp?</h1>
+<p>Neither original detector placed a ridge center inside these 28 marked chirps. Compare the finer scans with two repeats of the long window. This page shows whether the detector recorded enough evidence for a match. The reference box is known here.</p>
+</div></header>
+<main class="wrap">
+<section>
+<div class="between">
+<div class="controls">
+<label>Detector<select id="ear"><option value="0">Main</option><option value="1">Repeat</option></select></label>
+<label>Which trajectories?<select id="queue"><option value="short__all">All short proposals</option><option value="short__R28_size">Short · 3,450 alerts</option><option value="short__S_cut">Short · transferred cutoff</option><option value="short512__all">512 samples only</option><option value="short256__all">256 samples only</option><option value="long__all">Long repeats only</option></select></label>
+</div>
+<div id="total" aria-live="polite"></div></div>
+<div id="refs" class="grid" aria-label="Select an April reference"></div>
+<div class="small">Numbers are the original reference IDs. Green means compatible evidence. Amber means the full short scan had evidence which the selected queue omitted. The dark box is your current selection.</div>
+</section>
+<section>
+<div class="between"><div class="heading"><h2 id="ref"></h2><span class="pill" id="duration"></span><span class="pill" id="faint">Faint mark</span></div>
+<div class="controls"><button id="back">← Previous</button><button id="next">Next →</button></div></div>
+<p id="file" class="small"></p>
+<div id="decision" aria-live="polite"></div>
+<div id="plotBox">
+<canvas id="plot" aria-label="Signal power, measured trajectory points and the timing and band of the marked chirp"></canvas>
+<div class="filters">
+<label><input id="box" type="checkbox" checked> <span style="color:#ffffff">Raven mark</span></label>
+<label><input id="short512" type="checkbox" checked> <span style="color:#46f7cc">512 samples</span></label>
+<label><input id="short256" type="checkbox" checked> <span style="color:#ffc664">256 samples</span></label>
+<label><input id="long" type="checkbox" checked> <span style="color:#f5aafa">Long repeats</span></label>
+<label><input id="old" type="checkbox" checked> <span style="color:#bac5f7">Original</span></label>
+<span style="margin-left:auto">Time relative to the mark center</span>
+</div></div>
+<p class="note">Brightness shows measured power relative to each frequency's local median. Each dot is an observed ridge sample. Lines connect consecutive observations only. The layer toggles change the drawing and leave the selected queue unchanged.</p>
+<div class="controls"><button id="target">Play marked sound · Space</button><button id="context">Play wider context ±1 s</button><audio id="player" controls preload="none" aria-label="Selected audio clip"></audio></div>
+<p id="clip" class="small" aria-live="polite">Judge only the marked interval. The longer clip provides optional context. Audio is local to the research checkout.</p>
+</section>
+<section>
+<h2>Same reference, different evidence</h2>
+<div class="scroll"><table><thead><tr><th>Candidate pool</th><th>Time IoU</th><th>Band IoU</th><th>In-band observations</th><th>Time supported</th></tr></thead><tbody id="compare"></tbody></table></div>
+<p class="note" style="margin-top:10px">A compatible interval overlaps the mark at time IoU ≥0.30 and band IoU ≥0.10. Each row shows its best measured support among compatible choices, selected with the reference visible. This is a diagnostic upper bound. It does not certify a new call or species.</p>
+</section>
+<footer class="small"><a href="ceilings.tsv">All assignment bounds</a> &nbsp; · &nbsp; <a href="concrete.tsv">Fixed emitted intervals</a> &nbsp; · &nbsp; <a href="cost.tsv">Review cost</a> &nbsp; · &nbsp; <a href="../REPRODUCE.md">Reproduce</a></footer>
+</main>
+<script type="application/json" id="evidence">EMBEDDED_EVIDENCE</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),rows=JSON.parse($('evidence').textContent);
+const palette={short512:'#46f7cc',short256:'#ffc664',long:'#f5aafa',old:'#bac5f7'};
+let index=rows.findIndex(r=>r.ref===Number(new URLSearchParams(location.hash.slice(1)).get('ref')));
+if(index<0)index=0;
+const current=()=>rows[index], source=r=>r.ears[+$('ear').value], policy=()=>$('queue').value;
+function plot(){
+ const r=current(), el=$('plot'), c=el.getContext('2d'), dpr=Math.min(devicePixelRatio||1,2);
+ const w=el.clientWidth,h=el.clientHeight;el.width=w*dpr;el.height=h*dpr;c.scale(dpr,dpr);
+ const a=53,b=w-12,bot=h-36,top=14,W=b-a,H=bot-top;
+ const [first,last,low,high]=r.limits,[n,m]=r.shape;
+ const x=v=>a+W*(v-first)/(last-first),y=v=>bot-H*(v-low)/(high-low);
+ const z=atob(r.power),off=document.createElement('canvas');off.width=n;off.height=m;
+ const g=off.getContext('2d'),im=g.createImageData(n,m);
+ for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+   const v=z.charCodeAt(i*m+j)/255,t=4*((m-1-j)*n+i);
+   im.data[t]=8+140*v**1.6;im.data[t+1]=23+170*v**1.17;im.data[t+2]=37+166*v;im.data[t+3]=255;
+ }
+ g.putImageData(im,0,0);
+ c.drawImage(off,a,top,W,H);c.font='12px system-ui';c.lineWidth=1;
+ function line(u,v,x2,y2){c.beginPath();c.moveTo(u,v);c.lineTo(x2,y2);c.stroke()}
+ c.fillStyle='#cadae4';c.strokeStyle='#bdd5e424';c.textAlign='right';c.textBaseline='middle';
+ const dy=high-low>4500?1000:500;
+ for(let hz=Math.ceil(low/dy)*dy;hz<high;hz+=dy){line(a,y(hz),b,y(hz));c.fillText((hz/1000).toFixed(1),a-6,y(hz))}
+ c.textAlign='left';c.fillText('kHz',7,9);c.textAlign='center';
+ for(let ms=-200;ms<=200;ms+=w>500?50:100){
+  const u=x((r.start+r.end)/2+48*ms); line(u,top,u,bot);c.fillText(ms===0?'0 ms':String(ms),u,bot+17);
+ }
+ c.save();c.beginPath();c.rect(a,top,W,H);c.clip();
+ if($('box').checked){c.fillStyle='#ffffff0d';c.fillRect(x(r.start),y(r.high),x(r.end)-x(r.start),y(r.low)-y(r.high));
+ c.strokeStyle='#fff';c.setLineDash([6,3]);c.lineWidth=1.5;c.strokeRect(x(r.start),y(r.high),x(r.end)-x(r.start),y(r.low)-y(r.high));c.setLineDash([])}
+ const active=source(r).cases[policy()];
+ for(const t of source(r).traces){
+   const kind=t.view.startsWith('long')?'long':t.view;
+   if(!$(kind).checked)continue;
+   if(kind!=='old'){
+    if((policy()==='long__all')!==(kind==='long'))continue;
+    if(policy()==='short__S_cut'&&!t.cut||policy()==='short__R28_size'&&!t.size)continue;
+    if(['short256__all','short512__all'].includes(policy())&&!policy().startsWith(kind))continue;
+   }
+   const chosen=t.id===active?.line;c.globalAlpha=chosen?1:.78;c.strokeStyle=palette[kind];c.fillStyle=palette[kind];c.lineWidth=chosen?2.25:1;
+   for(let i=0;i<t.t.length;i++){
+    const u=x(t.t[i]),v=y(t.y[i]);if(i&&t.t[i]-t.t[i-1]===t.hop)line(x(t.t[i-1]),y(t.y[i-1]),u,v);
+    c.beginPath();c.arc(u,v,chosen?2.4:1.7,0,2*Math.PI);c.fill();
+   }
+ }
+ c.restore();
+}
+function render(){
+ const r=current(),ear=source(r),q=policy(),res=ear.cases[q],support=ear.cases.short__all;
+ $('refs').replaceChildren();
+ rows.forEach((u,i)=>{const b=document.createElement('button');b.textContent=u.ref;b.onclick=()=>jump(i);
+ b.setAttribute('aria-pressed',String(i===index));b.className=source(u).cases[q]?'hit':q!=='long__all'&&source(u).cases.short__all?'out':'';$('refs').append(b)});
+ $('total').textContent=rows.filter(t=>source(t).cases[q]).length+' of 28 with compatible evidence';
+ $('ref').textContent='Chirp '+r.ref;$('duration').textContent=((r.end-r.start)/48).toFixed(1)+' ms';$('faint').hidden=!r.faint;
+ $('file').textContent=r.name+' · '+(r.start/48000).toFixed(3)+'–'+(r.end/48000).toFixed(3)+' s · '+Math.round(r.low)+'–'+Math.round(r.high)+' Hz';
+ $('decision').classList.toggle('alert',!res);
+ $('decision').textContent=res?'Compatible interval on '+res.line+' with '+res.points+' measured points in the marked band.':
+  support&&q!=='long__all'?'The full short scan has evidence. This selection omits it.':'No compatible interval in this selection.';
+ $('back').disabled=index===0;$('next').disabled=index+1===rows.length;
+ $('compare').replaceChildren();
+ for(const opt of $('queue').options){
+  const v=ear.cases[opt.value],tr=$('compare').insertRow();if(opt.value===q)tr.className='active';
+  const items=v?[v.time.toFixed(3),v.band.toFixed(3),v.points,(100*v.fraction).toFixed(1)+'%']:['—','—','—','—'];
+  for(const value of [opt.text,...items])tr.insertCell().textContent=value
+ }
+ plot();
+}
+function jump(i){if(i<0||i>=rows.length||i===index)return;
+ const p=$('player');p.pause();p.removeAttribute('src');p.load();
+ index=i;location.hash='ref='+current().ref;
+ $('clip').textContent='Judge only the marked interval. The longer clip provides optional context.';render()}
+function play(which){
+ const p=$('player'),url='../artifacts/sound/'+current().ref+'_'+which+'.wav';
+ p.pause();p.src=url;p.currentTime=0;$('clip').textContent=which==='target'?'Marked interval only.':'Optional reference with one second on each side.';
+ const src=p.src;
+ p.play().catch(e=>{if(src===p.src&&e.name!=='AbortError')$('clip').textContent='Local playback unavailable. See Reproduce for the audio extraction command.'})
+}
+$('target').onclick=()=>play('target');$('context').onclick=()=>play('context');
+$('next').onclick=()=>jump(index+1);$('back').onclick=()=>jump(index-1);
+$('queue').onchange=render;$('ear').onchange=render;
+for(const id of ['box','short512','short256','long','old'])$(id).onchange=plot;
+window.addEventListener('resize',plot);
+window.addEventListener('hashchange',()=>{let i=rows.findIndex(r=>r.ref===Number(new URLSearchParams(location.hash.slice(1)).get('ref')));if(i>=0&&i!==index)jump(i)});
+document.addEventListener('keydown',e=>{
+ if(e.target.closest('input,textarea,select,button,a,audio,[contenteditable]')||e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat)play('target')}
+ if(e.key==='ArrowRight')jump(index+1);if(e.key==='ArrowLeft')jump(index-1)
+});
+render();
+</script></body></html>

@@ -1,0 +1,22 @@
+{
+  "april_b": {
+    "bounds": 2120,
+    "max_binary_variables_after_reduction": 2713,
+    "policy_metrics": 424,
+    "raw_links": {
+      "old_shift": 6300,
+      "real": 32905,
+      "shift": 6630
+    }
+  },
+  "june_b2": {
+    "bounds": 2120,
+    "max_binary_variables_after_reduction": 2727,
+    "policy_metrics": 424,
+    "raw_links": {
+      "old_shift": 6722,
+      "real": 35658,
+      "shift": 7135
+    }
+  }
+}

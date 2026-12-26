@@ -1,0 +1,42 @@
+{
+  "code": {
+    "PRINCIPLES.md": "740e223a56627ee8aaed04bf4ca266748a322c59e413dffb8cee4e5f797a3e7c",
+    "PROTOCOL.md": "a40170c63d95dee9fcef6c8f62a090cf75598d5be72a945199108e9b844c6237",
+    "families.py": "91ab1e28363b098768ef9c5c1c8801166a57080d1a7d48d80268b1ea14e5949e",
+    "select_rows.py": "d66669f5974a74348ce72a8ffe127860c70be67c96bf13a8728819efabddaa6b",
+    "tracks.py": "e7e35d14cf1f82bdcf957584c012c925178e18189d52ce4b9e49ff18bd797c71"
+  },
+  "outputs": {
+    "april_b/cuts.json": "b0ba5f8d205a074396d2bce133b21f3ecf10e63bffe363a1ce507ef2b761dc11",
+    "april_b/families.npz": "de20bdb531343ed605678a909056e34c917de43e364b72dbc9cfa2c2be899de0",
+    "april_b/frozen_scores.npz": "e387d5aea7ba0461b9dd94fff71283a495ff529ae6609fa0ecfd84c98e43fe3f",
+    "april_b/lines.npz": "9cf4b16faf7ea3852f901985065334b559b16a53b29ecbb0cd360e3a12117834",
+    "april_b/masks.npz": "b49cfde4ee00d0c5d8311f0437747ddc6d963ef7983fe611289c42d6c6988aad",
+    "april_b/promotion.npz": "609bc174c35925fa7f320e9527165724aeddb0967658798c4a7bcd736997e3d5",
+    "june_b2/cuts.json": "9fb0b39d34f6518e747da674237cb7842dace0a607189282ce2c3bfbdbe1be7e",
+    "june_b2/families.npz": "9d86c1cca52124df7867885747fb61d433c8a3e2cc1ee5e874f25c51e308596f",
+    "june_b2/frozen_scores.npz": "42aa06c791e03251d03e59793d45f66890458be75d5a1228044eafef7e97987d",
+    "june_b2/lines.npz": "226d25dc96a8f1b220435cd0e76f4fdc3d6a2ba516c89295c505caf9e9ea8b87",
+    "june_b2/masks.npz": "374daf4fa227fbfd76fc1dc1a07b860b057d59a971d240f1e01069277b8812eb",
+    "june_b2/promotion.npz": "c45bb634e760e4a9a789c5c25cbe4bf0bbbe53c668d4778f52ad6606b672048f"
+  },
+  "quota": 3450,
+  "roles": {
+    "A": [
+      "CD",
+      "B"
+    ],
+    "B": [
+      "AD",
+      "C"
+    ],
+    "C": [
+      "AB",
+      "D"
+    ],
+    "D": [
+      "BC",
+      "A"
+    ]
+  }
+}

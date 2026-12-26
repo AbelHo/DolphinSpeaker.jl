@@ -1,0 +1,156 @@
+{
+  "null_cells_each_view": 32156482560,
+  "per_file_scans": 2384,
+  "raven_tables": 900,
+  "raw_null": 36810,
+  "raw_real": 262229,
+  "real_cells_each_view": 32156482560,
+  "recounted": [
+    {
+      "alerts": 3450,
+      "counts": {
+        "joint": [
+          749,
+          177
+        ],
+        "strict": [
+          671,
+          143
+        ],
+        "time30": [
+          757,
+          184
+        ],
+        "time50": [
+          681,
+          147
+        ]
+      },
+      "name": "short512_R28_size",
+      "pool": "june_b2",
+      "sha": "d02ed6e16fbc38bb60f6a1da77b41e712d2d970f157da698cac3eb20617b7340"
+    },
+    {
+      "alerts": 3450,
+      "counts": {
+        "joint": [
+          751,
+          177
+        ],
+        "strict": [
+          670,
+          142
+        ],
+        "time30": [
+          759,
+          184
+        ],
+        "time50": [
+          680,
+          147
+        ]
+      },
+      "name": "short_R28_size",
+      "pool": "june_b2",
+      "sha": "efadf64c9f79b33fdf4c0f7db3019a3a913d11dae44e57bd10816515b27511d4"
+    },
+    {
+      "alerts": 3291,
+      "counts": {
+        "joint": [
+          738,
+          174
+        ],
+        "strict": [
+          663,
+          140
+        ],
+        "time30": [
+          746,
+          180
+        ],
+        "time50": [
+          672,
+          145
+        ]
+      },
+      "name": "short_S_cut",
+      "pool": "june_b2",
+      "sha": "c271f278b842ad6f5e845c264074b269304862de4672da04f9d75b4892c48a77"
+    },
+    {
+      "alerts": 3450,
+      "counts": {
+        "joint": [
+          748,
+          180
+        ],
+        "strict": [
+          666,
+          137
+        ],
+        "time30": [
+          764,
+          190
+        ],
+        "time50": [
+          684,
+          147
+        ]
+      },
+      "name": "short512_R28_size",
+      "pool": "april_b",
+      "sha": "b77c739729572eb3a7185a7ef27a4475d493c63cf1ba59dae951643955731bcb"
+    },
+    {
+      "alerts": 3450,
+      "counts": {
+        "joint": [
+          744,
+          181
+        ],
+        "strict": [
+          664,
+          138
+        ],
+        "time30": [
+          761,
+          190
+        ],
+        "time50": [
+          682,
+          147
+        ]
+      },
+      "name": "short_R28_size",
+      "pool": "april_b",
+      "sha": "f251ad559b3946734cd1d62415c0ab52a92e8855dcdde678a4fd96f2ab89d531"
+    },
+    {
+      "alerts": 3230,
+      "counts": {
+        "joint": [
+          739,
+          178
+        ],
+        "strict": [
+          660,
+          137
+        ],
+        "time30": [
+          756,
+          186
+        ],
+        "time50": [
+          677,
+          145
+        ]
+      },
+      "name": "short_S_cut",
+      "pool": "april_b",
+      "sha": "dc073ff119fa219f10ef7f4d82e2c4268bf2127e48bc16ecb347a8a3b366f5a8"
+    }
+  ],
+  "remeasured_lines": 291844,
+  "verified_transfers": 112
+}

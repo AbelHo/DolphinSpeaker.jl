@@ -1,0 +1,258 @@
+{
+  "actual_lists": 54,
+  "affordable_cases_at_margin": [],
+  "criterion": {
+    "band": 0.1,
+    "chirps": 793,
+    "parent_budget": 3450,
+    "time": 0.3,
+    "trills": 228
+  },
+  "decision": "stop before fitting",
+  "hashes": {
+    "ceilings.tsv": "57769a4134b763b29360f3dc18c7d12c4c1363d9e16297ce55a3b13bbddd43aa",
+    "changes.tsv": "b8170bc9fa945b34042966768a0ca122d4cc137b3c0b976f4caf4935c67bf395",
+    "concrete.tsv": "6adfca82aab7257c764364d10af6398a565a0d103518e7d5c4e4c27488a1f668",
+    "controls.tsv": "d8112ea0357b2e7432c4c1d304654aebc0111031217377b23c187592e04538cf",
+    "cost.tsv": "ee98f1b54f8019a07a4506deee83cf4991b58aff06e48aaba3d41cdfb1fcbe01",
+    "gaps.tsv": "fbd544fb326e22c6285489198ee76b615ca3cecff99ab7971316f1c02c8b7441",
+    "restricted.json": "87961a1ce8e0c065ba7eb9cf89358e75902fc7ba3739e42872578e086f0e96b1",
+    "shared28.tsv": "fadb602a05d8bf557b58c996c51e96c33186001c0a41500fe44af73272b708bb",
+    "sweeps.tsv": "be3d1801942aee8014f853e0971d8c0228ca0c68ea0614d7293070841ad9e989",
+    "workload.tsv": "69af1038e283b0468b5d2a97223560ce55e7670524b94a7a3c2f63170ff71dae"
+  },
+  "policies": 848,
+  "pools": {
+    "april_b": {
+      "R28_expansion": {
+        "joint": [
+          779,
+          226
+        ],
+        "margin": false,
+        "parents": 3450,
+        "seconds": 4798.338,
+        "simultaneous_at_793": -1,
+        "strict": [
+          755,
+          217
+        ],
+        "strict_total": 971,
+        "within_budget": true
+      },
+      "long": {
+        "joint": [
+          798,
+          232
+        ],
+        "margin": true,
+        "parents": 11156,
+        "seconds": 18546.109,
+        "simultaneous_at_793": 232,
+        "strict": [
+          757,
+          225
+        ],
+        "strict_total": 981,
+        "within_budget": false
+      },
+      "old": {
+        "joint": [
+          785,
+          232
+        ],
+        "margin": false,
+        "parents": 8529,
+        "seconds": 13966.453,
+        "simultaneous_at_793": -1,
+        "strict": [
+          720,
+          224
+        ],
+        "strict_total": 943,
+        "within_budget": false
+      },
+      "playback": {
+        "joint": [
+          793,
+          230
+        ],
+        "margin": true,
+        "parents": 5343,
+        "seconds": 4640.841,
+        "simultaneous_at_793": 230,
+        "strict": [
+          768,
+          221
+        ],
+        "strict_total": 988,
+        "within_budget": false
+      },
+      "pooled": {
+        "joint": [
+          774,
+          223
+        ],
+        "margin": false,
+        "parents": 3450,
+        "seconds": 5038.055,
+        "simultaneous_at_793": -1,
+        "strict": [
+          750,
+          214
+        ],
+        "strict_total": 963,
+        "within_budget": true
+      },
+      "primary": {
+        "joint": [
+          773,
+          223
+        ],
+        "margin": false,
+        "parents": 3230,
+        "seconds": 4650.704,
+        "simultaneous_at_793": -1,
+        "strict": [
+          749,
+          214
+        ],
+        "strict_total": 962,
+        "stricter_gain": true,
+        "within_budget": true
+      },
+      "unlimited": {
+        "joint": [
+          811,
+          236
+        ],
+        "margin": true,
+        "parents": 56959,
+        "seconds": 86606.147,
+        "simultaneous_at_793": 236,
+        "strict": [
+          786,
+          227
+        ],
+        "strict_total": 1012,
+        "within_budget": false
+      }
+    },
+    "june_b2": {
+      "R28_expansion": {
+        "joint": [
+          783,
+          231
+        ],
+        "margin": false,
+        "parents": 3450,
+        "seconds": 4793.523,
+        "simultaneous_at_793": -1,
+        "strict": [
+          763,
+          225
+        ],
+        "strict_total": 988,
+        "within_budget": true
+      },
+      "long": {
+        "joint": [
+          797,
+          235
+        ],
+        "margin": true,
+        "parents": 14335,
+        "seconds": 24232.38,
+        "simultaneous_at_793": 235,
+        "strict": [
+          770,
+          229
+        ],
+        "strict_total": 999,
+        "within_budget": false
+      },
+      "old": {
+        "joint": [
+          789,
+          233
+        ],
+        "margin": false,
+        "parents": 10661,
+        "seconds": 17928.864,
+        "simultaneous_at_793": -1,
+        "strict": [
+          736,
+          229
+        ],
+        "strict_total": 964,
+        "within_budget": false
+      },
+      "playback": {
+        "joint": [
+          798,
+          231
+        ],
+        "margin": true,
+        "parents": 6978,
+        "seconds": 4951.381,
+        "simultaneous_at_793": 231,
+        "strict": [
+          779,
+          225
+        ],
+        "strict_total": 1004,
+        "within_budget": false
+      },
+      "pooled": {
+        "joint": [
+          772,
+          227
+        ],
+        "margin": false,
+        "parents": 3450,
+        "seconds": 5089.626,
+        "simultaneous_at_793": -1,
+        "strict": [
+          752,
+          222
+        ],
+        "strict_total": 974,
+        "within_budget": true
+      },
+      "primary": {
+        "joint": [
+          771,
+          227
+        ],
+        "margin": false,
+        "parents": 3291,
+        "seconds": 4802.314,
+        "simultaneous_at_793": -1,
+        "strict": [
+          751,
+          222
+        ],
+        "strict_total": 973,
+        "stricter_gain": true,
+        "within_budget": true
+      },
+      "unlimited": {
+        "joint": [
+          817,
+          238
+        ],
+        "margin": true,
+        "parents": 140939,
+        "seconds": 168735.517,
+        "simultaneous_at_793": 238,
+        "strict": [
+          797,
+          232
+        ],
+        "strict_total": 1029,
+        "within_budget": false
+      }
+    }
+  },
+  "primary_necessary_conditions": false
+}

@@ -1,0 +1,26 @@
+{
+  "april_b__old_shift": {
+    "n": 6300,
+    "sha256": "a3e5d3c5693a8115932aacdd6e3a82b93cfc93f602d50f3961806dd82f9e0663"
+  },
+  "april_b__real": {
+    "n": 32905,
+    "sha256": "835e2a405ddac90ab671350716141ad551617e8df77dffde482848186110a17b"
+  },
+  "april_b__shift": {
+    "n": 6630,
+    "sha256": "3b05886b51b080847519162f033b0fcc3f2aa3d74f1ac4e4e64316c8191db117"
+  },
+  "june_b2__old_shift": {
+    "n": 6722,
+    "sha256": "e96107278c5c92f72f9b4b071103c24536350e755258016ff9a7520baf799768"
+  },
+  "june_b2__real": {
+    "n": 35658,
+    "sha256": "f9b1c8ba0a9cc91cd963be0324ba8966071eea5f275859bfff7a9e5b4b405ade"
+  },
+  "june_b2__shift": {
+    "n": 7135,
+    "sha256": "446c5a25fb43ce26764a1da00ccdc7fb1b2b15295e6c85c17d9d547f6a977ef8"
+  }
+}

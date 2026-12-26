@@ -1,0 +1,181 @@
+{
+  "april_b": {
+    "joint": {
+      "any_chirp": 795,
+      "any_trill": 230,
+      "chirp_max": 793,
+      "edges": 18721,
+      "families_with_edges": 1206,
+      "frontier": [
+        [
+          793,
+          230
+        ]
+      ],
+      "gate": 1,
+      "selected_chirp": 793,
+      "selected_trill": 230,
+      "support_changed": 0,
+      "total_max": 1023,
+      "trill_if_751": 230,
+      "trill_if_793": 230,
+      "trill_max": 230
+    },
+    "original_audio_seconds": 4319.210666666667,
+    "strict": {
+      "any_chirp": 771,
+      "any_trill": 223,
+      "chirp_max": 768,
+      "edges": 9720,
+      "families_with_edges": 1103,
+      "frontier": [
+        [
+          767,
+          221
+        ],
+        [
+          768,
+          220
+        ]
+      ],
+      "gate": 0,
+      "selected_chirp": 767,
+      "selected_trill": 221,
+      "support_changed": 0,
+      "total_max": 988,
+      "trill_if_751": 221,
+      "trill_if_793": -1,
+      "trill_max": 221
+    },
+    "views": {
+      "short256": {
+        "exact_paths": 4800,
+        "exact_with_odds": 4800,
+        "full": 4800,
+        "only_full": 0,
+        "only_local": 0,
+        "relative_work": 0.0260871517410143,
+        "restricted": 4800,
+        "tiles": {
+          "active": 3660,
+          "padded": 4648,
+          "time": 21.060637790855253,
+          "total": 178172
+        }
+      },
+      "short512": {
+        "exact_paths": 4799,
+        "exact_with_odds": 4799,
+        "full": 4801,
+        "only_full": 2,
+        "only_local": 2,
+        "relative_work": 0.03075679680308915,
+        "restricted": 4801,
+        "tiles": {
+          "active": 2296,
+          "padded": 2740,
+          "time": 21.876404417969752,
+          "total": 89086
+        }
+      }
+    },
+    "work": {
+      "family_seconds": 1306.5606666666667,
+      "lines": 13552,
+      "new_lines": 9601,
+      "new_parents": 1827,
+      "old_parents": 3517,
+      "parents": 5344,
+      "per_hour": 43.369973939781964,
+      "seconds": 4640.841333333334
+    }
+  },
+  "june_b2": {
+    "joint": {
+      "any_chirp": 800,
+      "any_trill": 231,
+      "chirp_max": 798,
+      "edges": 20113,
+      "families_with_edges": 1296,
+      "frontier": [
+        [
+          798,
+          231
+        ]
+      ],
+      "gate": 1,
+      "selected_chirp": 798,
+      "selected_trill": 231,
+      "support_changed": 0,
+      "total_max": 1029,
+      "trill_if_751": 231,
+      "trill_if_793": 231,
+      "trill_max": 231
+    },
+    "original_audio_seconds": 4463.546666666667,
+    "strict": {
+      "any_chirp": 781,
+      "any_trill": 227,
+      "chirp_max": 779,
+      "edges": 10356,
+      "families_with_edges": 1162,
+      "frontier": [
+        [
+          779,
+          225
+        ]
+      ],
+      "gate": 0,
+      "selected_chirp": 779,
+      "selected_trill": 225,
+      "support_changed": 0,
+      "total_max": 1004,
+      "trill_if_751": 225,
+      "trill_if_793": -1,
+      "trill_max": 225
+    },
+    "views": {
+      "short256": {
+        "exact_paths": 6093,
+        "exact_with_odds": 6093,
+        "full": 6094,
+        "only_full": 1,
+        "only_local": 1,
+        "relative_work": 0.02707496127337629,
+        "restricted": 6094,
+        "tiles": {
+          "active": 3795,
+          "padded": 4824,
+          "time": 22.64629952001269,
+          "total": 178172
+        }
+      },
+      "short512": {
+        "exact_paths": 5382,
+        "exact_with_odds": 5382,
+        "full": 5382,
+        "only_full": 0,
+        "only_local": 0,
+        "relative_work": 0.03147520373571605,
+        "restricted": 5382,
+        "tiles": {
+          "active": 2369,
+          "padded": 2804,
+          "time": 22.60667632590048,
+          "total": 89086
+        }
+      }
+    },
+    "work": {
+      "family_seconds": 1568.0446666666667,
+      "lines": 15540,
+      "new_lines": 11476,
+      "new_parents": 3336,
+      "old_parents": 3642,
+      "parents": 6978,
+      "per_hour": 56.63092779786649,
+      "seconds": 4951.381333333334
+    }
+  },
+  "wall_seconds": 393.6774811919895
+}

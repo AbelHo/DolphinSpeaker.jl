@@ -1,0 +1,42 @@
+{
+  "batch_base": 4,
+  "code": {
+    "SCAN.md": "0ce347a145f47462d689a6aa799710c236ca8c767ef47bad6294c018084d72b9",
+    "lab.py": "0110b4a1bd01ddd7eee5f6ebc5a0fb969ceececb21253d4c0595e5302b5be4ae",
+    "links.py": "5b2d36900e750a38fcbabcab0eda83cef145bb14665f04519af32d63e2964c55",
+    "ridge.py": "fab8c76e2bfbc79c73baa8dda217e66f3270b911d6a2a3ad7e23afcb430d965c",
+    "scan.py": "2aa3d7ba4a64ed860d07c7689a5a238220abf943a3827b10f8d1dbf8140e2581"
+  },
+  "core": 1872,
+  "cuda": "13.0",
+  "device": "NVIDIA GeForce RTX 4090",
+  "manifest": "479f6d337b3404abe7af6abc2a740527e838bf8c806484ccb908d80d807039ac",
+  "network": {
+    "april_b": "april_b",
+    "april_b_on_june": "april_b",
+    "june_a": "june_a",
+    "june_a_on_june": "june_a",
+    "june_b": "june_b",
+    "june_b2": "june_b"
+  },
+  "side": 192,
+  "specs": {
+    "long192": [
+      1024,
+      192
+    ],
+    "long64": [
+      1024,
+      64
+    ],
+    "short256": [
+      256,
+      0
+    ],
+    "short512": [
+      512,
+      0
+    ]
+  },
+  "torch": "2.11.0+cu130"
+}

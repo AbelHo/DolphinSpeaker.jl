@@ -1,0 +1,12 @@
+{
+  "files": {
+    "april_b/assignments.npz": "f04b36be54895fc1465cbddc811c7870b3f32fd43d220fbb4ce99a39f427b4b8",
+    "april_b/frontier.json": "af98f7955274ed0d611d31743371fc8fd42037f986eecc3ca27988eea2b5dc1c",
+    "ceilings.tsv": "57769a4134b763b29360f3dc18c7d12c4c1363d9e16297ce55a3b13bbddd43aa",
+    "june_b2/assignments.npz": "6204d06de9b5fb1f7d2d807196e8172d02a054571bc34622729e5b7729f9fc3d",
+    "june_b2/frontier.json": "a0354876b65846fde5818eb2dd6fa33076a35fcf3f7658a4b995e3b0106455dc",
+    "links.json": "6d9d11a4e36bf3920c72d7f6c3cb99c4243fbbea9521cbaa0783e5454dd6d1bf",
+    "pieces.json": "2bdddb6da6ed490602539320fa6e9f6f88f48ff2c5bb274d5e18c66d069742c5",
+    "selection.json": "099c81a141a2622ae18bbcca8de75bf0769eb54e50235c370ba7e99c267b87b8"
+  }
+}

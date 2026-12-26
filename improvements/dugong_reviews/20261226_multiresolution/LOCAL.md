@@ -1,0 +1,5 @@
+# Actual restricted inference
+
+The frozen neighborhood comparisons take the full continuous output and keep only lines completely inside an old R28 listening window. To check that this is realistic, run a second time using only the necessary convolutional tiles.
+
+Use the union of the original R28 family spans with ±1 s, in each file independently for each detector. Select any short-grid tile intersecting those windows expanded by an additional 1 s of context for linking. Keep the original tiling, convolution margins, full-file noise estimation and sample clock. Use the same padded batch dimensions as the corresponding full pass. Allow the decoder to see every selected tile, then admit only lines fully inside the original listening windows. Do not consult annotations to choose tiles. Measure actual processed sites, the exact recovered paths and effects of grouping. This is a computational shortcut where the first pass already reads complete files. It does not avoid full input I/O or turn every extra hypothesis into a free alert.
