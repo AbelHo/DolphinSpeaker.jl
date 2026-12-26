@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dugong review · April evidence</title>
+<style>
+:root{--ink:#123039;--sub:#45636a;--sea:#076f64;--faint:#e5f3ee;--edge:#d6e1df;--warm:#8f4017;--soft:#fff2e5}
+*{box-sizing:border-box}
+body{font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:#f3f6f5;margin:0}
+main,header div,footer{max-width:1120px;padding:0 24px;margin:auto}
+header{background:#123039;color:white;padding:29px 0 32px}
+header a{color:#b9f3de}
+header p{color:#d6e6e4;margin:8px 0}
+nav,.tools,.divide{display:flex;gap:12px 20px;flex-wrap:wrap;align-items:center}
+nav,.divide{justify-content:space-between}nav{font-size:14px}
+h1,h2,h3,p{margin:0 0 .6rem}h1{font-size:clamp(1.85rem,4.4vw,3rem);font-weight:620;margin:25px 0 10px;line-height:1.12;letter-spacing:-.034em}
+h2{font-size:1.38rem;letter-spacing:-.02em}h3{font-size:1rem}p{max-width:88ch}
+a{color:var(--sea);text-underline-offset:.2em}
+article,.grid>div{background:white;border:1px solid var(--edge);padding:22px;border-radius:13px}
+article,.grid{margin:20px 0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.grid>div{padding:18px;line-height:1.4}
+.grid strong{display:block;font-size:1.8rem;letter-spacing:-.03em;margin:0 0 4px;color:var(--sea)}
+.muted,small{color:var(--sub);font-size:.88rem}
+label{color:var(--sub);font-size:.84rem;font-weight:600}
+select,input,button{border:1px solid #aac5c4;background:#fff;padding:8px 10px;border-radius:7px;color:var(--ink);font:inherit;max-width:100%}
+select,input{display:block;margin-top:4px;font-weight:480;font-size:15px}
+button{font-size:14px;font-weight:600;cursor:pointer}
+button:hover:not(:disabled){background:var(--faint)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #cf7627}
+.scroll{overflow-x:auto;margin:14px 0}
+table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;width:100%}
+td,th{border-bottom:1px solid var(--edge);padding:10px;text-align:right;white-space:nowrap}
+th{background:#f1f6f5;font-weight:580}
+.left,td:first-child,th:first-child{text-align:left}
+tr:last-child td{border-bottom:none}
+tr.selected{background:var(--faint)}
+.badge{padding:3px 7px;border-radius:5px;font-size:13px;white-space:nowrap}
+.good{background:var(--faint);color:#085248}.warn{background:var(--soft);color:var(--warm)}
+.bar{display:inline-block;vertical-align:middle;margin-right:8px;width:78px;height:7px;background:#dce9e5;border-radius:5px;overflow:hidden}
+.bar i{display:block;background:var(--sea);height:100%}
+.callout{margin:12px 0;padding:12px 16px;background:#edf5f3;border-left:3px solid var(--sea);font-size:.94rem}
+footer{padding-bottom:30px}.tools{margin:14px 0;align-items:end}
+#review td{text-align:left}#review .detail{white-space:normal;min-width:170px;overflow-wrap:anywhere}
+#review th{text-align:left}
+#review td small{display:block;max-width:350px}
+@media(max-width:740px){.grid{grid-template-columns:1fr 1fr}.grid>div{font-size:14px;padding:12px}.grid strong{font-size:1.46rem}
+main,header div,footer{padding-left:12px;padding-right:12px}article{padding:14px}.tools{gap:8px}input{max-width:200px}td,th{padding:8px}}
+</style></head><body>
+<header><div>
+<nav><span>DUGONG DETECTION &nbsp; / &nbsp; APRIL 2026</span><span><a href="../REPORT.md">Report</a> &nbsp; <a href="#review">Find a panel ↓</a></span></nav>
+<h1>Which alerts earned a closer look?</h1>
+<p>The short lists were about 91% clear to the human reviewer. The additional alerts bought coverage, especially for trills, at a substantial cost in clarity.</p>
+<p>123.22 eligible hours &nbsp; · &nbsp; 834 marked chirps &nbsp; · &nbsp; 240 marked trills</p>
+</div></header>
+<main>
+<div class="grid">
+<div><strong>1,009</strong>distinct displays with a completed rating</div>
+<div><strong>92 / 98</strong>marked controls rated clear</div>
+<div><strong>3 / 124</strong>scrambled controls rated clear</div>
+<div><strong>84 / 90</strong>changed alerts with one clear AI vote rated clear by the reviewer</div>
+</div>
+<article id="compare">
+<h2>What changed when trills used local sound?</h2>
+<p>The switch ranks predicted chirps using nearby calls. It ranks predicted trills using the contour itself. Context uses nearby calls for both. Each detector processed the same April recordings.</p>
+<div class="tools">
+<label>Front end<select id="pool"><option value="june_b2">Main · June backgrounds</option><option value="april_b">Repeat · April backgrounds</option></select></label>
+<label>Human rating sensitivity<select id="vote"><option value="C">Clear only</option><option value="CP">Clear or possible</option></select></label>
+</div>
+<div class="scroll"><table><thead><tr><th>Original draw</th><th>Context</th><th>Switch</th><th>Change in points</th><th>90% recording interval</th></tr></thead><tbody id="direct"></tbody></table></div>
+<p class="muted">Each comparison has 200 probability-sampled alerts, weighted to their original lists. The interval resamples whole recordings together. No control receives credit. These are human judgments on development audio.</p>
+<div class="callout" id="warning" aria-live="polite"></div>
+</article>
+<article>
+<h2>What would a reviewer receive?</h2>
+<p>The reduced lists use numerical cutoffs set on separate dates. The paired option combines the two detectors. Its result stays the same when you switch front ends.</p>
+<div class="tools"><label>Reference test<select id="metric"><option value="found">Found by listening parent</option><option value="matched">One-to-one time match</option><option value="joint">One-to-one time and band</option></select></label><small id="threshold"></small></div>
+<div class="scroll"><table><thead><tr><th>Queue</th><th>Alerts</th><th>Listen, min</th><th>Chirps</th><th>Trills</th><th id="voteHead">Clear</th></tr></thead><tbody id="queues"></tbody></table></div>
+<p class="muted" id="metricNote"></p>
+<p class="muted">This table uses the dedicated short sample for the first 1,233 and the broad sample for the rest. Its switch estimate can differ from the original draw above. Listening time merges overlapping windows with one second on either side. The field goal requires independent verification. <a href="../ESTIMATION.md">Estimation details</a></p>
+</article>
+<article id="review">
+<h2>Inspect the ratings</h2>
+<p>Browse the completed December 18 review alongside the two AI readings. Panel links open the original viewer. The focused clip is the sound to judge. Wider context is optional. This page is read-only.</p>
+<div class="tools">
+<label>Displays<select id="subset"><option value="changed">Changed lists · one clear AI vote</option><option value="sample">All real sample</option><option value="extra">Switch extras · survey</option><option value="trill">Extra predicted trills · survey</option><option value="miss">Neither AI clear · human clear</option><option value="conflict">Code and note disagree</option><option value="clicks">Notes about clicks</option><option value="marked">Marked controls</option><option value="scrambled">Scrambled controls</option><option value="all">All 1,009 displays</option></select></label>
+<label>Human rating<select id="code"><option value="">All ratings</option></select></label>
+<label>Panel ID or text<input id="query" type="search" placeholder="ID, file or note"></label>
+<button id="reset">Show all</button>
+</div>
+<div class="divide"><strong id="count" aria-live="polite"></strong><div class="tools"><button id="prev">Previous</button><button id="next">Next</button></div></div>
+<p class="muted">Both detectors are shown here. Counts are unweighted displays. A single call can appear twice. The 90 changed disagreements cannot estimate overall precision.</p>
+<div class="scroll"><table><thead><tr><th>Panel</th><th>Human</th><th>Codex</th><th>Muse</th><th>Human note</th><th>Display and recording</th></tr></thead><tbody id="list"></tbody></table></div>
+<a href="panels.tsv">All ratings TSV</a> &nbsp; <a href="changed90.tsv">Targeted 90 TSV</a> &nbsp; <a href="../inputs/owner-20261218.json">Frozen review JSON</a>
+</article>
+</main>
+<footer class="muted">Development analysis · December 26, 2026. No human review ratings were used for training. <a href="../REPRODUCE.md">Reproduce the calculations</a></footer>
+<script type="application/json" id="data">REVIEW_DATA</script>
+<script>
+'use strict';
+const d=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id);
+const pct=x=>(x*100).toFixed(1)+'%',pp=x=>(x>0?'+':'')+(100*x).toFixed(2),fmt=n=>n.toLocaleString('en-US');
+function cell(r,value,style=''){
+ const c=r.insertCell();c.textContent=value;c.className=style;return c;
+}
+function render(){
+ const p=$('pool').value,v=$('vote').value,m=$('metric').value;
+ $('direct').replaceChildren();$('queues').replaceChildren();
+ for(const k of ['short','broad']){
+  const q=d.direct[p][k],r=$('direct').insertRow();
+  cell(r,k==='short'?'Short · 1,233':'Broad · 28/h');
+  for(const a of ['context','switch'])cell(r,pct(q[a][v].rate));
+  cell(r,pp(q.change[v].rate));cell(r,q.change[v].recording90.map(pp).join(' to '));
+ }
+ $('warning').textContent=v==='C'?'The reviewer called 190 of 456 real displays clear even when neither AI reader did. Consensus misses real evidence.':'Possible is an uncertainty category. Including it also credits 11 more scrambled controls. This setting is a sensitivity check.';
+ $('threshold').textContent='Strictly above 90% requires at least 751 chirps and 217 trills.';
+ $('voteHead').textContent=v==='C'?'Clear':'Clear or possible';
+ $('metricNote').textContent=({found:'Found includes contours crossing a marked band for at least half the sampled times. One contour may cover several marks.',matched:'Each interval can match at most one reference. Time overlap must reach 0.30 intersection over union.',joint:'Each interval must meet both time overlap of 0.30 and frequency overlap of 0.10.'})[m];
+ for(const x of d.policies[p]){
+  const r=$('queues').insertRow();
+  if(x.label.startsWith('Score + peak'))r.className='selected';
+  cell(r,x.label);cell(r,fmt(x.n));cell(r,(x.sec/60).toFixed(1));
+  for(const [i,t] of [[0,751],[1,217]]){
+   const c=cell(r,''),v=document.createElement('span');
+   v.textContent=x[m][i]+' / '+(i?240:834); v.className='badge '+(x[m][i]>=t?'good':'warn');c.append(v);
+  }
+  const c=cell(r,pct(x.rates[v])),bar=document.createElement('span'),fill=document.createElement('i');
+  bar.className='bar';fill.style.width=pct(x.rates[v]);bar.append(fill);c.prepend(bar);
+ }
+}
+const subset={changed:r=>r.changed_split==='1',sample:r=>r.role==='sample',extra:r=>r.switch==='Extra',
+ trill:r=>r.switch==='Extra'&&r.predicted==='trill',miss:r=>r.role==='sample'&&r.codex!=='C'&&r.muse!=='C'&&r.owner==='C',
+ conflict:r=>r.code_note_check==='1',clicks:r=>/click/i.test(r.note),marked:r=>r.role==='marked',
+ scrambled:r=>r.role==='scrambled',all:()=>true};
+let start=0;
+const step=20;
+function show(){
+ const text=$('query').value.trim().toLowerCase(),code=$('code').value,q=subset[$('subset').value];
+ const rows=d.panels.filter(r=>q(r)&&(!code||r.owner===code)&&(!text||(/^\d+$/.test(text)?r.panel===text:
+    [r.recording,r.note,r.membership].join(' ').toLowerCase().includes(text))));
+ const stop=Math.min(start+step,rows.length);
+ $('prev').disabled=!start;$('next').disabled=stop>=rows.length;
+ $('count').textContent=rows.length?'Showing '+(start+1)+'–'+stop+' of '+fmt(rows.length)+' displays':'No matching displays';
+ $('list').replaceChildren();
+ for(const x of rows.slice(start,stop)){
+  const r=$('list').insertRow(),a=document.createElement('a');
+  a.href='../../20261213_contour_identity/results/audit_route/comparison/index.html#panel='+x.panel;
+  a.target='_blank';a.rel='noopener';a.textContent='#'+x.panel+' ↗';cell(r,'').append(a);
+  for(const label of ['owner','codex','muse'])cell(r,d.codes[x[label]],label==='owner'&&x.owner==='C'?'good':'');
+  cell(r,x.note||'—','detail');
+  const c=cell(r,x.role==='sample'?x.membership:x.role+' control','detail'),s=document.createElement('small');
+  s.textContent=x.recording.split('/').pop()+' · '+Number(x.start).toFixed(3)+' s'+(x.predicted?' · predicted '+x.predicted:'');
+  c.append(s);
+ }
+}
+for(const [k,v] of Object.entries(d.codes))$('code').add(new Option(v,k));
+for(const id of ['pool','vote','metric'])$(id).onchange=render;
+for(const id of ['subset','code','query'])$(id).oninput=()=>{start=0;show()};
+$('reset').onclick=()=>{$('query').value='';$('subset').value='all';$('code').value='';start=0;show()};
+$('next').onclick=()=>{start+=step;show()};$('prev').onclick=()=>{start=Math.max(0,start-step);show()};
+render();show();
+</script></body></html>

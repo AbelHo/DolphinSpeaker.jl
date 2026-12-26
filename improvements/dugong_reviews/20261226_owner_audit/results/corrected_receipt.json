@@ -1,0 +1,12 @@
+{
+  "design": "e57e4240fc4cd61053c7e28a98bd6fbfbd2b5756fe99b04982d3d8a2a5896637",
+  "hidden_block_invariance_checks": 882,
+  "input": "00285a4b3af198e0744ab58a3dc84fde2f1f950fab9f609f79339a20587ece7e",
+  "scores": "bc7d4d618aaa1c18b902608e60348b4218a4026f9877075bf3016ac5024291f5",
+  "shape": [
+    2,
+    2085,
+    7,
+    7
+  ]
+}

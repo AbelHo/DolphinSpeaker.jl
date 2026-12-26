@@ -1,0 +1,8 @@
+{
+  "cases": 2085,
+  "pairs_source": "e4ed5ddcf85072902701ebe5c07bf20cbbe5f562f2ffc6ce90ee69aa971112b0",
+  "panel_source": "1954c6dee421df35689081465a5444920b635f5ed6b3a02d0b289526937d346c",
+  "rate": 48000,
+  "samples": 32768,
+  "sha256": "00285a4b3af198e0744ab58a3dc84fde2f1f950fab9f609f79339a20587ece7e"
+}

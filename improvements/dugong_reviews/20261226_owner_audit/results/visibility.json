@@ -1,0 +1,32 @@
+{
+  "april_b": {
+    "digest": "94278d0304956d53fa6e82529393a5903303d5e9bedbe83c088bae4eb12b5726",
+    "rows": {
+      "noise": 8945,
+      "noise_mirror": 8945,
+      "noise_uniform": 8945,
+      "ten": 8846,
+      "ten_mirror": 8846,
+      "ten_uniform": 8846
+    }
+  },
+  "cuts": {
+    "A": 9.305276155903462,
+    "B": 9.127974231597072,
+    "C": 8.801994656249079,
+    "D": 9.14820641352827
+  },
+  "design": "9444c4be21a5f917badd3222231d9ddf16a0a687aacbc31b9a2d074657f5bf70",
+  "june_b2": {
+    "digest": "17c5f1a72cb16959836525c7b3327aadc53ede259c87eea74a809191aa5fa6ad",
+    "rows": {
+      "noise": 11047,
+      "noise_mirror": 11047,
+      "noise_uniform": 11047,
+      "ten": 11002,
+      "ten_mirror": 11002,
+      "ten_uniform": 11002
+    }
+  },
+  "probes": "5b8a4acea4b1f3dc37be69734e56d4ceef2943d166dfa9f60aa46591ccbe65b6"
+}

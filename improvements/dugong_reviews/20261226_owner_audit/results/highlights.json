@@ -1,0 +1,25 @@
+{
+  "april_b": {
+    "digest": "417ada2672d498a0c3c292a40cfb3d64538b1917cbe4be70f91f6f2e07c12f3b",
+    "rows": {
+      "mirror": 9712,
+      "mirror_multi": 9712,
+      "multi": 9712,
+      "peaks": 9712,
+      "uniform": 9712,
+      "uniform_multi": 9712
+    }
+  },
+  "design": "849778502646fe26a228eda037bd71b6fe759b0cc4daef2e9edcf56947cbfabb",
+  "june_b2": {
+    "digest": "9bbc64caf3dee600333a41311fa65516bd73fb3e4d8ad4d77673e1ca46f741e3",
+    "rows": {
+      "mirror": 11933,
+      "mirror_multi": 11933,
+      "multi": 11933,
+      "peaks": 11933,
+      "uniform": 11933,
+      "uniform_multi": 11933
+    }
+  }
+}

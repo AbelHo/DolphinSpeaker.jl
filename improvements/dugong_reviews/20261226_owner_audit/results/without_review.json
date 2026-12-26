@@ -1,0 +1,29 @@
+{
+  "products": 24,
+  "sha256": {
+    "april_b/broad_decisions.tsv": "31eee297f6f36d4bd41b21785d1093ba27aced2ee36c60b5c69d36fe3e245c4a",
+    "april_b/cues.npz": "62ee29338d443516d211095cc7e803bc66e203b88d1a35b62940a7d7db972369",
+    "april_b/highlights.npz": "417ada2672d498a0c3c292a40cfb3d64538b1917cbe4be70f91f6f2e07c12f3b",
+    "april_b/order.npz": "ef972e3624e0b0f824b7486106dfc4c433850d600e1f231e05f04462f04efbc2",
+    "april_b/queues.npz": "7dcfcdbc36cf536250d89a434a9f7b998679c53026894475eae700251c81fccc",
+    "april_b/score_peak.tsv": "8b927f939676f90547c57b3017b67744526f6a491c4989539e970bf8a614ca3f",
+    "april_b/transfer.npz": "5d202fd0c55a206356bf0304fdc79ba9a04d481d51d33c34d4dcd94c06e967f0",
+    "april_b/visibility.npz": "94278d0304956d53fa6e82529393a5903303d5e9bedbe83c088bae4eb12b5726",
+    "fused.tsv": "5f34505138370c7f9ecbcabe893a961da37244a71882d65a017bb65d77e94ad0",
+    "fusion.npz": "da8aaca47d46dc79591f387879f1fc4480b515a4d322b5f6dd292bd82cf99329",
+    "highlights.json": "bcd6863f599adbc9a9b9157ec7ba893fc99ac4e8e6ec1af943723d64aa435a9b",
+    "june_b2/broad_decisions.tsv": "26b254d31153b379b5018c268c48ab20a66cd0110489f605ef625669b20250a9",
+    "june_b2/cues.npz": "caa697a6d592374b02858e31f96ad16fe664916d92a272eb782aaeef670418c9",
+    "june_b2/highlights.npz": "9bbc64caf3dee600333a41311fa65516bd73fb3e4d8ad4d77673e1ca46f741e3",
+    "june_b2/order.npz": "029e9aaac82045c8bfa5751611b84fc3b6e2849eedc79aebfea41dd395a69d1d",
+    "june_b2/queues.npz": "aae26e5d805c859bc4d71d05a57ce831cc49ecb2a1f5d2913409ab2952d87b54",
+    "june_b2/score_peak.tsv": "bd48f57d39c096bc7a8b40f8de064ff1a288ea1bfc3b8430bc3590218b9302b5",
+    "june_b2/transfer.npz": "c3c2dd0393ccdcf14423e324f9b3a0b315a6143d7ac301993550560010165645",
+    "june_b2/visibility.npz": "17c5f1a72cb16959836525c7b3327aadc53ede259c87eea74a809191aa5fa6ad",
+    "paired.json": "9dc89c9de112bb500e53fa9fac08ab729fefb0908f11c22877b14fc1b664ea41",
+    "pairs.npz": "d9cbb40efd23bca3e6dbb88c0ddc032ba51e053236d0f026ce2c684de09b0008",
+    "selection.json": "075259833879a273987cd13a79d9ae57fdd2afd612da1dd4df97e324fcdbb309",
+    "transfer.json": "5c0e862e10ab79dd213422c71241901a4d8b248d9ca1746ffc0c11924e1eb16b",
+    "visibility.json": "295208bd9efc23d2fad9e1315d97f7e49888304b19be6763017db6eed7debe36"
+  }
+}

@@ -1,0 +1,13 @@
+# Test the complementarity of the two detectors
+
+This test came after the single-detector screens. The [oracle](results/oracle.tsv) can choose among nine disjoint interval policies for each parent, using all the marks. At the broad switch setting each detector tops out at 213 one-to-one trills with temporal IoU ≥.30 and band IoU ≥.10. Ignoring assignment collisions, each has a compatible interval for 214 trills. Ten of those are exclusive to each side, leaving 224 in the union. The words “compatible” and “exclusive” apply to annotation geometry, not species.
+
+Pair the two transferred R28 lists once within each recording. Require the same time and band minima between detector boxes. Maximize pair count, then the sum of geometric means of their two IoUs. Never use reference geometry to pair. The initial diagnostic found 2,501 pairs, 739 unpaired main rows and 640 unpaired repeat rows. In each separate detector's existing survey, paired rows were about 75% clear. Unpaired rows outside the pooled head were about one-third clear, with a small highly rated sample of unpaired head calls. Pairing is evidence of repeatability, not an identity test.
+
+## Fixed rule
+
+* Report each pair **once**. Prefer the member with lower calibrated switch tail rate. On an exact tie prefer the main detector. Use its original whole contour, band and subtype. Do not average timestamps or claim two votes as independent evidence. Use no held-file distribution or per-file quota.
+* Keep unpaired detections only if they pass their own, already transferred R10 cutoff. This explicitly protects a compelling sound heard by one ear. The protective threshold comes from the original pipeline. No tuned gate.
+* Compare against the same rule with each detector always preferred on pairs, no unpaired calls, all unpaired calls, an unpaired pass at the pooled 1,233 cutoff, and displaced pairing. Compare also to the original score on each ear at exactly the same pooled cost. Displacement tests dependence on timing, not matched cost.
+* Reassign all reference edges across the selected rows of both detectors together. Count cross-detector duplicates left by the pair definition. Estimate review acceptance only for the chosen original displays. Use disjoint head and extra draws for each pool and the known list sizes. Resample recordings jointly across both. Never use a second review of a counterpart as an additional vote for a selected row.
+* Priorities are coverage, one-to-one matches, listening cost, savings versus both C28 lists and clarity. Preserve the original subtype minima and the stricter of the isolation floors. The two preference variants are sensitivities on the same recordings. There is no independent validation here.

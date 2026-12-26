@@ -1,0 +1,14 @@
+{
+  "acceptance_estimates": 71,
+  "direct_panels": 1009,
+  "geometry": {
+    "april_b": 1405,
+    "june_b2": 1432
+  },
+  "hit_vectors": 355,
+  "intervention_rows": 20800,
+  "masks": 71,
+  "owner": "fea0b02f40ee93a1dc54a51014a84f5deecb041dcecf6c92b97005df7c5eac50",
+  "queue_proportions": 48,
+  "threshold_decisions": 19190
+}

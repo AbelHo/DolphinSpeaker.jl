@@ -1,0 +1,33 @@
+pool	queue	metric	parents	chirp_max	trill_max	trill_if_751	possible
+june_b2	score_peak	time30	2814	759	217	217	True
+june_b2	score_peak	joint	2814	750	210		False
+june_b2	score_peak	time50	2814	739	211		False
+june_b2	score_peak	typed_joint	2814	720	201		False
+june_b2	score_other	time30	2778	761	218	218	True
+june_b2	score_other	joint	2778	752	210	210	False
+june_b2	score_other	time50	2778	743	211		False
+june_b2	score_other	typed_joint	2778	723	201		False
+june_b2	R28	time30	3240	772	221	221	True
+june_b2	R28	joint	3240	763	213	213	False
+june_b2	R28	time50	3240	753	214	214	False
+june_b2	R28	typed_joint	3240	733	204		False
+june_b2	all	time30	10661	792	228	228	True
+june_b2	all	joint	10661	783	220	220	True
+june_b2	all	time50	10661	774	222	222	True
+june_b2	all	typed_joint	10661	752	209	209	False
+april_b	score_peak	time30	2766	759	219	219	True
+april_b	score_peak	joint	2766	742	210		False
+april_b	score_peak	time50	2766	738	210		False
+april_b	score_peak	typed_joint	2766	717	200		False
+april_b	score_other	time30	2747	762	217	217	True
+april_b	score_other	joint	2747	745	208		False
+april_b	score_other	time50	2747	741	209		False
+april_b	score_other	typed_joint	2747	721	198		False
+april_b	R28	time30	3141	769	222	222	True
+april_b	R28	joint	3141	752	213	213	False
+april_b	R28	time50	3141	748	213		False
+april_b	R28	typed_joint	3141	728	203		False
+april_b	all	time30	8529	791	232	232	True
+april_b	all	joint	8529	771	223	223	True
+april_b	all	time50	8529	768	222	222	True
+april_b	all	typed_joint	8529	746	212		False

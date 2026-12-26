@@ -1,0 +1,1161 @@
+{
+  "checks": 9600,
+  "comparisons": {
+    "april_b": {
+      "grown": {
+        "both": {
+          "one": 313,
+          "only_one": 9,
+          "only_two": 12,
+          "two": 316
+        },
+        "bridge": {
+          "one": 138,
+          "only_one": 84,
+          "only_two": 13,
+          "two": 67
+        },
+        "detected": {
+          "one": 352,
+          "only_one": 3,
+          "only_two": 6,
+          "two": 355
+        },
+        "inside_parent": {
+          "one": 0,
+          "only_one": 0,
+          "only_two": 0,
+          "two": 0
+        },
+        "located": {
+          "one": 91,
+          "only_one": 20,
+          "only_two": 93,
+          "two": 164
+        },
+        "split": {
+          "one": 121,
+          "only_one": 22,
+          "only_two": 92,
+          "two": 191
+        }
+      },
+      "mirror": {
+        "both": {
+          "one": 249,
+          "only_one": 41,
+          "only_two": 31,
+          "two": 239
+        },
+        "bridge": {
+          "one": 9,
+          "only_one": 6,
+          "only_two": 2,
+          "two": 5
+        },
+        "detected": {
+          "one": 343,
+          "only_one": 12,
+          "only_two": 9,
+          "two": 340
+        },
+        "inside_parent": {
+          "one": 92,
+          "only_one": 70,
+          "only_two": 10,
+          "two": 32
+        },
+        "located": {
+          "one": 134,
+          "only_one": 45,
+          "only_two": 72,
+          "two": 161
+        },
+        "split": {
+          "one": 230,
+          "only_one": 47,
+          "only_two": 40,
+          "two": 223
+        }
+      },
+      "mirror_multi": {
+        "both": {
+          "one": 269,
+          "only_one": 30,
+          "only_two": 24,
+          "two": 263
+        },
+        "bridge": {
+          "one": 13,
+          "only_one": 10,
+          "only_two": 6,
+          "two": 9
+        },
+        "detected": {
+          "one": 347,
+          "only_one": 9,
+          "only_two": 7,
+          "two": 345
+        },
+        "inside_parent": {
+          "one": 92,
+          "only_one": 70,
+          "only_two": 10,
+          "two": 32
+        },
+        "located": {
+          "one": 129,
+          "only_one": 42,
+          "only_two": 78,
+          "two": 165
+        },
+        "split": {
+          "one": 229,
+          "only_one": 47,
+          "only_two": 42,
+          "two": 224
+        }
+      },
+      "multi": {
+        "both": {
+          "one": 278,
+          "only_one": 22,
+          "only_two": 24,
+          "two": 280
+        },
+        "bridge": {
+          "one": 8,
+          "only_one": 5,
+          "only_two": 5,
+          "two": 8
+        },
+        "detected": {
+          "one": 344,
+          "only_one": 4,
+          "only_two": 6,
+          "two": 346
+        },
+        "inside_parent": {
+          "one": 103,
+          "only_one": 69,
+          "only_two": 10,
+          "two": 44
+        },
+        "located": {
+          "one": 176,
+          "only_one": 47,
+          "only_two": 56,
+          "two": 185
+        },
+        "split": {
+          "one": 243,
+          "only_one": 39,
+          "only_two": 42,
+          "two": 246
+        }
+      },
+      "noise": {
+        "both": {
+          "one": 279,
+          "only_one": 22,
+          "only_two": 25,
+          "two": 282
+        },
+        "bridge": {
+          "one": 44,
+          "only_one": 28,
+          "only_two": 5,
+          "two": 21
+        },
+        "detected": {
+          "one": 344,
+          "only_one": 4,
+          "only_two": 6,
+          "two": 346
+        },
+        "inside_parent": {
+          "one": 78,
+          "only_one": 58,
+          "only_two": 11,
+          "two": 31
+        },
+        "located": {
+          "one": 174,
+          "only_one": 32,
+          "only_two": 54,
+          "two": 196
+        },
+        "split": {
+          "one": 224,
+          "only_one": 29,
+          "only_two": 48,
+          "two": 243
+        }
+      },
+      "noise_mirror": {
+        "both": {
+          "one": 271,
+          "only_one": 28,
+          "only_two": 29,
+          "two": 272
+        },
+        "bridge": {
+          "one": 48,
+          "only_one": 30,
+          "only_two": 3,
+          "two": 21
+        },
+        "detected": {
+          "one": 346,
+          "only_one": 7,
+          "only_two": 8,
+          "two": 347
+        },
+        "inside_parent": {
+          "one": 71,
+          "only_one": 56,
+          "only_two": 10,
+          "two": 25
+        },
+        "located": {
+          "one": 110,
+          "only_one": 33,
+          "only_two": 81,
+          "two": 158
+        },
+        "split": {
+          "one": 203,
+          "only_one": 40,
+          "only_two": 54,
+          "two": 217
+        }
+      },
+      "noise_uniform": {
+        "both": {
+          "one": 312,
+          "only_one": 9,
+          "only_two": 12,
+          "two": 315
+        },
+        "bridge": {
+          "one": 58,
+          "only_one": 33,
+          "only_two": 11,
+          "two": 36
+        },
+        "detected": {
+          "one": 352,
+          "only_one": 3,
+          "only_two": 6,
+          "two": 355
+        },
+        "inside_parent": {
+          "one": 84,
+          "only_one": 58,
+          "only_two": 10,
+          "two": 36
+        },
+        "located": {
+          "one": 139,
+          "only_one": 30,
+          "only_two": 78,
+          "two": 187
+        },
+        "split": {
+          "one": 216,
+          "only_one": 36,
+          "only_two": 57,
+          "two": 237
+        }
+      },
+      "peaks": {
+        "both": {
+          "one": 263,
+          "only_one": 29,
+          "only_two": 25,
+          "two": 259
+        },
+        "bridge": {
+          "one": 4,
+          "only_one": 1,
+          "only_two": 1,
+          "two": 4
+        },
+        "detected": {
+          "one": 339,
+          "only_one": 7,
+          "only_two": 7,
+          "two": 339
+        },
+        "inside_parent": {
+          "one": 103,
+          "only_one": 69,
+          "only_two": 10,
+          "two": 44
+        },
+        "located": {
+          "one": 197,
+          "only_one": 42,
+          "only_two": 42,
+          "two": 197
+        },
+        "split": {
+          "one": 254,
+          "only_one": 32,
+          "only_two": 28,
+          "two": 250
+        }
+      },
+      "ten": {
+        "both": {
+          "one": 271,
+          "only_one": 21,
+          "only_two": 22,
+          "two": 272
+        },
+        "bridge": {
+          "one": 24,
+          "only_one": 16,
+          "only_two": 13,
+          "two": 21
+        },
+        "detected": {
+          "one": 343,
+          "only_one": 5,
+          "only_two": 9,
+          "two": 347
+        },
+        "inside_parent": {
+          "one": 93,
+          "only_one": 67,
+          "only_two": 5,
+          "two": 31
+        },
+        "located": {
+          "one": 174,
+          "only_one": 33,
+          "only_two": 45,
+          "two": 186
+        },
+        "split": {
+          "one": 229,
+          "only_one": 35,
+          "only_two": 37,
+          "two": 231
+        }
+      },
+      "ten_mirror": {
+        "both": {
+          "one": 260,
+          "only_one": 26,
+          "only_two": 30,
+          "two": 264
+        },
+        "bridge": {
+          "one": 27,
+          "only_one": 17,
+          "only_two": 12,
+          "two": 22
+        },
+        "detected": {
+          "one": 345,
+          "only_one": 8,
+          "only_two": 9,
+          "two": 346
+        },
+        "inside_parent": {
+          "one": 84,
+          "only_one": 66,
+          "only_two": 5,
+          "two": 23
+        },
+        "located": {
+          "one": 111,
+          "only_one": 32,
+          "only_two": 76,
+          "two": 155
+        },
+        "split": {
+          "one": 209,
+          "only_one": 48,
+          "only_two": 48,
+          "two": 209
+        }
+      },
+      "ten_uniform": {
+        "both": {
+          "one": 312,
+          "only_one": 9,
+          "only_two": 12,
+          "two": 315
+        },
+        "bridge": {
+          "one": 49,
+          "only_one": 30,
+          "only_two": 13,
+          "two": 32
+        },
+        "detected": {
+          "one": 352,
+          "only_one": 3,
+          "only_two": 6,
+          "two": 355
+        },
+        "inside_parent": {
+          "one": 96,
+          "only_one": 67,
+          "only_two": 9,
+          "two": 38
+        },
+        "located": {
+          "one": 146,
+          "only_one": 37,
+          "only_two": 78,
+          "two": 187
+        },
+        "split": {
+          "one": 225,
+          "only_one": 39,
+          "only_two": 54,
+          "two": 240
+        }
+      },
+      "uniform": {
+        "both": {
+          "one": 313,
+          "only_one": 9,
+          "only_two": 11,
+          "two": 315
+        },
+        "bridge": {
+          "one": 21,
+          "only_one": 14,
+          "only_two": 5,
+          "two": 12
+        },
+        "detected": {
+          "one": 350,
+          "only_one": 4,
+          "only_two": 7,
+          "two": 353
+        },
+        "inside_parent": {
+          "one": 122,
+          "only_one": 77,
+          "only_two": 11,
+          "two": 56
+        },
+        "located": {
+          "one": 179,
+          "only_one": 36,
+          "only_two": 66,
+          "two": 209
+        },
+        "split": {
+          "one": 272,
+          "only_one": 28,
+          "only_two": 32,
+          "two": 276
+        }
+      },
+      "uniform_multi": {
+        "both": {
+          "one": 313,
+          "only_one": 9,
+          "only_two": 11,
+          "two": 315
+        },
+        "bridge": {
+          "one": 21,
+          "only_one": 14,
+          "only_two": 5,
+          "two": 12
+        },
+        "detected": {
+          "one": 350,
+          "only_one": 4,
+          "only_two": 7,
+          "two": 353
+        },
+        "inside_parent": {
+          "one": 122,
+          "only_one": 77,
+          "only_two": 11,
+          "two": 56
+        },
+        "located": {
+          "one": 179,
+          "only_one": 36,
+          "only_two": 66,
+          "two": 209
+        },
+        "split": {
+          "one": 272,
+          "only_one": 28,
+          "only_two": 32,
+          "two": 276
+        }
+      }
+    },
+    "june_b2": {
+      "grown": {
+        "both": {
+          "one": 316,
+          "only_one": 14,
+          "only_two": 11,
+          "two": 313
+        },
+        "bridge": {
+          "one": 137,
+          "only_one": 82,
+          "only_two": 10,
+          "two": 65
+        },
+        "detected": {
+          "one": 353,
+          "only_one": 5,
+          "only_two": 7,
+          "two": 355
+        },
+        "inside_parent": {
+          "one": 0,
+          "only_one": 0,
+          "only_two": 0,
+          "two": 0
+        },
+        "located": {
+          "one": 88,
+          "only_one": 23,
+          "only_two": 96,
+          "two": 161
+        },
+        "split": {
+          "one": 118,
+          "only_one": 32,
+          "only_two": 95,
+          "two": 181
+        }
+      },
+      "mirror": {
+        "both": {
+          "one": 249,
+          "only_one": 43,
+          "only_two": 38,
+          "two": 244
+        },
+        "bridge": {
+          "one": 6,
+          "only_one": 4,
+          "only_two": 1,
+          "two": 3
+        },
+        "detected": {
+          "one": 342,
+          "only_one": 10,
+          "only_two": 12,
+          "two": 344
+        },
+        "inside_parent": {
+          "one": 88,
+          "only_one": 67,
+          "only_two": 12,
+          "two": 33
+        },
+        "located": {
+          "one": 121,
+          "only_one": 45,
+          "only_two": 76,
+          "two": 152
+        },
+        "split": {
+          "one": 231,
+          "only_one": 50,
+          "only_two": 45,
+          "two": 226
+        }
+      },
+      "mirror_multi": {
+        "both": {
+          "one": 266,
+          "only_one": 35,
+          "only_two": 31,
+          "two": 262
+        },
+        "bridge": {
+          "one": 9,
+          "only_one": 7,
+          "only_two": 2,
+          "two": 4
+        },
+        "detected": {
+          "one": 346,
+          "only_one": 9,
+          "only_two": 12,
+          "two": 349
+        },
+        "inside_parent": {
+          "one": 88,
+          "only_one": 67,
+          "only_two": 12,
+          "two": 33
+        },
+        "located": {
+          "one": 122,
+          "only_one": 41,
+          "only_two": 78,
+          "two": 159
+        },
+        "split": {
+          "one": 227,
+          "only_one": 51,
+          "only_two": 48,
+          "two": 224
+        }
+      },
+      "multi": {
+        "both": {
+          "one": 285,
+          "only_one": 27,
+          "only_two": 22,
+          "two": 280
+        },
+        "bridge": {
+          "one": 6,
+          "only_one": 4,
+          "only_two": 3,
+          "two": 5
+        },
+        "detected": {
+          "one": 348,
+          "only_one": 11,
+          "only_two": 8,
+          "two": 345
+        },
+        "inside_parent": {
+          "one": 104,
+          "only_one": 69,
+          "only_two": 9,
+          "two": 44
+        },
+        "located": {
+          "one": 184,
+          "only_one": 51,
+          "only_two": 51,
+          "two": 184
+        },
+        "split": {
+          "one": 251,
+          "only_one": 42,
+          "only_two": 40,
+          "two": 249
+        }
+      },
+      "noise": {
+        "both": {
+          "one": 282,
+          "only_one": 24,
+          "only_two": 20,
+          "two": 278
+        },
+        "bridge": {
+          "one": 42,
+          "only_one": 25,
+          "only_two": 4,
+          "two": 21
+        },
+        "detected": {
+          "one": 350,
+          "only_one": 11,
+          "only_two": 8,
+          "two": 347
+        },
+        "inside_parent": {
+          "one": 79,
+          "only_one": 57,
+          "only_two": 7,
+          "two": 29
+        },
+        "located": {
+          "one": 177,
+          "only_one": 33,
+          "only_two": 49,
+          "two": 193
+        },
+        "split": {
+          "one": 226,
+          "only_one": 36,
+          "only_two": 45,
+          "two": 235
+        }
+      },
+      "noise_mirror": {
+        "both": {
+          "one": 280,
+          "only_one": 32,
+          "only_two": 22,
+          "two": 270
+        },
+        "bridge": {
+          "one": 46,
+          "only_one": 31,
+          "only_two": 4,
+          "two": 19
+        },
+        "detected": {
+          "one": 349,
+          "only_one": 10,
+          "only_two": 10,
+          "two": 349
+        },
+        "inside_parent": {
+          "one": 71,
+          "only_one": 53,
+          "only_two": 8,
+          "two": 26
+        },
+        "located": {
+          "one": 105,
+          "only_one": 36,
+          "only_two": 79,
+          "two": 148
+        },
+        "split": {
+          "one": 212,
+          "only_one": 49,
+          "only_two": 52,
+          "two": 215
+        }
+      },
+      "noise_uniform": {
+        "both": {
+          "one": 315,
+          "only_one": 15,
+          "only_two": 11,
+          "two": 311
+        },
+        "bridge": {
+          "one": 55,
+          "only_one": 34,
+          "only_two": 12,
+          "two": 33
+        },
+        "detected": {
+          "one": 353,
+          "only_one": 5,
+          "only_two": 7,
+          "two": 355
+        },
+        "inside_parent": {
+          "one": 83,
+          "only_one": 59,
+          "only_two": 10,
+          "two": 34
+        },
+        "located": {
+          "one": 128,
+          "only_one": 28,
+          "only_two": 85,
+          "two": 185
+        },
+        "split": {
+          "one": 213,
+          "only_one": 45,
+          "only_two": 61,
+          "two": 229
+        }
+      },
+      "peaks": {
+        "both": {
+          "one": 275,
+          "only_one": 30,
+          "only_two": 23,
+          "two": 268
+        },
+        "bridge": {
+          "one": 3,
+          "only_one": 1,
+          "only_two": 2,
+          "two": 4
+        },
+        "detected": {
+          "one": 343,
+          "only_one": 11,
+          "only_two": 8,
+          "two": 340
+        },
+        "inside_parent": {
+          "one": 104,
+          "only_one": 69,
+          "only_two": 9,
+          "two": 44
+        },
+        "located": {
+          "one": 202,
+          "only_one": 50,
+          "only_two": 43,
+          "two": 195
+        },
+        "split": {
+          "one": 265,
+          "only_one": 37,
+          "only_two": 29,
+          "two": 257
+        }
+      },
+      "ten": {
+        "both": {
+          "one": 276,
+          "only_one": 22,
+          "only_two": 17,
+          "two": 271
+        },
+        "bridge": {
+          "one": 27,
+          "only_one": 16,
+          "only_two": 8,
+          "two": 19
+        },
+        "detected": {
+          "one": 345,
+          "only_one": 7,
+          "only_two": 11,
+          "two": 349
+        },
+        "inside_parent": {
+          "one": 88,
+          "only_one": 62,
+          "only_two": 4,
+          "two": 30
+        },
+        "located": {
+          "one": 172,
+          "only_one": 35,
+          "only_two": 38,
+          "two": 175
+        },
+        "split": {
+          "one": 227,
+          "only_one": 38,
+          "only_two": 34,
+          "two": 223
+        }
+      },
+      "ten_mirror": {
+        "both": {
+          "one": 266,
+          "only_one": 31,
+          "only_two": 24,
+          "two": 259
+        },
+        "bridge": {
+          "one": 29,
+          "only_one": 18,
+          "only_two": 7,
+          "two": 18
+        },
+        "detected": {
+          "one": 348,
+          "only_one": 11,
+          "only_two": 8,
+          "two": 345
+        },
+        "inside_parent": {
+          "one": 79,
+          "only_one": 57,
+          "only_two": 4,
+          "two": 26
+        },
+        "located": {
+          "one": 104,
+          "only_one": 33,
+          "only_two": 72,
+          "two": 143
+        },
+        "split": {
+          "one": 210,
+          "only_one": 50,
+          "only_two": 42,
+          "two": 202
+        }
+      },
+      "ten_uniform": {
+        "both": {
+          "one": 315,
+          "only_one": 15,
+          "only_two": 11,
+          "two": 311
+        },
+        "bridge": {
+          "one": 50,
+          "only_one": 33,
+          "only_two": 12,
+          "two": 29
+        },
+        "detected": {
+          "one": 353,
+          "only_one": 5,
+          "only_two": 7,
+          "two": 355
+        },
+        "inside_parent": {
+          "one": 93,
+          "only_one": 63,
+          "only_two": 8,
+          "two": 38
+        },
+        "located": {
+          "one": 136,
+          "only_one": 30,
+          "only_two": 78,
+          "two": 184
+        },
+        "split": {
+          "one": 221,
+          "only_one": 45,
+          "only_two": 55,
+          "two": 231
+        }
+      },
+      "uniform": {
+        "both": {
+          "one": 315,
+          "only_one": 15,
+          "only_two": 10,
+          "two": 310
+        },
+        "bridge": {
+          "one": 17,
+          "only_one": 11,
+          "only_two": 5,
+          "two": 11
+        },
+        "detected": {
+          "one": 351,
+          "only_one": 6,
+          "only_two": 8,
+          "two": 353
+        },
+        "inside_parent": {
+          "one": 121,
+          "only_one": 76,
+          "only_two": 9,
+          "two": 54
+        },
+        "located": {
+          "one": 170,
+          "only_one": 42,
+          "only_two": 74,
+          "two": 202
+        },
+        "split": {
+          "one": 271,
+          "only_one": 34,
+          "only_two": 35,
+          "two": 272
+        }
+      },
+      "uniform_multi": {
+        "both": {
+          "one": 315,
+          "only_one": 15,
+          "only_two": 10,
+          "two": 310
+        },
+        "bridge": {
+          "one": 17,
+          "only_one": 11,
+          "only_two": 5,
+          "two": 11
+        },
+        "detected": {
+          "one": 351,
+          "only_one": 6,
+          "only_two": 8,
+          "two": 353
+        },
+        "inside_parent": {
+          "one": 121,
+          "only_one": 76,
+          "only_two": 9,
+          "two": 54
+        },
+        "located": {
+          "one": 170,
+          "only_one": 42,
+          "only_two": 74,
+          "two": 202
+        },
+        "split": {
+          "one": 271,
+          "only_one": 34,
+          "only_two": 35,
+          "two": 272
+        }
+      }
+    }
+  },
+  "inputs": {
+    "trials/000/april_b/natural_one.npz": "438b09678341c5058af67051ebe662bf10508fcf1f1535d1f395d0db132bc496",
+    "trials/000/april_b/natural_two.npz": "df33ef9e79bb5c9390ecfba61eca9643deb688e22363d8bb511a5c3efb714506",
+    "trials/000/june_b2/natural_one.npz": "3e063f6c5b1769cccd55c0806f36824c8e4e158fade759ae0e24216bd57236db",
+    "trials/000/june_b2/natural_two.npz": "662cae414bf529918258032a0348f5d28daac2b75b6abc5adfe6fdc1d6656303",
+    "trials/010/april_b/natural_one.npz": "bf11a5a106ab037f233c2a2d95b78d871cd699957f5cc7e0cc7d4452812a6880",
+    "trials/010/april_b/natural_two.npz": "1b8cf1635fc784d64288748d90e964e72713b7d5c780f0266394c0a9c13de911",
+    "trials/010/june_b2/natural_one.npz": "c51ace7bd4ca3cf51c6dda9f1a5b08670a9d5d24a153dfe4e7feaa1abd116aff",
+    "trials/010/june_b2/natural_two.npz": "4f311d637e9e3fd2c545ced46d0bc3e72da0aa68ab86216833958847742ac5c0",
+    "trials/020/april_b/natural_one.npz": "c3fc73e161bee47e1b6d7c2eb9543243a66ebc228c35b7e8c400a53a8812640e",
+    "trials/020/april_b/natural_two.npz": "561f6898841f27d02d014efb37c044ac56dabf41feff730bddd054a02d4c5a3b",
+    "trials/020/june_b2/natural_one.npz": "a6c52ecb114b38e48a65a63eae06ab66a40a0e81f5634da9f2c5dda9aadb8aa0",
+    "trials/020/june_b2/natural_two.npz": "37a5b17e4ac20ea0ef19f82357f4ab065e81e49eaa2ffed893a9b8bd0c501a27",
+    "trials/030/april_b/natural_one.npz": "498f8e2d18f8966e27f47fe28463a7b9b01439b99a96e6924618a1a4f08c808e",
+    "trials/030/april_b/natural_two.npz": "bd765d50fa3c5ca024feaea5204fb43cf81416190979687e8cf834ffd3c316e7",
+    "trials/030/june_b2/natural_one.npz": "278bfc861feff6d3245ae0f9c8cca169bf8ab2c5665bfad3c497f68031f7f117",
+    "trials/030/june_b2/natural_two.npz": "f515dbe852fe2707877ec51e65c8812bd93f0c3b530791f58982762a9d092a56",
+    "trials/040/april_b/natural_one.npz": "b00d6f966fa8e60538042c83dc329c707d8af0afb01398b63b8eb0b8c074f99a",
+    "trials/040/april_b/natural_two.npz": "0969e5644b02dae8ca433e0e2e533c1ef2f6b132356c1b6cda6e569aa8db774e",
+    "trials/040/june_b2/natural_one.npz": "82f31d0fa347aea62ec3d9ea8eee8ee7367b18d2093efa4f4b3d978349f3009b",
+    "trials/040/june_b2/natural_two.npz": "b21c1303ab08ec0acd920d1322df914fd8cc0d797c6bd3f7741f013fddaf7ec8",
+    "trials/050/april_b/natural_one.npz": "cfbe75858b3d3bf586cfb1d948d7363da3429d07c4cc9e7b79fbf5865ace5cfb",
+    "trials/050/april_b/natural_two.npz": "b370268aa8e5e0b392c71b74021488c06092feb3bdce335bf62d17d1954b732a",
+    "trials/050/june_b2/natural_one.npz": "0356f7779535745c57ade2d52604594dd21af00e19c8f01ca3057c018901be40",
+    "trials/050/june_b2/natural_two.npz": "5998e55b8b65a77df8e2aedf7e93501ade0b9b6795483a993a3b01eefc8cd5c8",
+    "trials/060/april_b/natural_one.npz": "2e8cf2d73f0436273f9ce0382feea6073486a44a7502d079acb42e0459627d64",
+    "trials/060/april_b/natural_two.npz": "a2eeea18c1682929980aac9c4a1c7699a6496c95bf8d0ff4cf15560732b25096",
+    "trials/060/june_b2/natural_one.npz": "d3da9b01195bce771b5eaf156d7a76f65445a76996729e241dc119f5bd2c4c33",
+    "trials/060/june_b2/natural_two.npz": "ff3e445f8036c1004fa1583eee336d3743c5921062787c4be0f1f0486eff27d2",
+    "trials/070/april_b/natural_one.npz": "20086740d65c7ffc89b633b9770a4c5ed591233c2ea788dd6cf0168e946e0d88",
+    "trials/070/april_b/natural_two.npz": "876bb84e2eb33dd0095d0228490937d44a9f89ef728af8321cfc3e38bd903298",
+    "trials/070/june_b2/natural_one.npz": "650b24859838a92780a2fef63eee57a02d47d9a4332a516f3a75373b5db11443",
+    "trials/070/june_b2/natural_two.npz": "546a168a5171fd47ee4b3ee2de6ce26e05e11a58a146d70beaecc38832e17e67",
+    "trials/080/april_b/natural_one.npz": "487f147d8e2eb53746d0252ada5ac9ab3db90706a5edfdb8d1552e22ff5b864a",
+    "trials/080/april_b/natural_two.npz": "fb5f12207f2d23059492c140e41e13b2b4865c7101e5979e291597c2f66b6fcc",
+    "trials/080/june_b2/natural_one.npz": "3779bbd3f9262de93de087b041178cf000a9dde749c8af58197348492dc93664",
+    "trials/080/june_b2/natural_two.npz": "0f7b52671351cb2f4e83a1d2cdbecac799868e8e0d7243394499ade087ab6bfa",
+    "trials/090/april_b/natural_one.npz": "12c1f7033832765e26e320bac677435fc5fe9514f3b6aa2f5df15e10d657bee7",
+    "trials/090/april_b/natural_two.npz": "0439685448c3d7b41ebe5194b07f007b9e6cab0d6ac3345a8726e8abfabb13ab",
+    "trials/090/june_b2/natural_one.npz": "c65de42d467040c2527a47f4487becfab57b51ce3d011fe1040060d03ead33f8",
+    "trials/090/june_b2/natural_two.npz": "ec14e9842f2fc41a21fa940297c853c9bf5682d479ff8bc10c7ea5c29ffecaa8",
+    "trials/100/april_b/natural_one.npz": "fcc7e707142f68e3969ba7648a13d69d930ff189b46c606173e1b1e5a379333b",
+    "trials/100/april_b/natural_two.npz": "5bda67c3b0e1716a4a3a06eda412c1d9c47fd15b2fe954644506a4c98d61392b",
+    "trials/100/june_b2/natural_one.npz": "414e350a998ba316f582e208b009cdeada718fbb2a6c2ea62b411cb3fc18b044",
+    "trials/100/june_b2/natural_two.npz": "2e45656adb62f3b42b6a4a4e85b598b96c5cf8c240b24b502ed06fbb12026a7b",
+    "trials/110/april_b/natural_one.npz": "62fc5dbc5c3596b1c22e41d2b9a64fbb0de9bcab7a09fcbfb17b7ace182eb81e",
+    "trials/110/april_b/natural_two.npz": "e4e2ee2ad03928bb000941971968e1837a06f6905e6ed107f585864cf2b35bb6",
+    "trials/110/june_b2/natural_one.npz": "364b174526958ae5087a3741a8c5c47b17c2072484e83aa0472ff72b29cc8187",
+    "trials/110/june_b2/natural_two.npz": "18b42fc2893fd28837bb31a96ff8773852d73c1e02a32009a9c84c17213b9085",
+    "trials/120/april_b/natural_one.npz": "967f536dde5c13b67e97b1eec7b91d974afaf10c883d7a7a324c44075f683dd2",
+    "trials/120/april_b/natural_two.npz": "66884b62e8de771dac1642b964ba8b0e799bd87944cd5c5cfbb27ce43393f8d5",
+    "trials/120/june_b2/natural_one.npz": "32dd555462204f60df0629ba33fefa174ee9e634d44fde977c8dbc69c6656d09",
+    "trials/120/june_b2/natural_two.npz": "d01c9fa592c7118a40f8ae19bf3f114309f13e589e1b8c3f2ab2991451a3b21c",
+    "trials/130/april_b/natural_one.npz": "fad77a7c7ef9bbbca653d96bfdafddd53fabfe6c9a1b2847a5ef60e4c45bafa7",
+    "trials/130/april_b/natural_two.npz": "a35438c5a7de6235771506ac4b70306b610edafdaf7e37bf8fbfee2bfd30bc9f",
+    "trials/130/june_b2/natural_one.npz": "a6b1c80d51d77d244430312c76a8c9351b8660c7f6ab3b4cf40503d7c5d45088",
+    "trials/130/june_b2/natural_two.npz": "a55d34b302fca9d413cc7fe599e78a45fe75391d6d8c03482b733302e5b5251c",
+    "trials/140/april_b/natural_one.npz": "4f83829e77a796fe760f844a187a2566c7f2411eb955c5a6034bb7df14ab969e",
+    "trials/140/april_b/natural_two.npz": "b909822ff4de3f7eb01388f8f1475b6121b9f2a0e59d7e76d365161d63024e19",
+    "trials/140/june_b2/natural_one.npz": "cbc5b93d268669d4c8d8365d7fb46869f6b8aba2c29421eafc60dc7d3f903db2",
+    "trials/140/june_b2/natural_two.npz": "a655fa6e1358116c2c00daf5c1b0a977568f150b9e4bd02709d37ca6c27d1ff6",
+    "trials/150/april_b/natural_one.npz": "b5552b28c2707536027ecbbaa11c4a28e7cf992bbc06b839844e87254fff5504",
+    "trials/150/april_b/natural_two.npz": "29f778fcfb1452f48971b92836a600a73a0ee631531a6f31b9e0276f9c0084af",
+    "trials/150/june_b2/natural_one.npz": "55aad8c83b411be848c276e318e5cf7c3307349307cceee627492b85d10e8fb2",
+    "trials/150/june_b2/natural_two.npz": "fa7b369b499af1fa2bedd3845bb5d863ff64189080c96d1171ae8f8e4097272c",
+    "trials/160/april_b/natural_one.npz": "436c79f10534283ac686fb7d5a7ccbce3c668f98d846261911a5ee49f505275b",
+    "trials/160/april_b/natural_two.npz": "3b12e9dd893c6fa7997a8d5572f144c2c64a7c1271a91575f5b7614c3d09f8ca",
+    "trials/160/june_b2/natural_one.npz": "f78c0f81b83562d567d14eaa193470c6c1c5e1864c08c09dac1030d3be398c8f",
+    "trials/160/june_b2/natural_two.npz": "445f4990e532c61eb132da18bfab58c15506f1a5c30479217b9dbb99c10f68aa",
+    "trials/170/april_b/natural_one.npz": "d6fb96081a25bace7d3639a3313b5f7b208210e05ca0a9aad1d5a61f74ee49af",
+    "trials/170/april_b/natural_two.npz": "308ae11fdb2cc960e20d7fc4fe94584ba3b9577e276d15179c8c2442a90640d0",
+    "trials/170/june_b2/natural_one.npz": "cdd0d63fd57b749dd8f2d154ec9e1f6bfc142b80f0569920d302f048609c9194",
+    "trials/170/june_b2/natural_two.npz": "500b2551b342eb401b82786d096823987024187aed95e1af92360d4fcfc464db",
+    "trials/180/april_b/natural_one.npz": "e2d2c0851251680fff1ba0f9e898787542ba30eecb63ad5cfc5a4126dd904b0a",
+    "trials/180/april_b/natural_two.npz": "6a60a3a513125116e701fa299fbe1cb4e66ae268f4c76476a6767ed774c634b8",
+    "trials/180/june_b2/natural_one.npz": "c5ddde10bfbcc8e750a0b38654f03066941aadb6566e0b58b6afd1378f6b70f4",
+    "trials/180/june_b2/natural_two.npz": "277e3adc93ac383dc7e5003840b77f439fc13bd56681ffa5f49b6ad563e77987",
+    "trials/190/april_b/natural_one.npz": "25e7951b21611ae06fe743a3114856fcd3df1f33ae27213ed4f96a4fe385fcc7",
+    "trials/190/april_b/natural_two.npz": "58e6a5d677036c3bf7a61a1cf5797f23c4605ceb73eb3b0b1a32f78668fe65c6",
+    "trials/190/june_b2/natural_one.npz": "0a317fe6623e89b8bc87a012107569e2c13d2a20815c59da5905b5942a62d7ac",
+    "trials/190/june_b2/natural_two.npz": "53c32724b5b23d8f3e3b56e7f77056840e59c21849f1e986edb4e2ccb5debe43",
+    "trials/200/april_b/natural_one.npz": "e2763ccb5a41b7ed0279b6d426b3b1b369d118c99f3ceebf9b8b9abe271c8450",
+    "trials/200/april_b/natural_two.npz": "a54375f50b1fc36403a62687b1ad8d4ebad4aa8096f94afc27bfefaae74dd540",
+    "trials/200/june_b2/natural_one.npz": "26d6b4dcda99ec352d453cd39a076172d6dae89d5b703df101b4f4cc86b5754c",
+    "trials/200/june_b2/natural_two.npz": "94d61a1b0973ea7e8f729659927c20013d4c89b73617323e6dce4a82344df172",
+    "trials/210/april_b/natural_one.npz": "c37b2e3208e7a02922f4d9bf382691ceccda675c94f3a9bc6d72afa81135e454",
+    "trials/210/april_b/natural_two.npz": "8a46099578d2d131434bbc15b7ac60f2a8c84980503f3d5c988a23479e539105",
+    "trials/210/june_b2/natural_one.npz": "d16393b7a0a9bab4c04b8f6a97c09880634b105fe2a59be03ee0ee95a9cd8dab",
+    "trials/210/june_b2/natural_two.npz": "6a075311ad48b3f47d98c2d9f0e363e9a4e2c1583e55b57b60df031fabdfc2dc",
+    "trials/220/april_b/natural_one.npz": "b560bb850f88c5fb1fc59c5558d02d57abc1777c9973a614c1a17f0ce4a149d4",
+    "trials/220/april_b/natural_two.npz": "3011b92e9ad918dd27816ec54bce7bea7589e0f6782977ca6cc5621000e8e065",
+    "trials/220/june_b2/natural_one.npz": "7097d2cafbe3b1e2563d1fd2b3a9ae86c16bc532237024e50cf0813a1dcf0f00",
+    "trials/220/june_b2/natural_two.npz": "00846cec0b2b2f5b93f363880265887d3ab5f6f72706f53807665a6f119a24d1",
+    "trials/230/april_b/natural_one.npz": "2a5c0ec0af3f5efbe07fa570a05e3bce93d7989067d4b5934ad8c01f4cd25d13",
+    "trials/230/april_b/natural_two.npz": "901c797c9486783b3575d1b8d87624f22e0c0345fead66893f8a141b88b976b5",
+    "trials/230/june_b2/natural_one.npz": "6fd5c3aca56b36a5d847db6887cd486f2429158059db8da8c42f0f7d1e7a8bca",
+    "trials/230/june_b2/natural_two.npz": "8a9f7e0fcabfadf43ea047577eb203c44fb71b8bb8ea9e57727e609ae54b271a",
+    "trials/240/april_b/natural_one.npz": "83c7e2fd44de7ce2ddc738e142c8d30bebe6cde353d9631d0fea3f5b38c0f8e4",
+    "trials/240/april_b/natural_two.npz": "ae782ca488d43f0a4b2e87925f4f7d25a6c37b37886cb71a775ad1b558831b0f",
+    "trials/240/june_b2/natural_one.npz": "6c40ccfe563374e8efce4fca8b5605bdfec12f438bc91620174ccbb0c8337830",
+    "trials/240/june_b2/natural_two.npz": "cf9cffc4efdcb156d7fdaf9e3c5fb85d08ae23d898f641852c89eb4f685e6b70",
+    "trials/250/april_b/natural_one.npz": "b3c0cc8c1e6ca9024166a865807b4d2651574f2d5cd3b4b0663c43b9ec2d024c",
+    "trials/250/april_b/natural_two.npz": "9ca762b468f3ca306b65aff52157914e45139ce6688c8250b8e2cc459b417379",
+    "trials/250/june_b2/natural_one.npz": "92f1e5f85c7b641a05607c4a6850ab15f5dff98add61932eff51ab6a16ad3f0e",
+    "trials/250/june_b2/natural_two.npz": "509027b5f8bf5994c9f238493bd39d0a287e75bd5aea26e3889afe7c517ed96d",
+    "trials/260/april_b/natural_one.npz": "9611ec659e721109033cea88ad1ae5353b42f3854348a1c3fa699f61a084601d",
+    "trials/260/april_b/natural_two.npz": "427d28521fdd18dc5c1042667c881d80cbf2a0b3132ca7e5b2492ec011d88992",
+    "trials/260/june_b2/natural_one.npz": "a9468163c7f2e314f42dded2d9fb33107022f87c6eeeaf9893e3a6c2251c7732",
+    "trials/260/june_b2/natural_two.npz": "52b21fd80d629f63656a33c5d7e5052a183d31ce2ebcbba06d449ef7b32fb8e2",
+    "trials/270/april_b/natural_one.npz": "f254eaf5bdf991a3de58d8e620736c231febbe4375d75339d312c275a220f113",
+    "trials/270/april_b/natural_two.npz": "73b5e63748e6ce0799d89df09dceb9c0d0cc2d0cd7e5e54f06b7505dabd5fb9e",
+    "trials/270/june_b2/natural_one.npz": "3581c7c376f9398d7bc822754ea3ff28a1ff5ed953b4e0e04c5170045055fa3b",
+    "trials/270/june_b2/natural_two.npz": "e1f68f7a3a03acffa16d4e7affe5d0c4ee98a0aaf8dedd0c5b7285b29e7929ca",
+    "trials/280/april_b/natural_one.npz": "284eb9621b0f4bb91864c79d0253735c24a3a106dc4204ca708bc0614922540d",
+    "trials/280/april_b/natural_two.npz": "c7cb977d6efe3fc7ad5d72e47d4a93133a1c5892295c7b295dc5200fae221de7",
+    "trials/280/june_b2/natural_one.npz": "1c3a89a8af5ebae2ffede5779bbe121519f382ed3f26be29fb0318043cf1aa53",
+    "trials/280/june_b2/natural_two.npz": "9e30f6716a2f4d134ec7b3159241d7e41dc16d52402d363ae584f48aa23684d5",
+    "trials/290/april_b/natural_one.npz": "ba6de857fb52ed651d5150ac6ee735a99350ab37718958498a1776e2193c87dd",
+    "trials/290/april_b/natural_two.npz": "6f0772fc76ddcffc94ec7c617532e14bd740aef5b41737d51886d9661650587b",
+    "trials/290/june_b2/natural_one.npz": "212527905dc53afa27707aa7e3969c46f86427ed935d6514ccc1f56d09945610",
+    "trials/290/june_b2/natural_two.npz": "a57c72ab8b72c68df4bbef65b6bc5c65ed6fc8e8cc4ce0aea81c5b995b82d3a6",
+    "trials/300/april_b/natural_one.npz": "2648653e12c15a722d8a1e336babb09ec7c73c2b8f88a5d07780799f3d96ad7f",
+    "trials/300/april_b/natural_two.npz": "0bc8c919be73b347f86fd7da5da01dc8413a5580d52a4ee3cabfc23b0609c8ca",
+    "trials/300/june_b2/natural_one.npz": "2be6208be5462bee030168b859ca4dc071303f4446d8ab61bbd389eef1bdb5da",
+    "trials/300/june_b2/natural_two.npz": "f3bd7ce056150538b01ba58314d85fa8d44ba4545a5b3b260946788474c55d61",
+    "trials/310/april_b/natural_one.npz": "bfe86415105f4217c61d65ef0d8b4463a515977f8859eef9c899147b5e7c407a",
+    "trials/310/april_b/natural_two.npz": "db4c4c4e29166b44005b273813f4e63bce0188e5e94435644bf962f8268ea9f6",
+    "trials/310/june_b2/natural_one.npz": "6f7ffe6b00554830637c503320dc5180abeaa2c56ab7a76cb7a876794f85a79b",
+    "trials/310/june_b2/natural_two.npz": "1e88cdf55bea9e39e225b295c729ca377db89b701ce8736e4998af7fc0af9a3f",
+    "trials/320/april_b/natural_one.npz": "c4a72cf466847293d79f6da0e23335796242d7f9fcab98ad970bb295b2d8e5f5",
+    "trials/320/april_b/natural_two.npz": "9a0a0a3e2d36bfb815489152f8c6f8684e9d438f4df196493d722c2a27984c2b",
+    "trials/320/june_b2/natural_one.npz": "0187627b200530ffb17e3147ad77389c5fe84e9cb5fecf53e60cf223cb04274e",
+    "trials/320/june_b2/natural_two.npz": "6573b732002eb8370e5d99f1f4d8c87a67ea5d9b6cb0e13483b3df08e91c3037",
+    "trials/330/april_b/natural_one.npz": "c1539de7e96a4633b082ea840a5a782bcd77afbee8409eecad2005d6f136e8ce",
+    "trials/330/april_b/natural_two.npz": "f3a8da7f7c1f4873ac76a606fdde72fa07f3a617913f9e9cf2d005559b72469c",
+    "trials/330/june_b2/natural_one.npz": "d76f4a71302c5ef7a3e6b950f1d92770ef71beb5930726d71d7dd3353916adb8",
+    "trials/330/june_b2/natural_two.npz": "fa16b094508e256050edc7d4046ec453659bb2b4293f9ff061601bf926487167",
+    "trials/340/april_b/natural_one.npz": "1167d464bb2ae7eddbab0f7659df72ba02eb3108a77d7b26f8ef683ac7464ce6",
+    "trials/340/april_b/natural_two.npz": "e746b73ecea2e96fb0851dd485e39260ea5ca40b2bc996cd525a502ccf10d725",
+    "trials/340/june_b2/natural_one.npz": "792256ba851f51763bae85f5f0c80823e8b8a6992f31b283eb8293b720b2a4b2",
+    "trials/340/june_b2/natural_two.npz": "42a8a6db6c3c1f7a17982472976df045685bf696460373d53c104c7c5d89327a",
+    "trials/350/april_b/natural_one.npz": "3b2218fa5407bb19c3729ed07344c0ef21b34696feb52129a4dd219835f59bc9",
+    "trials/350/april_b/natural_two.npz": "754f7ca662201d43a01fc0ab7a56377288cafa93cc7699e0f42c3a2d7dfaf12f",
+    "trials/350/june_b2/natural_one.npz": "8267a66867a75799f1eff44f02e762ea336123ad8bdb02c54bbf388a31966e3a",
+    "trials/350/june_b2/natural_two.npz": "90d72e5d2dc58783df5e9cdf37f16bbf1814937884b56da324397f68a84374e6",
+    "trials/360/april_b/natural_one.npz": "c64b5b22208ed50503759ffad573d2556d2405f859ec587fe8beacc4d4e86d4a",
+    "trials/360/april_b/natural_two.npz": "4c598b9bca3c2f513e7e31b6732199de83e3859d4de3da09da01dbb624df852c",
+    "trials/360/june_b2/natural_one.npz": "8f032b3133274be3df4e7aaa35ca29231e70260f372e93000ab88c0d0530be7a",
+    "trials/360/june_b2/natural_two.npz": "9a7b4deaf0e5f4345027e335c3a0950856485748be1bc33e16be11b1badb3520",
+    "trials/370/april_b/natural_one.npz": "568a3630adcdf145f6d703ed9ecf00c5c8fb3b3112a20d55801f74dc28e5041a",
+    "trials/370/april_b/natural_two.npz": "4768b48eadea463a2372b73551cbdaad1e515b5a9d0803f5e512db1c085a8d8d",
+    "trials/370/june_b2/natural_one.npz": "5e66b77de3557d163d9bd2e2f3d6cdea5ebc5a506c110d356c3cc9e782a91404",
+    "trials/370/june_b2/natural_two.npz": "b11d414df1e6f3724f45d55da4926e6322156b371fcb350f4502ad11e5d0c7ee",
+    "trials/380/april_b/natural_one.npz": "e724a139e808635371d78df6e5db2333b33f55e97b61a5b025aae913bea02cc7",
+    "trials/380/april_b/natural_two.npz": "c21112f87da175f336487c3f65cd7d302ed3eb52ee1f330b9455ad06d003d261",
+    "trials/380/june_b2/natural_one.npz": "5dc44ced9bac179550d1daf8ed056054be90dd4b43f572192023665040a81358",
+    "trials/380/june_b2/natural_two.npz": "70e11341a4083d8fa9381a731a10d77c775e00252e05107a38580b5416124754",
+    "trials/390/april_b/natural_one.npz": "dd13a3ce9cdb3d271c4dcd1f29c28d0219926c3a644f9e667295303bb495f2c6",
+    "trials/390/april_b/natural_two.npz": "911fc060c8525ae0ea1cf2b2e775dc70b6a750bd3d7a01e8c9e93bd5ce1a75f2",
+    "trials/390/june_b2/natural_one.npz": "5aad812088e12e61c95f31dc5247ede6c1667c452587341d438b320f8d5b770f",
+    "trials/390/june_b2/natural_two.npz": "b4b3ed6974e8c9ccc451764c9dc0b5dcabdfb6891a84838987a82c89919622f0"
+  },
+  "reference": "7dafb1ab8ea89ef259283278cfa6ce342b75d741eb34d880dbc25f79e2726515",
+  "stimuli": "e4ed5ddcf85072902701ebe5c07bf20cbbe5f562f2ffc6ce90ee69aa971112b0"
+}

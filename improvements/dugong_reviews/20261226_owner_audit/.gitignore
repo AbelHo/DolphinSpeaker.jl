@@ -1,0 +1,19 @@
+__pycache__/
+.ruff_cache/
+artifacts/
+
+# generated results: track only the page, small summary tables and receipts
+results/*
+!results/index.html
+!results/*.tsv
+!results/*.json
+# large tables
+results/interventions.tsv
+results/fused.tsv
+# per-candidate decisions, linked from the report
+!results/april_b/
+results/april_b/*
+!results/april_b/broad_decisions.tsv
+!results/june_b2/
+results/june_b2/*
+!results/june_b2/broad_decisions.tsv

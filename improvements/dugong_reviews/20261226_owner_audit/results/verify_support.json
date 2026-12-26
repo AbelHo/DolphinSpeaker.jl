@@ -1,0 +1,17 @@
+{
+  "masked": {
+    "corrected": {
+      "across_clip_auc": 30,
+      "edges_at_750_hz": 168,
+      "matched_pair_orderings": 30,
+      "natural_auc": 200
+    },
+    "masked": {
+      "across_clip_auc": 30,
+      "edges_at_750_hz": 1908,
+      "matched_pair_orderings": 30,
+      "natural_auc": 200
+    }
+  },
+  "oracle_cases": 42
+}

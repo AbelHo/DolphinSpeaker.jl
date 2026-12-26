@@ -1,0 +1,18 @@
+{
+  "design": "e9a8e21208b8040bc52947e2a4449e8aad14d885c9a21b2d474806c45a473d63",
+  "displaced_pairs": 4,
+  "exact_pairs": 2501,
+  "masks": "da8aaca47d46dc79591f387879f1fc4480b515a4d322b5f6dd292bd82cf99329",
+  "n": {
+    "all_singles": 3880,
+    "cost_april_b": 2643,
+    "cost_june_b2": 2643,
+    "fused": 2643,
+    "pairs_only": 2501,
+    "pooled_head": 2657,
+    "prefer_main": 2643,
+    "prefer_repeat": 2643,
+    "shifted": 2298
+  },
+  "pairs": "d9cbb40efd23bca3e6dbb88c0ddc032ba51e053236d0f026ce2c684de09b0008"
+}

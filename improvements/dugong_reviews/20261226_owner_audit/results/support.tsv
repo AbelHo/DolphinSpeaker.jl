@@ -1,0 +1,43 @@
+pool	queue	lines	metric	parents	any_chirp	any_trill	chirp_max	trill_max	trill_if_751	possible
+june_b2	score_peak	lead	joint	2814	744	214	744	214		False
+june_b2	R28	lead	joint	3240	760	217	760	217	217	True
+june_b2	all	lead	joint	10661	780	224	780	224	224	True
+june_b2	score_peak	lead	strict_joint	2814	694	211	694	211		False
+june_b2	R28	lead	strict_joint	3240	705	213	705	213		False
+june_b2	all	lead	strict_joint	10661	725	220	725	220		False
+june_b2	score_peak	lead	typed_joint	2814	713	205	713	205		False
+june_b2	R28	lead	typed_joint	3240	729	208	729	208		False
+june_b2	all	lead	typed_joint	10661	748	213	748	213		False
+june_b2	score_peak	members	joint	2814	755	224	753	223	223	True
+june_b2	R28	members	joint	3240	771	228	769	227	227	True
+june_b2	all	members	joint	10661	791	234	789	233	233	True
+june_b2	score_peak	members	strict_joint	2814	707	222	705	220		False
+june_b2	R28	members	strict_joint	3240	718	225	716	223		False
+june_b2	all	members	strict_joint	10661	738	231	736	229		False
+june_b2	score_peak	members	typed_joint	2814	722	214	720	213		False
+june_b2	R28	members	typed_joint	3240	738	218	736	217		False
+june_b2	all	members	typed_joint	10661	757	222	755	221	221	True
+april_b	score_peak	lead	joint	2766	739	211	739	211		False
+april_b	R28	lead	joint	3141	747	214	747	214		False
+april_b	all	lead	joint	8529	766	224	766	224	224	True
+april_b	score_peak	lead	strict_joint	2766	676	204	676	204		False
+april_b	R28	lead	strict_joint	3141	685	207	685	207		False
+april_b	all	lead	strict_joint	8529	704	217	704	217		False
+april_b	score_peak	lead	typed_joint	2766	714	201	714	201		False
+april_b	R28	lead	typed_joint	3141	722	204	722	204		False
+april_b	all	lead	typed_joint	8529	740	213	740	213		False
+april_b	score_peak	members	joint	2766	760	219	757	219	219	True
+april_b	R28	members	joint	3141	768	222	765	222	222	True
+april_b	all	members	joint	8529	788	232	785	232	232	True
+april_b	score_peak	members	strict_joint	2766	695	213	691	211		False
+april_b	R28	members	strict_joint	3141	704	216	700	214		False
+april_b	all	members	strict_joint	8529	724	226	720	224		False
+april_b	score_peak	members	typed_joint	2766	733	207	730	207		False
+april_b	R28	members	typed_joint	3141	741	210	738	210		False
+april_b	all	members	typed_joint	8529	759	219	756	219	219	True
+paired	R28	lead	joint	3880	774	227	774	227	227	True
+paired	R28	lead	strict_joint	3880	735	221	735	221		False
+paired	R28	lead	typed_joint	3880	752	221	752	221	221	True
+paired	R28	members	joint	3880	784	233	784	233	233	True
+paired	R28	members	strict_joint	3880	745	229	743	228		False
+paired	R28	members	typed_joint	3880	761	226	761	226	226	True

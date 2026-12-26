@@ -1,0 +1,45 @@
+{
+  "intervention_totals": 312,
+  "pools": {
+    "april_b": {
+      "count_pairs": 320,
+      "profiles": {
+        "conservative": 9740,
+        "equal_conservative": 9740,
+        "grown": 8529,
+        "mirror": 9712,
+        "mirror_multi": 9712,
+        "multi": 9712,
+        "noise": 8945,
+        "noise_mirror": 8945,
+        "noise_uniform": 8945,
+        "peaks": 9712,
+        "ten": 8846,
+        "ten_mirror": 8846,
+        "ten_uniform": 8846,
+        "uniform": 9712,
+        "uniform_multi": 9712
+      }
+    },
+    "june_b2": {
+      "count_pairs": 320,
+      "profiles": {
+        "conservative": 12150,
+        "equal_conservative": 12150,
+        "grown": 10661,
+        "mirror": 11933,
+        "mirror_multi": 11933,
+        "multi": 11933,
+        "noise": 11047,
+        "noise_mirror": 11047,
+        "noise_uniform": 11047,
+        "peaks": 11933,
+        "ten": 11002,
+        "ten_mirror": 11002,
+        "ten_uniform": 11002,
+        "uniform": 11933,
+        "uniform_multi": 11933
+      }
+    }
+  }
+}
