@@ -45,7 +45,7 @@ CUT = -2.1                                                            # listed f
 # chances of: neither, dugong, dolphin
 WHO = [("clearly a dugong", (0.10, 0.85, 0.05), "DUGONG"), ("a faint sound that is a dugong if anything", (0.85, 0.13, 0.02), "DUGONG"), ("clearly a dolphin", (0.02, 0.03, 0.95), "DOLPHIN"),
        ("a dolphin only three times as likely as a dugong", (0.10, 0.22, 0.68), "EITHER"), ("a dugong only a little more likely than a dolphin", (0.10, 0.50, 0.40), "EITHER"),
-       ("most likely neither, a dolphin if anything", (0.86, 0.02, 0.12), "OTHER"), ("surely one of the two, but which", (0.05, 0.45, 0.50), "EITHER"), ("a snap", (0.97, 0.02, 0.01), "OTHER")]
+       ("most likely neither, a dolphin if anything", (0.86, 0.02, 0.12), "OTHER"), ("either of the two, but most likely neither", (0.70, 0.13, 0.17), "OTHER"), ("surely one of the two, but which", (0.05, 0.45, 0.50), "EITHER"), ("a snap", (0.97, 0.02, 0.01), "OTHER")]
 TWICE = lambda pitch, pause=0.4: [line(1, 0.6, pitch), line(1.6 + pause, 0.6, pitch)]
 # lines, what each is taken for, whether they look like trills, the types listed
 NAMED = [("a chirp whose harmonic looks like a dolphin is one chirp", [line(1, 0.12, arch()), line(1, 0.12, arch(2))], "DUGONG DOLPHIN", 0, ["chirp"]),
@@ -56,10 +56,10 @@ NAMED = [("a chirp whose harmonic looks like a dolphin is one chirp", [line(1, 0
          ("what is neither is not listed", [line(1, 0.12, arch())], "OTHER", 0, [])]
 
 
-def named(lines, kind, trill):
+def named(lines, kind, trill, sure=0.95):
     n = len(lines)
     h = dict(start=np.array([(f[0] - 0.5) * decode.FRAME for f, _ in lines]), end=np.array([(f[-1] + 0.5) * decode.FRAME for f, _ in lines]), low=np.array([y.min() for _, y in lines]), high=np.array([y.max() for _, y in lines]))
-    return sorted(c["type"] for c in F2.calls(h, lines, np.array([getattr(N, k) for k in kind.split()]), np.zeros(n), np.full(n, bool(trill))))
+    return sorted(c["type"] for c in F2.calls(h, lines, np.array([getattr(N, k) for k in kind.split()]), np.zeros(n), np.full(n, bool(trill)), np.full(n, sure)))
 
 
 def heard(*groups):
@@ -112,6 +112,9 @@ if __name__ == "__main__":
         got = named(lines, kind, trill)
         bad += got != want
         print("ok  " if got == want else "BAD ", what, got)
+    hum = named([line(1, 1.5, 7700)], "DOLPHIN", 1, 0.6)
+    bad += hum != []
+    print("ok  " if hum == [] else "BAD ", "a level hum that could be a dolphin is a machine unless that is quite sure", hum)
     for what, sounds, want in GROUPS:
         got = around.dolphins(*heard(*sounds), np.zeros(sum(q[0] for q in sounds), bool))
         bad += got != want

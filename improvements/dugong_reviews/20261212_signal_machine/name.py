@@ -197,13 +197,12 @@ def odds(p):
 def who(p, cut):
     """What each voice is taken for, from its chances. cut: log-odds of a dugong call from which a voice is listed.
 
-    Listed is what is likely enough a dugong, and what is more likely than not one of the two animals. It is called a dugong if
-    that is at least MORE times as likely as a dolphin, a dolphin if that is at least MUCH times as likely as a dugong, else either.
-    The cut can be far below one half, because many real calls were never marked. For dolphins there is no such reason.
+    A dugong is what reaches the cut and is at least MORE times as likely a dugong as a dolphin. The cut can be far below one half, because
+    many real calls were never marked. For dolphins there is no such reason: everything else is listed only if it is more likely than not
+    one of the two animals. It is a dolphin if that is at least MUCH times as likely as a dugong, else either.
     """
     dugong, dolphin = p[:, 1], p[:, 2] if p.shape[1] > 2 else np.zeros(len(p))
-    listed = (odds(dugong) >= cut) | (odds(dugong + dolphin) >= max(cut, 0))
-    out = np.where(listed, np.where(dolphin >= MUCH * dugong, DOLPHIN, EITHER), OTHER)
+    out = np.where(odds(dugong + dolphin) >= max(cut, 0), np.where(dolphin >= MUCH * dugong, DOLPHIN, EITHER), OTHER)
     out[(odds(dugong) >= cut) & (dugong >= MORE * dolphin)] = DUGONG
     return out
 

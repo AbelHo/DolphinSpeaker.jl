@@ -1,4 +1,4 @@
-"""Find dugong calls in recordings, version 2. See USAGE.md.
+"""Find dugong calls in recordings, versions 2 and 3. See USAGE.md.
 
     python find_calls2.py check                            # does it work on this computer? about a minute
     python find_calls2.py run RECORDINGS RESULTS           # one Raven table per recording, plus calls.csv and summary.csv
@@ -13,8 +13,10 @@ interrupted run goes on where it stopped.
 
 What differs from find_calls.py: one call is one entry (one_call.py), almost level
 machine tones are left out, dolphins are listed as dolphins and sounds that could be
-either as "dolphin or dugong?", the naming step also learned from Langkawi what is not
-a dugong, and every dugong call has a chance in percent.
+either as "dolphin or dugong?", the naming step also learned from places without
+dugongs what is not a dugong, and every dugong call has a chance in percent. Version 3
+knows voices of people and grunts of fish by what sounds beside a line (beside.py).
+Version 2 is still there: --names weights/names_v2.npz
 """
 import argparse
 import csv
@@ -34,13 +36,14 @@ import one_call
 import table as T
 from scan import log_error
 
-NAMES = F.WEIGHTS / "names_v2.npz"
+NAMES = F.WEIGHTS / "names_v3.npz"
 SETTINGS = ("clean", "balanced", "complete")
 COLUMNS = ["Selection", "View", "Channel", "Begin Time (s)", "End Time (s)", "Low Freq (Hz)", "High Freq (Hz)", "Begin File", "Type", "Chance (%)", "Notes"]
 CALLS = ["file", "start_s", "end_s", "low_hz", "high_hz", "type", "chance", "score", "lines"]
 SUMMARY = ["file", "hours", "chirps", "trills", "calls_per_hour", "real_calls_expected", "seconds_of_calling", "dolphins", "dolphin_or_dugong", "check"]
 DUGONG, DOLPHIN, EITHER = ("chirp", "trill"), "dolphin", "dolphin or dugong?"      # types. Only the first two count as dugong calls
 FEW, COMPANY = 10, 0.2                                               # calls, share
+SURE = 0.8                                                           # chance of a dolphin from which a level tone is a whistle. Nine in ten level whistles have more, a drifting hum had 0.66 at most
 
 
 def chance(names, score):
@@ -76,12 +79,12 @@ def wants(names):
     return beside.NAMES[0] in names["features"]
 
 
-def calls(h, lines, kind, score, trill):
+def calls(h, lines, kind, score, trill, dolphin):
     """Heard lines put together to calls. kind: what each line is taken for (name.who). A call is named after its most dugong-like line.
 
-    h: start, end, low and high of each line. lines: (frame, freq) of each.
+    h: start, end, low and high of each line. lines: (frame, freq) of each. dolphin: chance that it is one.
     """
-    level = one_call.flat(h["low"], h["high"], h["start"], h["end"]) & (kind != N.DOLPHIN)          # machines. Dolphins do whistle at one pitch
+    level = one_call.flat(h["low"], h["high"], h["start"], h["end"]) & ~((kind == N.DOLPHIN) & (dolphin >= SURE))          # machines. Some whistles are level, too
     rows, out = np.flatnonzero((kind != N.OTHER) & ~level), []
     for g in one_call.join([lines[i] for i in rows], h["start"][rows], h["end"][rows], trill[rows] & (kind[rows] != N.DOLPHIN)):
         g = rows[g]
@@ -100,7 +103,7 @@ def whole(names, h, cut):
     t = described(names, h)
     p = N.chances(names, t)
     kind, (score, trill) = N.who(p, cut), N.score(names, t, p)
-    found = calls(h, [(h["frame"][a:b], h["freq"][a:b].astype(float)) for a, b in zip(h["at"][:-1], h["at"][1:])], kind, score, trill)
+    found = calls(h, [(h["frame"][a:b], h["freq"][a:b].astype(float)) for a, b in zip(h["at"][:-1], h["at"][1:])], kind, score, trill, p[:, -1])
     for c in found:
         c["chance"] = float(chance(names, c["score"])[0]) if c["type"] in DUGONG else None           # nobody has rated the others
     rows = np.array([i for c in found if c["type"] in DUGONG for i in c["lines"] if kind[i] == N.DUGONG], int)
