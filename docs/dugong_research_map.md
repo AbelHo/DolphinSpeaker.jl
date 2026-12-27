@@ -1,6 +1,6 @@
 # Dugong research map
 
-Where everything about dugong calls is in this repository, as of 27 December 2026.
+Where everything about dugong calls is in this repository, as of 28 December 2026.
 
 **[local]** means the file is on the main machine only and not in git.
 
@@ -11,6 +11,7 @@ Where everything about dugong calls is in this repository, as of 27 December 202
 | Find calls in recordings | [USAGE.md](../improvements/dugong_reviews/20261212_signal_machine/USAGE.md) of the current detector |
 | Know what worked, what did not, and why | [REVIEW.md](../improvements/dugong_reviews/20261227_progress_review/REVIEW.md) |
 | Know what to do next | [PLAN.md](../improvements/dugong_reviews/20261227_progress_review/PLAN.md) |
+| Follow what was done lately, step by step | [PROGRESS.md](../improvements/dugong_reviews/20261227_progress_review/PROGRESS.md) |
 | Hear typical calls and typical mistakes | `improvements/dugong_reviews/20261227_progress_review/listen.html` [local] |
 | Train the detector again | [DEVELOPMENT.md, section 7](../improvements/dugong_reviews/20261212_signal_machine/DEVELOPMENT.md#7-build-it-again) |
 | Reproduce an older number | `REPRODUCE.md` in that folder |
@@ -30,7 +31,7 @@ All on the external drive, under `/media/spin/anas2/data/marecet/Acoustics-Abel/
 - The marks are not complete. By your ear, about two thirds of the unmarked sounds listed in April are clear calls. In June you were sure of 30% and unsure about another 36%.
 - One April recording is empty, and one marked recording is missing from the drive.
 - Sounds marked "Whistle" are dolphins, apart from slips.
-- The same drive holds HydroMoth recordings from Langkawi (no dugongs) and Perlis-Kedah (dugongs were never annotated, so nobody can say), SoundTrap recordings from Datai, and dolphin recordings with 2,089 marked whistles.
+- The same drive holds HydroMoth recordings from Langkawi (88 recordings, 72 hours, no dugongs) and Perlis-Kedah (dugongs were never annotated, so nobody can say), SoundTrap recordings from Datai (13, 10 hours), two dolphin trips of 2024 with 2,089 marked whistles, and dolphin trips on eight more dates from 2020 to 2023 with a towed recorder, two of them with Irrawaddy dolphins. `scripts/more_places.py list` in the review folder names them all.
 
 ## The current detector
 
@@ -40,8 +41,8 @@ Folder: [`improvements/dugong_reviews/20261212_signal_machine/`](../improvements
 |---|---|
 | `find_calls2.py` | **the tool**, version 2: recordings in, Raven tables and a list of calls out. Also collects the best sounds of a place for a quick look (`rate.py`) and checks itself (`example.py`) |
 | `one_call.py` | which heard lines are one call, and which are machine tones |
-| `around.py` | how high the sounds around a sound are. This tells groups of dolphins from dugongs |
-| `weights/names_v2.npz` | decides which tones are dugong calls. Learned from the April marks, from Langkawi, where there are no dugongs, and from two meetings with dolphins |
+| `around.py` | how high the sounds around a sound are |
+| `weights/names_v2.npz` | decides which tones are dugong calls, dolphins, or could be either. Learned from the April marks, from Langkawi, where there are no dugongs, and from two meetings with dolphins |
 | `find_calls.py` | version 1 |
 | `weights/ear_april.pt` | hears tones. Trained on synthetic calls in April sea noise, no marks |
 | `weights/names_april.npz` | the same decision in version 1, from the April marks only |

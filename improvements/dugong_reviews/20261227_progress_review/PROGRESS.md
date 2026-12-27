@@ -1,0 +1,48 @@
+# Progress while you were away
+
+Newest entry first. The steps are those of [PLAN.md](PLAN.md), the evidence is in [REVIEW.md](REVIEW.md).
+
+## 28 December, 04:15: version 2 is finished (step 5)
+
+Dolphins are now listed as a type of their own, sounds that could be either as "dolphin or dugong?", and runs of high calls are back. Your four conditions are met:
+
+| Condition | Result |
+|---|---|
+| Runs of high chirps listed again, about 80% or more | 87 to 89% as dugongs at 7 to 10 kHz, 95 to 96% together with "dolphin or dugong?" |
+| April and June marks found above 90% | April 91% of chirps and 91% of trills, June 93% and 95% |
+| False entries in places it never heard near 650 | 536 (27 December: 483, version 1: 9,496) |
+| The tool's own run gives the measured numbers | accepted: April 760 chirps and 218 trills, June 115 and 60, the same both ways |
+
+| Also repeated | Result |
+|---|---|
+| Scrambled sound | nothing listed in 40 tries |
+| Dugongs among whistling dolphins | better: 75 to 88% of typical chirps and 87 to 93% of trills listed as dugongs, before about 60 and 80% |
+| Loudness | slightly worse: faint chirps must be about half a decibel louder. Trills the same |
+
+**Refreshed in place** on the drive, under `data_res/dolphin/marecet/`: `drc/dugong_calls_20261227_v2/` and `perlis/dugong_calls_20261227_v2/` with its `best_sounds/`. You had not changed anything there.
+
+**Worth knowing**
+
+- At Langkawi, where there are no dugongs, the default list still has about 12 entries per hour in recordings it has mostly never heard (version 1: 155). This is what the next version is for.
+- Irrawaddy dolphins are taken for dugongs: 336 of 791 sounds on two trips.
+- 13 April, 17h: about 110 sounds, most of them at 7 to 10 kHz, are now listed as dugongs, with the remark "dolphins?". Only your ear can settle it.
+
+**Decided on the way, please object if you disagree**
+
+- A sound is a dugong call if a dugong is at least twice as likely as a dolphin, a dolphin if that is at least five times as likely, and "dolphin or dugong?" in between.
+- Only chirps and trills count as dugong calls, in all totals.
+- The default list is slightly longer, 26 instead of 24 heard sounds per hour in April. Otherwise trills would have fallen to 88%.
+
+## 28 December, 03:45: the tested fix was not good enough
+
+I built the fix as tested (arm "both") and checked it before putting it into the tool. It does list runs of high chirps again. But three faults showed up that the test had not covered:
+
+| Fault | How it showed |
+|---|---|
+| The finished model still dropped the high chirps of 13 April, 17h | A model that never saw that date lists 119 sounds there, the finished one 18. The recipe first estimates which unmarked sounds are calls, and that estimate still worked the old way |
+| Dugongs among dolphins were called dolphins | Only 40 to 45% of the added calls it heard were listed as dugongs, against 55 to 75% on 27 December |
+| Dolphins recorded with a HydroMoth were dropped, not named | Everything from Langkawi was taught as "nothing", also the recording with dolphins |
+
+All three have the same cause: the model judged a sound mostly by its company. The cure needs no annotation. Marked calls are also taught an octave higher and with dolphins around them, and whistles are also taught one at a time.
+
+**New material found on the drive**, never used before: dolphin trips on eight dates, about 14 hours. They are a fresh test.

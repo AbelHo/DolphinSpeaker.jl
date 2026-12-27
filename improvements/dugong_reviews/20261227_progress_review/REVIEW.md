@@ -4,13 +4,14 @@
 
 **The detector finds over 90% of the marked calls, in April and in June. But by your ear only about 61% of its June list is real, against about 84% in April.** That is below the 65% line fixed before you listened. April's precision cannot be assumed for a new deployment.
 
-Version 2 of the tool was built today. In June it lists a fifth fewer entries, finds the same marked calls, and about 65% of its list is real. It also leaves out groups of dolphins, which version 1 took for dugongs. It learned that [without any annotation](#dolphins-without-annotation).
+Version 2 of the tool was built on 27 December and repaired on 28 December. In June it lists a fifth fewer entries, finds the same marked calls but one, and about 66% of its list is real. It names dolphins instead of taking them for dugongs, and lists sounds that could be either as "dolphin or dugong?". It learned that [without any annotation](#dolphins-without-annotation).
 
-Three things are still in the way:
+Four things are still in the way:
 
-1. **Version 2 drops runs of high chirps.** When all calls around are above 7 kHz, it takes them for dolphins, even if they are dugongs. I built that in on 27 December and found it a day later. A remedy is [tested](#sampling-rate-other-models-and-dolphins-as-a-class) but not built in yet.
-2. **Faint sounds decide the precision.** You were unsure about 18 of the 52 June sounds, and those are the faint ones. If all of them are calls, 78% of version 2's June list is real. If none is, 51%.
-3. **Single low whistles look like trills**, to the tool and perhaps to the ear. At your site they are rare, about 1% of the list.
+1. **Places without dugongs still give entries.** At Langkawi version 2 lists about 12 sounds per hour, in recordings it has mostly never heard. Version 1 listed 155.
+2. **Irrawaddy dolphins are taken for dugongs.** They whistle low, as dugongs do, and no version has been taught with them.
+3. **Faint sounds decide the precision.** You were unsure about 18 of the 52 June sounds, and those are the faint ones. If all of them are calls, 81% of version 2's June list is real. If none is, 51%.
+4. **Single low whistles look like trills**, to the tool and perhaps to the ear. At your site they are rare, about 1% of the list.
 
 Words used here. A **mark** is a box the annotator drew. An **entry** or **detection** is one line of the tool's list. A mark is **found** if a detection overlaps it by at least 0.30 in time, or runs through at least half of it. "You" is Abel. The sound files, the listening page and your answers are on the main machine only, not in git. The section [Files](#files) says how to make the rest again.
 
@@ -18,15 +19,15 @@ Words used here. A **mark** is a box the annotator drew. An **entry** or **detec
 
 | Version 2, default setting | Goal | April, marks of that date held out | June, never used for teaching |
 |---|---|---|---|
-| Marked chirps found | over 90% | 91% (759 of 834) | 93% (114 of 123) |
-| Marked trills found | over 90% | 92% (221 of 240) | 97% (61 of 63) |
-| Real calls in the list, a sound you were unsure about counts half | over 80% | 86% (range 80 to 90%) | **65% (range 58 to 71%)** |
-| Real calls, only those you were sure of | | 82% | 51% |
-| Entries per hour | | 21 | 9 |
+| Marked chirps found | over 90% | 91% (760 of 834) | 93% (115 of 123) |
+| Marked trills found | over 90% | 91% (218 of 240) | 95% (60 of 63) |
+| Real calls in the list, a sound you were unsure about counts half | over 80% | 86% (range 81 to 90%) | **66% (range 59 to 72%)** |
+| Real calls, only those you were sure of | | 81% | 51% |
+| Entries per hour | | 22 | 9 |
 
-- The short list (`--setting clean`) is 85% real in June. It finds 76% of the marked chirps and 67% of the trills.
-- The earlier neural network needed 164,022 detections to find as much in June. This one needs 748.
-- June's 186 marks sit in only 8 recordings. Allowing for that, chirp recall could be anywhere from 89 to 100%, trill recall from 94 to 100%.
+- The short list (`--setting clean`) is 90% real in June. It finds 70% of the marked chirps and 62% of the trills.
+- The earlier neural network needed 164,022 detections to find as much in June. This one needs 735.
+- June's 186 marks sit in only 8 recordings. Allowing for that, chirp recall could be anywhere from 89 to 100%, trill recall from 92 to 100%.
 - The April numbers are the better ones for a reason: every setting was chosen on April.
 
 ## June, by your ear
@@ -48,33 +49,44 @@ You judged 52 June sounds that nobody had marked: 17 calls, 18 unsure, 17 not. T
 | + one entry per call | 2,646 | 767, 217 | 85% | 804 | 114, 61 | 61% |
 | + machine tones left out | 2,616 | 767, 217 | 87% | 786 | 114, 61 | 64% |
 | + taught with Langkawi | 2,643 | 758, 218 | 86% | 737 | 114, 61 | 65% |
-| + dolphins left out = version 2 | 2,628 | 759, 221 | 86% | 748 | 114, 61 | 65% |
+| + dolphins left out, 27 December | 2,628 | 759, 221 | 86% | 748 | 114, 61 | 65% |
+| + dolphins named, high calls taught = version 2 | 2,737 | 760, 218 | 86% | 735 | 115, 60 | 66% |
 
-- It drops 4 of the 17 sounds you rejected, 2 of the 18 you doubted, and none that you called a call.
-- The one June chirp it loses was never really found. Version 1 had a line at 2 kHz that happened to overlap a mark at 11 kHz in time.
+- It drops 6 of the 17 sounds you rejected, none of the 18 you doubted, and one of the 17 that you called a call.
+- It misses one marked June trill that version 1 found.
+- The default list takes 26 instead of 24 heard sounds per hour in April, so that chirps and trills both stay above 90%.
 - I widened the rule for machine tones after seeing your verdicts, so June cannot confirm that part.
-- At Langkawi, tested on years the model had not heard, false alarms fall from 6 to 3 (2021), 246 to 9 (2023) and 1,781 to 175 (2025, with dolphins).
 - Perlis-Kedah is not used as "not a dugong". Nobody has looked for dugongs there.
-- It warns about recordings in which almost everything was listed only because similar sounds are near it. In April and June that picks out the two in which people put the recorder into the water.
+- It warns about recordings in which almost everything was listed only because similar sounds are near it. In April and June these are the two in which people put the recorder into the water, the one in which they took it out, and 15 April 04h.
 
 ### Dolphins, without annotation
 
-You will record where dolphins whistle, so version 2 has to leave them out. Entries in recordings that the model had never heard:
+You will record where dolphins whistle, so version 2 has to tell them apart. It lists them as a type of their own. Entries in recordings that the model had never heard:
 
-| | Version 1 | Taught with dolphins | Version 2 |
-|---|---:|---:|---:|
-| Dolphins, 22 May 2024 | 4,399 | 194 | **48** |
-| Dolphins, 14 May 2024 | 3,064 | 411 | **248** |
-| Langkawi 2025, HydroMoth, with dolphins | 1,781 | 88 | **175** |
-| Marked April chirps still found | 767 | 720 | **759** |
+| | Version 1 | 27 December | Version 2: dugong | "dolphin or dugong?" | dolphin |
+|---|---:|---:|---:|---:|---:|
+| Dolphins, 22 May 2024 | 4,399 | 48 | **67** | 193 | 4,298 |
+| Dolphins, 14 May 2024 | 3,064 | 248 | **352** | 284 | 2,554 |
+| Langkawi 2025, 4 HydroMoth recordings, one with dolphins | 1,781 | 175 | **112** | 153 | 238 |
+| Langkawi 2021 and 2023, 8 recordings | 252 | 12 | **5** | 3 | 0 |
 
-- **Whole recordings are enough.** Everything heard in a meeting with dolphins counts as "not a dugong". None of the 2,089 marked whistles was used.
-- **Teaching alone costs too much.** It also throws away dugong chirps above 7 kHz.
-- **The surroundings tell them apart.** Dolphins whistle in groups: 16 to 124 sounds a minute, half of them above 8 to 11 kHz. Your site has about one sound a minute, half of them above 4 kHz. So version 2 also measures how high the sounds within 1 and 10 minutes are. Other settings give the same picture.
-- **It costs some dugong calls while dolphins are there.** I added known dugong calls to these three sets of recordings. Of calls as loud as a typical marked one, version 2 still lists about 60% of the chirps and 80% of the trills. Version 1 lists 94 to 99%, but among thousands of whistles. In the HydroMoth recording version 2 keeps 87% and 97% ([table](data/among_dolphins.tsv)).
-- **13 April, 17h, at your site:** version 1 listed 78 sounds, version 2 lists two and writes "dolphins?" next to the recording. The 78 are chirps at 7 to 10 kHz with two long whistles at 9 to 10 kHz among them. The annotator marked only a "possible whistle". At first I took them for dolphins. Taken alone, though, they are no more like the dolphin recordings than your marked high dugong calls are ([table](data/like_dolphins.tsv)), they come every 0.4 to 0.45 seconds as dugong chirps do, and you once rated one of them a clear chirp. They may well be dugongs, and then version 2 is wrong here.
-- **Runs of high chirps are lost.** I moved known dugong chirps up to 7 to 10 kHz and added them to quiet recordings. Version 1 lists 92 to 95% of them, version 2 only 0 to 8% ([table](data/high_runs.tsv)). High chirps among lower ones are kept: of your 78 marked calls above 7 kHz, version 1 lists 66 and version 2 64.
-- **Single low whistles still get in.** You say that the sounds marked "Whistle" at your site are dolphins. The tool hears 26 of them and lists 24. Most lie at 2 to 3 kHz with little around them, just like trills. In December you rated two of them as clear dugong calls, so the ear may not settle it either.
+- **In a whistling crowd 93% of the sounds are named dolphins.** 4% are listed as "dolphin or dugong?" and 1% as dugongs. Most false entries of 14 May come from the minutes after the dolphins had gone: short faint sounds, probably from the boat.
+- **How it learned that.** Nothing at Langkawi or on a dolphin trip is a dugong. A stretch with at least ten sounds a minute, 40% of them above 7 kHz, is taught as dolphins. None of the 2,089 marked whistles was used.
+- **Company alone misleads.** On 27 December the tool dropped runs of high dugong calls, because it went by the pitch of the sounds around. Now marked calls are also taught an octave higher and with dolphins around them, and whistles are also taught one at a time.
+- **Runs of high calls are back.** I moved known dugong chirps up to 7 to 10 kHz and added them to quiet recordings. 87 to 89% are listed as dugongs, another 6 to 10% as "dolphin or dugong?". On 27 December it was 0 to 4%. At 9 to 12 kHz about half are listed as dugongs and most others as "dolphin or dugong?" ([table](data/high_runs.tsv)).
+- **Dugongs among whistling dolphins are mostly kept.** Of added calls as loud as a typical marked one, 75 to 88% of the chirps and 87 to 93% of the trills are listed as dugongs. On 27 December it was about 60 and 80%. At most 2% are called dolphins ([table](data/among_dolphins.tsv)).
+- **13 April, 17h, at your site:** the tool lists about 110 sounds as dugongs, most of them at 7 to 10 kHz, and writes "dolphins?" next to the recording. They come every 0.4 to 0.45 seconds as dugong chirps do, and you once rated one of them a clear chirp. The annotator wrote only "possible whistle". Your ear decides.
+- **Single low whistles still get in.** You say that the sounds marked "Whistle" at your site are dolphins. The tool hears 26 of them and lists 23 as dugongs. Most lie at 2 to 3 kHz with little around them, just like trills. In December you rated two of them as clear dugong calls, so the ear may not settle it either.
+
+**A fresh test.** The drive also holds dolphin trips with a towed recorder that no version had ever heard, and two recordings labelled "no animals" ([table](data/more_places.tsv)):
+
+| Never used before | Hours | Heard | Version 1 | Version 2: dugong | "dolphin or dugong?" | dolphin |
+|---|---:|---:|---:|---:|---:|---:|
+| Humpback dolphins, six dates from 2020 to 2023 | 12.5 | 40,371 | 37,985 | 325 | 1,411 | 25,117 |
+| **Irrawaddy dolphins, two dates in 2023** | 1.3 | 791 | 425 | **336** | 3 | 2 |
+| No animals | 1.1 | 74 | 34 | 16 | 0 | 0 |
+
+Humpback dolphins are recognised in other years and with another recorder. Irrawaddy dolphins are not: their whistles lie at 4 to 6 kHz, last about half a second, and look like trills.
 
 ### Your answer about trills
 
@@ -84,14 +96,13 @@ In A you heard more than one animal, and the numbers agree. The upper line runs 
 
 ### Sampling rate, other models, and dolphins as a class
 
-Your questions of 27 December, tested. None of this is built in yet.
+Your questions of 27 December, tested.
 
-- **The sampling rate does not matter from 44.1 kHz up.** Your site was recorded at 48 kHz, all other places at 384 kHz. Everything is converted to 48 kHz first. The same ten minutes stored at 44.1 to 384 kHz give the same list. At 32 kHz 5% of the calls are lost, at 16 kHz 29% ([table](data/rates.tsv)).
+- **The sampling rate does not matter from 44.1 kHz up.** Your site was recorded at 48 kHz, all other places at 384 kHz. Everything is converted to 48 kHz first. The same ten minutes stored at 44.1 to 384 kHz give the same list. At 32 kHz 5% of the calls are lost, at 16 kHz 24% ([table](data/rates.tsv)).
 - **The model did not learn "converted" instead of "not a dugong".** Known dugong calls added to converted recordings from Perlis-Kedah are listed at least as often as at your site ([there](data/how_loud_perlis.tsv), [here](data/how_loud_v2.tsv)).
 - **Another kind of model would not help at your site.** Larger trees, a random forest, a logistic regression and a neural network find 754 to 767 marked chirps in April and 114 or 115 in June, with the same share of real calls in June. In places they never heard, none beats the present trees clearly and two are much worse ([table](data/learners.tsv)). What limits the tool is what it is told about each sound and what it is taught with.
-- **Dolphins as a class of their own are better than only rejecting them.** Fewer other sounds get in, and the tool could list the dolphins. A model taught with one meeting, without marks, recognises 88 to 99% of the marked whistles it hears in the other ([table](data/dolphin_class.tsv)). It hears only about 70% of the marked ones, because it listens up to 14 kHz and half of them reach about 19 kHz or higher.
-- **High dugongs can be brought back.** Teaching with April calls moved up in pitch does it: in a first test 78 to 96% of the high runs are listed again. Together with the dolphin class, dolphins and other animals still stay out: 648 entries in places it never heard, against 9,496 in version 1.
-- **The low whistles at your site are not like the dolphins of those two meetings.** Only 8% of them are more like the dolphin recordings than like your site.
+- **Dolphins as a class of their own are better than only rejecting them.** Fewer other sounds get in, and the tool can list the dolphins. This is built in now. It hears only about 70% of the marked whistles, because it listens up to 14 kHz and half of them reach about 19 kHz or higher.
+- **The low whistles at your site are not like the dolphins of the two meetings in 2024.** Only 8% of them are more like those than like your site ([table](data/like_dolphins.tsv)).
 
 ![Typical sounds](figures/typical_sounds.png)
 
@@ -140,7 +151,7 @@ In April's best 1,233 detections the marks confirm 60%. You confirm 93%. The old
 
 ![How loud a call must be to be heard and to be listed](figures/how_loud.png)
 
-I added known June calls to quiet recordings at set levels. At 12 dB the detector hears 88% of single chirps but lists only 26%. In a run of calls it lists 64%. The loss is in the second question, not in the hearing. Version 2 is about as sensitive. It lists 5 to 7 points more of the faint chirps in a run, and 5 to 11 points fewer of the faintest lone trills. Everything else is within about 3 points ([table](data/how_loud_v2.tsv)). Most marked calls are louder than this, so "92% found" describes calls loud enough for a person to have marked them.
+I added known June calls to quiet recordings at set levels. At 12 dB the detector hears 88% of single chirps but lists only 26%. In a run of calls it lists 64%. The loss is in the second question, not in the hearing. Version 2 is about half a decibel less sensitive for faint chirps: at 12 dB it lists 59% of those in a run and 23% of single ones. Trills from 10 dB up are listed as before ([table](data/how_loud_v2.tsv)). Most marked calls are louder than this, so "92% found" describes calls loud enough for a person to have marked them.
 
 ### In other places it can fail badly
 
@@ -158,9 +169,9 @@ Ten of the 16 recordings gave 0 to 6 detections, which is excellent. The others 
 
 ### Perlis-Kedah, all 39 recordings
 
-Version 2 lists 590 sounds in 32 hours. Half of them, 298, are in the first five minutes, when people talk while the recorder goes in. Most others lie in the fish choruses of the evenings, 20h to 24h. 17 recordings have no entry. On 8 June at 14:16 there is a very regular double tone at 2 and 4 kHz that looks man-made. I saw nothing that looks like a dugong, but I looked at pictures of 27 sounds only and did not listen.
+Version 2 lists 609 sounds in 32 hours. Half of them, 298, are in the first five minutes, when people talk while the recorder goes in. Most others lie in the fish choruses of the evenings, 20h to 24h. 16 recordings have no entry. On 8 June at 14:16 there is a very regular double tone at 2 and 4 kHz that looks man-made. I saw nothing that looks like a dugong, but I looked at pictures of 27 sounds only and did not listen.
 
-Two old Raven tables from there hold about 820 fish and 8 dolphin sounds. Dugongs were never annotated, so they say nothing about dugongs. Only 2 of the 590 entries fall on a marked fish.
+Two old Raven tables from there hold about 820 fish and 8 dolphin sounds. Dugongs were never annotated, so they say nothing about dugongs. Only 2 entries of 27 December fell on a marked fish.
 
 ### Smaller findings
 
@@ -181,7 +192,7 @@ They stalled for three reasons. Every idea was judged on the same eight April da
 - **April chose everything**, and June has now been looked at too: its marks when I tested the repairs, your verdicts when I widened the rule for machine tones. Only a new deployment can confirm version 2.
 - **The June verdicts are few.** 52 sounds give a range of about 7 points either way, and your doubts leave a wider one.
 - **I looked at pictures and did not listen.** "Dolphin" and "grunt" are my reading of the shapes. Your ear may say otherwise.
-- **The test at other places is small:** 16 of 127 recordings, two meetings with dolphins, one species.
+- **The rules for dolphins were chosen on two meetings and one Langkawi recording.** The six fresh dates confirm them for humpback dolphins, not for other species.
 - **The loudness test uses calls the detector had heard once**, so it may be kind to it for odd shapes.
 
 ## Files
