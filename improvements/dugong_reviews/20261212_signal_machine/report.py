@@ -78,6 +78,18 @@ def answer(rows, highest):
     return "no" if hours >= ENOUGH else "short" if hours >= FEWEST else "open"
 
 
+def shares(z, names):
+    """What a self-test says about a naming model: the share of the added calls that the strict and the default list hold, by type and loudness, in percent.
+    `unheard`: the share that the ear did not hear at all. Also the number of sounds listed in noise alone."""
+    listed, noise = {}, 0
+    for name, cut in zip(("strict", "default"), names["cuts"]):
+        got, n = selftest.judge(z, names, float(cut))
+        noise = max(noise, n)
+        share = lambda what: {k: [round(100 * float((got[(z["fainter"] == db) & ((z["kind"] == k) | (k == "all"))] == what).mean()), 1) for db in selftest.FAINTER] for k in ("chirp", "trill", "all")}
+        listed[name], unheard = share("dugong"), share("missed")
+    return dict(listed, unheard=unheard), noise
+
+
 def picture(fig, what, kind="png", **more):
     import matplotlib.pyplot as plt
     b = io.BytesIO()
@@ -215,12 +227,7 @@ def write(recordings, results, channel=1, ear_file=F.EAR, names_file=F2.NAMES, b
         print("adding known dugong calls to pieces of the recordings, and destroying the tones in them:")
         z = dict(selftest.run(files, heard, ear_file, channel, batch), made_with=tag, recordings=np.array([str(p.relative_to(base)) for p in files]))
         np.savez_compressed(test, **z)
-    listed, noise = {}, 0
-    for name, cut in zip(("strict", "default"), names["cuts"]):
-        got, n = selftest.judge(z, names, float(cut))
-        noise = max(noise, n)
-        share = lambda q: [round(100 * float((got[(z["fainter"] == db) & q] == "dugong").mean()), 1) for db in selftest.FAINTER]
-        listed[name] = dict(chirp=share(z["kind"] == "chirp"), trill=share(z["kind"] == "trill"), all=share(z["kind"] != ""))
+    listed, noise = shares(z, names)
     rows = gather(files, base, heard, names)
     page = compose(Path(recordings).resolve().name, rows, listed, noise, float(z["noise_hours"]), site, lost, channel)
     (results / "report.html").write_text(page, encoding="utf-8")
@@ -247,6 +254,7 @@ def compose(title, rows, listed, noise, noise_hours, site, lost, channel):
         start = f"{a.day}" + (f" {a:%B}" if (a.year, a.month) != (b.year, b.month) else "") + (f" {a.year}" if a.year != b.year else "")
         span = f", {start} to {b.day} {b:%B %Y}" if a.date() != b.date() else f", {b.day} {b:%B %Y}"
     hearing, there = listed["default"]["all"][0], june["listed"]["default"]["all"][0]
+    expected = june["strict"] / june["hours"] * usable * listed["strict"]["all"][0] / june["listed"]["strict"]["all"][0]
 
     # the answer
     if said == "yes":
@@ -256,20 +264,22 @@ def compose(title, rows, listed, noise, noise_hours, site, lost, channel):
         head = "Perhaps. Please look at the pictures below."
         text = [f"{plural(sum(n), 'sound')} in {plural(sum(k > 0 for k in n), 'recording')} look like dugong calls. That is more than at places without dugongs, but too few to be sure."]
     elif said in ("no", "short"):
-        head = "No sign of dugongs." if said == "no" else f"No sign of dugongs, but {usable:.0f} hours are too few to be sure."
-        text = [("Not one sound is" if not sum(n) else f"Only {plural(sum(n), 'sound is', 'sounds are')}") + f" almost certainly a dugong call, in {usable:.0f} hours. "
-                + f"With as many calls as at the dugong site in June 2026 there would be about {june['strict'] / june['hours'] * usable:.0f}."
+        head = "No sign of dugongs, but the tool hears badly here." if hearing < 60 else "No sign of dugongs." if said == "no" else f"No sign of dugongs, but {usable:.0f} hours are too few to be sure."
+        text = [(f"In {usable:.0f} hours not one sound is almost certainly a dugong call. " if not sum(n) else f"In {usable:.0f} hours only {plural(sum(n), 'sound looks', 'sounds look')} almost certainly like a dugong call. Places without dugongs have as many. ")
+                + f"With as many calls as at the dugong site in June 2026 there would be about {expected:.0f} such sounds."
                 + ("" if said == "no" else f" But calls come in bursts: even there, stretches of ten hours were sometimes without a sign, stretches of {ENOUGH} hours never.")]
     else:
         head = "This deployment cannot answer whether dugongs called."
-        text = ["Dolphins whistle in most recordings. Their whistles also get into the strict list, so it proves nothing there." if usable < 0.4 * hours else f"{usable:.0f} hours are too few."]
+        text = ["Dolphins whistle in most recordings. Their whistles also get into the strict list, so it proves nothing there." if usable < 0.4 * hours else f"{usable:.1f} hours are too few."]
+    lost_here, unheard = 100 - hearing, listed["unheard"]["all"][0]
     if said != "yes":
         text.append(f"If the dugongs of June 2026 had called here, as loud above the background as there, the tool would have listed {hearing:.0f}% of their calls (at the dugong site itself: {there:.0f}%)."
-                    + (" So it would have found them." if hearing >= 80 and said == "no" else " So it hears badly here, and an empty list proves little." if hearing < 60 else ""))
+                    + (" So it would have found them." if hearing >= 80 and said == "no" else " So an empty list proves little here." if hearing < 60 else "")
+                    + ("" if hearing >= 85 else " Most of the others are not heard, because the background hides them." if unheard > lost_here / 2 else " It heard most of the others, but did not take them for dugongs, probably because of the people, fish or dolphins around them."))
     else:
         text.append(f"The tool hears {'as well as' if hearing >= there - 5 else 'less well than'} at the dugong site: of calls like those of June 2026 it lists {hearing:.0f}% here, {there:.0f}% there.")
     if whistling and usable >= 0.4 * hours:
-        text.append(f"{plural(len(whistling), 'recording holds', 'recordings hold')} ten or more dolphin-like sounds and {'does' if len(whistling) == 1 else 'do'} not count for this answer.")
+        text.append(f"{plural(len(whistling), 'recording holds', 'recordings hold')} ten or more dolphin-like sounds and {'does' if len(whistling) == 1 else 'do'} not count for this answer." + (" Their whistles can look like the sounds below." if said == "perhaps" else ""))
 
     out = [f"<h1>Dugong report: {escape(title)}</h1><p class=sub>{plural(len(rows), 'recording')}, {hours:.1f} hours{span}. Made by version 3 of the tool on {datetime.now():%d %B %Y}. Nobody has listened for this page.</p>",
            f"<div class=answer><p><b>{head}</b></p>" + "".join(f"<p>{t}</p>" for t in text) + "</div>"]

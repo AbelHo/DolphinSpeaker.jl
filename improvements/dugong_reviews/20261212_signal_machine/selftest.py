@@ -109,6 +109,25 @@ def among(h, ev, x):
                            x[:, OWN:], beside.company(side, start, end, new)), 1).astype(np.float32)
 
 
+def mixed(files, pieces, channel=1):
+    """Each piece with some of June's calls to add: recording, first second, length, whitened sound, what to add, and what that is: [(dB, [(kind, call)])]."""
+    rng, sequences, turn = np.random.default_rng(20261228), known(), 0
+    todo = [(i, db) for i in range(len(sequences)) for db in FAINTER]
+    rng.shuffle(todo)
+    for i, first, long in pieces:
+        w = ear.whitened(sound(files[i], first, long, channel))
+        add, added, at = np.zeros(len(w), np.float32), [], 3.0
+        while True:
+            which, db = todo[turn % len(todo)]
+            q = sequences[which]
+            if at + max(c[1] + len(c[4]) / SR for c in q) > len(w) / SR - 3:
+                break
+            added.append((db, [(c[0], put(add, at + c[1], c[4], c[2] + db, c[3])) for c in q]))
+            at = max(c[1][1] for c in added[-1][1]) + rng.uniform(*PAUSE)
+            turn += 1
+        yield files[i], first, long, w, torch.as_tensor(add, device=w.device), added
+
+
 NOTHING = dict(start=np.zeros(0), end=np.zeros(0), x=np.zeros((0, OWN), np.float32), beside=np.zeros((0, len(beside.NAMES)), np.float32))
 level = lambda ev: one_call.flat(*(np.array([e[k] for e in ev]) for k in ("low", "high", "start", "end")))
 
@@ -119,23 +138,11 @@ def run(files, heard, ear_file=F.EAR, channel=1, batch=4, say=print):
     Gives plain arrays. One row for each added call: kind, fainter (dB), piece. One row for each heard line: measurements, level tone or not, and the
     added call it belongs to, or -1 if it was heard after the tones had been destroyed.
     """
-    rng, sequences = np.random.default_rng(20261228), known()
-    todo = [(i, db) for i in range(len(sequences)) for db in FAINTER]
-    rng.shuffle(todo)
-    net, front, pieces, turn = ear.load(ear_file), ear.Front(), spread([float(heard(p)["seconds"]) for p in files]), 0
+    net, front, pieces = ear.load(ear_file), ear.Front(), spread([float(heard(p)["seconds"]) for p in files])
     kind, fainter, of, rows, flat, call, noise = [], [], [], [], [], [], 0.0
-    for n, (i, first, long) in enumerate(pieces):
-        h, w = heard(files[i]), ear.whitened(sound(files[i], first, long, channel))
-        add, added, at = np.zeros(len(w), np.float32), [], 3.0
-        while True:
-            which, db = todo[turn % len(todo)]
-            q = sequences[which]
-            if at + max(c[1] + len(c[4]) / SR for c in q) > len(w) / SR - 3:
-                break
-            added.append((db, [(c[0], put(add, at + c[1], c[4], c[2] + db, c[3])) for c in q]))
-            at = max(c[1][1] for c in added[-1][1]) + rng.uniform(*PAUSE)
-            turn += 1
-        ev, x = listen(net, front, w + torch.as_tensor(add, device=w.device), batch)
+    for n, (path, first, long, w, add, added) in enumerate(mixed(files, pieces, channel)):
+        h = heard(path)
+        ev, x = listen(net, front, w + add, batch)
         for db, q in added:
             on = [along(ev, c) for _, c in q]
             use = sorted({j for v in on for j in v})
@@ -154,9 +161,9 @@ def run(files, heard, ear_file=F.EAR, channel=1, batch=4, say=print):
             flat += list(level(ev))
             call += [-1] * len(ev)
         noise += long / 3600
-        del w
+        del w, add
         torch.cuda.empty_cache()
-        say(f"[{n + 1}/{len(pieces)}] {files[i].name}")
+        say(f"[{n + 1}/{len(pieces)}] {path.name}")
     return dict(kind=np.array(kind), fainter=np.array(fainter), piece=np.array(of), call=np.array(call, int), flat=np.array(flat, bool), noise_hours=noise,
                 rows=np.array(rows, np.float32).reshape(len(rows), OWN + len(T.NEAR) + len(around.NAMES) + len(beside.NAMES) + len(beside.COMPANY)))
 

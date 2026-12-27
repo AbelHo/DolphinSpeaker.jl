@@ -1,6 +1,7 @@
 """The counting rules, as decided by Abel on 27 December 2026, what is called a dugong, a dolphin or either, when the tool writes "dolphins?", what sounds beside a line,
 and what the report about a deployment answers.    python test_rules.py"""
 from datetime import datetime
+import json
 
 import numpy as np
 import torch
@@ -162,6 +163,11 @@ if __name__ == "__main__":
         got = report.answer(rows, 0.26)
         bad += got != want
         print("ok  " if got == want else "BAD ", f"dugongs? {what}: {got}")
+    rows, site = [dict(r, path=None, file="a.wav", when=None, default=[], remarks=[], either=0) for r in recordings((39, 0, 0, 0))], json.loads(report.COMPARED.read_text())
+    for listed, want in ((95.0, "No sign of dugongs."), (40.0, "No sign of dugongs, but the tool hears badly here.")):
+        page = report.compose("test", rows, {k: dict.fromkeys(("chirp", "trill", "all"), [listed] * 5) for k in ("strict", "default", "unheard")}, 0, 2.0, site, [], 1)
+        bad += f"<b>{want}</b>" not in page
+        print("ok  " if f"<b>{want}</b>" in page else "BAD ", f"an empty list where {listed:.0f}% of added calls are listed: {want}")
     seconds = [3000, 0, 40, 3000, 600]
     pieces = selftest.spread(seconds)
     fine = len(pieces) == 6600 // selftest.SECONDS and all(0 <= a and a + n <= seconds[i] for i, a, n in pieces) and {i for i, *_ in pieces} == {0, 3, 4}
