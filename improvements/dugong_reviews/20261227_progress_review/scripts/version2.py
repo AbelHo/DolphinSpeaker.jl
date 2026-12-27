@@ -11,13 +11,10 @@ from hashlib import sha256
 import sys
 
 from common import *
-from fixes import on_april, tidy
+from fixes import AT, NOW, by_tool, named, nth, on_april
 from june_verdicts import on_mark, verdicts
-from repeats import as_calls
-from teach import matrix
 import vetting as V
 
-RATES = (10, 24, 40)                                                  # listed sounds per hour in April before joining: clean, balanced, complete
 CREDIT = dict(C=1.0, P=0.5, U=0.5, N=0.0, O=0.0)
 OUT = WORK / "version2"
 RUNS = [recordings().parents[4] / "data_res/dolphin/marecet/drc/dugong_calls_20261227_v2", OUT / "runs"]        # on the drive, or made by rebuild.py
@@ -32,11 +29,9 @@ def curve(score, y, w):
 
 def rated(month, score, cut):
     """Score of the call a rated sound belongs to, your verdict, and how many listed calls it stands for."""
-    d = april("april_b") if month == "april" else june()
-    e = dict(d, score=score)
-    lead, span, g, _ = as_calls(e, tidy(e, cut))
-    rows = tidy(e, cut)
+    rows, lead, span, g, _ = by_tool(month, cut)
     if month == "april":
+        d = april("april_b")
         i = lead[d["code"][lead] != ""]
         return score[i], np.array([CREDIT[c] for c in d["code"][i]]), d["weight"][i]
     said, stands = verdicts()
@@ -48,10 +43,9 @@ def rated(month, score, cut):
 
 
 def make(store=False):
-    a, j = on_april("version2"), np.load(WORK / "taught" / "version2.npz")["june"]
-    names, wide, own = N.load(WORK / "taught" / "names_version2_final.npz"), matrix(june(), True), len(N.describe.NAMES)
-    assert np.abs(N.score(names, dict(x=wide[:, :own], near=wide[:, own:]))[0] - j).max() < 1e-9          # stored as plain arrays, the model gives the same scores
-    cuts = [float(np.sort(a)[::-1][int(r * HOURS["april"]) - 1]) for r in RATES]
+    a, j = named("april")[2], named("june")[2]
+    assert max(np.abs(a - on_april("version2")).max(), np.abs(j - np.load(WORK / "taught" / "version2.npz")["june"]).max()) < 1e-9       # stored as plain arrays, the models give the same scores
+    names, cuts = N.load(WORK / "taught" / "names_version2_final.npz"), [nth(a, AT[k]) for k in ("clean", "balanced", "complete")]
     fits = []
     for month, s in (("april", a), ("june", j)):
         x, y, w = rated(month, s, cuts[1])
@@ -93,7 +87,7 @@ def accept(results=None):
                 seen += len(h["start"])
                 total += len(F2.whole(final, h, float(final["cuts"][1]))[0])
                 for c in F2.whole(final if month == "june" else held[inv[key]["group"]], h, float(final["cuts"][1]))[0]:
-                    if n == 0 and c["start"] < 180:                   # people talk while the recorder goes in, left out in all measurements
+                    if c["type"] not in F2.DUGONG or n == 0 and c["start"] < 180:          # people talk while the recorder goes in, left out in all measurements
                         continue
                     rec.append(key)
                     span.append((c["start"], c["end"]))
@@ -103,7 +97,7 @@ def accept(results=None):
             ok &= total == listed_by_tool
             print(f"{folder}: {len(files)} recordings, {listed_by_tool} calls in calls.csv, {total} when counted again from what was heard")
         found = count(marks(month), rec, span, members, ev)[1]
-        w = want[month, "+ dolphins left out = version 2"]
+        w = want[month, NOW]
         same = abs(len(rec) - int(w["rows"])) <= 0.01 * int(w["rows"]) and all(abs(found[k] - int(w[f"{k}s_found"])) <= 2 for k in KINDS)
         ok &= same
         print(f"{month}: {hours:.1f} h, the tool lists {len(rec)} calls and finds {found['chirp']} chirps and {found['trill']} trills. Measured: {w['rows']}, {w['chirps_found']}, {w['trills_found']}. {'SAME' if same else 'DIFFERENT'}")

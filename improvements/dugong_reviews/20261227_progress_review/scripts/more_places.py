@@ -1,0 +1,88 @@
+"""Every full recording of the drive from places and trips without dugong work, heard once and kept in artifacts/more/. No annotation is read.
+
+    python scripts/more_places.py list
+    python scripts/more_places.py heard 0/3        # the first of three parts. Needs the GPU, about 40 minutes with three parts side by side
+    python scripts/more_places.py heard 0/1 Datai  # only places whose name starts like this
+    python scripts/more_places.py report           # what each version lists there: data/more_places.tsv
+
+Long, so start it through the tool's job.py. Short cut-outs of the recordings (their names begin with "sel.") are left out.
+"""
+import sys
+
+from common import *
+
+ACOUSTICS = recordings().parents[1]
+HUMPBACK, IRRAWADDY = ACOUSTICS / "Aquafeeler - towed" / "Indo-Pacific humpback dolphin", ACOUSTICS / "Aquafeeler - towed" / "Irrawaddy dolphin"
+# place or meeting: folder. "Dolphin": a boat with a towed recorder, following dolphins
+MORE = {"NoAnimals2025": ACOUSTICS / "No animals files",
+        "Dolphin20200209": HUMPBACK / "09022020", "Dolphin20220316": HUMPBACK / "16032022", "Dolphin20220618": HUMPBACK / "18062022", "Dolphin20230207": HUMPBACK / "07022023",
+        "Dolphin20230210": HUMPBACK / "10022023", "Dolphin20230603": HUMPBACK / "03062023", "Irrawaddy20230707": IRRAWADDY / "07072023 - Ob1", "Irrawaddy20230819": IRRAWADDY / "19082023 - Ob3",
+        "LGK2023": ACOUSTICS / "Hydromoth - PAM" / "Feb 2023 - LGK", "LGK2025": ACOUSTICS / "Hydromoth - PAM" / "Hydromoth 2025-LGK", "LGK2021": ACOUSTICS / "Hydromoth - PAM" / "Oct 2021 - LGK",
+        "Datai2024": ACOUSTICS / "SoundTrap - PAM & towed" / "PAM", "Porpoise2025": ACOUSTICS / "SoundTrap - PAM & towed" / "Porpoise clicks", "Pinger": ACOUSTICS / "Hydromoth - PAM" / "Pinger data"}
+OUT = WORK / "more"
+
+
+def every(start=""):
+    """(kept file, recording) of every full recording, in a fixed order."""
+    for tag, folder in MORE.items():
+        if tag.startswith(start):
+            for p in sorted(p for p in folder.rglob("*") if p.suffix.lower() in (".flac", ".wav") and not p.name.startswith("sel.")):
+                yield OUT / f"{tag}__{'_'.join(p.relative_to(folder).with_suffix('').parts)}.npz", p
+
+
+def heard(part, parts, start=""):
+    import ear
+    import find_calls as F
+    from scan import log_error
+    net, front, failed = ear.load(F.EAR), ear.Front(), 0
+    OUT.mkdir(parents=True, exist_ok=True)
+    for out, p in list(every(start))[part::parts]:
+        if not out.exists():
+            try:
+                h = F.listen(net, front, p, 1, 10, 4, lines=True)
+            except Exception as e:                                    # one bad file must not stop a long run
+                if "no readable sound" not in str(e):
+                    failed += 1
+                    log_error(f"more_places {p}")
+                print(out.name, "FAILED", e, flush=True)
+                continue
+            tmp = out.with_suffix(".tmp.npz")
+            np.savez_compressed(tmp, **h)
+            tmp.replace(out)
+        print(out.name, flush=True)
+    return failed
+
+
+def report():
+    """Entries by place. Dolphins of these trips were never used to teach version 2, and of Langkawi only 12 recordings were."""
+    import find_calls2 as F2
+    one, before, two = N.load(SM / "weights" / "names_april.npz"), N.load(WORK / "taught" / "names_around_final.npz"), N.load(F2.NAMES)
+    from teach import on_april
+    before, cut27, total = dict(before, chance=two["chance"]), float(np.sort(on_april("around"))[::-1][2958]), {}
+    for f, p in every():
+        if f.exists():
+            h, tag = dict(np.load(f)), f.name.split("__")[0]
+            r = total.setdefault(tag, dict(place=tag, recordings=0, hours=0.0, heard=0, version_1=0, on_27_december=0, version_2=0, dolphin_or_dugong=0, dolphins=0))
+            r["recordings"] += 1
+            r["hours"] += float(h["seconds"]) / 3600
+            if len(h["start"]):
+                r["heard"] += len(h["start"])
+                r["version_1"] += int((N.score(one, h)[0] >= BALANCED).sum())
+                r["on_27_december"] += len(F2.whole(before, h, cut27)[0])
+                kinds = [c["type"] for c in F2.whole(two, h, float(two["cuts"][1]))[0]]
+                r["version_2"] += sum(k in F2.DUGONG for k in kinds)
+                r["dolphin_or_dugong"] += kinds.count(F2.EITHER)
+                r["dolphins"] += kinds.count(F2.DOLPHIN)
+    save("more_places.tsv", [dict(r, hours=round(r["hours"], 1)) for r in total.values()])
+    print((DATA / "more_places.tsv").read_text())
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "list":
+        for tag in MORE:
+            v = list(every(tag))
+            print(f"{tag:20s} {len(v):3d} recordings, {sum(p.stat().st_size for _, p in v) / 1e9:5.1f} GB, e.g. {v[0][0].name if v else ''}")
+    elif sys.argv[1] == "report":
+        report()
+    else:
+        sys.exit(heard(*map(int, sys.argv[2].split("/")), *sys.argv[3:]))

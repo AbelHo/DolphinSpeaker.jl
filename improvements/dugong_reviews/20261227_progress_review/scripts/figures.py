@@ -184,7 +184,7 @@ def sounds():
     import examples as E
     from pictures import HEARD, MARK, OLD
     pick = ["01_chirp", "03_trill", "05_unmarked_chirp", "08_faint", "09_old_snap", "10_old_pieces", "13_dolphins", "14_grunts", "16_missed"]
-    names = ["Clear chirps", "A long trill", "Real chirps nobody had marked", "You called it clear: audible, hardly visible", "Old mistake: snap taken for a chirp", "Old mistake: one trill, 89 entries", "Today: dolphin whistles listed as chirps", "Today: repeated grunts listed as trills", "Missed: a faint trill among snaps"]
+    names = ["Clear chirps", "A long trill", "Real chirps nobody had marked", "You called it clear: audible, hardly visible", "Old mistake: snap taken for a chirp", "Old mistake: one trill, 89 entries", "Version 1: dolphin whistles listed as chirps", "Version 1: repeated grunts listed as trills", "Missed: a faint trill among snaps"]
     fig, axs = plt.subplots(3, 3, figsize=(12.6, 8.2))
     for ax, name, title in zip(axs.flat, pick, names):
         E.picture(ax, next(s for s in E.SET if s[0] == name), title=False)

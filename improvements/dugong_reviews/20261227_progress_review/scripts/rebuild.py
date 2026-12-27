@@ -1,6 +1,7 @@
 """Make every file of this folder that is not in git: artifacts/, data/, figures/, examples/, listen.html and vetting/.
 
-    /home/spin/miniconda3/bin/python scripts/rebuild.py      # about 25 minutes with the GPU. Finished parts are kept
+    /home/spin/miniconda3/bin/python scripts/rebuild.py          # about 35 minutes with the GPU. Finished parts are kept
+    /home/spin/miniconda3/bin/python scripts/rebuild.py more     # also every recording of the other places, another 45 minutes
 
 Needs the drive with the recordings, and these files of earlier folders that are not in git either. Each is made by the
 commands in its own folder's REPRODUCE.md or DEVELOPMENT.md:
@@ -42,19 +43,24 @@ for d in ("data", "examples", "figures", "vetting"):
     (HERE / d).mkdir(exist_ok=True)
 together(("other_places.py", "heard", "LGK2021", "LGK2025"), ("other_places.py", "heard", "LGK2023", "PerlisKedah2022", "Sc1", "Sc6"),
          ("-c", "import common; common.april('april_b')"), ("-c", "import common; common.april('june_b2')"))
-todo = [str(n) for n in range(14) if not (HERE / "artifacts" / "loud" / f"{n}.json").exists()]
-together(("other_places.py", "scores"), *[("how_loud.py", *todo[i::3]) for i in range(3) if todo[i::3]])
-todo = [str(n) for n in range(14) if not (HERE / "artifacts" / "loud_v2" / f"{n}.json").exists()]
-if todo:
-    together(*[("how_loud.py", "v2", *todo[i::3]) for i in range(3) if todo[i::3]])
-together(("teach.py", "run"), *[("scrambled.py", m) for m in ("april", "june") if not (HERE / "artifacts" / "scrambled" / f"{m}.json").exists()])
-todo = [str(n) for n in range(15) if not (HERE / "artifacts" / "among_dolphins" / f"{n}.json").exists()]
-if todo:
-    together(*[("among_dolphins.py", *todo[i::3]) for i in range(3) if todo[i::3]])
+added = lambda what, n: [str(i) for i in range(n) if not (HERE / "artifacts" / "added" / what / f"{i}.npz").exists()]
+split = lambda script, todo, k: [(script, "hear", *todo[i::k]) for i in range(k) if todo[i::k]]
+together(("other_places.py", "scores"), *split("how_loud.py", added("june", 14), 3))
+together(("teach.py", "run"), *split("among_dolphins.py", added("among_dolphins", 15), 2))
+together(*split("high_runs.py", added("high_runs", 3), 3) or [("-c", "pass")])
+for month in ("april", "june"):                                       # whole recordings at once, two of them fill the GPU
+    todo = [str(n) for n in range(10) if not (HERE / "artifacts" / "added" / "scrambled" / f"{month}_{n}.npz").exists()]
+    if todo:
+        together(*[("scrambled.py", "hear", month, *todo[i::2]) for i in range(2) if todo[i::2]])
 if not (HERE / "vetting" / "june_reel.Table.1.selections.txt").exists():
     together(("vetting.py", "draw"))
 answered = (HERE / "vetting" / "june_reel.Table.1.selections_ABEL.txt").exists()
-together(("check_june.py",), ("ratings.py",), ("repeats.py",), ("teach.py", "report"), ("other_places.py", "report"), ("how_loud.py", "report"), ("how_loud.py", "report", "v2"), ("scrambled.py", "report"), ("among_dolphins.py", "report"), ("examples.py",))
+together(("check_june.py",), ("ratings.py",), ("repeats.py",), ("teach.py", "report"), ("other_places.py", "report"), ("how_loud.py", "report"), ("scrambled.py", "report"), ("among_dolphins.py", "report"), ("high_runs.py", "report"), ("examples.py",))
+together(("learners.py",))
+together(("learners.py", "dolphins"), ("rates.py",))
+if "more" in sys.argv[1:]:
+    together(*[("more_places.py", "heard", f"{i}/2") for i in range(2)])
+    together(("more_places.py", "report"))
 if answered:
     import version2
     if not (HERE / "vetting" / "june_second_look.flac").exists():

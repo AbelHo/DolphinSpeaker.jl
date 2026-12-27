@@ -32,6 +32,7 @@ import table as T         # noqa: E402
 HOP = 256 / 48000
 HOURS = dict(april=123.32, june=82.17)
 KINDS = ("chirp", "trill")
+MEASURED = (*N.describe.NAMES, *T.NEAR, *around.NAMES)
 CUTS = json.loads((SM / "results" / "june_frozen.json").read_text())["cuts"]          # clean, balanced, complete
 BALANCED, CLEAN = CUTS["24/h"], CUTS["10/h"]
 
@@ -128,12 +129,15 @@ def april(ear="april_b"):
                  trill=p["type_p"] > 0.5)
 
 
-def judged(names, ev, x):
-    """Scores of sounds heard together, with the measurements that this naming model was taught with."""
-    near = T.setting(ev, x)
-    if len(names["features"]) > x.shape[1] + near.shape[1]:
-        near = np.concatenate((near, around.surroundings(x, *(np.array([e[k] for e in ev]) for k in ("start", "end")))), 1)
-    return N.score(names, dict(x=x, near=near))[0]
+def measurements(ev, x):
+    """All 48 measurements of sounds heard together. x: the 32 of each sound itself."""
+    return np.concatenate((x, T.setting(ev, x), around.surroundings(x, *(np.array([e[k] for e in ev]) for k in ("start", "end")))), 1)
+
+
+def given(names, m):
+    """Those of the measurements that this naming model was taught with, as the tool wants them."""
+    own = len(N.describe.NAMES)
+    return dict(x=m[:, :own], near=m[:, own:len(names["features"])])
 
 
 def top(d, n):
