@@ -2,6 +2,31 @@
 
 Newest entry first. The steps are those of [PLAN.md](PLAN.md), the evidence is in [REVIEW.md](REVIEW.md).
 
+## 28 December, 07:00: one page tells whether dugongs called, without anybody listening
+
+**Please open these four pages in a browser**, on the drive under `data_res/dolphin/marecet/`:
+
+| Page | Its answer | Added dugong calls that the tool lists there |
+|---|---|---:|
+| `drc/dugong_calls_20261228_v3/D1_080426/report.html` | Dugongs very likely called here | 96% |
+| `drc/dugong_calls_20261228_v3/D1_120426/report.html` | Dugongs very likely called here | 97% |
+| `drc/dugong_calls_20261228_v3/D1_180626/report.html` | Dugongs very likely called here | 96% |
+| `perlis/dugong_calls_20261228_v3/report.html` | No sign of dugongs | 91% |
+
+For any other deployment: `python find_calls2.py report "MY_RECORDINGS" "MY_RESULTS"`, two minutes with the graphics card.
+
+**How it can know that**
+
+- It counts recordings with at least three sounds of the strict list. At places without dugongs there are none among 84, in June 10 of 98, in April 33 of 147.
+- It adds the marked calls of June 2026 to your recordings and counts how many it finds. At your own site that gives 96%. Your marks had given 93 and 97%, so the test measures the right thing.
+- It finds the minutes in which people talk or fish sing in chorus by itself. At your site these are the minutes when the recorder went in and came out.
+
+**For planning the next deployment:** record at least 20 hours, better 30. At your site no stretch of 20 hours was without a sign of dugongs. Of the stretches of 10 hours, about one in six was.
+
+**Still running:** the same page for all 18 places and trips without dugongs, each judged by a model that never heard it, and the complete rebuild from an empty copy. Langkawi 2021 and 2025 already say "No sign of dugongs", with 93 and 94% of added calls listed.
+
+**Decided on the way:** recordings with ten or more dolphin sounds do not count for the answer, because whistles also get into the strict list. On a dolphin trip the page therefore says that it cannot tell.
+
 ## 28 December, 06:40: Perlis-Kedah gives no sign of dugongs, and all documents describe version 3
 
 **Perlis-Kedah with version 3: the strict list is empty.** In 32 hours no sound reaches the setting `clean`. At your site that list has 10 entries per hour in April and 3 in June.

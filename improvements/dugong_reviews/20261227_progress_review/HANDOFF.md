@@ -1,6 +1,6 @@
 # Handoff: where the dugong work stands
 
-State on 28 December 2026, 06:40. Read [PROGRESS.md](PROGRESS.md) and [PLAN.md](PLAN.md) first, [REVIEW.md](REVIEW.md) for the evidence, and the [map](../../../docs/dugong_research_map.md) for files.
+State on 28 December 2026, 07:00. Read [PROGRESS.md](PROGRESS.md) and [PLAN.md](PLAN.md) first, [REVIEW.md](REVIEW.md) for the evidence, and the [map](../../../docs/dugong_research_map.md) for files.
 
 ## Done
 
@@ -44,16 +44,27 @@ X6e finds 768 + 216 April marks in 2,623 entries (86% real) and 115 + 60 June ma
 
 **The recipe**: `scripts/recipe.py` (`VERSION3`) and `scripts/teach.py` (`GROUPS`, `everywhere`, `never_heard`). The final model as taught, with 6 bags and 800 sounds per recording, gives 1,320 false entries in `data/scorecard.tsv`. Trials ran from a frozen copy in the scratch folder (`v3/run4.py`, `v3/cards.py`, results in `v3/cards4.json`).
 
-## What is left for version 3
+## Step 7, every deployment tests itself: built, being checked
 
-1. `find_calls2.py check` on a fresh clone.
-2. **Rebuild test**: `rebuild.py` was repaired on 28 December (Perlis-Kedah loudness added, an empty recording no longer stops it, whole recordings run two at a time). Run it once from an empty copy, with `artifacts/more/` linked, because the 138 recordings alone take 2.7 hours to hear, and hear a few of them again to compare. (They were heard before `beside` existed. It was added from the side spectra, which agree with the tool to 0.002 dB.)
+`python find_calls2.py report RECORDINGS RESULTS` writes `RESULTS/report.html`. Committed on 28 December, 07:00. The pages of the three deployments of the dugong site and of Perlis-Kedah are on the drive, next to version 3's results.
 
-## Step 7, every deployment tests itself: what is known
+**What it rests on**
 
-- **Mistakes per hour are steadier than their share.** Default list: 3.1, 4.0 and 3.3 per hour in the three deployments of the dugong site by Abel's ratings, 0.4 to 3.4 at Langkawi and Datai by models that never heard the place (2.0 in all), 2.3 at Perlis-Kedah. Strict list: 0.15 per hour at Langkawi and Datai (12 entries in 82 hours, 95% of the recordings have none), 9.7 and 2.6 at the dugong site, 0 at Perlis-Kedah.
-- So a deployment can be compared with places without dugongs by counting. That is the core of the page. The rest: how loud a call must be there, what noise alone gives, where people, fish and dolphins are heard, which recordings to distrust, and pictures of the best sounds.
-- Pieces that exist: `scripts/how_loud.py` and `added.py` (known calls, needs a small bank of call shapes in the tool's `weights/`), `scripts/scrambled.py` (`voice.scramble`), `beside.company` (stacks of lines), `around.dolphins`, `rate.py` (best sounds).
+- **Mistakes per hour are steadier than their share.** Default list: 3.1, 4.0 and 3.3 per hour in the three deployments of the dugong site by Abel's ratings, 0.4 to 3.4 at Langkawi and Datai by models that never heard the place, 2.3 at Perlis-Kedah.
+- **The strict list (`clean`) decides.** 0.15 per hour at Langkawi and Datai, 9.6 and 2.7 at the dugong site, 0 at Perlis-Kedah. On dolphin and boat trips it is not strict (18 and 3 per hour), so recordings with ten or more dolphins and minutes with people or fish do not count.
+- **The answer** (`report.answer`): recordings with at least three strict entries. None of 84 at places without dugongs, 10 of 98 in June, 33 of 147 in April. Three such recordings make it a yes. Over 33 other choices of the thresholds this stays the same: 0 or 1, 0 at Perlis-Kedah, 9 to 11, 27 to 48.
+- **Minutes with people or fish** (`beside.crowds`): at least ten sounds with a mean `comb` of 2 dB. At the dugong site these are the minutes in which people handled the recorder, and one minute in a thousand besides.
+- **How long a deployment must be** (`data/how_long.tsv`): no stretch of 20 hours of the dugong site is without a sign, stretches of 10 hours are in 13 to 18% of the cases. So a firm no needs 20 hours that count, a sure yes about 30.
+- **Would dugongs have been heard** (`selftest.py`): June's marked calls (`weights/known_calls.npz`, 152 calls in 36 sequences, no sound) are added to 24 pieces of five minutes. At the dugong site itself 96% are listed, and Abel's marks gave 93 and 97%, so the test measures the right thing.
+
+**What is left**
+
+1. **The answers for all places without dugongs**, each by the model that never heard it. They run in the background from the scratch folder `S=/tmp/claude-1000/s/005935580512/scratchpad/s7`: `$S/validate.sh PLACE...`, about a minute each, and `python $S/answers.py -v` lists what is there. So far: Langkawi 2021 and 2025 "No sign of dugongs" (93 and 94% of added calls listed), Irrawaddy 7 July 2023 "cannot answer", because of dolphins. Put the table into REVIEW.
+2. **The rebuild test** runs as job `rebuild_test` (`python job.py list` in the tool's folder) in a fresh clone of commit 9e63381, `/tmp/claude-1000/s/005935580512/scratchpad/clone`, with my result folders hidden, `data/` and `figures/` deleted, and all but four of the 138 recordings linked. Those four came out identical. When it has ended, compare with `git diff --stat` there and read `artifacts/logs/`. The clone is older than step 7: `known_calls.py` and `compared.py` were checked by themselves and give the tool's own files.
+3. **Documents**: step 7 in REVIEW and PLAN, how long a deployment must be in USAGE, the end of this list in PROGRESS.md. Step 8 (learn the background of a new place) is only needed if added calls are listed clearly less often somewhere. So far 91% at least.
+4. A last fresh clone: `find_calls2.py check`, `test_rules.py` (61 rules), and `report` on a few recordings.
+
+The self-test needs 5.4 GB of GPU memory. With three parts of the rebuild the card is full.
 
 ## Waiting for Abel, nothing depends on it
 
@@ -83,9 +94,10 @@ X6e finds 768 + 216 April marks in 2,623 entries (86% real) and 115 + 60 June ma
 | Settings and chance in percent | `scripts/versions.py make 3 store`. Settings are heard lines per hour in April: 10, 28, 40 (`fixes.RATES`, per version). The two chance curves are fitted to the ratings of April and the verdicts of June |
 | Measured numbers | `scripts/fixes.py`, with the tool's own sorting and joining |
 | Best sounds, listening test | `rate.py`, used through `find_calls2.py best`, `test` and `count` |
+| The page about a deployment | `report.py` and `selftest.py`, used through `find_calls2.py report`. What it compares with is made by `scripts/compared.py`, the bank of June's calls by `scripts/known_calls.py`, both with `store` to put them into `weights/` |
 | What sounds beside a line, and in the minute around it (version 3) | `beside.py` in the tool's folder. `beside_site.py` adds it to the lines of April and June, which were heard before it existed |
 | All checks of a version at the same share of marks found | `scripts/scorecard.py` |
-| Checks with added calls and scrambled sound | `scripts/added.py` and the four scripts that use it. They hear once (`hear`, GPU, kept in `artifacts/added/`) and judge any model in seconds (`report`) |
+| Checks with added calls and scrambled sound | `scripts/added.py` and the four scripts that use it, with helpers from the tool's `selftest.py`. They hear once (`hear`, GPU, kept in `artifacts/added/`) and judge any model in seconds (`report`) |
 | Self-check | `example.py` draws the sounds, no recording needed |
 
 Measure the surroundings of a sound on the whole recording, before any minutes are cut. Otherwise the numbers differ from the tool's (the acceptance test caught this once).

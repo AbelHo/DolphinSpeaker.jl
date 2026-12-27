@@ -12,7 +12,7 @@
 | 4 | Leave out groups of dolphins, without annotation | done |
 | 5 | Name dolphins instead of dropping them, and bring back high dugongs | done on 28 December, part of version 2 |
 | 6 | Teach with far more of what is not a dugong | done on 28 December, this is version 3 |
-| 7 | Every deployment tests itself, without listening | **now** |
+| 7 | Every deployment tests itself, without listening | built on 28 December, being checked on 18 places without dugongs |
 
 What happened when, and what I decided on the way, is in [PROGRESS.md](PROGRESS.md).
 
@@ -45,7 +45,7 @@ The [manual](../20261212_signal_machine/USAGE.md) has the commands.
 
 ## Next steps, all without annotation
 
-**7. Every deployment tests itself.** One command that adds known calls, destroys the tones, looks for dolphins and people talking, and writes one page per deployment: how loud a call had to be, what noise alone gives, which recordings to distrust, and the two counts. The pieces exist (`scripts/how_loud.py any`, `scripts/scrambled.py`), but not yet in one command.
+**7. Every deployment tests itself.** `find_calls2.py report` writes one page: did dugongs call, would the tool have heard them, what noise alone gives, where people, fish and dolphins are heard, which recordings to look at first, and pictures of the best sounds. The pages of your three deployments and of Perlis-Kedah are next to the results on the drive (`report.html`).
 
 **8. Learn the background of each new place**, only if step 7 shows that calls there have to be much louder than here. The hearing part can be trained on unlabelled sound from the place itself, about an hour per place.
 

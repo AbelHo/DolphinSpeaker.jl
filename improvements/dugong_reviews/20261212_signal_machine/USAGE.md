@@ -82,6 +82,8 @@ It takes about two minutes with a graphics card and half an hour without. If the
 
 The answer compares your place with [places known so far](#what-to-expect). A sound that none of them had can look like a dugong. So look at the pictures before you believe a yes.
 
+**Record at least 20 hours, better 30.** Calls come in bursts. At the dugong site no stretch of 20 hours was without a sign of dugongs, but about one in six stretches of 10 hours was. With fewer than 20 hours the page says that a no is not certain. Hours with many dolphins, and minutes with people or fish, do not count.
+
 To compare by hand:
 
 | Entries per hour | `clean` | `balanced` |
