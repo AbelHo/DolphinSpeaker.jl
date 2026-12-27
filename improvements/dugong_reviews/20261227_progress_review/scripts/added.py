@@ -6,11 +6,10 @@ along an added call are kept in artifacts/added/. Judging them with any naming m
 import torch
 
 from common import *
-import calls                                                                       # noqa: E402
 import describe                                                                    # noqa: E402
-import dream                                                                       # noqa: E402
 import ear                                                                         # noqa: E402
-import hear                                                                        # noqa: E402
+import selftest                                                                    # noqa: E402
+from selftest import along, sound                                                  # noqa: E402
 
 SR, STEP = 48000, 256
 COL = {k: i for i, k in enumerate(describe.NAMES)}
@@ -30,16 +29,8 @@ def on_marks(d):
     return out
 
 
-def redraw(e, env):
-    """The call without its background: its own contour and loudness curve, peak 1."""
-    f, c = describe.contour(e)
-    a = np.convolve(np.pad(np.asarray(env[:, 0], float)[:len(c)], 1, mode="edge"), [0.25, 0.5, 0.25], "valid")
-    u = np.arange((len(c) - 1) * STEP + 1) / STEP
-    s = np.interp(u, np.arange(len(a)), a) * np.cos(2 * np.pi * np.cumsum(np.interp(u, np.arange(len(c)), c)) / SR)
-    r = min(240, len(s) // 4)
-    s[:r] *= np.linspace(0, 1, r)
-    s[-r:] *= np.linspace(1, 0, r)
-    return (s / a.max()).astype(np.float32)
+redraw = lambda e, env: selftest.redraw(describe.contour(e)[1], env[:, 0])                                # a call without its background
+put = lambda add, at, s, db, e: selftest.put(add, at, s, db, describe.contour(e)[1])                      # add one call at this level. Returns where it is
 
 
 def bank(d, kinds=KINDS):
@@ -56,17 +47,6 @@ def quiet(d):
     return out
 
 
-def sound(path, a, n):
-    """n seconds from second a, first channel, at 48 kHz."""
-    import soundfile as sf
-    from scipy.signal import resample_poly
-    with sf.SoundFile(path) as f:
-        f.seek(round(a * f.samplerate))
-        v = f.read(round(n * f.samplerate), dtype="float32", always_2d=True)[:, 0]
-        g = int(np.gcd(f.samplerate, SR))
-        return v if f.samplerate == SR else resample_poly(v, SR // g, f.samplerate // g).astype(np.float32)
-
-
 class Listener:
     """The tool's ear: heard sounds and their own measurements, what sounds beside them at the end."""
 
@@ -74,17 +54,7 @@ class Listener:
         self.net, self.front = ear.load(SM / "weights" / "ear_april.pt"), ear.Front()
 
     def __call__(self, w):
-        ev = calls.group(hear.hear(self.net, self.front, w, batch=4))
-        own = np.stack([describe.features(e, v) for e, v in zip(ev, describe.ride(w, ev))]) if ev else np.zeros((0, OWN), np.float32)
-        return ev, np.concatenate((own, beside.measure(w, ev)), 1)
-
-
-def put(add, at, s, db, e):
-    """Add one call at this level: signal-to-noise ratio of one 21 ms look at its loudest point. Returns where it is."""
-    a = int(at * SR)
-    add[a:a + len(s)] += s * np.sqrt(10 ** (db / 10) / dream.LOOK)
-    f, c = describe.contour(e)
-    return at, at + len(s) / SR, (f - f[0]) * STEP / SR + at, c
+        return selftest.listen(self.net, self.front, w)
 
 
 def scatter(rng, n, calls_, d, size, levels, busy=()):
@@ -101,19 +71,6 @@ def scatter(rng, n, calls_, d, size, levels, busy=()):
         groups.append((db, g))
         at += rng.uniform(9, 13)
     return add, groups
-
-
-def along(ev, call):
-    """Heard sounds that follow an added call."""
-    a, b, t, c = call
-    out = []
-    for i, e in enumerate(ev):
-        lo, hi = max(a, e["start"]), min(b, e["end"])
-        if hi - lo >= 0.3 * (b - a):
-            q = np.linspace(lo, hi, 15)
-            if np.median(np.abs(np.log2(np.interp(q, np.asarray(e["frame"]) * STEP / SR, e["freq"]) / np.interp(q, t, c)))) < 0.12:
-                out.append(i)
-    return out
 
 
 class Notes:

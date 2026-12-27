@@ -225,3 +225,14 @@ def save(name, rows):
         w = csv.DictWriter(f, list(rows[0]), delimiter="\t", lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
+
+
+def for_weights(made, store=False):
+    """Compare a file with the one in the tool's weights/. store: put it there first and note its checksum."""
+    from hashlib import sha256
+    target, sums = SM / "weights" / made.name, SM / "weights" / "SHA256SUMS"
+    if store:
+        target.write_bytes(made.read_bytes())
+        keep = [q for q in sums.read_text().splitlines() if not q.endswith(f"  {made.name}")]
+        sums.write_text("\n".join([*keep, f"{sha256(target.read_bytes()).hexdigest()}  {made.name}"]) + "\n")
+    print(f"the tool's {made.name} is", "the same file" if target.exists() and target.read_bytes() == made.read_bytes() else "DIFFERENT")

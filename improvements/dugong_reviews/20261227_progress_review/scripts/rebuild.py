@@ -83,4 +83,7 @@ if answered:
         together(("vetting.py", "again"))
     together(("june_verdicts.py",), ("fixes.py",), ("scorecard.py",), ("versions.py", "make", "2"), ("versions.py", "make", "3"))
     together(("versions.py", "accept", "3"))
+    together(("known_calls.py",), ("compared.py", "hear"))
 together(("figures.py", *(("progress", "ratings", "verdicts", "loud", "diary", "sounds") if answered else ("progress", "ratings", "loud", "sounds"))))
+if answered:
+    together(("compared.py",))                                        # needs the first results, which `diary` counts

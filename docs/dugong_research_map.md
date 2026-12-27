@@ -40,12 +40,14 @@ Folder: [`improvements/dugong_reviews/20261212_signal_machine/`](../improvements
 | File | What it does |
 |---|---|
 | `find_calls2.py` | **the tool**, version 3: recordings in, Raven tables and a list of calls out. Also collects the best sounds of a place for a quick look (`rate.py`) and checks itself (`example.py`) |
+| `report.py`, `selftest.py` | one page about a deployment without listening: were there dugongs, would they have been heard, what else is there |
 | `one_call.py` | which heard lines are one call, and which are machine tones |
 | `around.py` | how high the sounds around a sound are |
 | `beside.py` | what sounds beside a line at the same moment. Tells people talking and grunting fish from single lines |
 | `weights/names_v3.npz` | decides which tones are dugong calls, dolphins, or could be either. Learned from the April marks and from 138 recordings of places and trips without dugongs |
 | `weights/names_v2.npz` | the same in version 2, from the April marks, 12 recordings of Langkawi and two meetings with dolphins |
 | `find_calls.py` | version 1 |
+| `weights/known_calls.npz`, `weights/compared.json` | shapes of June's marked calls, and what the tool lists at places known so far. For the report |
 | `weights/ear_april.pt` | hears tones. Trained on synthetic calls in April sea noise, no marks |
 | `weights/names_april.npz` | the same decision in version 1, from the April marks only |
 | `ear.py`, `decode.py`, `calls.py` | listen, link points into lines, group harmonics |
@@ -65,6 +67,7 @@ How a version of the naming step is taught and checked, all in [`20261227_progre
 | `versions.py` | puts a version together and tests that the tool itself gives the measured numbers |
 | `scorecard.py` | all checks of two versions side by side, at the same share of April's marks found |
 | `how_loud.py`, `among_dolphins.py`, `high_runs.py`, `scrambled.py` | the checks with known calls added, and with every tone destroyed |
+| `known_calls.py`, `compared.py` | what the report needs: June's calls as shapes, and what version 3 lists at the dugong site and at places without dugongs |
 | `rebuild.py` | makes every file that is not in git again |
 
 ## Research folders, oldest first

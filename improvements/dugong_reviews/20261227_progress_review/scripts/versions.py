@@ -7,7 +7,6 @@
 
 April is always scored by a model that never saw the marks of that date.
 """
-from hashlib import sha256
 import sys
 
 from common import *
@@ -56,16 +55,11 @@ def make(v, store=False):
         p = 1 / (1 + np.exp(-(fits[-1][0] + fits[-1][1] * x)))
         part = [(lo, hi, (x >= lo) & (x < hi)) for lo, hi in ((cuts[1], -1), (-1, cuts[0]), (cuts[0], 99))]
         print(f"{month}: curve {fits[-1]}, {len(x)} rated or marked. Said and predicted by score:", [(round(lo, 1), round((w * y)[q].sum() / w[q].sum(), 2), round((w * p)[q].sum() / w[q].sum(), 2)) for lo, hi, q in part])
-    made, target = out / weights(v).name, weights(v)
+    made = out / weights(v).name
     out.mkdir(exist_ok=True)
     N.save(made, dict(names, cuts=np.array(cuts), chance=np.array(fits)))
-    if store:
-        target.write_bytes(made.read_bytes())
-        sums = SM / "weights" / "SHA256SUMS"
-        keep = [q for q in sums.read_text().splitlines() if not q.endswith(target.name)]
-        sums.write_text("\n".join([*keep, f"{sha256(target.read_bytes()).hexdigest()}  {target.name}"]) + "\n")
     print("cuts", cuts)
-    print(f"the tool's {target.name} is", "the same file" if target.exists() and made.read_bytes() == target.read_bytes() else "DIFFERENT")
+    for_weights(made, store)
 
 
 def accept(v, results=None):
