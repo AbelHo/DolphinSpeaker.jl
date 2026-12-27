@@ -150,11 +150,78 @@ function _pg_wav_subformat(path)
     end
 end
 
+# ---- NI recorder .mat files (MATLAB v7.3 = HDF5): dataset `data`, samples x channels. ffmpeg cannot read them.
+# A long recording is split into `<name>_1.mat` and `<name>_2.mat`; as in readAudio, `_1` stands for both.
+
+const PG_MAT_SAMPLE_RATE = 500_000      # the NI recorder's rate, for files that store no `fs` (as readAudio)
+
+pg_is_mat(path) = lowercase(splitext(path)[2]) == ".mat"
+
+"""Path of the `_2.mat` half of a `_1.mat` file, or `nothing` when `path` is no first half or has no second one."""
+function pg_mat_second_half(path)
+    m = match(r"^(.*_)1(\.mat)$"i, path)
+    m === nothing && return nothing
+    second = m[1] * "2" * m[2]
+    return isfile(second) ? second : nothing
+end
+
+"""`(; path, samples, channels, fs)` of one `.mat` file, from its header (the samples are not read)."""
+function pg_mat_header(path)
+    try
+        return h5open(path, "r") do file
+            samples, channels = size(file["data"])
+            fs = haskey(file, "fs") ? round(Int, only(read(file["fs"]))) : PG_MAT_SAMPLE_RATE
+            (; path, samples, channels, fs)
+        end
+    catch err
+        throw(PGRefusal("mat_unreadable", "The file $(basename(path)) could not be read as an NI recorder .mat file " *
+            "($(first(split(sprint(showerror, err), '\n')))). Check that it is complete (copy it again from the recorder)."))
+    end
+end
+
+"""The headers of the file(s) of a `.mat` recording, in order. A second half that cannot be read is left out, as
+readAudio does."""
+function pg_mat_parts(path)
+    parts = [pg_mat_header(path)]
+    second = pg_mat_second_half(path)
+    second === nothing && return parts
+    try
+        push!(parts, pg_mat_header(second))
+    catch err
+        err isa PGRefusal || rethrow()
+        @warn "Only the first half of $(basename(path)) is used" reason=err.message
+    end
+    return parts
+end
+
+"""Samples `from:to` (1-based, cut to the recording) of the 1-based `channels` of a `.mat` recording: samples x channels."""
+function pg_read_mat(path, channels, from=1, to=typemax(Int); parts=pg_mat_parts(path))
+    to = min(to, sum(part.samples for part in parts))
+    from = max(from, 1)
+    out = Matrix{Float64}(undef, max(to - from + 1, 0), length(channels))
+    before = 0                                                   # samples in the parts before this one
+    for part in parts
+        rows = max(from - before, 1):min(to - before, part.samples)
+        isempty(rows) || h5open(part.path, "r") do file
+            # all channels at once: they share the compressed chunks, so one by one would unpack each chunk again
+            out[rows .+ (before - from + 1), :] = file["data"][rows, :][:, channels]
+        end
+        before += part.samples
+    end
+    return out
+end
+
 """Audio file description. Integer RIFF/BWF WAV (16/24/32-bit) → `reader="wav_pcm"` with the
-prep_wav_info keys (exact sample count); anything else → `reader="ffmpeg"` with an estimated
-count that the decode replaces by the exact one."""
+prep_wav_info keys (exact sample count); NI recorder `.mat` → `reader="mat"` (exact sample count of both
+halves); anything else → `reader="ffmpeg"` with an estimated count that the decode replaces by the exact one."""
 function pg_audio_info(path; ffprobe=pg_ffprobe())
     path = abspath(path)
+    if pg_is_mat(path)
+        parts = pg_mat_parts(path); fs = parts[1].fs; samples = sum(part.samples for part in parts)
+        return Dict{String,Any}("path"=>path,"reader"=>"mat","fs"=>fs,"channels"=>parts[1].channels,"codec"=>"mat",
+            "samples"=>samples,"samples_exact"=>true,"duration_s"=>samples/fs,"bits"=>nothing,
+            "bext_time_reference"=>nothing,"stream_index"=>nothing)
+    end
     info = try
         prep_wav_info(path)
     catch
@@ -187,6 +254,15 @@ pure channel mapping (no gain change)."""
 function pg_decode_audio(info, channels; ffmpeg=pg_ffmpeg(), chunk_frames=1<<18)
     C = length(channels); fs = info["fs"]
     all(ch->1 <= ch <= info["channels"], channels) || throw(PGRefusal("channel","The rig uses recorder channel $(maximum(channels)), but $(basename(info["path"])) has only $(info["channels"]) channel(s). Check the channel numbers in the rig settings."))
+    if pg_is_mat(info["path"])
+        parts = pg_mat_parts(info["path"]); n = sum(part.samples for part in parts)
+        out = Matrix{Float32}(undef, n, C)
+        for from in 1:chunk_frames:n
+            rows = from:min(from + chunk_frames - 1, n)
+            out[rows, :] = pg_read_mat(info["path"], channels, first(rows), last(rows); parts)
+        end
+        return out
+    end
     pan = "pan=$(C)c|" * join(["c$(k-1)=c$(ch-1)" for (k,ch) in enumerate(channels)], "|")
     cmd = Cmd([ffmpeg,"-v","error","-nostdin","-i",info["path"],"-map","0:a:0","-af",pan,"-f","f32le","-acodec","pcm_f32le","pipe:1"])
     out = Matrix{Float32}(undef, max(info["samples"],0) + fs, C)
@@ -469,10 +545,28 @@ end
 # Some muxers repeat a tag ("2026-11-29T10:00:00.000000Z;2026-11-29T10:00:00Z"): keep the first value.
 _pg_first_tag(x) = x === nothing ? nothing : String(strip(first(split(string(x), ';'))))
 
+"""
+Frame times `pts` (sorted, one per packet) where several packets have the same time, as the old device's camera sometimes
+writes: the decoder makes one frame of them or several, so their number is taken from decoding the seconds around that
+time. The frames after it then keep the number a player gives them.
+"""
+function pg_decoded_frame_times(path, pts; ffprobe=pg_ffprobe(), before_s=10.0, after_s=0.5)
+    out = unique(pts)
+    for t in unique(pts[i] for i in 2:length(pts) if pts[i] == pts[i-1])
+        raw = _prep_run(`$ffprobe -v quiet -threads 0 -read_intervals $(max(t - before_s, 0))%$(t + after_s) -select_streams v:0
+            -show_entries frame=pts_time -of csv=p=0 $path`; operation="repeated frame times $(basename(path))", capture=true)
+        times = [tryparse(Float64, first(split(line, ','))) for line in split(String(raw), '\n')]
+        frames = count(x -> x !== nothing && abs(x - t) < 1e-6, times)
+        frames > 1 && append!(out, fill(t, frames - 1))
+    end
+    return sort!(out)
+end
+
 """Chapter metadata with packet PTS (no decode). Unlike p2_video_info there is no fixed size
 and the camera audio track is optional (`has_audio`). Without audio the chapter's timeline
-length is its video duration."""
-function pg_video_info(path; ffprobe=pg_ffprobe())
+length is its video duration. Packets with the same time are an error, or with `repeated_times=true` are counted
+as the decoder shows them (`pg_decoded_frame_times`)."""
+function pg_video_info(path; ffprobe=pg_ffprobe(), repeated_times=false)
     p = _prep_probe(path; ffprobe=ffprobe)
     vs = filter(s->get(s,"codec_type","")=="video" && get(get(s,"disposition",Dict()),"attached_pic",0)==0, p["streams"])
     isempty(vs) && throw(PGRefusal("no_video","$(basename(path)) has no video picture stream."))
@@ -486,7 +580,11 @@ function pg_video_info(path; ffprobe=pg_ffprobe())
         isnothing(x) || push!(pts, x)
     end
     isempty(pts) && error("No packet timestamps: $path")
-    sort!(pts); allunique(pts) || error("Duplicate packet PTS: $path")
+    sort!(pts)
+    if !allunique(pts)
+        repeated_times || error("Duplicate packet PTS: $path")
+        pts = pg_decoded_frame_times(path, pts; ffprobe)
+    end
     fmt = get(p,"format",Dict()); tags = get(fmt,"tags",Dict())
     vdur = parse(Float64, string(something(get(v,"duration",nothing), get(fmt,"duration","0"))))
     vstart = parse(Float64, string(get(v,"start_time","0")))
@@ -1408,7 +1506,7 @@ function fit_folder_sync_affine_2(vidlist::AbstractVector{<:AbstractString}, aud
     spec = Dict{String,Any}(something(sync_spec, Dict()))
     ch = Int(get(spec,"recorder_channel",1))
     infos = [pg_audio_info(p; ffprobe=ffprobe) for p in audlist]
-    videos = [pg_video_info(p; ffprobe=ffprobe) for p in vidlist]
+    videos = [pg_video_info(p; ffprobe=ffprobe, repeated_times=true) for p in vidlist]
     settings = Dict{String,Any}("ffmpeg"=>ffmpeg,"ffmpeg_version"=>_pg_tool_version(ffmpeg),"ffprobe"=>ffprobe,
         "ffprobe_version"=>_pg_tool_version(ffprobe),"sync_spec"=>spec)
     d3_attempt = nothing
@@ -1429,7 +1527,7 @@ function fit_folder_sync_affine_2(vidlist::AbstractVector{<:AbstractString}, aud
     # exact recorder sample counts (ffmpeg-decoded formats only know an estimate until decoded)
     start = 0
     for q in infos
-        if q["reader"] != "wav_pcm"
+        if !q["samples_exact"]
             x = pg_decode_audio(q, [min(ch, q["channels"])]; ffmpeg=ffmpeg)
             q["samples"] = size(x,1); q["duration_s"] = size(x,1)/q["fs"]; q["samples_exact"] = true
         end

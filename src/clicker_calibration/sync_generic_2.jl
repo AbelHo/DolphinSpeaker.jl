@@ -46,6 +46,11 @@ end
 
 """One channel (1-based) of a sound file (or a video's sound) at its own sample rate, Float64, from `start` for `duration`."""
 function _pg_decode_channel_2(path, channel, fs; ffmpeg=pg_ffmpeg(), start=nothing, duration=nothing)
+    if pg_is_mat(path)
+        from = start === nothing ? 1 : max(0, round(Int, start * fs)) + 1
+        to = duration === nothing ? typemax(Int) : from + round(Int, duration * fs) - 1
+        return vec(pg_read_mat(path, [channel], from, to))
+    end
     args = String[ffmpeg, "-v", "error", "-nostdin"]
     start === nothing || append!(args, ["-ss", string(max(0, start))])
     append!(args, ["-i", path])

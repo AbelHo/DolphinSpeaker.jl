@@ -1,7 +1,7 @@
 """Reproducible D3 clicker calibration; inclusion never starts a workflow."""
 module ClickerCalibration
 using CSV, DataFrames, JSON, SHA, Dates, Statistics, LinearAlgebra, Random
-using Optim, DSP, FFTW, WAV, Peaks
+using Optim, DSP, FFTW, WAV, Peaks, HDF5
 include("support.jl")
 include("prepare.jl")
 include("sync_eligibility.jl")
