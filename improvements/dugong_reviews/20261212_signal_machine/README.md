@@ -8,9 +8,9 @@
 > |---|---:|---:|
 > | Real calls in the default list, version 1 | 84% (sure ones only: 78%) | 60% (47%) |
 > | Real calls in the default list, version 2 | 86% (82%) | 65% (51%) |
-> | Marked chirps and trills found, version 2 | 91% and 91% | 93% and 97% |
+> | Marked chirps and trills found, version 2 | 91% and 92% | 93% and 97% |
 >
-> The recall goal is met in both months, the precision goal only in April. [Review](../20261227_progress_review/REVIEW.md)
+> The recall goal is met in both months, the precision goal only in April. Version 2 also leaves out groups of dolphins, which version 1 lists as chirps. It learned that without any annotation of dolphins. [Review](../20261227_progress_review/REVIEW.md)
 
 **June, the independent exam.** Settings were frozen and committed before its labels were read, and the ear was trained on April noise only. The setting worth 24 detections per hour in April gave 923 detections (11 per hour) over 82 hours:
 
@@ -123,6 +123,6 @@ This writes one Raven table per recording and a list of all calls. [USAGE.md](US
 | Audit by eye | `python audit.py draw heard/NAME results/blindN`, then `count` |
 | June exam | `python june.py freeze ...`, commit, `python june.py test` |
 | Version 2: naming model and acceptance | `scripts/teach.py` and `scripts/version2.py` in [20261227_progress_review](../20261227_progress_review/HANDOFF.md) |
-| The counting rules | `python test_one_call.py` |
+| The counting rules | `python test_rules.py` |
 
 Scans and tables are in `artifacts/`, which is not tracked. The final weights are in `weights/`, which is. [DEVELOPMENT.md](DEVELOPMENT.md) tells how it was built, everything that was tried and how to train it again. Findings worth keeping are in [learnings.md](learnings.md).

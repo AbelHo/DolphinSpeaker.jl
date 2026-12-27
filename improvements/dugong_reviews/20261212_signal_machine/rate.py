@@ -1,9 +1,10 @@
-"""A listening test for any results folder: 59 random sounds, judged by ear, give the share of real calls.
+"""Sounds from any results folder in one file, to listen to.
 
-    python find_calls2.py test RECORDINGS RESULTS          # writes RESULTS/listening_test/
-    python find_calls2.py count RESULTS [TABLE]            # after the Notes column has been filled in
+    python find_calls2.py best RECORDINGS RESULTS          # the most dugong-like sounds, best first, for a quick look at a new place
+    python find_calls2.py test RECORDINGS RESULTS          # optional: 59 random sounds that give the share of real calls
+    python find_calls2.py count RESULTS [TABLE]            # after their Notes column has been filled in
 
-52 sounds are drawn from the listed calls, more from the doubtful end, and 7 are moments where nothing was heard. They come
+The test writes RESULTS/listening_test/. 52 sounds are drawn from the listed calls, more from the doubtful end, and 7 are moments where nothing was heard. They come
 in random order in one sound file, each with three seconds before and after it. The key stays closed until all are judged.
 """
 import csv
@@ -19,6 +20,8 @@ import soundfile as sf
 SR = 48000
 THIRDS = (("best third", 14), ("middle third", 18), ("weakest third", 20))
 BLANKS, AROUND, GAP = 7, 3.0, 0.6
+BEST, PER_RECORDING = 59, 6
+COLUMNS = ["Selection", "View", "Channel", "Begin Time (s)", "End Time (s)", "Low Freq (Hz)", "High Freq (Hz)", "Begin File"]
 FOLDER, REEL, TABLE, KEY = "listening_test", "reel.flac", "reel.Table.1.selections.txt", "key_open_only_after_listening.json"
 
 
@@ -68,22 +71,71 @@ def cut(path, a, b, channel=1):
         return x, i / f.samplerate
 
 
+def listed(results):
+    """Calls of a results folder, best first."""
+    with (results / "calls.csv").open() as f:
+        return sorted(csv.DictReader(f), key=lambda r: -float(r["score"]))
+
+
+def sound_of(c, kind):
+    return dict(kind=kind, recording=c["file"], start=float(c["start_s"]), end=float(c["end_s"]), low=float(c["low_hz"]), high=float(c["high_hz"]), type=c["type"], score=float(c["score"]), chance=float(c["chance"]))
+
+
+def splice(items, base, name, channel):
+    """The sounds one after the other, each with AROUND seconds before and after it, and their rows for a Raven table. Numbers them."""
+    sound, table, at = [], [], 0.0
+    for n, q in enumerate(items, 1):
+        x, t0 = cut(base / q["recording"], q["start"] - AROUND, q["end"] + AROUND, channel)
+        x = np.tanh(x * 0.2 / (np.percentile(np.abs(x), 99) + 1e-9) / 0.8) * 0.8
+        a = at + q["start"] - t0
+        table.append([n, "Spectrogram 1", 1, f"{a - 0.02:.4f}", f"{a + q['end'] - q['start'] + 0.02:.4f}", f"{max(0, q['low'] - 200):.0f}", f"{q['high'] + 200:.0f}", name])
+        q["number"] = n
+        sound += [x.astype(np.float32), np.zeros(int(GAP * SR), np.float32)]
+        at += (len(x) + int(GAP * SR)) / SR
+    return np.concatenate(sound), table
+
+
+def write_table(path, head, table):
+    with path.open("w", newline="") as f:
+        w = csv.writer(f, delimiter="\t", lineterminator="\n")
+        w.writerow(head)
+        w.writerows(table)
+
+
+def best(recordings, results, channel=1, without=()):
+    """The sounds most like a dugong, best first, at most a few per recording so that one chorus cannot fill the file.
+
+    without: parts of file names to leave out, for example of the recording in which people put the recorder into the water.
+    """
+    source, results, taken, items = Path(recordings), Path(results), {}, []
+    for c in listed(results):
+        if taken.get(c["file"], 0) < PER_RECORDING and len(items) < BEST and not any(w in c["file"] for w in without):
+            taken[c["file"]] = taken.get(c["file"], 0) + 1
+            items.append(sound_of(c, "best"))
+    if not items:
+        sys.exit(f"nothing is listed in {results}")
+    out = results / "best_sounds"
+    out.mkdir(parents=True, exist_ok=True)
+    sound, table = splice(items, source.parent if source.is_file() else source, "best_sounds.flac", channel)
+    sf.write(out / "best_sounds.flac", sound, SR, subtype="PCM_16")
+    write_table(out / "best_sounds.Table.1.selections.txt", [*COLUMNS, "Type", "Chance (%)", "Recording", "Time there (s)", "Notes"],
+                [[*r, q["type"], f"{q['chance']:.0f}", q["recording"], f"{q['start']:.1f}", ""] for r, q in zip(table, items)])
+    print(f"{len(items)} sounds from {len(taken)} recordings, {len(sound) / SR / 60:.1f} minutes, best first: {out / 'best_sounds.flac'}")
+
+
 def draw(recordings, results, channel=1, seed=20261227):
     source, results = Path(recordings), Path(results)
     base, out = source.parent if source.is_file() else source, results / FOLDER
     for p in out.glob("*.txt") if out.exists() else ():
         if any(r["Notes"] for r in rows(p)):
             sys.exit(f"{p} already holds answers. Drawing again would replace the key they belong to. Move the folder {out} away first.")
-    with (results / "calls.csv").open() as f:
-        calls = sorted(csv.DictReader(f), key=lambda r: -float(r["score"]))
+    calls = listed(results)
     if len(calls) < 6:
         sys.exit(f"{len(calls)} calls are listed in {results}. That is too few to draw from. Look at each one in Raven instead.")
     rng, items, size = np.random.default_rng(seed), [], {}
     for (name, n), part in zip(THIRDS, np.array_split(np.arange(len(calls)), 3)):
         size[name] = len(part)
-        for i in rng.choice(part, min(n, len(part)), replace=False):
-            c = calls[i]
-            items.append(dict(kind=name, recording=c["file"], start=float(c["start_s"]), end=float(c["end_s"]), low=float(c["low_hz"]), high=float(c["high_hz"]), type=c["type"], score=float(c["score"]), chance=float(c["chance"])))
+        items += [sound_of(calls[i], name) for i in rng.choice(part, min(n, len(part)), replace=False)]
     busy = sorted({c["file"] for c in calls})
     for _ in range(1000):
         if sum(q["kind"] == "nothing heard" for q in items) == BLANKS:
@@ -94,23 +146,12 @@ def draw(recordings, results, channel=1, seed=20261227):
             if not ((h["start"] < t + 3) & (h["end"] > t - 3)).any():
                 items.append(dict(kind="nothing heard", recording=r, start=t, end=t + 0.12, low=2800.0, high=4400.0, type="", score=None, chance=None))
     rng.shuffle(items)
-    sound, table, at = [], [], 0.0
-    for n, q in enumerate(items, 1):
-        x, t0 = cut(base / q["recording"], q["start"] - AROUND, q["end"] + AROUND, channel)
-        x = np.tanh(x * 0.2 / (np.percentile(np.abs(x), 99) + 1e-9) / 0.8) * 0.8
-        a = at + q["start"] - t0
-        table.append([n, "Spectrogram 1", 1, f"{a - 0.02:.4f}", f"{a + q['end'] - q['start'] + 0.02:.4f}", f"{max(0, q['low'] - 200):.0f}", f"{q['high'] + 200:.0f}", REEL, ""])
-        q["number"] = n
-        sound += [x.astype(np.float32), np.zeros(int(GAP * SR), np.float32)]
-        at += (len(x) + int(GAP * SR)) / SR
+    sound, table = splice(items, base, REEL, channel)
     out.mkdir(parents=True, exist_ok=True)
-    sf.write(out / REEL, np.concatenate(sound), SR, subtype="PCM_16")
-    with (out / TABLE).open("w", newline="") as f:
-        w = csv.writer(f, delimiter="\t", lineterminator="\n")
-        w.writerow(["Selection", "View", "Channel", "Begin Time (s)", "End Time (s)", "Low Freq (Hz)", "High Freq (Hz)", "Begin File", "Notes"])
-        w.writerows(table)
+    sf.write(out / REEL, sound, SR, subtype="PCM_16")
+    write_table(out / TABLE, [*COLUMNS, "Notes"], [[*r, ""] for r in table])
     (out / KEY).write_text(json.dumps(dict(sizes=size, items=items), indent=1))
-    print(f"{len(items)} sounds, {at / 60:.1f} minutes, in {out}\nOpen {REEL} and its table in Raven. Write chirp, trill, no or ? in the Notes column and save the table.\n"
+    print(f"{len(items)} sounds, {len(sound) / SR / 60:.1f} minutes, in {out}\nOpen {REEL} and its table in Raven. Write chirp, trill, no or ? in the Notes column and save the table.\n"
           f"Then run: python find_calls2.py count \"{results}\"")
 
 

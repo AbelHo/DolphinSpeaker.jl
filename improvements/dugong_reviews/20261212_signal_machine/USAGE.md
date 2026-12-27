@@ -29,7 +29,7 @@ python find_calls2.py run "MY_RECORDINGS" "MY_RESULTS"
 |---|---|
 | `NAME.Table.1.selections.txt` | Raven table for `NAME.wav` or `NAME.flac` |
 | `calls.csv` | all calls from all recordings in one list |
-| `summary.csv` | per recording: chirps, trills, how many of them are probably real, and seconds of calling |
+| `summary.csv` | per recording: chirps, trills, how many of them are probably real, seconds of calling, and a remark such as "dolphins?" |
 | `heard/` | what the detector heard. Keep it: it makes the next run fast |
 
 You can stop and start again at any time. Finished recordings are not repeated. Use a new results folder for each set of recordings.
@@ -42,17 +42,27 @@ python find_calls2.py run "MY_RECORDINGS" "MY_RESULTS" --setting clean
 
 | Setting | When to use it | Marked calls found in June | Listed per hour in June | Really calls: April / June |
 |---|---|---|---:|---|
-| `clean` | a short list to work with directly | 77% of chirps, 67% of trills | 3 | 97% / 84% |
+| `clean` | a short list to work with directly | 76% of chirps, 67% of trills | 3 | 94% / 85% |
 | `balanced` (default) | normal use | 93% of chirps, 97% of trills | 9 | 86% / 65% |
-| `complete` | missing a call is worse than checking extra ones | 94% of chirps, 98% of trills | 16 | not measured |
+| `complete` | missing a call is worse than checking extra ones | 94% of chirps, 98% of trills | 15 | not measured |
 
 "Really calls" is by Abel's ear, and a sound he was unsure about counts half. `--chance 70` lists everything with a chance of at least 70% instead. Trying another setting on the same results takes seconds.
 
 ### What the chance means
 
-It is the average of two months that Abel judged by ear. The same score meant more in April than in June: of the sounds with 80%, about 93% were real in April and about 67% in June. So use it to sort, and measure the true share for each new deployment.
+It is the average of two months that Abel judged by ear. The same score meant more in April than in June: of the sounds with 80%, about 91% were real in April and about 69% in June. So use it to sort, and expect a new deployment to lie somewhere between the two.
 
-## Measure it on a new deployment, in about 20 minutes
+For a count without any listening, give two numbers: `clean` for the calls that are nearly certain, `balanced` for all that are likely.
+
+## Look for dugongs at a new place
+
+```bash
+python find_calls2.py best "MY_RECORDINGS" "MY_RESULTS"
+```
+
+This puts the sounds most like a dugong into one file, best first, with a Raven table that names the recording and the time of each. At most six come from one recording. Add `--without NAME` to leave a recording out, for example the one in which people put the recorder into the water.
+
+## Optional: measure the share of real calls by ear, in about 20 minutes
 
 ```bash
 python find_calls2.py test "MY_RECORDINGS" "MY_RESULTS"
@@ -86,7 +96,9 @@ The `Notes` column is empty for your own remarks.
 
 - **People are voices too.** Talking and handling noise while the recorder goes in or comes out of the water gives false calls. Leave those minutes out.
 - **Read the warning at the end of a run.** It names recordings in which almost everything was listed only because similar sounds are near it. That was typical of people talking, machine tones and grunting fish.
-- **Dolphins and other tonal animals** are heard too, and their whistles end up in the list, often with a high chance. Do not use the tool unchecked where dolphins whistle.
+- **Groups of dolphins are left out.** Dolphins whistle in dense groups, mostly above 7 kHz. The tool compares each sound with those around it, and writes "dolphins?" into `summary.csv` when it meets such a group. In two meetings with dolphins that it had never heard, 99% and 92% fewer sounds were listed than by version 1.
+- **Single low whistles still get in.** Whistles at 2 to 3 kHz without company look like trills. At the dugong site they make up about 1% of the list.
+- **Dugongs calling among dolphins are partly lost.** In a test with added calls, about 60% of typical chirps and 80% of typical trills were still listed while dolphins whistled around them.
 - **Weak single calls are often left out**, even when they were heard. In a run of calls they are kept.
 - **Only tonal calls.** It does not find clicks, pulses, barks or grunts.
 - It has been tested on one site.
@@ -118,8 +130,9 @@ python job.py list
 | One call listed twice | about one entry in nine | joined into one entry |
 | Almost level machine tones | listed as trills | left out |
 | What is not a dugong | learned only from what nobody had marked | learned also from Langkawi, where there are none |
+| Groups of dolphins | listed as chirps with a high score | left out |
 | How sure is it | a raw score | a chance in percent |
-| June list | 923 entries, 60% real | 737 entries, 65% real. One marked chirp fewer, which version 1 had matched by accident |
+| June list | 923 entries, 60% real | 748 entries, 65% real. One marked chirp fewer, which version 1 had matched by accident |
 | Self-check | needs a recording that is not in git | draws its own calls |
 
 The hearing itself is the same. [How each step was measured](../20261227_progress_review/REVIEW.md)
@@ -129,7 +142,7 @@ The hearing itself is the same. [How each step was measured](../20261227_progres
 | File | What it is |
 |---|---|
 | `ear_april.pt` | **the detector.** Trained on synthetic calls mixed into April background sound. No annotation was used |
-| `names_v2.npz` | **decides which voices are dugongs** in version 2, chirp or trill, and the chance. Learned from 1,041 annotated April calls and from 12 recordings made at Langkawi |
+| `names_v2.npz` | **decides which voices are dugongs** in version 2, chirp or trill, and the chance. Learned from 1,041 annotated April calls, 12 recordings made at Langkawi, and two meetings with dolphins. Nothing in the last two was annotated for this |
 | `names_april.npz` | the same for version 1, learned from April only |
 | `ear_june.pt` | the detector trained on June background sound. It gave the April results and the dolphin test in README.md |
 | `contours_april.npz`, `contours_june.npz` | call shapes heard without labels, mixed into the synthetic calls. Needed only to train again |

@@ -12,7 +12,7 @@ import numpy as np
 import decode
 
 SAME, HARMONIC = 0.10, 0.06                                          # octaves
-HARMONICS = (2, 3)                                                   # 1.5 and 4 joined no more pairs than unrelated ratios did
+HARMONICS = (2, 3)                                                   # no peak at 1.5 or 4 among 710 pairs that sound together
 TOUCH, PAUSE = 0.02, 0.5                                             # seconds
 STEP = 0.15                                                          # octaves between the end of one line and the start of the next
 FLAT = ((100.0, 0.0, 0.3), (0.0, 0.04, 1.0))                         # spans at most this many Hz, or this share of its pitch, for at least so many seconds

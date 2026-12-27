@@ -1,7 +1,9 @@
-"""The counting rules, as decided by Abel on 27 December 2026.    python test_one_call.py"""
+"""The counting rules, as decided by Abel on 27 December 2026, and when the tool writes "dolphins?".    python test_rules.py"""
 import numpy as np
 
+import around
 import decode
+import describe
 import one_call as O
 
 
@@ -35,6 +37,23 @@ RULES = [
 TONES = [("a level hum at 3 kHz", 3000, 3060, 0.5, True), ("a slowly drifting hum at 7.7 kHz", 7600, 7850, 3.0, True), ("a trill", 2600, 3300, 1.5, False),
          ("a short level chirp", 3000, 3090, 0.1, False), ("a gently rising call at 7.7 kHz", 7600, 7850, 0.4, False)]
 
+
+
+def heard(*groups):
+    """Sounds as the tool describes them. Each group: how many, from and to which second, pitch in Hz, seconds each."""
+    rng, rows = np.random.default_rng(0), []
+    for n, a, b, pitch, seconds in groups:
+        for t in rng.uniform(a, b, n):
+            rows.append((t, t + seconds, pitch * 2 ** rng.normal(0, 0.1)))
+    start, end, pitch = np.array(rows).T
+    x = np.zeros((len(rows), len(describe.NAMES)), np.float32)
+    x[:, around.PITCH] = np.log2(pitch)
+    return x, start, end
+
+
+GROUPS = [("a group of dolphins", [(250, 0, 900, 10000, 0.3)], True), ("a few dolphins among dugongs", [(70, 0, 500, 9000, 0.2), (15, 0, 900, 4000, 0.1)], True),
+          ("a busy dugong with its harmonics", [(300, 0, 1200, 4000, 0.1), (120, 0, 1200, 8000, 0.1)], False), ("a quiet night with a few high sounds", [(10, 0, 3000, 9000, 0.2), (8, 0, 3000, 4000, 0.2)], False)]
+
 if __name__ == "__main__":
     bad = 0
     for what, lines, trill, want in RULES:
@@ -45,4 +64,15 @@ if __name__ == "__main__":
         got = bool(O.flat(np.array([low]), np.array([high]), np.array([0.0]), np.array([seconds]))[0])
         bad += got != want
         print("ok  " if got == want else "BAD ", what, "is left out" if got else "is kept")
+    for what, sounds, want in GROUPS:
+        got = around.dolphins(*heard(*sounds), np.zeros(sum(q[0] for q in sounds), bool))
+        bad += got != want
+        print("ok  " if got == want else "BAD ", what, "is noted as dolphins" if got else "is not taken for dolphins")
+    x, start, end = heard((250, 0, 900, 10000, 0.3))
+    hum = around.dolphins(x, start, end, np.ones(len(x), bool))
+    bad += hum
+    print("BAD " if hum else "ok  ", "level hums at 10 kHz are not taken for dolphins")
+    alone, one = around.surroundings(*heard((1, 5, 6, 4000, 0.1))), around.alone(heard((1, 5, 6, 4000, 0.1))[0])
+    bad += not np.allclose(alone, one)
+    print("ok  " if np.allclose(alone, one) else "BAD ", "a sound without company has only its own pitch around it")
     raise SystemExit(f"{bad} rules broken" if bad else 0)

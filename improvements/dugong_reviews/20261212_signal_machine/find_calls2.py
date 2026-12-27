@@ -3,16 +3,18 @@
     python find_calls2.py check                            # does it work on this computer? about a minute
     python find_calls2.py run RECORDINGS RESULTS           # one Raven table per recording, plus calls.csv and summary.csv
     python find_calls2.py run RECORDINGS RESULTS --setting clean
-    python find_calls2.py test RECORDINGS RESULTS          # draws 59 sounds from the results for you to judge by ear
-    python find_calls2.py count RESULTS                    # how many of the listed calls are real, by your answers
+    python find_calls2.py best RECORDINGS RESULTS          # the most dugong-like sounds in one file, for a quick look at a new place
+    python find_calls2.py test RECORDINGS RESULTS          # optional: 59 random sounds for you to judge by ear
+    python find_calls2.py count RESULTS                    # and the share of real calls by your answers
 
 RECORDINGS is a folder (searched with its subfolders) or one .wav or .flac file.
 What was heard is kept in RESULTS/heard, so another setting takes seconds, and an
 interrupted run goes on where it stopped.
 
 What differs from find_calls.py: one call is one entry (one_call.py), almost level
-machine tones are left out, the naming step also learned from Langkawi what is not
-a dugong, and every call has a chance in percent.
+machine tones are left out, groups of dolphins are left out (around.py), the naming
+step also learned from Langkawi what is not a dugong, and every call has a chance in
+percent.
 """
 import argparse
 import csv
@@ -23,6 +25,7 @@ import time
 
 import numpy as np
 
+import around
 import ear
 import find_calls as F
 import name as N
@@ -49,18 +52,18 @@ def cut_for(names, percent):
     return float(grid[min(np.searchsorted(chance(names, grid), percent), len(grid) - 1)])
 
 
-def alone(near):
+def alone(x, near):
     """The surroundings of a sound that has no company."""
     near = near.copy()
     near[:, :7], near[:, 7:9], near[:, 9] = 0, np.log(600), 0
-    return near
+    return np.concatenate((near, around.alone(x)), 1)
 
 
 def whole(names, h, cut):
     """Calls of one recording from the voices heard in it, and the share of them that would be listed without company."""
     if not len(h["start"]):
         return [], 1.0
-    score, trill = N.score(names, h)
+    score, trill = N.score(names, dict(x=h["x"], near=np.concatenate((h["near"], around.surroundings(h["x"], h["start"], h["end"])), 1)))
     rows = np.flatnonzero((score >= cut) & ~one_call.flat(h["low"], h["high"], h["start"], h["end"]))
     if not len(rows):
         return [], 1.0
@@ -72,7 +75,7 @@ def whole(names, h, cut):
         g = rows[g]
         out.append(dict(start=float(h["start"][g].min()), end=float(h["end"][g].max()), low=float(h["low"][own].min()), high=float(h["high"][own].max()),
                         type="trill" if trill[best] else "chirp", score=float(score[best]), chance=float(chance(names, score[best])[0]), lines=[int(i) for i in g]))
-    lonely = N.score(names, dict(x=h["x"][rows], near=alone(h["near"][rows])))[0] >= cut
+    lonely = N.score(names, dict(x=h["x"][rows], near=alone(h["x"][rows], h["near"][rows])))[0] >= cut
     return sorted(out, key=lambda c: c["start"]), float(lonely.mean())
 
 
@@ -109,7 +112,7 @@ def find(source, out, setting="balanced", percent=None, ear_file=F.EAR, names_fi
     out, names, tag = Path(out), N.load(names_file), sha256(Path(ear_file).read_bytes()).hexdigest()[:12]
     cut = float(names["cuts"][SETTINGS.index(setting)]) if percent is None else cut_for(names, percent)
     net = front = None
-    every, summary, failed, odd, t0 = [], [], [], [], time.time()
+    every, summary, failed, odd, whistles, t0 = [], [], [], [], [], time.time()
     for n, p in enumerate(files, 1):
         rel = p.relative_to(base)
         kept = out / "heard" / rel.with_suffix(f".ch{channel}.npz")
@@ -140,8 +143,11 @@ def find(source, out, setting="balanced", percent=None, ear_file=F.EAR, names_fi
         every += [[str(rel), f"{c['start']:.3f}", f"{c['end']:.3f}", f"{c['low']:.0f}", f"{c['high']:.0f}", c["type"], f"{c['chance']:.0f}", f"{c['score']:.2f}", len(c["lines"])] for c in found]
         hours, t = float(h["seconds"]) / 3600, sum(c["type"] == "trill" for c in found)
         warn = len(found) >= FEW and lonely < COMPANY
+        group = len(h["start"]) > 0 and around.dolphins(h["x"], h["start"], h["end"], one_call.flat(h["low"], h["high"], h["start"], h["end"]))
         summary.append([str(rel), f"{hours:.3f}", len(found) - t, t, f"{len(found) / hours:.1f}" if hours else "", f"{sum(c['chance'] for c in found) / 100:.1f}", f"{covered(found):.1f}",
-                        "one repeating sound?" if warn else ""])
+                        ", ".join(["one repeating sound?"] * warn + ["dolphins?"] * group)])
+        if group:
+            whistles.append(rel)
         if warn:
             odd.append((rel, sorted(found, key=lambda c: -c["score"])[:3], len(found)))
         print(f"[{n}/{len(files)}] {rel}: {len(found) - t} chirps, {t} trills ({time.time() - t0:.0f} s)", flush=True)
@@ -151,6 +157,8 @@ def find(source, out, setting="balanced", percent=None, ear_file=F.EAR, names_fi
             csv.writer(f, lineterminator="\n").writerows([head, *rows])
     hours = sum(float(r[1]) for r in summary)
     print(f"\n{len(every)} calls listed in {hours:.1f} hours of {len(summary) - len(failed)} recordings ({len(every) / max(hours, 1e-9):.1f} per hour), about {sum(float(r[5]) for r in summary):.0f} of them real if this deployment is like the average of April and June 2026. Results in {out}")
+    if whistles:
+        print("\nProbably dolphins, many sounds above 7 kHz within ten minutes: " + ", ".join(map(str, whistles)) + ". High sounds among theirs are left out of the list.")
     if odd:
         print("\nPlease listen before you trust these recordings. Almost everything listed there was believed only because similar sounds are near it, as with people talking, boats, fish or other animals:")
         for rel, best, k in odd:
@@ -197,19 +205,27 @@ def main():
     a.add_argument("--again", action="store_true", help="listen again even if RESULTS already holds this recording")
     a.add_argument("--ear", default=F.EAR, help="another ear from train.py")
     a.add_argument("--names", default=NAMES, help="another naming model")
-    b = sub.add_parser("test", help="draw 59 sounds from the results for you to judge by ear")
-    b.add_argument("recordings")
-    b.add_argument("results")
-    b.add_argument("--channel", type=int, default=1)
+    for what, text in (("best", "put the most dugong-like sounds of the results into one file, best first"), ("test", "draw 59 random sounds from the results for you to judge by ear")):
+        b = sub.add_parser(what, help=text)
+        b.add_argument("recordings")
+        b.add_argument("results")
+        b.add_argument("--channel", type=int, default=1)
+        if what == "best":
+            b.add_argument("--without", nargs="*", default=(), metavar="NAME", help="leave out recordings with this in their name, for example the one in which people put the recorder into the water")
     c = sub.add_parser("count", help="how many of the listed calls are real, by your answers")
     c.add_argument("results")
     c.add_argument("table", nargs="?", help="your table, if you saved it under another name")
     args = ap.parse_args()
     if args.what == "check":
         return check()
-    if args.what in ("test", "count"):
+    if args.what in ("best", "test", "count"):
         import rate
-        rate.draw(args.recordings, args.results, args.channel) if args.what == "test" else rate.count(args.results, args.table)
+        if args.what == "count":
+            rate.count(args.results, args.table)
+        elif args.what == "best":
+            rate.best(args.recordings, args.results, args.channel, args.without)
+        else:
+            rate.draw(args.recordings, args.results, args.channel)
         return 0
     _, failed = find(args.recordings, args.results, args.setting, args.chance, args.ear, args.names, args.channel, args.minutes, args.batch, args.again)
     return 1 if failed else 0
