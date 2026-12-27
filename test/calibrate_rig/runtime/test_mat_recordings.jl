@@ -76,6 +76,29 @@ end
     @test CC.pg_video_info(plain; repeated_times=true)["pts"] == CC.pg_video_info(plain)["pts"]
 end
 
+@testset "a recording without the sync tone is left out, the others keep their sync" begin
+    d = mktempdir(); vids = String[]; auds = String[]
+    burst(t, f) = "0.3*sin(2*PI*$f*(t-$t))*between(t,$t,$(t + 0.25))*pow(sin(PI*(t-$t)/0.25),2)"
+    noise = "0.004*(random(0)-0.5)"
+    for (k, tone, shift) in ((1, true, 0.3), (2, false, 0.2), (3, true, 0.1))
+        v, a = joinpath(d, time_name(k) * ".mkv"), joinpath(d, time_name(k) * ".flac")
+        cam = tone ? "$noise+$(burst(2 - shift, 3000))+$(burst(30 - shift, 2000))" : noise
+        run(Cmd(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=160x120:rate=20:duration=40", "-f", "lavfi", "-i",
+            "aevalsrc=exprs='$cam':s=8000:d=40", "-c:a", "pcm_mulaw", "-shortest", v]))
+        run(Cmd(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+            "aevalsrc=exprs='0|0|0|$noise+$(burst(2, 3000))+$(burst(30, 2000))':s=48000:d=40", a]))
+        push!(vids, v); push!(auds, a)
+    end
+    oldrig = CC.load_rig(joinpath(REPO, "rigs", "calf_hk_old.json"))
+    sync(v, a; kw...) = _mt2_sync(v, a, mktempdir(), oldrig; refit=true, sync_spec=nothing, allow_constant_fallback=false, warnings=String[], kw...)
+    left_out = Dict{String,String}(); v, a = copy(vids), copy(auds)
+    info, model, _ = sync(v, a; left_out)
+    @test names(v) == time_name.([1, 3]) .* ".mkv" && names(a) == time_name.([1, 3]) .* ".flac"
+    @test collect(keys(left_out)) == [time_name(2) * ".flac"] && occursin("sync burst", only(values(left_out)))
+    @test info["status"] == "valid" && isapprox([p["local_offset_s"] for p in info["pieces"]], [-0.3, -0.1]; atol=5e-3)
+    @test_throws "sync burst" sync(vids[2:2], auds[2:2])                 # none can be synced: still an error
+end
+
 @testset "usable files of a folder; the folder stays as it is" begin
     d = mktempdir(); at(name) = joinpath(d, name)
     video(at("v.mkv"))

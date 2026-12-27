@@ -215,6 +215,7 @@ function pg_sync_per_recording_2(infos, videos, spec; rig=nothing, ffmpeg=pg_ffm
             for c in get(s, "chapters", Any[]); push!(chapters, c); end
         else
             failed === nothing && (failed = (k, s))
+            piece["message"] = something(get(s, "message", nothing), "could not be lined up ($st)")
             push!(chapters, Dict("video_file" => v["path"], "coverage" => "sync_failed", "inlier_anchors" => 0))
         end
         push!(pieces, piece)
@@ -265,7 +266,8 @@ pg_sync_uncertainty_2(sync, t) = pg_sync_uncertainty(pg_sync_piece_2(sync, t), t
 const PG_MF_FS_2 = 20000
 const PG_MF_DEFAULTS_2 = Dict{String,Any}("mf_band_halfwidth_hz" => 150.0, "start_window_s" => 30.0, "end_window_s" => 90.0,
     "min_tone_ratio" => 30.0, "tone_duration_s" => [0.15, 0.40], "tone_freq_tol_hz" => 15.0, "camera_search_s" => 30.0,
-    "min_mf_snr" => 8.0, "min_mf_ratio" => 2.5)
+    "min_mf_snr" => 8.0, "min_mf_ratio" => 2.5, "faint_mf_snr" => 4.0, "faint_max_offset_s" => 5.0,
+    "faint_max_drift_ppm" => 130.0)
 _pg_mf_opt_2(spec, k) = something(get(spec, k, nothing), PG_MF_DEFAULTS_2[k])
 
 _pg_mf_bp_2(x, fc, half) = filtfilt(digitalfilter(Bandpass(fc - half, fc + half; fs=PG_MF_FS_2), Butterworth(4)), Float64.(x))
@@ -332,7 +334,9 @@ function pg_mf_find_burst_2(seg, ts0, fc, spec)
     out(; valid=false, why="", t0=NaN, T=NaN, f0=NaN, ratio=0.0) = (; valid, why, t0, T, f0, ratio)
     length(seg) < FS && return out(why="search window too short")
     an = hilbert(_pg_mf_bp_2(seg, fc, Float64(_pg_mf_opt_2(spec, "mf_band_halfwidth_hz"))))
-    e = abs.(an); k = argmax(e)
+    e = abs.(an)
+    k0 = min(round(Int, 0.05FS), length(e) ÷ 10)   # resampling a channel with a DC level leaves a spike at both ends
+    k = argmax(view(e, k0+1:length(e)-k0)) + k0
     e[k] > 0 || return out(why="the channel is silent in this band")
     ratio = e[k] / (median(e) + 1e-12)
     w = max(k - round(Int, 0.3FS), 1):min(k + round(Int, 0.3FS) - 1, length(e))
@@ -439,6 +443,16 @@ function pg_mf_time_burst_2(rec, rec_t0, ca, fc, b, spec)
     return d
 end
 
+"""A burst below `min_mf_snr` that still stands alone: peak / second peak >= `min_mf_ratio`, SNR >= `faint_mf_snr` and
+an offset within `faint_max_offset_s` (a chance peak can lie anywhere in ±`camera_search_s`)."""
+_pg_mf_faint_2(d, spec) = haskey(d, "mf_peak_ratio") && d["mf_peak_ratio"] >= Float64(_pg_mf_opt_2(spec, "min_mf_ratio")) &&
+    d["mf_snr"] >= Float64(_pg_mf_opt_2(spec, "faint_mf_snr")) && abs(d["offset_s"]) <= Float64(_pg_mf_opt_2(spec, "faint_max_offset_s"))
+
+"""A start burst that was not accepted on its own but lies where the accepted end burst puts it: SNR >= `faint_mf_snr`
+and the two offsets imply a clock drift within `faint_max_drift_ppm`."""
+_pg_mf_agrees_2(s, e, spec) = haskey(s, "mf_snr") && s["mf_snr"] >= Float64(_pg_mf_opt_2(spec, "faint_mf_snr")) &&
+    abs(e["offset_s"] - s["offset_s"]) <= 1e-6 * Float64(_pg_mf_opt_2(spec, "faint_max_drift_ppm")) * (e["t_recorder_s"] - s["t_recorder_s"])
+
 """
     pg_sync_from_tone_mf_2(infos, videos, spec; prior, ffmpeg) -> Dict
 
@@ -446,8 +460,10 @@ end
 burst (band `band_hz`, centre = its mid frequency) in the first `start_window_s` of the first recorder file and the end
 burst (`end_band_hz`) in its last `end_window_s`, each timed in the camera sound of the first video. One or two marks
 (t_recorder, t_video) with timing sd `tone_uncertainty_s` (default 2 ms) and the drift `prior`; an end burst that is
-missing on either side leaves the start mark alone (the drift then comes from the prior). Status `tone_not_found`
-with a plain message when the start burst is missing.
+missing on either side leaves the start mark alone (the drift then comes from the prior). A start burst that is
+missing on either side leaves the end mark alone; that end burst may be faint (`_pg_mf_faint_2`), and a start burst
+that agrees with it still counts as a mark (`_pg_mf_agrees_2`). Status
+`tone_not_found` with the start burst's plain message when neither burst can be used.
 """
 function pg_sync_from_tone_mf_2(infos, videos, spec; prior, ffmpeg=pg_ffmpeg())
     ch = get(spec, "recorder_channel", nothing)
@@ -471,15 +487,18 @@ function pg_sync_from_tone_mf_2(infos, videos, spec; prior, ffmpeg=pg_ffmpeg())
     rec, rt0 = _pg_recorder_window_2(info, ch, 0.0, sw + 2; ffmpeg=ffmpeg)
     fc = (band[1] + band[2]) / 2
     bs = pg_mf_find_burst_2(view(rec, 1:min(length(rec), round(Int, sw * PG_MF_FS_2))), rt0, fc, spec)
-    bs.valid || return fail("The start sync burst ($(round(Int, fc)) Hz) was not found on recorder channel $ch in the first $(sw) s of " *
-        "$(basename(info["path"])) ($(bs.why)). Check the channel and the band in the rig settings, or mark a clap instead.")
-    es = pg_mf_time_burst_2(rec, rt0, ca, fc, bs, spec)
-    tone["start"] = Dict{String,Any}(k => v_ for (k, v_) in es)
-    haskey(es, "error") && return fail("The start sync burst was found on the recorder but not in the sound of $(basename(v["path"])): " *
-        "$(es["error"]). Check that the tone cable goes into the camera, or mark a clap instead.")
+    es = bs.valid ? pg_mf_time_burst_2(rec, rt0, ca, fc, bs, spec) : nothing
+    es === nothing || (tone["start"] = Dict{String,Any}(k => v_ for (k, v_) in es))
+    start_failure = !bs.valid ? "The start sync burst ($(round(Int, fc)) Hz) was not found on recorder channel $ch in the first $(sw) s of " *
+            "$(basename(info["path"])) ($(bs.why)). Check the channel and the band in the rig settings, or mark a clap instead." :
+        haskey(es, "error") ? "The start sync burst was found on the recorder but not in the sound of $(basename(v["path"])): " *
+            "$(es["error"]). Check that the tone cable goes into the camera, or mark a clap instead." : nothing
     vid(tc) = _pg_bases(videos)[1] + tc - a0
-    anchors = [(rec0 + es["t_recorder_s"], vid(es["t_camera_s"]))]
-    tone["t_recorder_s"] = rec0 + es["t_recorder_s"]; tone["t_camera_audio_s"] = es["t_camera_s"]
+    anchors = Tuple{Float64,Float64}[]
+    if start_failure === nothing
+        push!(anchors, (rec0 + es["t_recorder_s"], vid(es["t_camera_s"])))
+        tone["t_recorder_s"] = rec0 + es["t_recorder_s"]; tone["t_camera_audio_s"] = es["t_camera_s"]
+    end
     if eband !== nothing
         eb = Tuple(Float64.(eband)); efc = (eb[1] + eb[2]) / 2
         T = Float64(info["duration_s"]); ew = Float64(_pg_mf_opt_2(spec, "end_window_s"))
@@ -492,19 +511,35 @@ function pg_sync_from_tone_mf_2(infos, videos, spec; prior, ffmpeg=pg_ffmpeg())
             rep["status"] = "not found on the recorder channel ($(be.why))"
         else
             ee = pg_mf_time_burst_2(rec_e, rte, ca, efc, be, spec)
+            if start_failure !== nothing && haskey(ee, "error") && _pg_mf_faint_2(ee, spec)
+                delete!(ee, "error"); ee["faint"] = true
+            end
             merge!(rep, Dict{String,Any}(k => v_ for (k, v_) in ee))
             if haskey(ee, "error")
                 rep["status"] = "not matched in the camera sound ($(ee["error"]))"
             else
                 rep["status"] = "found"
-                rep["drift_ppm_from_tones"] = 1e6 * (ee["offset_s"] - es["offset_s"]) / (ee["t_recorder_s"] - es["t_recorder_s"])
                 push!(anchors, (rec0 + ee["t_recorder_s"], vid(ee["t_camera_s"])))
+                if start_failure !== nothing && es !== nothing && _pg_mf_agrees_2(es, ee, spec)
+                    delete!(es, "error"); es["faint"] = true; tone["start"] = copy(es)
+                    pushfirst!(anchors, (rec0 + es["t_recorder_s"], vid(es["t_camera_s"])))
+                    tone["t_recorder_s"] = rec0 + es["t_recorder_s"]; tone["t_camera_audio_s"] = es["t_camera_s"]
+                    start_failure = nothing
+                end
+                if start_failure === nothing
+                    rep["drift_ppm_from_tones"] = 1e6 * (ee["offset_s"] - es["offset_s"]) / (ee["t_recorder_s"] - es["t_recorder_s"])
+                else
+                    tone["start_not_used"] = start_failure
+                    tone["t_recorder_s"] = rec0 + ee["t_recorder_s"]; tone["t_camera_audio_s"] = ee["t_camera_s"]
+                end
             end
         end
         tone["end_tone"] = rep
     end
+    isempty(anchors) && return fail(start_failure)
     _pg_manual_sync_2("sync_tone", anchors, infos, videos; sigma_s=Float64(get(spec, "tone_uncertainty_s", 0.002)), prior=prior,
         extra=Dict{String,Any}("tone" => tone, "method" => length(anchors) == 2 ?
             "sync bursts (start and end) timed with a matched filter in the camera sound and on a recorder channel: offset and drift measured, with a drift prior" :
+            start_failure !== nothing ? "end sync burst only (the start burst could not be used), timed with a matched filter, with a drift prior" :
             "sync burst timed with a matched filter in the camera sound and on a recorder channel, with a drift prior"))
 end

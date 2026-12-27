@@ -79,7 +79,10 @@ around the band's centre; the burst is found on the clean recorder channel (star
 file; envelope peak ≥ 30 × median, length 0.15–0.40 s, frequency within 15 Hz), an ideal Hann tone with that frequency
 and length is the template, its peak gives the recorder time and, within ±30 s, the camera time; the camera time axis
 comes from the decoded audio-frame timestamps (gaps respected). Camera match: peak ≥ 8 × median and ≥ 2.5 × the second
-peak. Same results as the script (≤ 0.0005 ms on the 2023 clicker pairs and the 2025 Old_device pairs,
+peak. If the start burst cannot be used (on either side), the end burst alone gives the offset, with the drift from
+the session's other pairs or the prior; such an end burst may be faint: ≥ 4 × median (`faint_mf_snr`) with the same
+2.5 × second peak and an offset within ±5 s (`faint_max_offset_s`); a start burst that agrees with that end burst
+(≥ 4 × median, implied drift within 130 ppm, `faint_max_drift_ppm`) is still used as the first mark. Same results as the script (≤ 0.0005 ms on the 2023 clicker pairs and the 2025 Old_device pairs,
 `calibration_runs/t29/v4/`). Start + end burst give offset and drift; a pair without an end burst takes the drift of the
 session's other pairs (below). `sync.timing = "onset"` keeps the rule above.
 
@@ -97,6 +100,8 @@ the order above; the result has one affine per recorder file (`pieces`: `recorde
 classic calibrated runner and the spot check use the piece that holds each click. Discovery (driver) makes one
 clicker session of such a folder: declared by the rig's `sync.mode`, or found for a generic rig (not a GoPro + D3
 preset) whose folder holds two or more separate video recordings, each with one recorder file.
+`run_contiguous_folders_multitdoa_2` leaves a pair that cannot be synced out of the session (`file_errors` in
+calibration_used.json) and analyses the others; it stops only when no pair can be synced.
 
 Nothing works → status `needs_sync` with a plain message that says what to mark now and what to record next time
 ("clap twice: at the start and at the end").

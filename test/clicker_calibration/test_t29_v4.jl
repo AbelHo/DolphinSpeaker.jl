@@ -130,6 +130,38 @@ v2_scratch() do work
         C.write_json(joinpath(dd,"synchronization.json"),Dict("pieces"=>[Dict("tone"=>s["tone"])])); @test C._cf21_check_sync_timing_2(dd,rig)===nothing
     end
 
+    @testset "matched filter: start burst lost, recorder DC level, faint end burst" begin
+        d=joinpath(work,"mf_end");mkpath(d)
+        noise="0.02*(random(0)-0.5)"
+        # the camera has no start burst; the end burst is 0.5 s earlier than on the recorder
+        v4_ffmpeg("-f","lavfi","-i","testsrc=size=160x120:rate=20:duration=115","-f","lavfi","-i","aevalsrc=exprs='$noise+$(v4_hann(109.5,2000))':s=8000:d=115",
+            "-c:v","libx264","-preset","ultrafast","-c:a","pcm_mulaw","-shortest",joinpath(d,"cam.mkv"))
+        v4_ffmpeg("-f","lavfi","-i","aevalsrc=exprs='0|0|0|-0.4+0.005*(random(0)-0.5)+$(v4_hann(1.5,3000,A=0.05))+$(v4_hann(110.0,2000,A=0.05))':s=48000:d=116",
+            "-c:a","flac","-sample_fmt","s16",joinpath(d,"rec.flac"))
+        info=C.pg_audio_info(joinpath(d,"rec.flac")); info["start_sample"]=0; v=C.pg_video_info(joinpath(d,"cam.mkv"))
+        spec=Dict{String,Any}("method"=>"sync_tone","recorder_channel"=>4,"end_band_hz"=>[1900,2100])
+        s=C.pg_sync_from_tone_2([info],[v],spec;prior=(0.0,100.0,"test"))
+        @test s["status"]=="valid" && s["n_anchors"]==1 && haskey(s["tone"],"start_not_used") && s["tone"]["end_tone"]["status"]=="found"
+        @test abs(s["tone"]["end_tone"]["offset_s"]+0.5)<1e-3 && isapprox(C.pg_video_time_2(s,110.125),109.625;atol=1e-3)
+        # an end burst below min_mf_snr that still stands alone is used; a stricter faint floor or offset bound refuses it
+        strict=merge(spec,Dict{String,Any}("min_mf_snr"=>1e6))
+        f=C.pg_sync_from_tone_2([info],[v],strict;prior=(0.0,100.0,"test"))
+        @test f["status"]=="valid" && f["tone"]["end_tone"]["faint"]===true
+        for extra in ("faint_mf_snr"=>1e6,"faint_max_offset_s"=>0.2)
+            r=C.pg_sync_from_tone_2([info],[v],merge(strict,Dict{String,Any}(extra));prior=(0.0,100.0,"test"))
+            @test r["status"]=="tone_not_found" && occursin("start sync burst",r["message"])
+        end
+        @test C.pg_sync_from_tone_2([info],[v],delete!(copy(spec),"end_band_hz");prior=(0.0,100.0,"test"))["status"]=="tone_not_found"
+        # a start burst that fails on its own but agrees with the end burst is the first mark; a disagreeing one is not
+        for (name,at,n) in (("agree",1.0,2),("disagree",0.4,1))
+            v4_ffmpeg("-f","lavfi","-i","testsrc=size=160x120:rate=20:duration=115","-f","lavfi","-i","aevalsrc=exprs='$noise+$(v4_hann(at,3000))+$(v4_hann(109.5,2000))':s=8000:d=115",
+                "-c:v","libx264","-preset","ultrafast","-c:a","pcm_mulaw","-shortest",joinpath(d,"$name.mkv"))
+            vv=C.pg_video_info(joinpath(d,"$name.mkv"))
+            q=C.pg_sync_from_tone_2([info],[vv],merge(spec,Dict{String,Any}("min_mf_snr"=>1e6));prior=(0.0,100.0,"test"))
+            @test q["status"]=="valid" && q["n_anchors"]==n && haskey(q["tone"],"start_not_used")==(n==1)
+        end
+    end
+
     @testset "rig: camera.video_lag_s and sync.timing" begin
         r=C.read_json(joinpath(V2_FIXTURES,"rig_tetra_testcam.json"))
         r["camera"]["video_lag_s"]=0.207; r["camera"]["video_lag_sd_s"]=0.027; r["camera"]["video_lag_source"]="sync_test 2018"

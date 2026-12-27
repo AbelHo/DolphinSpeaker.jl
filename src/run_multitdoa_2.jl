@@ -548,7 +548,25 @@ function _mt2_sync_key(spec, rig, ff, fp)
         "ffmpeg_version" => _clicker_call(:_pg_tool_version, ff), "ffprobe_version" => _clicker_call(:_pg_tool_version, fp)))
 end
 
-function _mt2_sync(vidlist, audlist, results_dir, rig; refit, sync_spec, allow_constant_fallback, warnings)
+"""
+Leave the recordings that could not be synced out of a per-recording session (`info` of fit_folder_sync_affine_2) when
+others could: they are removed from `vidlist` and `audlist` and go to `left_out` with the reason. Each recording has its
+own offset, so a missing one cannot be taken from the others. Returns whether any was removed.
+"""
+function _mt2_drop_unsynced_2!(vidlist, audlist, info, left_out)
+    get(info, "mode", nothing) == "per_recording" && get(info, "status", "") != "valid" || return false
+    failed = findall(p -> p["status"] != "valid", info["pieces"])
+    (isempty(failed) || length(failed) == length(info["pieces"])) && return false
+    for k in failed
+        left_out[basename(audlist[k])] = "not lined up with $(basename(vidlist[k])): $(info["pieces"][k]["message"])"
+    end
+    deleteat!(vidlist, failed); deleteat!(audlist, failed)
+    return true
+end
+
+"""The sync of a folder (cached in `results_dir`). Removes the recordings of a per-recording session that cannot be synced
+from `vidlist` and `audlist` (`_mt2_drop_unsynced_2!`), unless the constant delay is allowed."""
+function _mt2_sync(vidlist, audlist, results_dir, rig; refit, sync_spec, allow_constant_fallback, warnings, left_out=Dict{String,String}())
     out_path = joinpath(results_dir, "sync_affine.json")
     ff, fp = try
         (_clicker_call(:pg_ffmpeg), _clicker_call(:pg_ffprobe))
@@ -566,7 +584,9 @@ function _mt2_sync(vidlist, audlist, results_dir, rig; refit, sync_spec, allow_c
         end
     end
     if info === nothing
-        info = _clicker_call(:fit_folder_sync_affine_2, vidlist, audlist; out_path=out_path, ffmpeg=ff, ffprobe=fp, sync_spec=spec, rig=rig)
+        fit() = _clicker_call(:fit_folder_sync_affine_2, vidlist, audlist; out_path=out_path, ffmpeg=ff, ffprobe=fp, sync_spec=spec, rig=rig)
+        info = fit()
+        !allow_constant_fallback && _mt2_drop_unsynced_2!(vidlist, audlist, info, left_out) && (info = fit())
         info["runner_sync_key"] = key
         _clicker_call(:write_json, out_path, info)
     end
@@ -1238,7 +1258,14 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         foreach(w -> @warn(w), warnings)
         write_used()
 
-        info, sync_model, delays = _mt2_sync(vidlist, audlist, results_dir, rig; refit=sync_refit, sync_spec, allow_constant_fallback, warnings)
+        unsynced = Dict{String,String}()
+        info, sync_model, delays = _mt2_sync(vidlist, audlist, results_dir, rig; refit=sync_refit, sync_spec, allow_constant_fallback,
+            warnings, left_out=unsynced)
+        if !isempty(unsynced)
+            merge!(errors, unsynced)
+            push!(warnings, "left out, no sync: " * join(sort!(collect(keys(unsynced))), ", ") * " (reasons in file_errors)")
+            record["n_videos"] = length(vidlist); record["n_audio"] = length(audlist)
+        end
         lag, lag_record = _mt2_video_lag_2(cal === nothing ? nothing : cal.profile, rig, video_lag_s, warnings)   # T29 v4
         lag_record === nothing || (record["video_lag"] = lag_record)
         sync_model = _mt2_with_lag_2(sync_model, lag)
