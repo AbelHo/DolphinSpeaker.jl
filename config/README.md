@@ -1,3 +1,8 @@
+# Configuration
+
+- `skip_recordings.txt`: folder and file names the recording runner leaves out (tap tests, earlier results). Used by default; edit it freely. See `docs/session_runner.md`.
+- `analysis_settings.template.json`: the analysis settings, described below.
+
 # Analysis settings (template)
 
 `analysis_settings.template.json` lists every dolphin-analysis setting with the values the code uses today:

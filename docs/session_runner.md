@@ -1,0 +1,78 @@
+# Process a session, or a folder of sessions
+
+`src/runners.jl` finds every recording below a folder, picks its rig and calibration, and writes the detections to a
+results folder. It handles the GoPro rigs (A and B) and the old device. The data folder is only read.
+
+```
+julia --project=. --threads=auto src/runners.jl "<session or parent folder>" "<results folder>" --dry-run
+julia --project=. --threads=auto src/runners.jl "<session or parent folder>" "<results folder>"
+```
+
+Start with `--dry-run`: it lists what would run, where the results go and what is left out. `--help` lists all options.
+
+| Option | Effect |
+|---|---|
+| `--only=A,B,New,Old` | only these devices; `New` is a GoPro folder not named A or B |
+| `--mirror` | repeat the data folders below the results folder |
+| `--skip-list=FILE` | another list of names to leave out, instead of `config/skip_recordings.txt` |
+| `--methods=M1,M2` | only these methods, e.g. `Impulse1_minmax,Impulse6_srpPhat` |
+| `--force-calibration` | use the nearest calibration when none is valid for the recording date |
+| `--render` | also make the video with the detections drawn on it |
+| `--sync-refit` | fit the video/sound sync again |
+| `--click-features`, `--click-trains` | also write the click feature table / the click trains |
+
+From the Julia REPL:
+
+```julia
+include("src/runners.jl")
+load_pipeline()
+run_recordings(plan_runs(input, output)...; render=true)
+```
+
+## Which folders are processed
+
+A recording is recognised by its files, not by the folder's name:
+
+- a folder with videos and recorder files (`Old_device`, `Old device`, `Old_acoustics`, `Acoustics`, `New_device/A`, ...);
+- a folder with `GoPro/` (videos) and `Recorder/` or `Recording/` (sound) inside.
+
+`.mkv` videos mean the old device. For a GoPro folder not named A or B, the rig comes from the camera's serial number.
+
+**Skip list.** `config/skip_recordings.txt` holds the names that are left out: tap tests, equipment tests, annotations and
+earlier results. Edit it freely; one name pattern per line. Only names *below* the input folder are checked, so a tap
+test can still be run by giving its own folder as input.
+
+## Where the results go
+
+| Input | Results of `.../04. 23_12_2026/Acoustics/Old_device` |
+|---|---|
+| one session | `<results>/Old_device` |
+| several sessions (`Coop`) | `<results>/TT-shape-7males-04. 23_12_2026-Acoustics/Old_device` |
+| `--mirror` (`Coop`) | `<results>/TT-shape/7males/04. 23_12_2026/Acoustics/Old_device` |
+
+Give each single session its own results folder: two sessions written to the same one overwrite each other.
+`error.log` in the results folder has the technical errors. `calibration_used.json` in each device folder records the
+calibration, the sync, the warnings and, under `file_errors`, the files that were not analysed and why.
+
+## Old device
+
+- **`.mat` files are read directly**; no conversion to FLAC is needed. `<name>_1.mat` and `<name>_2.mat` are one recording.
+- **Videos and sound are paired by the date and time in their names.** When the same recording exists as `.mat`, FLAC and
+  WAV, the `.mat` is used.
+- **Files that cannot be used are left out and the rest is analysed:** empty videos, damaged sound files, a video without
+  sound or sound without a video, and recordings whose sync tone cannot be found.
+- **Sync tone.** Each recording is lined up by the tones at its start and end. The end tone alone is enough. In some
+  sessions (18-21 May 2021, 2 June 2021, early May 2023, 15 March 2024) the camera did not record the tone at all, so they
+  cannot be synced and fail with a message. Details: `improvements/old_device_sync_tone/REPORT.md`.
+- **Before 2023-10-06 no calibration is valid.** Those recordings fail unless `--force-calibration` is given; the directions
+  can then be wrong, and the results record that it was forced.
+
+GoPro recorder files follow each other without a gap, so there a damaged file between two good ones stops that recording:
+leaving it out would put all later sound on the wrong video frames.
+
+## Tests
+
+```
+julia --startup-file=no test/test_recording_folders.jl
+julia --project=. --startup-file=no test/calibrate_rig/runtime/test_mat_recordings.jl
+```

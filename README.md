@@ -88,6 +88,13 @@ process_one_set("/Users/abel/Documents/data/calf/Clicktest/20231129/20231129_15.
 ```
 
 #### 4.5 Process entire folder automatically
+##### All devices of a session, or of many sessions
+Finds the recordings of the GoPro rigs (A, B) and the old device below a folder, and never writes to the data folder. See [docs/session_runner.md](docs/session_runner.md).
+```
+julia --project=. --threads=auto src/runners.jl "/path/to/session" "/path/to/results" --dry-run
+julia --project=. --threads=auto src/runners.jl "/path/to/session" "/path/to/results"
+```
+
 ##### Old Device
 format:
 ```
