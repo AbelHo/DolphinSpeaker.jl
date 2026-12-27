@@ -1,6 +1,6 @@
 """The charts in REVIEW.md and PLAN.md, drawn from data/. The examples figure needs the recordings.
 
-    python scripts/figures.py [progress ratings loud diary sounds]
+    python scripts/figures.py [progress ratings verdicts loud diary sounds]
 """
 import sys
 
@@ -74,6 +74,29 @@ def ratings():
     fig.savefig(FIG / "ratings.png", dpi=130)
 
 
+def verdicts():
+    rows = read("june_against_april.tsv")
+    fig, ax = plt.subplots(figsize=(8.6, 3.9))
+    fig.subplots_adjust(left=0.30, right=0.985, top=0.74, bottom=0.03)
+    for i, r in enumerate(rows):
+        for j, month in enumerate(("april", "june")):
+            y, x, whole = i * 2.5 + j, 0.0, sum(float(r[f"{month}_{k}"]) for k in ("call", "unsure", "no"))
+            for part, color, ink in (("call", BLUE, "white"), ("unsure", GRAY, INK), ("no", ORANGE, INK)):
+                v = 100 * float(r[f"{month}_{part}"]) / whole
+                ax.barh(y, v, 0.86, left=x, color=color, edgecolor="white", linewidth=1.5)
+                if v >= 5:
+                    ax.text(x + v / 2, y, f"{v:.0f}", ha="center", va="center", fontsize=9.5, color=ink)
+                x += v
+            ax.text(-1.2, y, f"{month.title()} ({r[month + '_rated']} rated)", ha="right", va="center", fontsize=9.5, color=SOFT)
+        ax.text(-42, i * 2.5 + 0.5, {"sure": "High score", "likely": "Middle", "doubtful": "Low score"}[r["band"]], ha="left", va="center", fontsize=10, fontweight="bold")
+    ax.set_xlim(0, 100)
+    ax.set_ylim(6.6, -0.6)
+    ax.axis("off")
+    fig.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=c) for c in (BLUE, GRAY, ORANGE)], labels=["a call", "not sure", "not a call"], loc="upper left", bbox_to_anchor=(0.003, 0.87), ncol=3, frameon=False, fontsize=9.5, handlelength=1, handleheight=0.9)
+    head(fig, "In June, doubt grew more than plain mistakes", "Listed sounds that nobody had marked, judged by your ear, in percent")
+    fig.savefig(FIG / "june_verdicts.png", dpi=130)
+
+
 def loud():
     rows, level = read("how_loud.tsv"), json.loads((DATA / "level_of_marked_june_calls.json").read_text())
     fig, axs = plt.subplots(1, 2, figsize=(8.8, 4.5), sharey=True)
@@ -100,28 +123,37 @@ def loud():
 
 
 def diary():
-    """Real calls per recording: each listed call counts with its chance of being real, learned from your April ratings."""
-    from sklearn.linear_model import LogisticRegression
+    """Real calls per recording by version 2: each listed call counts with its chance of being real, by your ratings of the same month."""
     import data
-    from repeats import as_calls
     from vetting import handled
-    d, u = april("april_b"), june()
-    q = d["code"] != ""
-    q &= d["code"] != "U"
-    m = LogisticRegression(C=1e6).fit(d["score"][q][:, None], d["code"][q] == "C", sample_weight=d["weight"][q])
-    total = defaultdict(float)
-    for e, rows in ((d, top(d, 2959)), (u, np.flatnonzero(u["score"] >= u["cut"]))):
-        lead, span, _, _ = as_calls(e, rows)
-        p = m.predict_proba(e["score"][lead][:, None])[:, 1]
-        for i, s, v in zip(lead, span, p):
-            if not handled(e["rec"][i], s[0]):
-                total[str(e["rec"][i])] += v
+    curve = N.load(SM / "weights" / "names_v2.npz")["chance"]
+    total, length, listed_, seconds = defaultdict(float), {}, defaultdict(int), defaultdict(float)
+    for key, a, b, kind, score in json.loads((WORK / "version2" / "calls.json").read_text()):
+        if not handled(key, a):
+            c = curve[int("D1_180626" in key)]
+            chance = 1 / (1 + np.exp(-(c[0] + c[1] * score)))
+            total[key] += chance
+            total[key, kind] += chance
+            seconds[key] += chance * (b - a)
+            listed_[key] += 1
     names = sorted(data.inventory()) + sorted("D1_180626/" + p.name for p in (recordings() / "D1_180626").glob("*.flac"))
-    save("calls_by_hour.tsv", [dict(recording=k, real_calls_estimated=round(total[k], 1)) for k in names])
+    import soundfile as sf
+    for k in names:
+        q = sf.info(recordings() / k)
+        length[k] = q.duration / 3600 if 0 < q.frames < 2 ** 62 else 0.0          # one recording is empty and gives a nonsense length
+    save("calls_by_hour.tsv", [dict(recording=k, hours=round(length[k], 3), listed=listed_[k], real_calls_estimated=round(total[k], 1), chirps=round(total[k, "chirp"], 1), trills=round(total[k, "trill"], 1), seconds_of_calling=round(seconds[k], 1)) for k in names])
     hour = lambda k: int(k.split("/")[1][9:11])
-    for tag, part in (("April", "0426"), ("June", "0626")):
-        a, b = ([total[k] for k in names if part in k and (7 <= hour(k) < 12) == v] for v in (True, False))
-        print(f"{tag}: about {sum(a) + sum(b):.0f} real calls. Per recording {np.mean(a):.1f} between 07h and 12h ({len(a)} recordings), {np.mean(b):.1f} at other hours ({len(b)})")
+    table, spread = [], {r["month"]: (float(r["low90"]) / float(r["real"]), float(r["high90"]) / float(r["real"])) for r in read("before_after.tsv") if r["list"].endswith("= version 2")}
+    for folder, label in (("D1_080426", "8 to 11 April"), ("D1_120426", "12 to 15 April"), ("D1_180626", "18 to 22 June")):
+        for part, lo, hi in (("whole day", 0, 24), ("00h to 06h", 0, 6), ("06h to 12h", 6, 12), ("12h to 18h", 12, 18), ("18h to 24h", 18, 24)):
+            ks = [k for k in names if k.startswith(folder) and lo <= hour(k) < hi]
+            h = sum(length[k] for k in ks)
+            real = sum(total[k] for k in ks)
+            lo, hi = spread["june" if folder == "D1_180626" else "april"]
+            table.append(dict(deployment=folder, dates=label, time=part, hours=round(h, 1), listed=sum(listed_[k] for k in ks), real_calls=round(real), low90=round(real * lo), high90=round(real * hi), chirps=round(sum(total[k, "chirp"] for k in ks)), trills=round(sum(total[k, "trill"] for k in ks)),
+                              real_per_hour=round(real / h, 1) if h else "", seconds_of_calling_per_hour=round(sum(seconds[k] for k in ks) / h, 1) if h else "", recordings=len(ks), busiest_recording_share=round(max(total[k] for k in ks) / real, 2) if real else ""))
+            print("  ", table[-1])
+    save("first_results.tsv", table)
     days = sorted({k.split("/")[1][:8] for k in names})
     grid = np.full((len(days), 24), np.nan)
     for k in names:
@@ -172,6 +204,6 @@ def sounds():
 
 
 if __name__ == "__main__":
-    for f in sys.argv[1:] or ("progress", "ratings", "loud", "diary", "sounds"):
+    for f in sys.argv[1:] or ("progress", "ratings", "verdicts", "loud", "diary", "sounds"):
         globals()[f]()
         print(f)

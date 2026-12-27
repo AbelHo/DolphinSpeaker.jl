@@ -1,13 +1,14 @@
-"""A 20-minute listening test that settles how many June detections are real calls.
+"""A 20-minute listening test: how many June detections are real calls? Answered by Abel on 27 December 2026.
 
     python scripts/vetting.py draw                       # writes vetting/june_reel.flac and its Raven table
-    python scripts/vetting.py count                      # after you have filled in the Notes column
+    python scripts/vetting.py count                      # his answers, counted
+    python scripts/vetting.py again                      # a second look at the sounds he was unsure about, with more around them
 
 59 sounds in one file: 52 June detections that nobody marked, drawn at random within three score bands, and 7 random
 moments where the detector heard nothing. The first ten minutes and the retrieval (people talking) are left out.
-The rule for counting is fixed here, before anyone listens.
+The rule for counting was fixed here before anyone listened. How notes are read is in the tool's rate.py, which draws the
+same kind of test for any other results folder.
 """
-import re
 import sys
 
 import soundfile as sf
@@ -15,9 +16,12 @@ import soundfile as sf
 from common import *
 from pictures import DUGONG, SR, cut
 from repeats import as_calls
+from rate import answers, rows as table_rows, understood, verdict
 
 OUT = HERE / "vetting"
 REEL, TABLE, KEY = OUT / "june_reel.flac", OUT / "june_reel.Table.1.selections.txt", OUT / "key_open_only_after_listening.json"
+MINE = OUT / "june_reel.Table.1.selections_ABEL.txt"
+AGAIN, AGAIN_TABLE = OUT / "june_second_look.flac", OUT / "june_second_look.Table.1.selections.txt"
 BANDS = (("sure", 0.79, 99.0, 12), ("likely", -1.0, 0.79, 18), ("doubtful", -2.7, -1.0, 22))
 FIRST, LAST = "D1_180626/20260618_080058.flac", "D1_180626/20260622_100000.flac"
 handled = lambda rec, t: (rec == FIRST and t < 600) or (rec == LAST and t >= 1500)
@@ -27,7 +31,7 @@ PAD, GAP = 1.2, 0.6
 
 def population():
     d, refs = june(), marks("june")
-    lead, span, _, _ = as_calls(d, np.flatnonzero(d["score"] >= d["cut"]))
+    lead, span, _, _ = as_calls(d, np.flatnonzero(d["score"] >= d["cut"]), first_version=True)
     keep = [n for n, i in enumerate(lead) if not handled(d["rec"][i], span[n][0])]
     marked = [n for n in keep if any(a < span[n][1] + 0.25 and b > span[n][0] - 0.25 for a, b, *_ in refs.get(d["rec"][lead[n]], []))]
     free = sorted(set(keep) - set(marked))
@@ -35,8 +39,9 @@ def population():
 
 
 def draw():
-    if any(line.split("\t")[-1].strip() for line in TABLE.read_text().splitlines()[1:]) if TABLE.exists() else False:
-        sys.exit(f"{TABLE.name} already holds verdicts. Move it away first.")
+    for p in OUT.glob(TABLE.stem + "*.txt") if KEY.exists() else ():  # without a key, the same test comes out again
+        if any(r["Notes"] for r in table_rows(p)):
+            sys.exit(f"{p.name} already holds verdicts. Drawing again would replace the key they belong to.")
     rng = np.random.default_rng(20261227)
     d, lead, span, marked, free = population()
     items, size = [], {}
@@ -71,24 +76,52 @@ def draw():
     print(f"{len(items)} sounds, {at / 60:.1f} minutes. Stands for {len(marked)} detections on a mark and {size} without one.")
 
 
-def verdict(note):
-    """1 a call, 0 not a call, 0.5 unsure, None not filled in. Any other remark (noise, boat, dolphin) means not a call."""
-    t = note.strip().lower()
-    if not t:
-        return None
-    if re.match(r"(no|not|none|n|x|-)(\b|$)", t):
-        return 0.0
-    if "?" in t or re.search("unsure|maybe|possib", t):
-        return 0.5
-    return 1.0 if re.search("chirp|trill|call|yes|dugong", t) or t == "y" else 0.0
+def again(around=5.0):
+    """The unsure sounds once more, in the order of the first test: five seconds before and after, without the rumble below 300 Hz."""
+    import rate
+    if AGAIN_TABLE.exists() and any(r["Notes"] for r in table_rows(AGAIN_TABLE)):
+        sys.exit(f"{AGAIN_TABLE.name} already holds answers.")
+    notes, items = answers(TABLE, MINE)[0], json.loads(KEY.read_text())["items"]
+    sound, table, at = [], [], 0.0
+    for q in sorted((q for q in items if verdict(notes[q["number"]]) == 0.5), key=lambda q: q["number"]):
+        x, t0 = rate.cut(DUGONG / q["recording"], q["start"] - around, q["end"] + around)
+        x = np.tanh(x * 0.2 / (np.percentile(np.abs(x), 99) + 1e-9) / 0.8) * 0.8
+        a = at + q["start"] - t0
+        table.append([q["number"], "Spectrogram 1", 1, f"{a - 0.02:.4f}", f"{a + q['end'] - q['start'] + 0.02:.4f}", f"{max(0, q['low'] - 200):.0f}", f"{q['high'] + 200:.0f}", AGAIN.name, ""])
+        sound += [x.astype(np.float32), np.zeros(int(GAP * SR), np.float32)]
+        at += (len(x) + int(GAP * SR)) / SR
+    sf.write(AGAIN, np.concatenate(sound), SR, subtype="PCM_16")
+    with AGAIN_TABLE.open("w", newline="") as f:
+        w = csv.writer(f, delimiter="\t", lineterminator="\n")
+        w.writerow(["Selection", "View", "Channel", "Begin Time (s)", "End Time (s)", "Low Freq (Hz)", "High Freq (Hz)", "Begin File", "Notes"])
+        w.writerows(table)
+    print(f"{len(table)} sounds, {at / 60:.1f} minutes: {AGAIN}")
 
 
-def count(table=TABLE):
+def final_notes(first=MINE):
+    """{number: note} after the first test, with the answers of the second look put in where there are any. Also how many those are."""
+    notes = answers(TABLE, first)[0]
+    second = answers(AGAIN_TABLE, AGAIN_TABLE)[0] if AGAIN_TABLE.exists() else {}
+    second = {k: v for k, v in second.items() if v}
+    return {**notes, **second}, len(second)
+
+
+def count(table=MINE):
+    notes, added = answers(TABLE, table)
+    print("understood as:", understood(notes.values()))
+    print("rows you added:", [(round(r["start"], 2), r["Notes"]) for r in added])
+    out = tally(notes)
+    print(json.dumps(out, indent=1))
+    better, n = final_notes(table)
+    if n:
+        print(f"\nafter the second look at {n} sounds:", understood(better.values()))
+        print(json.dumps(tally(better), indent=1))
+    return out
+
+
+def tally(notes):
     key = json.loads(KEY.read_text())
-    with open(table, encoding="utf-8-sig") as f:
-        notes = {int(r["Selection"]): r["Notes"] or "" for r in csv.DictReader(f, delimiter="\t")}
     said = {k: verdict(v) for k, v in notes.items()}
-    print("understood as:", {t.strip(): {1.0: "call", 0.5: "unsure", 0.0: "not a call"}[verdict(t)] for t in sorted(set(notes.values())) if t.strip()})
     empty = [q["number"] for q in key["items"] if said.get(q["number"]) is None]
     if empty:
         sys.exit(f"no verdict yet for: {empty}")
@@ -98,11 +131,9 @@ def count(table=TABLE):
     rng = np.random.default_rng(0)
     b = [share(lambda x: rng.choice(x, len(x)).mean()) for _ in range(5000)]
     lo, hi = np.percentile(b, [5, 95])
-    out = dict(real_calls=round(share(np.mean), 3), low90=round(lo, 3), high90=round(hi, 3), unsure_as_no=round(share(lambda x: (x == 1).mean()), 3), unsure_as_yes=round(share(lambda x: (x > 0).mean()), 3),
-               by_band={k: f"{(v[k] == 1).sum()} yes, {(v[k] == 0.5).sum()} unsure, {(v[k] == 0).sum()} no" for k in v}, calls_heard_where_the_detector_heard_nothing=int((v["blank"] == 1).sum()))
-    print(json.dumps(out, indent=1))
-    return out
+    return dict(real_calls=round(share(np.mean), 3), low90=round(lo, 3), high90=round(hi, 3), unsure_as_no=round(share(lambda x: (x == 1).mean()), 3), unsure_as_yes=round(share(lambda x: (x > 0).mean()), 3),
+                by_band={k: f"{(v[k] == 1).sum()} yes, {(v[k] == 0.5).sum()} unsure, {(v[k] == 0).sum()} no" for k in v}, calls_heard_where_the_detector_heard_nothing=int((v["blank"] == 1).sum()))
 
 
 if __name__ == "__main__":
-    draw() if sys.argv[1] == "draw" else count(*sys.argv[2:])
+    draw() if sys.argv[1] == "draw" else again() if sys.argv[1] == "again" else count(*sys.argv[2:])

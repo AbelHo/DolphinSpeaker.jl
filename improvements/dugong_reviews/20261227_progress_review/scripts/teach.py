@@ -1,12 +1,16 @@
 """Can the naming step be taught better, and with what? Three experiments, all judged on dates or places the model never saw.
 
-    python scripts/teach.py run           # about two minutes, one small process per part. Name an experiment to run only that one
+    python scripts/teach.py run           # about three minutes, one small process per part. Name an experiment to run only that one
     python scripts/teach.py report
 
 ratings     your clear calls and no-calls added to the marks
-places      everything heard at the four places without dugong work counts as "not a dugong"
-dolphins    the same, plus the dolphin recordings, with a heavy and a light weight
+places      everything heard at Langkawi in three years counts as "not a dugong". Perlis-Kedah is left out: nobody can say
+            whether dugongs live there (Abel, 27 December)
+dolphins    the same, plus everything heard in two meetings with dolphins. No mark of any dolphin is used
+version2    the same material, and the model also learns how high the sounds around each sound are (the tool's around.py)
 places_ratings   places and ratings together
+
+A name ending in without_X never heard X, so X can test it.
 """
 import subprocess
 import sys
@@ -14,27 +18,36 @@ import sys
 from common import *
 
 LGK21, LGK23, LGK25, PERLIS, SC1, SC6 = "LGK2021", "LGK2023", "LGK2025", "PerlisKedah2022", "Sc1", "Sc6"
-FOUR = (LGK21, LGK23, LGK25, PERLIS)
+FREE, DOLPHINS = (LGK21, LGK23, LGK25), (SC1, SC6)                    # no dugongs there
+without = {p: f"places_without_{p}" for p in FREE}                     # models that never heard one of the three years
+unheard = {p: f"version2_without_{p}" for p in (*FREE, *DOLPHINS)}
+less = lambda names, p: tuple(q for q in names if q != p)
 # name: (places taught, weight), (dolphin encounters taught, weight)
-ARMS = {"places": ((FOUR, 400), ((), 0)), "places_A": (((LGK21, LGK25), 400), ((), 0)), "places_B": (((LGK23, PERLIS), 400), ((), 0)),
-        **{f"dolphins{w}{x}": (((LGK21, LGK23, PERLIS), s), ((e,), w)) for w, s in ((400, 400), (60, 300)) for x, e in (("_X", SC1), ("_Y", SC6))},
-        "dolphins400": ((FOUR, 400), ((SC1, SC6), 400)), "dolphins60": ((FOUR, 300), ((SC1, SC6), 60)), "ratings": None, "places_ratings": ((FOUR, 400), ((), 0))}
-PARTS = [(a, "final") for a in ARMS if a not in ("ratings", "dolphins400", "dolphins60")] + [(a, h) for a in ("places", "dolphins400", "dolphins60", "ratings", "places_ratings") for h in "ABCD"]
+ARMS = {"places": ((FREE, 400), ((), 0)), **{name: ((less(FREE, p), 400), ((), 0)) for p, name in without.items()},
+        "dolphins": ((FREE, 400), (DOLPHINS, 400)), **{f"dolphins_without_{p}": ((less(FREE, p), 400), (less(DOLPHINS, p), 400)) for p in (*DOLPHINS, LGK25)},
+        "version2": ((FREE, 400), (DOLPHINS, 400)), **{name: ((less(FREE, p), 400), (less(DOLPHINS, p), 400)) for p, name in unheard.items()},
+        "ratings": None, "places_ratings": ((FREE, 400), ((), 0))}
+PARTS = [(a, "final") for a in ARMS if a != "ratings"] + [(a, h) for a in ("places", "dolphins", "version2", "ratings", "places_ratings") for h in "ABCD"]
 place = lambda f: f.name.split("__")[0]
 files = lambda: sorted([*(WORK / "elsewhere").glob("*.npz"), *(WORK / "dolphins").glob("*.npz")])
 
 
-def heard(f):
+def heard(f, pitch_around=False):
     h = np.load(f)
-    return np.concatenate((h["x"], h["near"]), 1) if len(h["start"]) else np.zeros((0, len(N.describe.NAMES) + len(T.NEAR)))
+    return np.concatenate((h["x"], h["near"], *([around.surroundings(h["x"], h["start"], h["end"])] if pitch_around else [])), 1)
 
 
-def negatives(names, total):
+def matrix(d, pitch_around=False):
+    """The same measurements for a month at the dugong site."""
+    return np.concatenate((N.matrix(d["t"]), d["t"]["around"]), 1) if pitch_around else N.matrix(d["t"])
+
+
+def negatives(names, total, pitch_around=False):
     """Each recording counts with the square root of what was heard in it, so that one chorus cannot own the model."""
-    x = [heard(f) for f in files() if place(f) in names]
+    x = [heard(f, pitch_around) for f in files() if place(f) in names]
     x = [v for v in x if len(v)]
     if not x:
-        return np.zeros((0, len(N.describe.NAMES) + len(T.NEAR))), np.zeros(0)
+        return np.zeros((0, len(N.describe.NAMES) + len(T.NEAR) + len(around.NAMES) * pitch_around)), np.zeros(0)
     w = np.concatenate([np.full(len(v), len(v) ** -0.5) for v in x])
     return np.concatenate(x), w * total / w.sum()
 
@@ -58,22 +71,26 @@ def fit(x, y, w, fold, xn, wn, known=None):
 
 
 def part(arm, held):
-    d = april("april_b")
-    x, y, g = N.matrix(d["t"]), N.target(d["t"]), d["group"]
+    d, wide = april("april_b"), arm.startswith("version2")
+    x, y, g = matrix(d, wide), N.target(d["t"]), d["group"]
     known = None
     if "ratings" in arm:
         known = np.isin(d["code"], ("N", "O"))
         y = np.where(d["code"] == "C", 1, np.where(known, 0, y))
     (p, wp), (e, we) = ARMS[arm] or (((), 0), ((), 0))
-    a, b = negatives(p, wp), negatives(e, we)
+    a, b = negatives(p, wp, wide), negatives(e, we, wide)
     xn, wn = np.concatenate((a[0], b[0])), np.concatenate((a[1], b[1]))
     w = N.weights(d["t"], y)
     tr = (y >= 0) & (g != held)
     m = fit(x[tr], y[tr], w[tr], g[tr], xn, wn, known[tr] if known is not None else None)
     (WORK / "taught").mkdir(exist_ok=True)
+    if wide:                                                          # version 2 of the tool, see version2.py
+        kind, q = N.logistic(), np.isin(d["word"], KINDS) & (g != held)
+        kind.fit(x[q], d["word"][q] == "trill")
+        N.save(WORK / "taught" / f"names_{arm}_{held}.npz", dict(N.pack(m, kind), marks=int(q.sum()), features=np.array([*N.describe.NAMES, *T.NEAR, *around.NAMES])))
     if held == "final":
-        out = {"june": N.apply(m, N.matrix(june()["t"]))}
-        out |= {f.name.removesuffix(".npz").removesuffix(".ch1"): N.apply(m, v) if len(v) else np.zeros(0) for f in files() for v in [heard(f)]}
+        out = {"june": N.apply(m, matrix(june(), wide))}
+        out |= {f.name.removesuffix(".npz").removesuffix(".ch1"): N.apply(m, v) if len(v) else np.zeros(0) for f in files() for v in [heard(f, wide)]}
         np.savez(WORK / "taught" / f"{arm}.npz", **out)
     else:
         np.save(WORK / "taught" / f"{arm}_{held}.npy", N.apply(m, x[g == held]))
@@ -98,14 +115,14 @@ def report():
         f = listed(refs, u, np.flatnonzero(z["june"] >= cut))[1]
         seen = () if arm == "now" else (*ARMS[arm][0][0], *ARMS[arm][1][0])
         row = dict(taught_with=arm, june_chirps=f["chirp"], june_trills=f["trill"])
-        for q in (*FOUR, SC1, SC6):
+        for q in (*FREE, PERLIS, SC1, SC6):
             row[q] = f"{sum(int((z[k] >= cut).sum()) for k in now if k.split('__')[0] == q)}{'*' if q in seen else ''}"
         table.append(row)
         print("  ", row)
     save("teaching_places.tsv", table)
     table = []
     print("April, dates held out, best 2,959 rows")
-    for arm in ("now", "ratings", "places", "places_ratings", "dolphins60", "dolphins400"):
+    for arm in ("now", "ratings", "places", "places_ratings", "dolphins", "version2"):
         e = d if arm == "now" else dict(d, score=on_april(arm))
         for n in (1850, 2466, 2959):
             rows = top(e, n)

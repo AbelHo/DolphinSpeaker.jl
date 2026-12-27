@@ -42,27 +42,27 @@ SET = [
     ("10_old_pieces", "What the earlier detectors got wrong", "One trill listed 89 times", "D1_120426/20260412_150000.flac", 2016.1, 2023.4, 300, 12000, 1024,
      "Each orange box is one line of the old detector's list. Long trills were cut into pieces and filled the list."),
     ("11_flat_tone", "What still goes wrong", "Machine tone listed as trills", "D1_080426/20260409_060000.flac", 1050.0, 1058.0, 300, 9000, 2048,
-     "Almost level lines, probably an engine or a boat. You rejected every one of these you were shown. A one-line rule removes them without losing a marked call."),
-    ("12_nothing", "What still goes wrong", "Nothing there", "D1_120426/20260415_020000.flac", 2454.4, 2456.0, 300, 9000, 1024,
-     "You rejected this one. Most remaining mistakes look like this: a weak chance pattern among snaps and splashes."),
+     "Almost level lines, probably an engine or a boat. You rejected every one of these you were shown. Version 2 leaves them out, without losing a marked call."),
+    ("12_nothing", "What still goes wrong", "You heard no call here", "D1_120426/20260415_020000.flac", 2454.4, 2456.0, 300, 9000, 1024,
+     "A weak tone among snaps and splashes. It is probably real, only not a dugong or too faint to tell: when every tone in such recordings is destroyed, the tool lists nothing at all."),
     ("13_dolphins", "What still goes wrong", "Dolphin whistles listed as chirps", "LGK", 1188.7, 1193.2, 1500, 16000, 512,
-     "Langkawi, not a dugong site. The U-shapes at 5 to 8 kHz are dolphin whistles. The tool gave them its highest scores."),
+     "Langkawi, not a dugong site. The U-shapes at 5 to 8 kHz are dolphin whistles. Version 1 gave them its highest scores. Version 2 leaves out groups like this one."),
     ("14_grunts", "What still goes wrong", "Repeated grunts listed as trills", "PERLIS", 238.2, 242.2, 300, 10000, 1024,
      "Perlis-Kedah at midnight. Short buzzing bursts, perhaps fish. Because they repeat, the tool believes each one more."),
     ("15_twice", "What still goes wrong", "Listed twice", "D1_120426/20260414_050000.flac", 682.3, 684.1, 300, 11000, 512,
-     "One chirp and its harmonic at twice the pitch, listed as two calls. About one line in nine of the tool's list repeats another."),
+     "One chirp and its harmonic at twice the pitch, listed as two calls. About one line in nine of version 1's list repeated another. Version 2 joins them."),
     ("16_missed", "What is still missed", "Visible trill, not heard", "D1_180626/20260620_220000.flac", 1490.9, 1492.6, 300, 9000, 1024,
      "A rising line from 3.7 to 4.6 kHz, crossed by snaps. Only 7 of the 186 marked calls in June went completely unheard."),
     ("17_too_low", "What is still missed", "Heard, but ranked just too low", "D1_180626/20260619_020000.flac", 1630.6, 1632.2, 300, 9000, 512,
      "The detector heard this chirp and scored it -2.7. The cut is -2.6. Weak calls on their own are lost at this step, not in the hearing."),
-    ("18_pieces_a", "One trill or several? (your decision)", "A. Four marks in 2.2 seconds, pauses of 0.04 to 0.15 s", "D1_120426/20260412_140000.flac", 902.9, 906.1, 300, 7000, 1024,
-     "Four boxes on what looks like one wandering line. The tool lists the last three as one call (and two harmonics above it as extra calls)."),
-    ("19_pieces_b", "One trill or several? (your decision)", "B. Four marks, pauses of 0.1 to 0.2 s", "D1_120426/20260414_030000.flac", 2272.8, 2276.1, 300, 7000, 1024,
-     "Three trills and a chirp in the marks, one line for the tool."),
-    ("20_pieces_c", "One trill or several? (your decision)", "C. Three marks, pauses of 0.3 and 0.4 s", "D1_080426/20260411_060000.flac", 992.1, 994.9, 300, 8000, 1024,
-     "Longer pauses, but a faint line runs through them. The tool lists one call."),
-    ("21_pieces_d", "One trill or several? (your decision)", "D. Two marks, pause of 1.1 s", "D1_080426/20260411_060000.flac", 987.0, 990.6, 300, 8000, 1024,
-     "The detector followed a faint line all the way across the pause."),
+    ("18_pieces_a", "One trill or several? (your answers)", "A. Four marks in 2.2 seconds, pauses of 0.04 to 0.15 s", "D1_120426/20260412_140000.flac", 902.9, 906.1, 300, 7000, 1024,
+     "Your answer: more than one animal, and the lower one is one long call. The tool follows the lower one as one line. The line above it runs at 1.67 times its pitch, so it is not a harmonic."),
+    ("19_pieces_b", "One trill or several? (your answers)", "B. Four marks, pauses of 0.1 to 0.2 s", "D1_120426/20260414_030000.flac", 2272.8, 2276.1, 300, 7000, 1024,
+     "Your answer: one long call. Three trills and a chirp in the marks, one line for the tool."),
+    ("20_pieces_c", "One trill or several? (your answers)", "C. Three marks, pauses of 0.3 and 0.4 s", "D1_080426/20260411_060000.flac", 992.1, 994.9, 300, 8000, 1024,
+     "Your answer: most likely one long call. A faint line runs through the pauses, and the tool lists one call."),
+    ("21_pieces_d", "One trill or several? (your answers)", "D. Two marks, pause of 1.1 s", "D1_080426/20260411_060000.flac", 987.0, 990.6, 300, 8000, 1024,
+     "Your answer: not sure. One long call with something masking it, or several shorter ones. The detector followed a faint line all the way across, so it lists one."),
 ]
 
 
@@ -174,7 +174,7 @@ players.forEach(a => a.addEventListener('play', () => { pace(); players.forEach(
 
 ABOUT = {
     "Real calls that nobody had marked": "By your own ratings, about half of the unmarked sounds on the list are clear calls.",
-    "One trill or several? (your decision)": "Please decide for each letter: one call, or several? The detector cannot settle this, because a pause and a fade look the same to one microphone. Your answer fixes how calls are counted from now on.",
+    "One trill or several? (your answers)": "You answered on 27 December. From now on one heard line is one call, and a pause of up to half a second does not split a trill.",
 }
 
 
@@ -194,7 +194,7 @@ def page():
     (HERE / "listen.html").write_text(
         "<!DOCTYPE html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width, initial-scale=1'><title>Dugong detector: 21 sounds</title>"
         f"<style>{STYLE}</style></head><body><main><h1>What the detector gets right and wrong, in 21 sounds</h1>"
-        "<p>White dashed boxes are the annotator's marks. Light blue is what the current tool lists. Orange is what earlier detectors listed.</p>"
+        "<p>White dashed boxes are the annotator's marks. Light blue is what version 1 of the current tool lists. Orange is what earlier detectors listed.</p>"
         "<p class=soft>For listening, rumble was removed, the sound was made louder and the snaps were softened. Use headphones for the faint ones.</p>"
         "<label><input type=checkbox id=slow> Play at half speed (one octave lower)</label>" + "".join(out) + f"</main><script>{SCRIPT}</script></body></html>")
     print("listen.html", round((HERE / "listen.html").stat().st_size / 1e6, 1), "MB")

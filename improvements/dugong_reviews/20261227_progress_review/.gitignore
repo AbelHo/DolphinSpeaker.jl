@@ -12,15 +12,22 @@
 !/figures/progress.png
 !/figures/ratings.png
 !/figures/how_loud.png
+!/figures/june_verdicts.png
 # made from recordings, allowed by Abel on 27 December 2026
 !/figures/typical_sounds.png
 !/figures/calling_diary.png
 !/data/
+!/data/among_dolphins.tsv
 !/data/before_after.tsv
 !/data/before_after_places.tsv
+!/data/first_results.tsv
 !/data/how_loud.tsv
+!/data/how_loud_v2.tsv
+!/data/june_against_april.tsv
 !/data/list_quality.tsv
 !/data/merging.tsv
 !/data/ratings_by_rank.tsv
+!/data/ratios.tsv
+!/data/scrambled.tsv
 !/data/teaching_april.tsv
 !/data/teaching_places.tsv

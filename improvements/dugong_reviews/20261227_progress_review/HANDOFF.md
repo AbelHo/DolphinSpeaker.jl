@@ -1,50 +1,56 @@
-# Handoff: continue after the listening test
+# Handoff: where the dugong work stands
 
-State on 27 December 2026. Read [PLAN.md](PLAN.md) first, [REVIEW.md](REVIEW.md) for the evidence, and the [map](../../../docs/dugong_research_map.md) for files.
+State on the evening of 27 December 2026. Read [PLAN.md](PLAN.md) first, [REVIEW.md](REVIEW.md) for the evidence, and the [map](../../../docs/dugong_research_map.md) for files.
 
 ## Done
 
-Review, plan, map, listening page and listening test. The review is commit `20aac51` on `dev2`. Abel pushes himself. **The packaged tool is unchanged:** version 2 has only been measured, not built.
+- **June listening test.** Abel's answers are in `vetting/june_reel.Table.1.selections_ABEL.txt`: 61% real (54 to 67%).
+- **Version 2 of the tool**: `../20261212_signal_machine/find_calls2.py`, with groups of dolphins left out. Accepted: the tool's own run gives the numbers in `data/before_after.tsv` (`scripts/version2.py accept`). Version 1 is unchanged and still works.
+- **Runs of version 2**, both on the drive under `data_res/dolphin/marecet/`: `drc/dugong_calls_20261227_v2/` (all three deployments) and `perlis/dugong_calls_20261227_v2/` (all 39 recordings, with `best_sounds/`). The run of version 1 is in `drc/dugong_calls_20261227/`.
+- **First results**: table in PLAN.md, `figures/calling_diary.png`.
 
-## Waiting for Abel
+Abel pushes himself.
+
+## Next
+
+Step 5 of the plan: teach with all 88 Langkawi recordings and the 9 hours from Datai, without annotation. `scripts/other_places.py` listens to a drawn sample of four per place, so it needs a list of all files. Everything heard goes through `scripts/teach.py` as before (`FREE`, each recording weighted by the square root of its count).
+
+## Waiting for Abel, nothing depends on it
 
 | What | Where the answer comes from |
 |---|---|
-| Verdicts on 59 June sounds | Notes column of `vetting/june_reel.Table.1.selections.txt` |
-| Trills A to D: one call or several? | his message (last four sounds of `listen.html`) |
-| Will recordings contain dolphin whistles? | his message. No means: skip step 5 |
+| What he makes of Perlis-Kedah | he looks at `best_sounds/` and decides. Never teach with this place |
+| Are the high chirps of 13 April 17h dolphins? | his message. Version 1 listed 78, version 2 lists two |
 
-Already answered: Langkawi and Perlis-Kedah are free of dugongs.
+`vetting/june_second_look.*` holds the 18 June sounds he was unsure about, with more around them. It was made before he decided against more rating. Do not ask for it. If he fills it in anyway, `scripts/vetting.py count` shows both results.
 
-## When he is back
+## Decided by Abel
 
-1. Run `/home/spin/miniconda3/bin/python scripts/vetting.py count [TABLE]`. Give the path if he saved under another name. Check the printed "understood as" line for misspelt notes. **Do not open `vetting/key_open_only_after_listening.json` or draw the test again before that.**
-2. Apply the decision table in PLAN.md, step 2. It was fixed before he listened. Add the result to REVIEW.md and PLAN.md.
-3. Agree on the trill rule, then build version 2 (below), if he says go.
-4. Then step 3 of the plan: corrected calls per hour.
+- **No new annotation, no rating rounds.** Work with methods that need none. Existing marks and ratings are a fixed check.
+- One heard line is one call. A pause of up to half a second does not split a trill. More than one animal can call at once, so lines at unrelated pitches stay apart.
+- Recordings will contain dolphins. Sounds marked "Whistle" at the dugong site are dolphins, apart from slips. The other marks there are right.
+- Langkawi has no dugongs. At Perlis-Kedah dugongs were never annotated, so missing labels prove nothing.
 
-## Building version 2 of `../20261212_signal_machine/find_calls.py`
+## How version 2 is put together
 
-| Part | Measured in | Detail |
-|---|---|---|
-| Merge repeats | `scripts/repeats.py`: `same_call`, `merge` | same pitch or ratio 1.5, 2, 3, 4, within 0.10 octave, shifts of up to 2 frames. `listen()` does not keep contours yet, so they must be saved or merged before it returns. The best-scored line leads, the span is the union |
-| Drop flat tones | `scripts/fixes.py`: `flat` | pitch span at most 100 Hz and at least 0.3 s long |
-| Taught by place | `scripts/teach.py`: experiment `places`, `fit`, `negatives` | all four places, total weight 400, each recording weighted by the square root of its count. Only scores were saved, not the model. Store it with `name.pack`, as `name.learn` does |
-| Score cut | `scripts/fixes.py`: `cuts["places"]` | about -2.43, where April dates held out give 2,959 rows before merging. Recompute it, do not copy the old cuts |
-| Chance in percent | `scripts/figures.py`: `diary` | logistic fit of his ratings on the held-out score. Fit again for the new scores |
-| Trill rule | his answer | joining across pauses must be the same for detections and marks (`repeats.joined`) |
-| Repairs around it | PLAN.md, step 1 | self-check on a fresh clone (the example sound is not in git), README precision, `docs/hydromoth_dugong_tonal.md` pointing to the tool, `vetting.py` and `how_loud.py` for any folder |
+| Part | Where |
+|---|---|
+| Joining lines into calls, machine tones | `one_call.py` in the tool's folder, checked by `test_rules.py`. `scripts/repeats.py` and `scripts/fixes.py` measure the same code |
+| How high the sounds around a sound are, and the note "dolphins?" | `around.py` in the tool's folder |
+| Naming model, cuts, chance in percent | `weights/names_v2.npz`, made by `scripts/teach.py run version2` and `scripts/version2.py make store`. The two chance curves are fitted to the ratings of April and the verdicts of June |
+| Best sounds, listening test | `rate.py`, used through `find_calls2.py best`, `test` and `count` |
+| Checks without annotation | `scripts/scrambled.py`, `scripts/how_loud.py`, `scripts/among_dolphins.py`, and the `without_X` models of `scripts/teach.py` |
+| Self-check | `example.py` draws the sounds, no recording needed |
 
-Accept it only if the tool itself gives the numbers in `data/before_after.tsv`: April 761 chirps and 217 trills in 2,625 rows, June 116 and 61 in 781 rows.
+Measure the surroundings of a sound on the whole recording, before any minutes are cut. Otherwise the numbers differ from the tool's (the acceptance test caught this once).
 
-Tried and not worth repeating: teaching with the ratings (no reliable gain), a rule that each sound must be believable alone (costs recall in April), the calling rate of the whole recording as a hint, heavy teaching with dolphins (April chirps fall to 86.5%).
+Tried and not worth repeating: teaching with the ratings (no reliable gain), a rule that each sound must be believable alone (costs recall in April), the calling rate of the whole recording as a hint, teaching with dolphins without the surroundings (April chirps fall to 86%), joining at the pitch ratio 1.5 or 4 (no peak there, `data/ratios.tsv`).
 
 ## Rules from Abel
 
-- No large files and no private data in git: recordings, clips, tables that name recordings. The `.gitignore` here denies everything not listed. `typical_sounds.png` and `calling_diary.png` are allowed exceptions.
-- Files kept out of git must be reproducible: `scripts/rebuild.py` makes all of them (11 minutes, checked on an empty copy). Add new outputs to it.
+- No large files and no private data in git: recordings, clips, tables that name recordings, his answers. The `.gitignore` here denies everything not listed. `typical_sounds.png` and `calling_diary.png` are allowed exceptions.
+- Files kept out of git must be reproducible: `scripts/rebuild.py` makes all of them except his answers. Add new outputs to it.
 - Commit only this work, by explicit path. Do not push.
-- Requests for ratings stay at about 59 sounds, as a Raven table.
 
 ## Open, only if he asks
 

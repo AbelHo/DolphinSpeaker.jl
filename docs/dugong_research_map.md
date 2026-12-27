@@ -27,19 +27,24 @@ All on the external drive, under `/media/spin/anas2/data/marecet/Acoustics-Abel/
 
 - The marks are one Raven table per folder, `*.Table.1.selections.txt`, next to the recordings.
 - The counts are the marks used for scoring: 834 chirps and 240 trills in April. Marks with a doubtful label, such as "Possible trill", are left out. The statistics in `docs/private/` include eight of them.
-- The marks are not complete. About half of the unmarked sounds the current detector lists are clear calls.
+- The marks are not complete. By your ear, about two thirds of the unmarked sounds listed in April are clear calls. In June you were sure of 30% and unsure about another 36%.
 - One April recording is empty, and one marked recording is missing from the drive.
-- The same drive holds HydroMoth recordings from other places, and dolphin recordings with 2,089 marked whistles. The review used them as a test for false alarms.
+- Sounds marked "Whistle" are dolphins, apart from slips.
+- The same drive holds HydroMoth recordings from Langkawi (no dugongs) and Perlis-Kedah (dugongs were never annotated, so nobody can say), SoundTrap recordings from Datai, and dolphin recordings with 2,089 marked whistles.
 
 ## The current detector
 
-Folder: [`improvements/dugong_reviews/20261212_signal_machine/`](../improvements/dugong_reviews/20261212_signal_machine/). Not changed since 13 December.
+Folder: [`improvements/dugong_reviews/20261212_signal_machine/`](../improvements/dugong_reviews/20261212_signal_machine/). Version 2 since 27 December. Version 1, of 13 December, is still there and gives the same results as before.
 
 | File | What it does |
 |---|---|
-| `find_calls.py` | the tool: recordings in, Raven tables and a list of calls out |
+| `find_calls2.py` | **the tool**, version 2: recordings in, Raven tables and a list of calls out. Also collects the best sounds of a place for a quick look (`rate.py`) and checks itself (`example.py`) |
+| `one_call.py` | which heard lines are one call, and which are machine tones |
+| `around.py` | how high the sounds around a sound are. This tells groups of dolphins from dugongs |
+| `weights/names_v2.npz` | decides which tones are dugong calls. Learned from the April marks, from Langkawi, where there are no dugongs, and from two meetings with dolphins |
+| `find_calls.py` | version 1 |
 | `weights/ear_april.pt` | hears tones. Trained on synthetic calls in April sea noise, no marks |
-| `weights/names_april.npz` | decides which tones are dugong calls. Learned from the April marks |
+| `weights/names_april.npz` | the same decision in version 1, from the April marks only |
 | `ear.py`, `decode.py`, `calls.py` | listen, link points into lines, group harmonics |
 | `describe.py`, `table.py`, `name.py` | measure each line and its neighbours, then score it |
 | `dream.py`, `train.py`, `wake.py` | make synthetic calls and train |
@@ -68,11 +73,11 @@ All under `improvements/`. "Best 1,233" is the common yardstick: how many of Apr
 | 26 Dec | [`dugong_reviews/20261226_owner_audit`](../improvements/dugong_reviews/20261226_owner_audit/REPORT.md) | What do your 1,009 ratings say? | Short list 91% clear calls, weak end 52 to 55% | the ratings |
 | 26 Dec | [`dugong_reviews/20261226_multiresolution`](../improvements/dugong_reviews/20261226_multiresolution/REPORT.md) | Do shorter windows find the missed chirps? | 3 more matches | nothing |
 | 27 Dec | [`dugong_reviews/20261227_call_evidence`](../improvements/dugong_reviews/20261227_call_evidence/REPORT.md) | Report only the audible part of a line? | Tighter boxes around the same calls | an optional reporting layer |
-| 27 Dec | [`dugong_reviews/20261227_progress_review`](../improvements/dugong_reviews/20261227_progress_review/REVIEW.md) | Where do we stand? | Review and plan | start here |
+| 27 Dec | [`dugong_reviews/20261227_progress_review`](../improvements/dugong_reviews/20261227_progress_review/REVIEW.md) | Where do we stand? | Review and plan. Your verdicts on June: 61% real. Version 2 of the tool | start here |
 
 ## Data that several folders need
 
-Losing one of these breaks the April scoring. Only the last three are in git.
+Losing one of these breaks the scoring of April or June. Only the last three are in git.
 
 | What | Where |
 |---|---|
@@ -80,6 +85,7 @@ Losing one of these breaks the April scoring. Only the last three are in git.
 | April marks in one file [local] | `improvements/dugong_contour_verifier_20261203/artifacts/annotations.json` |
 | Every sound heard, April and June [local] | `improvements/dugong_reviews/20261212_signal_machine/artifacts/heard/` |
 | Scores with each date held out [local] | `improvements/dugong_reviews/20261213_contour_identity/results/rank/` |
+| Your 59 verdicts on June [local]. Cannot be made again | `improvements/dugong_reviews/20261227_progress_review/vetting/june_reel.Table.1.selections_ABEL.txt` |
 | Your 1,009 ratings | `improvements/dugong_reviews/20261226_owner_audit/inputs/owner-20261218.json` |
 | Which detections were drawn for rating | `improvements/dugong_reviews/20261213_contour_identity/results/audit_route/private/` |
 | Your verdicts on 14 April 05:00 | `improvements/dugong_reviews/20261212_signal_machine/results/review/` |
@@ -102,7 +108,7 @@ They still run, but find far less than the current detector.
 
 - `docs/private/dugong_analysis/` [local]: statistics of the marks, with an HTML report and one normalised table.
 - `reviews/plans/`: the plans behind the November and early December work (`tonal-detector-new*`, `dugong-chirp-trill-contour-verifier_2026-12-03.md`).
-- `/media/spin/anas2/data_res/dolphin/marecet/drc/`: output of the first detector, November.
+- `/media/spin/anas2/data_res/dolphin/marecet/drc/`: results. `dugong_calls_20261227_v2/` is the current detector on all three deployments, `dugong_calls_20261227/` is version 1, `old/` is the first detector of November. The current detector on Perlis-Kedah is in `../perlis/dugong_calls_20261227_v2/`.
 - `docs/error.log`: failures of long runs.
 - `.hagent/` [local]: names and logs of the agents that did the work.
 

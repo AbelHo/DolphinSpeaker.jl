@@ -1,97 +1,98 @@
-# Dugong detector: suggested plan
+# Dugong detector: plan
 
-27 December 2026 · Based on the [review](REVIEW.md)
+27 December 2026, updated the same evening with your verdicts and decisions · Based on the [review](REVIEW.md)
 
-**Stop looking for a better method. Repair the one that works, listen to 59 June sounds, then use it.** Steps 1 to 3 need no annotation and about 20 minutes of your time. Steps 5 and 6 are only worth doing if your question needs them.
+**Version 2 is built, and from here on the tool improves without new annotation.** That is your decision of today. Your marks and ratings stay useful as a fixed check that nothing breaks. No new rating round is planned.
 
-## Decisions only you can make
+| | Step | State |
+|---|---|---|
+| 1 | Version 2 of the tool | done |
+| 2 | Listen to June | done: 61% real (54 to 67%) |
+| 3 | First results | done, [below](#first-results) |
+| 4 | Leave out groups of dolphins, without annotation | done, part of version 2 |
+| 5 | Teach with far more of what is not a dugong | **next**, about an hour of computing |
+| 6 | Every deployment tests itself, without listening | after that |
 
-1. **Is a trill with short pauses one call or several?** Listen to the last four sounds in `listen.html`. I suggest: one heard line is one call, and pauses up to half a second do not split it. Reporting seconds of calling next to the number of calls avoids the problem.
-2. **Are Langkawi and Perlis-Kedah free of dugongs?** Yes (Abel, 27 December). Step 1 can use those recordings as examples of "not a dugong".
-3. **Will the tool be used on recordings that contain dolphin whistles?** That happens wherever dolphins swim near the recorder, at the dugong site or at a new one. If yes, step 5 is needed, because the tool lists whistles as dugong chirps. If no, skip it. It would also help to know whether the sounds marked "Whistle" at the dugong site are dolphins or dugongs. The tool lists 22 of the 26 it hears as dugong calls.
+## What your verdicts decided
 
-## Steps
+The rule fixed before you listened said: under 65% real, rate 59 more sounds before any more development. The result was 61%. You decided against more rating, because it is too much human work and methods without annotation carry over better to new places. So these checks take the place of ratings. None of them needs anybody's ears:
 
-| | Step | Who | Time | Done when |
-|---|---|---|---|---|
-| 1 | **Version 2 of the tool**: three repairs, a chance in percent instead of a raw score, a self-check that works on a fresh clone, corrected manuals, and the two scripts of step 4 made to work on any folder (they only know June now) | agent | about 40 minutes | the numbers below are reproduced by the tool itself |
-| 2 | **Listen to June** | you | 20 minutes | the share of real calls in June is known within about 7 points |
-| 3 | **First results**: calls per hour, by date and time of day, corrected with step 2 | agent | a few minutes | one table and one picture for all three deployments |
-| 4 | **Same routine for every new deployment** | you, 20 minutes. Agent, about 15 minutes | per deployment | its own precision and its own loudness curve are on record |
-| 5 | *Only if your recordings contain dolphin whistles:* teach it dolphins | agent | about an hour | dolphin entries fall by 80% and April recall stays above 90% |
-| 6 | *Only if faint lone calls matter:* rate 59 weak ones | you, then agent | 20 minutes each | weak lone chirps are listed more often at the same precision |
+| Check | What it tells | Version 2 now |
+|---|---|---|
+| Places without dugongs, a year or meeting the model never heard | how often other animals and machines get in | 483 entries where version 1 has 9,496 |
+| The same recordings with every tone destroyed | how often noise alone gets in | none in 40 tries |
+| Known calls added at set levels | how loud a call must be to be listed | about as version 1, a little better in runs, a little worse for the faintest lone trills |
+| Known calls added among whistling dolphins | what the dolphin step costs | about 60% of typical chirps and 80% of typical trills are still listed |
+| The marks of April and June, as they are | that nothing broke | 91% and 92%, 93% and 97% found |
 
-## Step 1: three repairs, already measured
+What they cannot tell is the share of real calls at a new place. Without listening, the honest answer is a range: between June (65%) and April (86%).
 
-| | Rows in the list | Chirps found | Trills found | Clear calls |
+## How to use it now
+
+- **For a list to work with directly**, use `--setting clean`. In June it is 85% real and finds 76% of the marked chirps and 67% of the trills.
+- **For counting**, give two numbers: `clean` for the calls that are nearly certain, `balanced` for all that are likely.
+- **For a new place**, `find_calls2.py best` puts the most dugong-like sounds into one file for a quick look.
+
+The [manual](../20261212_signal_machine/USAGE.md) has the commands.
+
+## Next steps, all without annotation
+
+**5. Teach with far more of what is not a dugong.** Version 2 learned from 12 Langkawi recordings and two meetings with dolphins. The drive holds 76 more from Langkawi and 9 hours from Datai. Everything heard there counts as "not a dugong", nothing has to be labelled. Kept only if a year that the model never heard gives fewer entries and the April and June marks stay above 90%.
+
+**6. Every deployment tests itself.** One command that adds known calls, destroys the tones, looks for dolphins and people talking, and writes one page per deployment: how loud a call had to be, what noise alone gives, which recordings to distrust, and the two counts. The pieces exist (`scripts/how_loud.py any`, `scripts/scrambled.py`), but not yet in one command.
+
+**7. Learn the background of each new place**, only if step 6 shows that calls there have to be much louder than here. The hearing part can be trained on unlabelled sound from the place itself, about an hour per place.
+
+**Later: single low whistles.** At your site they are about 1% of the list. Neither pitch nor company tells them from trills. Dolphins also make clicks and burst pulses, and those near a whistle could give them away.
+
+**Perlis-Kedah** is not used for teaching. The results and a file with the 59 most dugong-like sounds are ready for you to look at, and you decide what follows.
+
+## First results
+
+Version 2 on all three deployments, corrected with your ratings of the same month. The minutes when people handled the recorder are left out.
+
+| | Hours | Entries | Probably real (90% range) | Real calls per hour | Seconds of calling per hour |
+|---|---:|---:|---:|---:|---:|
+| 8 to 11 April | 60.7 | 1,040 | 865 (805 to 905) | 14 | 5.1 |
+| 12 to 15 April | 62.6 | 1,585 | 1,335 (1,240 to 1,395) | 21 | 5.6 |
+| 18 to 22 June | 82.2 | 650 | 410 (365 to 450) | 5 | 3.5 |
+
+| Real calls per hour | 00h to 06h | 06h to 12h | 12h to 18h | 18h to 24h |
 |---|---:|---:|---:|---:|
-| April, tool as it is | 2,959 | 92.0% | 90.8% | 78% (70 to 84) |
-| April, repaired | 2,625 | 91.2% | 90.4% | 81% (73 to 87) |
-| June, tool as it is | 923 | 93.5% | 96.8% | not known |
-| June, repaired | 781 | 94.3% | 96.8% | not known |
+| 8 to 11 April | 37 | 8 | 8 | 5 |
+| 12 to 15 April | 36 | 8 | 10 | 32 |
+| 18 to 22 June | 8 | 0.4 | 2 | 10 |
 
-- **Merge repeats.** A harmonic or a split piece joins its call. April −11%, June −12%. Two marked trills are lost in April, nothing in June.
-- **Drop flat tones.** Almost level lines from engines are removed. That is only 1% of the list, but they include some of the best-scored mistakes. No marked call is lost.
-- **Teach it what is not a dugong.** Everything heard at the other places counts as "not a dugong". This is the missing half of the training material, and it is free. Tested on places the model had not been taught with:
+- **Most calls come in a few bursts.** The five busiest recordings of each deployment hold about two thirds of its calls. An average per hour therefore rests on a handful of events.
+- **Mornings are quiet in both months.** Between 07h and 12h there were 3 real calls per hour in April and 0.3 in June, against 23 and 6 at other times. The busiest hours were at night. Four or five days are too few to call that a daily rhythm.
+- **June has far fewer calls than April, but only a third less calling.** The number of calls per hour is about a quarter of April's, the seconds of calling about two thirds, because a larger share of June's calls are trills.
+- **The June number depends on your doubts.** 410 counts each unsure sound as half a call. If none is a call it is about 325, if all are about 495.
 
-| Place | Detections now | After the repairs |
-|---|---:|---:|
-| Langkawi 2021 | 6 | 3 |
-| Perlis-Kedah 2022 | 84 | 46 |
-| Langkawi 2023 | 246 | 28 |
-| Langkawi 2025, with dolphins | 1,781 | 575 |
-
-Version 2 should also warn when one kind of sound repeats all night at a new place, and ask you to listen to three examples. The April numbers use dates that were held out, but I chose the repairs after seeing April. Step 4 is the real test.
-
-## Step 2: the listening test
-
-`vetting/june_reel.flac` holds 59 sounds in 3.6 minutes, `vetting/june_reel.Table.1.selections.txt` is its Raven table. Write `chirp`, `trill`, `no` or `?` in the Notes column and save. Then:
-
-```bash
-/home/spin/miniconda3/bin/python scripts/vetting.py count
-```
-
-52 of the sounds are June detections nobody had marked, drawn at random from the sure, the likely and the doubtful ones. The other 7 are moments where the detector heard nothing, so you also learn whether it misses calls. The rule was fixed before anyone listened:
-
-| Real calls in June | What to do |
-|---|---|
-| 80% or more | The goal is met on a deployment it never saw. Freeze version 2 |
-| 65 to 80% | Use it with corrected counts. Look at which kind of mistake dominates |
-| under 65% | April's ratings do not carry over. Rate 59 sounds from the next deployment before any more development |
-
-## Step 3: what you can already see
+Full table: [first_results.tsv](data/first_results.tsv). Raven tables: `/media/spin/anas2/data_res/dolphin/marecet/drc/dugong_calls_20261227_v2/`.
 
 ![Calling diary](figures/calling_diary.png)
 
-The detector suggests about 2,000 real calls in April and 500 in June. Per recording there were about nine times more calls outside the morning hours than between 07h and 12h, in both months. Until step 2 is done, treat the June numbers as provisional.
+## Decided by you on 27 December
 
-## Step 4: a routine without annotation
-
-1. Run the tool. Keep the score cut, not the rate: the same cut gave 24 detections per hour in April and 11 in June.
-2. Add known calls at set levels and see which are listed (`scripts/how_loud.py`). This gives recall for that deployment's own noise.
-3. Draw 59 random detections for you to rate (`scripts/vetting.py`). This gives precision.
-4. Leave out the minutes when people handle the recorder. In June they talked for ten minutes at the start and again at the end.
-
-## Steps 5 and 6: only if needed
-
-**Dolphins.** 2,089 marked dolphin whistles are already on the drive. Taught with one encounter, the model listed 82 to 89% fewer sounds from the other. But it then found only 86.5% of the April chirps instead of 92%. High chirps suffer most: 36% of those above 7 kHz are lost, against 4% of those below 5 kHz. That is where dolphins whistle, too. Merging harmonics first (step 1) removes part of the overlap. Accept this step only if April chirp recall stays above 90%.
-
-**Faint lone calls.** The detector hears them and the scoring drops them. The cure is ratings in exactly that corner: weak single sounds just below the cut, from quiet recordings. Your existing ratings hardly cover it.
+- **Trills.** One heard line is one call. A pause of up to half a second does not split it. Lines at unrelated pitches at the same time are different animals.
+- **Whistles.** Sounds marked "Whistle" at your site are dolphins, apart from slips. Your recordings will contain dolphins.
+- **Places.** Langkawi has no dugongs. At Perlis-Kedah dugongs were never annotated, so nobody can say. It is neither used for teaching nor counted as false alarms.
+- **Annotation.** No more rating rounds.
 
 ## What to stop
 
 - Splitting trills, shorter windows, two versions at once, larger networks, phase tests.
-- New rankings judged on April's marks. The marks cannot tell good lists apart any more.
-- Drawing more boxes. Rating detections gives more per minute of your time.
+- New rankings judged on April's or June's marks. The marks cannot tell good lists apart any more.
+- Drawing boxes or rating sounds as part of the plan.
 
 ## Working rules
 
-1. **One scoreboard.** Every version reports the same four numbers: marked chirps and trills found, your clear-call share, detections per hour, and detections at places without dugongs.
+1. **One scoreboard.** Every version reports the five checks above.
 2. **April and June are for checking that nothing broke**, not for proving that something is better.
 3. **Every round ends in the tool or in a written "no".**
 4. **Plain names in reports**, so that you can read them without a key.
 
 ## What could prove this plan wrong
 
-- Your June verdicts come out far below 80%. Then the April ratings were special, and precision comes first.
-- A new deployment has a sound that none of these places had. The routine in step 4 would show it within a day.
+- Step 5 gives fewer entries at Langkawi but costs marked calls at your site. Then more material does not help, and the tool stays as it is.
+- A new place has a sound that none of the others had. The tool says so if that sound repeats, but not if it is rare.

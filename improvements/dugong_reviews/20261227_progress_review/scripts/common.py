@@ -25,6 +25,7 @@ sys.dont_write_bytecode = True
 warnings.filterwarnings("ignore")
 os.environ.setdefault("NUMBA_CACHE_DIR", str(WORK / "numba"))
 sys.path.insert(0, str(SM))
+import around             # noqa: E402  how high the sounds around a sound are
 import name as N          # noqa: E402  the naming step of the packaged tool
 import table as T         # noqa: E402
 
@@ -79,10 +80,21 @@ def _pack(t, score, cut, **more):
     return dict(more, t=t, ev=ev, rec=t["rec"], score=score, cut=cut, **{k: np.array([e[k] for e in ev]) for k in ("start", "end", "low", "high")})
 
 
+def _heard(folder):
+    """Every sound heard at the dugong site with its measurements. The first minutes of a deployment are dropped after measuring, so that each sound has the same surroundings as in the tool."""
+    t = T.load(folder)
+    a, b = (np.array([e[k] for e in t["ev"]]) for k in ("start", "end"))
+    t["around"] = np.zeros((len(a), len(around.NAMES)), np.float32)
+    for r in np.unique(t["rec"]):
+        q = t["rec"] == r
+        t["around"][q] = around.surroundings(t["x"][q], a[q], b[q])
+    return N.settled(t)
+
+
 @lru_cache
 def june():
     """The frozen June list: April ear, names learned from all April marks."""
-    t = N.settled(T.load("heard/april_b_on_june"))
+    t = _heard("heard/april_b_on_june")
     z = np.load(T.ART / "heard/april_b_on_june/exam.npz")
     return _pack(t, z["score"], BALANCED, trill=z["trill"])
 
@@ -93,7 +105,7 @@ def april(ear="april_b"):
 
     april_b is the ear in the packaged tool. june_b2 is its twin trained on June noise.
     """
-    t = N.settled(T.load("heard/" + ear))
+    t = _heard("heard/" + ear)
     p = np.load(RATED / f"rank/{ear}/predictions.npz")
     assert (p["rec"] == t["rec"]).all()
     kept = WORK / f"held_{ear}.npy"
@@ -114,6 +126,14 @@ def april(ear="april_b"):
     w = np.where(code != "", 1 / np.maximum(1 - left, 1e-9), 0)       # how many listed calls each rated one stands for
     return _pack(t, s, np.sort(s)[::-1][2958], code=code, note=note, weight=w, frame=frame, word=t["word"], group=N.groups(t["rec"]),
                  trill=p["type_p"] > 0.5)
+
+
+def judged(names, ev, x):
+    """Scores of sounds heard together, with the measurements that this naming model was taught with."""
+    near = T.setting(ev, x)
+    if len(names["features"]) > x.shape[1] + near.shape[1]:
+        near = np.concatenate((near, around.surroundings(x, *(np.array([e[k] for e in ev]) for k in ("start", "end")))), 1)
+    return N.score(names, dict(x=x, near=near))[0]
 
 
 def top(d, n):
@@ -139,7 +159,7 @@ def real_share(d, rows, good=("C",), half=(), draws=4000):
 def count(refs, rec, spans, members, ev, shift=0.0):
     """Marked calls matched one to one (time overlap of at least 0.30), and found.
 
-    Found: matched, or a listed line runs inside the marked band for at least half of the mark.
+    Found: matched, or the lines of one listed call run inside the marked band for at least half of the mark.
     spans: (start, end) of each listed row. members: the contours that belong to the row.
     """
     by = defaultdict(list)
@@ -163,10 +183,12 @@ def count(refs, rec, spans, members, ev, shift=0.0):
             hit = a in got
             grid = np.linspace(r[0] + shift, r[1] + shift, 40)
             for i in ids if not hit else ():
+                inside = np.zeros(len(grid), bool)                    # by any line of this call
                 for j in members[i]:
                     if ev[j]["end"] > grid[0] and ev[j]["start"] < grid[-1]:
                         c = np.interp(grid, np.asarray(ev[j]["frame"]) * HOP, ev[j]["freq"], left=-1, right=-1)
-                        hit = hit or ((c > r[2] - 150) & (c < r[3] + 150)).mean() >= 0.5
+                        inside |= (c > r[2] - 150) & (c < r[3] + 150)
+                hit = hit or inside.mean() >= 0.5
             matched[r[4]] += int(a in got)
             found[r[4]] += int(hit)
             if not hit:

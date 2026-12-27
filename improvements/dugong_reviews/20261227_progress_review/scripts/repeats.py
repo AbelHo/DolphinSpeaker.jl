@@ -1,16 +1,18 @@
-"""Rows that repeat another row, what merging them does, and whether each marked call is counted once.
+"""Rows that repeat another row, what joining them does, and whether each marked call is counted once.
 
-    from repeats import merge       # groups of rows that belong to one call
+The rule is the tool's own, one_call.py. `same_call` and `merge` are its first version. They stay only because the June
+listening test was drawn from the list they gave.
 """
 from collections import Counter
 
 from common import *
+import one_call                                                                    # noqa: E402
 
 RATIOS = (1, 1.5, 2, 3, 4)
 
 
 def same_call(a, b, touch=0.02):
-    """Two heard lines belong to one call if they run together at the same pitch or at a simple ratio, or one continues the other."""
+    """First version. Too loose: at the ratio 1.5 it joins no more pairs than at the meaningless ratios next to it (see `ratios`)."""
     fa, fb = np.asarray(a["frame"]), np.asarray(b["frame"])
     lo, hi = max(fa[0], fb[0]), min(fa[-1], fb[-1])
     if hi - lo < -touch / HOP:
@@ -28,7 +30,7 @@ def same_call(a, b, touch=0.02):
 
 
 def merge(rec, ev):
-    """Lists of row numbers, one list per call."""
+    """First version. Lists of row numbers, one list per call."""
     up = list(range(len(ev)))
 
     def root(x):
@@ -52,10 +54,19 @@ def merge(rec, ev):
     return list(out.values())
 
 
-def as_calls(d, rows, merged=True):
+def join(d, rows, ev):
+    """The tool's rule, recording by recording."""
+    lines, out = [(np.asarray(e["frame"]), np.asarray(e["freq"], float)) for e in ev], []
+    for r in np.unique(d["rec"][rows]):
+        ids = np.flatnonzero(d["rec"][rows] == r)
+        out += [[int(ids[i]) for i in g] for g in one_call.join([lines[i] for i in ids], d["start"][rows][ids], d["end"][rows][ids], d["trill"][rows][ids])]
+    return out
+
+
+def as_calls(d, rows, merged=True, first_version=False):
     """One entry per call: the best-scored row, the whole span, the rows inside."""
     ev = [d["ev"][i] for i in rows]
-    g = merge(d["rec"][rows], ev) if merged else [[i] for i in range(len(rows))]
+    g = merge(d["rec"][rows], ev) if merged and first_version else join(d, rows, ev) if merged else [[i] for i in range(len(rows))]
     lead = np.array([rows[max(q, key=lambda i: d["score"][rows[i]])] for q in g])
     span = [(min(ev[i]["start"] for i in q), max(ev[i]["end"] for i in q)) for q in g]
     return lead, span, g, ev
@@ -110,7 +121,26 @@ def counted(refs, rec, span, groups, ev):
     return out
 
 
+def ratios():
+    """Listed lines that sound together: how many pairs would be joined if harmonics sat at this ratio? Real ones give a peak."""
+    pairs = []
+    for d in (april("april_b"), june()):
+        rows = np.flatnonzero(d["score"] >= d["cut"])
+        for r in np.unique(d["rec"][rows]):
+            ids = rows[d["rec"][rows] == r]
+            for n, i in enumerate(ids):
+                for j in ids[n + 1:]:
+                    (fa, ya), (fb, yb) = ((np.asarray(d["ev"][k]["frame"]), d["ev"][k]["freq"]) for k in (i, j))
+                    g = one_call.shared(fa, fb)
+                    if len(g) > 2:
+                        q = [np.log2(np.interp(g + s, fb, yb) / np.interp(g, fa, ya)) for s in range(-2, 3)]
+                        pairs.append(([(abs(np.median(v)), np.median(np.abs(v - np.median(v)))) for v in q], bool(d["trill"][i] or d["trill"][j])))
+    grid = np.round(2 ** np.arange(0, 2.2, 0.05), 2)
+    save("ratios.tsv", [dict(ratio=r, **{name: sum(min(off + abs(m - np.log2(r)) for m, off in v) < one_call.HARMONIC for v, t in pairs if t == kind) for name, kind in (("a_trill_in_the_pair", True), ("two_chirps", False))}) for r in grid])
+
+
 def main():
+    ratios()
     table = []
     for label, d, refs, n, hours in (("June, packaged", june(), marks("june"), None, HOURS["june"]), ("April, packaged", april("april_b"), marks("april"), 2959, HOURS["april"]), ("April, twin", april("june_b2"), marks("april"), 2959, HOURS["april"])):
         rows = np.flatnonzero(d["score"] >= d["cut"]) if n is None else top(d, n)

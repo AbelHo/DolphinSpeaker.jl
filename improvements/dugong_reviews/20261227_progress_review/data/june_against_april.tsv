@@ -1,0 +1,4 @@
+band	april_call	april_unsure	april_no	april_rated	june_call	june_unsure	june_no	june_rated
+sure	0.83	0.02	0.15	51	0.67	0.08	0.25	12
+likely	0.75	0.13	0.11	49	0.22	0.5	0.28	18
+doubtful	0.42	0.22	0.36	37	0.23	0.36	0.41	22
