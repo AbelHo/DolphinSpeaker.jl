@@ -1,0 +1,26 @@
+# Nothing here goes into git unless it is allowed below.
+# Sound, pictures made from recordings, the listening page and test, tables that name
+# recordings, and all working files stay on this machine.
+*
+!/.gitignore
+!/*.md
+!/scripts/
+!/scripts/*.py
+
+# small charts and tables that hold only totals
+!/figures/
+!/figures/progress.png
+!/figures/ratings.png
+!/figures/how_loud.png
+# made from recordings, allowed by Abel on 27 December 2026
+!/figures/typical_sounds.png
+!/figures/calling_diary.png
+!/data/
+!/data/before_after.tsv
+!/data/before_after_places.tsv
+!/data/how_loud.tsv
+!/data/list_quality.tsv
+!/data/merging.tsv
+!/data/ratings_by_rank.tsv
+!/data/teaching_april.tsv
+!/data/teaching_places.tsv

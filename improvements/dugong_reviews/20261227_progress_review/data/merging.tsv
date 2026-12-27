@@ -1,0 +1,7 @@
+list	merged	rows	per_hour	chirps_found	trills_found	chirps_one_to_one	trills_one_to_one
+June, packaged	False	923	11.2	115	61	108	49
+June, packaged	True	809	9.8	115	61	108	45
+April, packaged	False	2959	24.0	767	218	754	186
+April, packaged	True	2629	21.3	767	216	744	171
+April, twin	False	2959	24.0	769	215	752	183
+April, twin	True	2635	21.4	768	215	742	167
