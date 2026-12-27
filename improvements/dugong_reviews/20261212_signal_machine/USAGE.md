@@ -1,8 +1,8 @@
 # Find dugong calls in your recordings
 
-Give it a folder of recordings. It gives back one Raven table per recording with the chirps and trills it found, and a chance in percent for each. Nothing leaves your computer.
+Give it a folder of recordings. It gives back one Raven table per recording with the chirps and trills it found, and a chance in percent for each. Dolphins are listed, too, as a type of their own. Nothing leaves your computer.
 
-This is version 2, from 27 December 2026. Version 1 still works: replace `find_calls2.py` by `find_calls.py`. [What changed](#what-changed-in-version-2)
+This is version 2, from 28 December 2026. Version 1 still works: replace `find_calls2.py` by `find_calls.py`. [What changed](#what-changed-in-version-2)
 
 ## Set up, once
 
@@ -29,10 +29,18 @@ python find_calls2.py run "MY_RECORDINGS" "MY_RESULTS"
 |---|---|
 | `NAME.Table.1.selections.txt` | Raven table for `NAME.wav` or `NAME.flac` |
 | `calls.csv` | all calls from all recordings in one list |
-| `summary.csv` | per recording: chirps, trills, how many of them are probably real, seconds of calling, and a remark such as "dolphins?" |
+| `summary.csv` | per recording: chirps, trills, how many of them are probably real, seconds of calling, dolphins, sounds that could be either, and a remark such as "one repeating sound?" |
 | `heard/` | what the detector heard. Keep it: it makes the next run fast |
 
 You can stop and start again at any time. Finished recordings are not repeated. Use a new results folder for each set of recordings.
+
+### The four types
+
+| Type | Meaning | Counted as a dugong call |
+|---|---|---|
+| `chirp`, `trill` | a dugong call. Has a chance in percent | yes |
+| `dolphin` | a dolphin is at least five times as likely as a dugong | no |
+| `dolphin or dugong?` | one of the two, but the tool cannot tell which. Please look at these yourself | no |
 
 ### Choose how careful it should be
 
@@ -42,15 +50,15 @@ python find_calls2.py run "MY_RECORDINGS" "MY_RESULTS" --setting clean
 
 | Setting | When to use it | Marked calls found in June | Listed per hour in June | Really calls: April / June |
 |---|---|---|---:|---|
-| `clean` | a short list to work with directly | 76% of chirps, 67% of trills | 3 | 94% / 85% |
-| `balanced` (default) | normal use | 93% of chirps, 97% of trills | 9 | 86% / 65% |
-| `complete` | missing a call is worse than checking extra ones | 94% of chirps, 98% of trills | 15 | not measured |
+| `clean` | a short list to work with directly | 70% of chirps, 62% of trills | 3 | 98% / 90% |
+| `balanced` (default) | normal use | 93% of chirps, 95% of trills | 9 | 86% / 66% |
+| `complete` | missing a call is worse than checking extra ones | 94% of chirps, 98% of trills | 14 | not measured |
 
 "Really calls" is by Abel's ear, and a sound he was unsure about counts half. `--chance 70` lists everything with a chance of at least 70% instead. Trying another setting on the same results takes seconds.
 
 ### What the chance means
 
-It is the average of two months that Abel judged by ear. The same score meant more in April than in June: of the sounds with 80%, about 91% were real in April and about 69% in June. So use it to sort, and expect a new deployment to lie somewhere between the two.
+It is the average of two months that Abel judged by ear. The same score meant more in April than in June: of the sounds with 80%, about 92% were real in April and about 68% in June. So use it to sort, and expect a new deployment to lie somewhere between the two. It also assumes that there are dugongs. At Langkawi, where there are none, the default list still holds about 12 entries per hour.
 
 For a count without any listening, give two numbers: `clean` for the calls that are nearly certain, `balanced` for all that are likely.
 
@@ -60,7 +68,7 @@ For a count without any listening, give two numbers: `clean` for the calls that 
 python find_calls2.py best "MY_RECORDINGS" "MY_RESULTS"
 ```
 
-This puts the sounds most like a dugong into one file, best first, with a Raven table that names the recording and the time of each. At most six come from one recording. Add `--without NAME` to leave a recording out, for example the one in which people put the recorder into the water.
+This puts the sounds most like a dugong into one file, best first, with a Raven table that names the recording, the type and the time of each. At most six come from one recording. Add `--without NAME` to leave a recording out, for example the one in which people put the recorder into the water.
 
 ## Optional: measure the share of real calls by ear, in about 20 minutes
 
@@ -96,10 +104,11 @@ The `Notes` column is empty for your own remarks.
 
 - **People are voices too.** Talking and handling noise while the recorder goes in or comes out of the water gives false calls. Leave those minutes out.
 - **Read the warning at the end of a run.** It names recordings in which almost everything was listed only because similar sounds are near it. That was typical of people talking, machine tones and grunting fish.
-- **Groups of dolphins are left out.** Dolphins whistle in dense groups, mostly above 7 kHz. The tool compares each sound with those around it, and writes "dolphins?" into `summary.csv` when it meets such a group. In two meetings with dolphins that it had never heard, 99% and 92% fewer sounds were listed than by version 1.
-- **Runs of high chirps are lost.** When all calls around are above 7 kHz, version 2 takes them for dolphins, even if they are dugongs. It then lists 0 to 8% of them, version 1 more than 90%. High chirps among lower ones are kept. If you expect high calls, or `summary.csv` says "dolphins?", run `find_calls.py` as well and compare.
+- **Humpback dolphins are recognised.** On seven trips that the tool had never heard, about 1% of the sounds were taken for dugongs and 5% listed as `dolphin or dugong?`. On an eighth trip 11% were taken for dugongs, mostly noises from after the dolphins had left.
+- **Irrawaddy dolphins are not.** They whistle low, as dugongs do, and the tool lists about half of their sounds as dugong calls.
+- **High calls.** Most runs of dugong chirps at 7 to 10 kHz are listed as dugongs. Higher up, about half become `dolphin or dugong?`. When a recording has many high calls within ten minutes and the tool takes them for dugongs, it writes "dolphins?" into `summary.csv`. Please look at those yourself.
 - **Single low whistles still get in.** Whistles at 2 to 3 kHz without company look like trills. At the dugong site they make up about 1% of the list.
-- **Dugongs calling among dolphins are partly lost.** In a test with added calls, about 60% of typical chirps and 80% of typical trills were still listed while dolphins whistled around them.
+- **Dugongs calling among dolphins are mostly kept.** In a test with added calls, 75 to 88% of typical chirps and 87 to 93% of typical trills were listed as dugongs while dolphins whistled around them.
 - **Weak single calls are often left out**, even when they were heard. In a run of calls they are kept.
 - **Only tonal calls.** It does not find clicks, pulses, barks or grunts.
 - It has been tested on one site.
@@ -131,9 +140,10 @@ python job.py list
 | One call listed twice | about one entry in nine | joined into one entry |
 | Almost level machine tones | listed as trills | left out |
 | What is not a dugong | learned only from what nobody had marked | learned also from Langkawi, where there are none |
-| Groups of dolphins | listed as chirps with a high score | left out |
+| Dolphins | listed as chirps with a high score | named `dolphin`, or `dolphin or dugong?` if it cannot tell |
 | How sure is it | a raw score | a chance in percent |
-| June list | 923 entries, 60% real | 748 entries, 65% real. One marked chirp fewer, which version 1 had matched by accident |
+| June list | 923 entries, 60% real | 735 entries, 66% real. One marked trill fewer |
+| Faint chirps | | must be about half a decibel louder to be listed |
 | Self-check | needs a recording that is not in git | draws its own calls |
 
 The hearing itself is the same. [How each step was measured](../20261227_progress_review/REVIEW.md)
@@ -143,7 +153,7 @@ The hearing itself is the same. [How each step was measured](../20261227_progres
 | File | What it is |
 |---|---|
 | `ear_april.pt` | **the detector.** Trained on synthetic calls mixed into April background sound. No annotation was used |
-| `names_v2.npz` | **decides which voices are dugongs** in version 2, chirp or trill, and the chance. Learned from 1,041 annotated April calls, 12 recordings made at Langkawi, and two meetings with dolphins. Nothing in the last two was annotated for this |
+| `names_v2.npz` | **decides which voices are dugongs** in version 2, chirp or trill, and the chance. Learned from 1,041 annotated April calls, 12 recordings made at Langkawi, and two meetings with dolphins. No annotation of the last two was used |
 | `names_april.npz` | the same for version 1, learned from April only |
 | `ear_june.pt` | the detector trained on June background sound. It gave the April results and the dolphin test in README.md |
 | `contours_april.npz`, `contours_june.npz` | call shapes heard without labels, mixed into the synthetic calls. Needed only to train again |

@@ -71,14 +71,14 @@ def cut(path, a, b, channel=1):
         return x, i / f.samplerate
 
 
-def listed(results):
-    """Calls of a results folder, best first."""
+def listed(results, types=("chirp", "trill")):
+    """Calls of a results folder, best first. Dolphins are not dugong calls."""
     with (results / "calls.csv").open() as f:
-        return sorted(csv.DictReader(f), key=lambda r: -float(r["score"]))
+        return sorted((r for r in csv.DictReader(f) if r["type"] in types), key=lambda r: -float(r["score"]))
 
 
 def sound_of(c, kind):
-    return dict(kind=kind, recording=c["file"], start=float(c["start_s"]), end=float(c["end_s"]), low=float(c["low_hz"]), high=float(c["high_hz"]), type=c["type"], score=float(c["score"]), chance=float(c["chance"]))
+    return dict(kind=kind, recording=c["file"], start=float(c["start_s"]), end=float(c["end_s"]), low=float(c["low_hz"]), high=float(c["high_hz"]), type=c["type"], score=float(c["score"]), chance=float(c["chance"]) if c["chance"] else None)
 
 
 def splice(items, base, name, channel):
@@ -103,12 +103,12 @@ def write_table(path, head, table):
 
 
 def best(recordings, results, channel=1, without=()):
-    """The sounds most like a dugong, best first, at most a few per recording so that one chorus cannot fill the file.
+    """The sounds most like a dugong, best first, at most a few per recording so that one chorus cannot fill the file. Also those that could be a dolphin.
 
     without: parts of file names to leave out, for example of the recording in which people put the recorder into the water.
     """
     source, results, taken, items = Path(recordings), Path(results), {}, []
-    for c in listed(results):
+    for c in listed(results, ("chirp", "trill", "dolphin or dugong?")):
         if taken.get(c["file"], 0) < PER_RECORDING and len(items) < BEST and not any(w in c["file"] for w in without):
             taken[c["file"]] = taken.get(c["file"], 0) + 1
             items.append(sound_of(c, "best"))
@@ -119,7 +119,7 @@ def best(recordings, results, channel=1, without=()):
     sound, table = splice(items, source.parent if source.is_file() else source, "best_sounds.flac", channel)
     sf.write(out / "best_sounds.flac", sound, SR, subtype="PCM_16")
     write_table(out / "best_sounds.Table.1.selections.txt", [*COLUMNS, "Type", "Chance (%)", "Recording", "Time there (s)", "Notes"],
-                [[*r, q["type"], f"{q['chance']:.0f}", q["recording"], f"{q['start']:.1f}", ""] for r, q in zip(table, items)])
+                [[*r, q["type"], "" if q["chance"] is None else f"{q['chance']:.0f}", q["recording"], f"{q['start']:.1f}", ""] for r, q in zip(table, items)])
     print(f"{len(items)} sounds from {len(taken)} recordings, {len(sound) / SR / 60:.1f} minutes, best first: {out / 'best_sounds.flac'}")
 
 

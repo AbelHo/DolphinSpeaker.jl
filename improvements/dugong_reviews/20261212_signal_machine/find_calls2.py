@@ -12,9 +12,9 @@ What was heard is kept in RESULTS/heard, so another setting takes seconds, and a
 interrupted run goes on where it stopped.
 
 What differs from find_calls.py: one call is one entry (one_call.py), almost level
-machine tones are left out, groups of dolphins are left out (around.py), the naming
-step also learned from Langkawi what is not a dugong, and every call has a chance in
-percent.
+machine tones are left out, dolphins are listed as dolphins and sounds that could be
+either as "dolphin or dugong?", the naming step also learned from Langkawi what is not
+a dugong, and every dugong call has a chance in percent.
 """
 import argparse
 import csv
@@ -36,7 +36,8 @@ NAMES = F.WEIGHTS / "names_v2.npz"
 SETTINGS = ("clean", "balanced", "complete")
 COLUMNS = ["Selection", "View", "Channel", "Begin Time (s)", "End Time (s)", "Low Freq (Hz)", "High Freq (Hz)", "Begin File", "Type", "Chance (%)", "Notes"]
 CALLS = ["file", "start_s", "end_s", "low_hz", "high_hz", "type", "chance", "score", "lines"]
-SUMMARY = ["file", "hours", "chirps", "trills", "calls_per_hour", "real_calls_expected", "seconds_of_calling", "check"]
+SUMMARY = ["file", "hours", "chirps", "trills", "calls_per_hour", "real_calls_expected", "seconds_of_calling", "dolphins", "dolphin_or_dugong", "check"]
+DUGONG, DOLPHIN, EITHER = ("chirp", "trill"), "dolphin", "dolphin or dugong?"      # types. Only the first two count as dugong calls
 FEW, COMPANY = 10, 0.2                                               # calls, share
 
 
@@ -59,24 +60,38 @@ def alone(x, near):
     return np.concatenate((near, around.alone(x)), 1)
 
 
+def calls(h, lines, kind, score, trill):
+    """Heard lines put together to calls. kind: what each line is taken for (name.who). A call is named after its most dugong-like line.
+
+    h: start, end, low and high of each line. lines: (frame, freq) of each.
+    """
+    level = one_call.flat(h["low"], h["high"], h["start"], h["end"]) & (kind != N.DOLPHIN)          # machines. Dolphins do whistle at one pitch
+    rows, out = np.flatnonzero((kind != N.OTHER) & ~level), []
+    for g in one_call.join([lines[i] for i in rows], h["start"][rows], h["end"][rows], trill[rows] & (kind[rows] != N.DOLPHIN)):
+        g = rows[g]
+        of = next(k for k in (N.DUGONG, N.EITHER, N.DOLPHIN) if (kind[g] == k).any())
+        best = max(g[kind[g] == of], key=lambda i: score[i])
+        own = g[one_call.lowest([lines[i] for i in g])]
+        out.append(dict(start=float(h["start"][g].min()), end=float(h["end"][g].max()), low=float(h["low"][own].min()), high=float(h["high"][own].max()),
+                        type={N.DOLPHIN: DOLPHIN, N.EITHER: EITHER}.get(of) or DUGONG[int(trill[best])], score=float(score[best]), best=int(best), lines=[int(i) for i in g]))
+    return sorted(out, key=lambda c: c["start"])
+
+
 def whole(names, h, cut):
-    """Calls of one recording from the voices heard in it, and the share of them that would be listed without company."""
+    """Calls of one recording from the voices heard in it, and the share of the dugong lines that would be listed without company."""
     if not len(h["start"]):
         return [], 1.0
-    score, trill = N.score(names, dict(x=h["x"], near=np.concatenate((h["near"], around.surroundings(h["x"], h["start"], h["end"])), 1)))
-    rows = np.flatnonzero((score >= cut) & ~one_call.flat(h["low"], h["high"], h["start"], h["end"]))
+    t = dict(x=h["x"], near=np.concatenate((h["near"], around.surroundings(h["x"], h["start"], h["end"])), 1))
+    p = N.chances(names, t)
+    kind, (score, trill) = N.who(p, cut), N.score(names, t, p)
+    found = calls(h, [(h["frame"][a:b], h["freq"][a:b].astype(float)) for a, b in zip(h["at"][:-1], h["at"][1:])], kind, score, trill)
+    for c in found:
+        c["chance"] = float(chance(names, c["score"])[0]) if c["type"] in DUGONG else None           # nobody has rated the others
+    rows = np.array([i for c in found if c["type"] in DUGONG for i in c["lines"] if kind[i] == N.DUGONG], int)
     if not len(rows):
-        return [], 1.0
-    lines = [(h["frame"][h["at"][i]:h["at"][i + 1]], h["freq"][h["at"][i]:h["at"][i + 1]].astype(float)) for i in rows]
-    out = []
-    for g in one_call.join(lines, h["start"][rows], h["end"][rows], trill[rows]):
-        best = rows[max(g, key=lambda i: score[rows[i]])]
-        own = rows[[g[i] for i in one_call.lowest([lines[i] for i in g])]]
-        g = rows[g]
-        out.append(dict(start=float(h["start"][g].min()), end=float(h["end"][g].max()), low=float(h["low"][own].min()), high=float(h["high"][own].max()),
-                        type="trill" if trill[best] else "chirp", score=float(score[best]), chance=float(chance(names, score[best])[0]), lines=[int(i) for i in g]))
-    lonely = N.score(names, dict(x=h["x"][rows], near=alone(h["x"][rows], h["near"][rows])))[0] >= cut
-    return sorted(out, key=lambda c: c["start"]), float(lonely.mean())
+        return found, 1.0
+    lonely = N.who(N.chances(names, dict(x=h["x"][rows], near=alone(h["x"][rows], h["near"][rows]))), cut) == N.DUGONG
+    return found, float(lonely.mean())
 
 
 def covered(calls):
@@ -88,6 +103,10 @@ def covered(calls):
     return total
 
 
+def in_percent(c):
+    return "" if c["chance"] is None else f"{c['chance']:.0f}"
+
+
 def write_table(path, file, channel, calls):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="") as f:
@@ -95,7 +114,7 @@ def write_table(path, file, channel, calls):
         w.writerow(COLUMNS)
         for n, c in enumerate(calls, 1):
             w.writerow([n, "Spectrogram 1", channel, f"{max(0, c['start'] - 0.01):.4f}", f"{c['end'] + 0.01:.4f}", f"{max(0, c['low'] - 150):.0f}", f"{c['high'] + 150:.0f}",
-                        file, c["type"], f"{c['chance']:.0f}", ""])
+                        file, c["type"], in_percent(c), ""])
 
 
 def recordings(source):
@@ -112,7 +131,7 @@ def find(source, out, setting="balanced", percent=None, ear_file=F.EAR, names_fi
     out, names, tag = Path(out), N.load(names_file), sha256(Path(ear_file).read_bytes()).hexdigest()[:12]
     cut = float(names["cuts"][SETTINGS.index(setting)]) if percent is None else cut_for(names, percent)
     net = front = None
-    every, summary, failed, odd, whistles, t0 = [], [], [], [], [], time.time()
+    every, summary, failed, odd, high, t0 = [], [], [], [], [], time.time()
     for n, p in enumerate(files, 1):
         rel = p.relative_to(base)
         kept = out / "heard" / rel.with_suffix(f".ch{channel}.npz")
@@ -135,30 +154,36 @@ def find(source, out, setting="balanced", percent=None, ear_file=F.EAR, names_fi
             if "no readable sound" not in str(e):                    # an empty recording is no fault of the program
                 log_error(f"find_calls2 {p}")
             failed.append((rel, e))
-            summary.append([str(rel), "0.000", 0, 0, "", "0.0", "0.0", "could not be read"])
+            summary.append([str(rel), "0.000", 0, 0, "", "0.0", "0.0", 0, 0, "could not be read"])
             print(f"[{n}/{len(files)}] {rel}: FAILED, {type(e).__name__}: {str(e).splitlines()[0] if str(e) else ''}", flush=True)
             continue
         found, lonely = whole(names, h, cut)
         write_table(out / rel.with_suffix(".Table.1.selections.txt"), p.name, channel, found)
-        every += [[str(rel), f"{c['start']:.3f}", f"{c['end']:.3f}", f"{c['low']:.0f}", f"{c['high']:.0f}", c["type"], f"{c['chance']:.0f}", f"{c['score']:.2f}", len(c["lines"])] for c in found]
-        hours, t = float(h["seconds"]) / 3600, sum(c["type"] == "trill" for c in found)
-        warn = len(found) >= FEW and lonely < COMPANY
-        group = len(h["start"]) > 0 and around.dolphins(h["x"], h["start"], h["end"], one_call.flat(h["low"], h["high"], h["start"], h["end"]))
-        summary.append([str(rel), f"{hours:.3f}", len(found) - t, t, f"{len(found) / hours:.1f}" if hours else "", f"{sum(c['chance'] for c in found) / 100:.1f}", f"{covered(found):.1f}",
-                        ", ".join(["one repeating sound?"] * warn + ["dolphins?"] * group)])
+        every += [[str(rel), f"{c['start']:.3f}", f"{c['end']:.3f}", f"{c['low']:.0f}", f"{c['high']:.0f}", c["type"], in_percent(c), f"{c['score']:.2f}", len(c["lines"])] for c in found]
+        dugong, hours = [c for c in found if c["type"] in DUGONG], float(h["seconds"]) / 3600
+        n_of = {k: sum(c["type"] == k for c in found) for k in (*DUGONG, DOLPHIN, EITHER)}
+        warn = len(dugong) >= FEW and lonely < COMPANY
+        group = len(dugong) > n_of[DOLPHIN] and around.dolphins(h["x"], h["start"], h["end"], one_call.flat(h["low"], h["high"], h["start"], h["end"]))
+        summary.append([str(rel), f"{hours:.3f}", n_of["chirp"], n_of["trill"], f"{len(dugong) / hours:.1f}" if hours else "", f"{sum(c['chance'] for c in dugong) / 100:.1f}", f"{covered(dugong):.1f}",
+                        n_of[DOLPHIN], n_of[EITHER], ", ".join(["one repeating sound?"] * warn + ["dolphins?"] * group)])
         if group:
-            whistles.append(rel)
+            high.append(rel)
         if warn:
-            odd.append((rel, sorted(found, key=lambda c: -c["score"])[:3], len(found)))
-        print(f"[{n}/{len(files)}] {rel}: {len(found) - t} chirps, {t} trills ({time.time() - t0:.0f} s)", flush=True)
+            odd.append((rel, sorted(dugong, key=lambda c: -c["score"])[:3], len(dugong)))
+        print(f"[{n}/{len(files)}] {rel}: {n_of['chirp']} chirps, {n_of['trill']} trills" + f", {n_of[DOLPHIN]} dolphins" * (n_of[DOLPHIN] > 0) + f", {n_of[EITHER]} dolphin or dugong?" * (n_of[EITHER] > 0) + f" ({time.time() - t0:.0f} s)", flush=True)
     out.mkdir(parents=True, exist_ok=True)
     for name, head, rows in (("calls.csv", CALLS, every), ("summary.csv", SUMMARY, summary)):
         with (out / name).open("w", newline="") as f:
             csv.writer(f, lineterminator="\n").writerows([head, *rows])
     hours = sum(float(r[1]) for r in summary)
-    print(f"\n{len(every)} calls listed in {hours:.1f} hours of {len(summary) - len(failed)} recordings ({len(every) / max(hours, 1e-9):.1f} per hour), about {sum(float(r[5]) for r in summary):.0f} of them real if this deployment is like the average of April and June 2026. Results in {out}")
-    if whistles:
-        print("\nProbably dolphins, many sounds above 7 kHz within ten minutes: " + ", ".join(map(str, whistles)) + ". High sounds among theirs are left out of the list.")
+    dugong = sum(r[2] + r[3] for r in summary)
+    print(f"\n{dugong} dugong calls listed in {hours:.1f} hours of {len(summary) - len(failed)} recordings ({dugong / max(hours, 1e-9):.1f} per hour), about {sum(float(r[5]) for r in summary):.0f} of them real if this deployment is like the average of April and June 2026. Results in {out}")
+    for i, what in ((7, "Dolphins"), (8, "Could be a dolphin or a dugong, please look at them")):
+        most = sorted((r for r in summary if r[i]), key=lambda r: -r[i])
+        if most:
+            print(f"{what}: {sum(r[i] for r in most)} sounds in {len(most)} recording(s), most in " + ", ".join(f"{r[0]} ({r[i]})" for r in most[:5]))
+    if high:
+        print("\nMany calls above 7 kHz within ten minutes, listed as dugongs. Dolphins whistle at this pitch, too, so please look at them: " + ", ".join(map(str, high)))
     if odd:
         print("\nPlease listen before you trust these recordings. Almost everything listed there was believed only because similar sounds are near it, as with people talking, boats, fish or other animals:")
         for rel, best, k in odd:

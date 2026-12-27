@@ -1,9 +1,11 @@
-"""The counting rules, as decided by Abel on 27 December 2026, and when the tool writes "dolphins?".    python test_rules.py"""
+"""The counting rules, as decided by Abel on 27 December 2026, what is called a dugong, a dolphin or either, and when the tool writes "dolphins?".    python test_rules.py"""
 import numpy as np
 
 import around
 import decode
 import describe
+import find_calls2 as F2
+import name as N
 import one_call as O
 
 
@@ -37,6 +39,25 @@ RULES = [
 TONES = [("a level hum at 3 kHz", 3000, 3060, 0.5, True), ("a slowly drifting hum at 7.7 kHz", 7600, 7850, 3.0, True), ("a trill", 2600, 3300, 1.5, False),
          ("a short level chirp", 3000, 3090, 0.1, False), ("a gently rising call at 7.7 kHz", 7600, 7850, 0.4, False)]
 
+CUT = -2.1                                                            # listed from a chance of 11%
+# chances of: neither, dugong, dolphin
+WHO = [("clearly a dugong", (0.10, 0.85, 0.05), "DUGONG"), ("a faint sound that is a dugong if anything", (0.85, 0.13, 0.02), "DUGONG"), ("clearly a dolphin", (0.02, 0.03, 0.95), "DOLPHIN"),
+       ("a dolphin only three times as likely as a dugong", (0.10, 0.22, 0.68), "EITHER"), ("a dugong only a little more likely than a dolphin", (0.10, 0.50, 0.40), "EITHER"),
+       ("most likely neither, a dolphin if anything", (0.86, 0.02, 0.12), "OTHER"), ("surely one of the two, but which", (0.05, 0.45, 0.50), "EITHER"), ("a snap", (0.97, 0.02, 0.01), "OTHER")]
+TWICE = lambda pitch, pause=0.4: [line(1, 0.6, pitch), line(1.6 + pause, 0.6, pitch)]
+# lines, what each is taken for, whether they look like trills, the types listed
+NAMED = [("a chirp whose harmonic looks like a dolphin is one chirp", [line(1, 0.12, arch()), line(1, 0.12, arch(2))], "DUGONG DOLPHIN", 0, ["chirp"]),
+         ("a chirp next to a whistle at another pitch: both are listed", [line(1, 0.12, arch()), line(1, 0.4, wander(3))], "DUGONG DOLPHIN", 0, ["chirp", "dolphin"]),
+         ("a whistle with a doubtful harmonic is doubtful", [line(1, 0.4, wander(2)), line(1, 0.4, wander(4))], "DOLPHIN EITHER", 0, ["dolphin or dugong?"]),
+         ("a trill goes on after a pause", TWICE(lambda u: 3000 * 2 ** (0.2 * np.sin(np.pi * u))), "DUGONG DUGONG", 1, ["trill"]), ("two whistles with the same pause stay two", TWICE(9000), "DOLPHIN DOLPHIN", 1, ["dolphin", "dolphin"]),
+         ("a level hum is no dugong", [line(1, 1.5, 3000)], "DUGONG", 1, []), ("nor a doubtful sound", [line(1, 1.5, 3000)], "EITHER", 1, []), ("but dolphins whistle at one pitch", [line(1, 1.5, 9000)], "DOLPHIN", 1, ["dolphin"]),
+         ("what is neither is not listed", [line(1, 0.12, arch())], "OTHER", 0, [])]
+
+
+def named(lines, kind, trill):
+    n = len(lines)
+    h = dict(start=np.array([(f[0] - 0.5) * decode.FRAME for f, _ in lines]), end=np.array([(f[-1] + 0.5) * decode.FRAME for f, _ in lines]), low=np.array([y.min() for _, y in lines]), high=np.array([y.max() for _, y in lines]))
+    return sorted(c["type"] for c in F2.calls(h, lines, np.array([getattr(N, k) for k in kind.split()]), np.zeros(n), np.full(n, bool(trill))))
 
 
 def heard(*groups):
@@ -51,7 +72,7 @@ def heard(*groups):
     return x, start, end
 
 
-GROUPS = [("a group of dolphins", [(250, 0, 900, 10000, 0.3)], True), ("a few dolphins among dugongs", [(70, 0, 500, 9000, 0.2), (15, 0, 900, 4000, 0.1)], True),
+GROUPS = [("a dense group of high sounds", [(250, 0, 900, 10000, 0.3)], True), ("high sounds among a few low ones", [(70, 0, 500, 9000, 0.2), (15, 0, 900, 4000, 0.1)], True),
           ("a busy dugong with its harmonics", [(300, 0, 1200, 4000, 0.1), (120, 0, 1200, 8000, 0.1)], False), ("a quiet night with a few high sounds", [(10, 0, 3000, 9000, 0.2), (8, 0, 3000, 4000, 0.2)], False)]
 
 if __name__ == "__main__":
@@ -64,14 +85,22 @@ if __name__ == "__main__":
         got = bool(O.flat(np.array([low]), np.array([high]), np.array([0.0]), np.array([seconds]))[0])
         bad += got != want
         print("ok  " if got == want else "BAD ", what, "is left out" if got else "is kept")
+    for what, p, want in WHO:
+        got = N.who(np.array([p]), CUT)[0]
+        bad += got != getattr(N, want)
+        print("ok  " if got == getattr(N, want) else "BAD ", f"{what}: {want.lower()}")
+    for what, lines, kind, trill, want in NAMED:
+        got = named(lines, kind, trill)
+        bad += got != want
+        print("ok  " if got == want else "BAD ", what, got)
     for what, sounds, want in GROUPS:
         got = around.dolphins(*heard(*sounds), np.zeros(sum(q[0] for q in sounds), bool))
         bad += got != want
-        print("ok  " if got == want else "BAD ", what, "is noted as dolphins" if got else "is not taken for dolphins")
+        print("ok  " if got == want else "BAD ", what, "could be dolphins" if got else "gives no remark")
     x, start, end = heard((250, 0, 900, 10000, 0.3))
     hum = around.dolphins(x, start, end, np.ones(len(x), bool))
     bad += hum
-    print("BAD " if hum else "ok  ", "level hums at 10 kHz are not taken for dolphins")
+    print("BAD " if hum else "ok  ", "level hums at 10 kHz give no remark")
     alone, one = around.surroundings(*heard((1, 5, 6, 4000, 0.1))), around.alone(heard((1, 5, 6, 4000, 0.1))[0])
     bad += not np.allclose(alone, one)
     print("ok  " if np.allclose(alone, one) else "BAD ", "a sound without company has only its own pitch around it")

@@ -2,15 +2,15 @@
 
 **Recommendation: replace the box-proposal detectors with this one.** It learns to hear voices from synthetic calls mixed into unlabelled sea noise, so it needs no annotation to detect. A handful of existing marks then tells it which voices are dugongs. On April dates its naming step never saw, it finds 93% of annotated chirps and 94% of annotated trills at 28 detections per hour. The earlier detectors needed about 1,900 per hour for 90%.
 
-> **Update, 27 December 2026.** Use version 2, `find_calls2.py` ([manual](USAGE.md)). Abel has now judged both months by ear, and that replaces the AI reader's precision figures below:
+> **Update, 28 December 2026.** Use version 2, `find_calls2.py` ([manual](USAGE.md)). Abel has now judged both months by ear, and that replaces the AI reader's precision figures below:
 >
 > | A sound he was unsure about counts half | April | June |
 > |---|---:|---:|
 > | Real calls in the default list, version 1 | 84% (sure ones only: 78%) | 60% (47%) |
-> | Real calls in the default list, version 2 | 86% (82%) | 65% (51%) |
-> | Marked chirps and trills found, version 2 | 91% and 92% | 93% and 97% |
+> | Real calls in the default list, version 2 | 86% (81%) | 66% (51%) |
+> | Marked chirps and trills found, version 2 | 91% and 91% | 93% and 95% |
 >
-> The recall goal is met in both months, the precision goal only in April. Version 2 also leaves out groups of dolphins, which version 1 lists as chirps. It learned that without any annotation of dolphins. Its known fault: it takes runs of dugong chirps above 7 kHz for dolphins, too, when nothing lower is around. [Review](../20261227_progress_review/REVIEW.md)
+> The recall goal is met in both months, the precision goal only in April. Version 2 also names dolphins, which version 1 lists as chirps, and marks sounds that could be either. It learned that without any annotation of dolphins. Its known faults: it takes Irrawaddy dolphins for dugongs, and at Langkawi, where there are no dugongs, it still lists about 12 sounds per hour. [Review](../20261227_progress_review/REVIEW.md)
 
 **June, the independent exam.** Settings were frozen and committed before its labels were read, and the ear was trained on April noise only. The setting worth 24 detections per hour in April gave 923 detections (11 per hour) over 82 hours:
 
@@ -122,7 +122,7 @@ This writes one Raven table per recording and a list of all calls. [USAGE.md](US
 | Score April | `python evaluate.py heard/NAME`, `python strata.py heard/NAME 28` |
 | Audit by eye | `python audit.py draw heard/NAME results/blindN`, then `count` |
 | June exam | `python june.py freeze ...`, commit, `python june.py test` |
-| Version 2: naming model and acceptance | `scripts/teach.py` and `scripts/version2.py` in [20261227_progress_review](../20261227_progress_review/HANDOFF.md) |
+| Version 2: naming model and acceptance | `scripts/recipe.py`, `scripts/teach.py` and `scripts/version2.py` in [20261227_progress_review](../20261227_progress_review/HANDOFF.md) |
 | The counting rules | `python test_rules.py` |
 
 Scans and tables are in `artifacts/`, which is not tracked. The final weights are in `weights/`, which is. [DEVELOPMENT.md](DEVELOPMENT.md) tells how it was built, everything that was tried and how to train it again. Findings worth keeping are in [learnings.md](learnings.md).
