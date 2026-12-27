@@ -23,7 +23,7 @@ Dolphins are now listed as a type of their own, sounds that could be either as "
 
 **Worth knowing**
 
-- At Langkawi, where there are no dugongs, the default list still has about 12 entries per hour in recordings it has mostly never heard (version 1: 155). This is what the next version is for.
+- At Langkawi, where there are no dugongs, the default list still has about 12 entries per hour in recordings it has mostly never heard (version 1: 155). About 40% of them are people putting the recorder into the water, most others low sounds in the night, probably fish. This is what the next version is for.
 - Irrawaddy dolphins are taken for dugongs: 336 of 791 sounds on two trips.
 - 13 April, 17h: about 110 sounds, most of them at 7 to 10 kHz, are now listed as dugongs, with the remark "dolphins?". Only your ear can settle it.
 

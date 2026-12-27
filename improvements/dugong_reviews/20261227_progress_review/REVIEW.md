@@ -8,7 +8,7 @@ Version 2 of the tool was built on 27 December and repaired on 28 December. In J
 
 Four things are still in the way:
 
-1. **Places without dugongs still give entries.** At Langkawi version 2 lists about 12 sounds per hour, in recordings it has mostly never heard. Version 1 listed 155.
+1. **Places without dugongs still give entries.** At Langkawi version 2 lists about 12 sounds per hour, in recordings it has mostly never heard. Version 1 listed 155. About 40% of them are from the first minutes, when people put the recorder into the water. Most others are low sounds in the night at 2 to 3.5 kHz, probably fish.
 2. **Irrawaddy dolphins are taken for dugongs.** They whistle low, as dugongs do, and no version has been taught with them.
 3. **Faint sounds decide the precision.** You were unsure about 18 of the 52 June sounds, and those are the faint ones. If all of them are calls, 81% of version 2's June list is real. If none is, 51%.
 4. **Single low whistles look like trills**, to the tool and perhaps to the ear. At your site they are rare, about 1% of the list.
