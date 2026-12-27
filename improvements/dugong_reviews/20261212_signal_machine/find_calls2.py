@@ -3,6 +3,7 @@
     python find_calls2.py check                            # does it work on this computer? about a minute
     python find_calls2.py run RECORDINGS RESULTS           # one Raven table per recording, plus calls.csv and summary.csv
     python find_calls2.py run RECORDINGS RESULTS --setting clean
+    python find_calls2.py report RECORDINGS RESULTS        # one page: were there dugongs, would they have been heard, what else is there
     python find_calls2.py best RECORDINGS RESULTS          # the most dugong-like sounds in one file, for a quick look at a new place
     python find_calls2.py test RECORDINGS RESULTS          # optional: 59 random sounds for you to judge by ear
     python find_calls2.py count RESULTS                    # and the share of real calls by your answers
@@ -40,9 +41,10 @@ NAMES = F.WEIGHTS / "names_v3.npz"
 SETTINGS = ("clean", "balanced", "complete")
 COLUMNS = ["Selection", "View", "Channel", "Begin Time (s)", "End Time (s)", "Low Freq (Hz)", "High Freq (Hz)", "Begin File", "Type", "Chance (%)", "Notes"]
 CALLS = ["file", "start_s", "end_s", "low_hz", "high_hz", "type", "chance", "score", "lines"]
-SUMMARY = ["file", "hours", "chirps", "trills", "calls_per_hour", "real_calls_expected", "seconds_of_calling", "dolphins", "dolphin_or_dugong", "check"]
+SUMMARY = ["file", "hours", "chirps", "trills", "calls_per_hour", "real_calls_expected", "seconds_of_calling", "dolphins", "dolphin_or_dugong", "minutes_with_people_or_fish", "check"]
 DUGONG, DOLPHIN, EITHER = ("chirp", "trill"), "dolphin", "dolphin or dugong?"      # types. Only the first two count as dugong calls
 FEW, COMPANY = 10, 0.2                                               # calls, share
+CROWDED = 3                                                          # minutes with people or fish from which a recording gets a remark
 SURE = 0.8                                                           # chance of a dolphin from which a level tone is a whistle. Nine in ten level whistles have more, a drifting hum had 0.66 at most
 
 
@@ -113,6 +115,14 @@ def whole(names, h, cut):
     return found, float(lonely.mean())
 
 
+def remarks(h, found, lonely):
+    """What to know before trusting the list of a recording: the minutes in which people talk or fish sing in chorus, and remarks. found, lonely: from `whole`."""
+    dugong = sum(c["type"] in DUGONG for c in found)
+    crowd = beside.crowds(h["beside"][:, 0], h["start"], h["end"]) if "beside" in h else []
+    high = dugong > sum(c["type"] == DOLPHIN for c in found) and around.dolphins(h["x"], h["start"], h["end"], one_call.flat(h["low"], h["high"], h["start"], h["end"]))
+    return crowd, ["one repeating sound?"] * (dugong >= FEW and lonely < COMPANY) + ["dolphins?"] * bool(high) + ["people or fish?"] * (len(crowd) >= CROWDED)
+
+
 def covered(calls):
     """Seconds with at least one call."""
     total, reach = 0.0, -np.inf
@@ -173,7 +183,7 @@ def find(source, out, setting="balanced", percent=None, ear_file=F.EAR, names_fi
             if "no readable sound" not in str(e):                    # an empty recording is no fault of the program
                 log_error(f"find_calls2 {p}")
             failed.append((rel, e))
-            summary.append([str(rel), "0.000", 0, 0, "", "0.0", "0.0", 0, 0, "could not be read"])
+            summary.append([str(rel), "0.000", 0, 0, "", "0.0", "0.0", 0, 0, 0, "could not be read"])
             print(f"[{n}/{len(files)}] {rel}: FAILED, {type(e).__name__}: {str(e).splitlines()[0] if str(e) else ''}", flush=True)
             continue
         found, lonely = whole(names, h, cut)
@@ -181,13 +191,12 @@ def find(source, out, setting="balanced", percent=None, ear_file=F.EAR, names_fi
         every += [[str(rel), f"{c['start']:.3f}", f"{c['end']:.3f}", f"{c['low']:.0f}", f"{c['high']:.0f}", c["type"], in_percent(c), f"{c['score']:.2f}", len(c["lines"])] for c in found]
         dugong, hours = [c for c in found if c["type"] in DUGONG], float(h["seconds"]) / 3600
         n_of = {k: sum(c["type"] == k for c in found) for k in (*DUGONG, DOLPHIN, EITHER)}
-        warn = len(dugong) >= FEW and lonely < COMPANY
-        group = len(dugong) > n_of[DOLPHIN] and around.dolphins(h["x"], h["start"], h["end"], one_call.flat(h["low"], h["high"], h["start"], h["end"]))
+        crowd, remark = remarks(h, found, lonely)
         summary.append([str(rel), f"{hours:.3f}", n_of["chirp"], n_of["trill"], f"{len(dugong) / hours:.1f}" if hours else "", f"{sum(c['chance'] for c in dugong) / 100:.1f}", f"{covered(dugong):.1f}",
-                        n_of[DOLPHIN], n_of[EITHER], ", ".join(["one repeating sound?"] * warn + ["dolphins?"] * group)])
-        if group:
+                        n_of[DOLPHIN], n_of[EITHER], len(crowd), ", ".join(remark)])
+        if "dolphins?" in remark:
             high.append(rel)
-        if warn:
+        if "one repeating sound?" in remark:
             odd.append((rel, sorted(dugong, key=lambda c: -c["score"])[:3], len(dugong)))
         print(f"[{n}/{len(files)}] {rel}: {n_of['chirp']} chirps, {n_of['trill']} trills" + f", {n_of[DOLPHIN]} dolphins" * (n_of[DOLPHIN] > 0) + f", {n_of[EITHER]} dolphin or dugong?" * (n_of[EITHER] > 0) + f" ({time.time() - t0:.0f} s)", flush=True)
     out.mkdir(parents=True, exist_ok=True)
@@ -197,10 +206,10 @@ def find(source, out, setting="balanced", percent=None, ear_file=F.EAR, names_fi
     hours = sum(float(r[1]) for r in summary)
     dugong = sum(r[2] + r[3] for r in summary)
     print(f"\n{dugong} dugong calls listed in {hours:.1f} hours of {len(summary) - len(failed)} recordings ({dugong / max(hours, 1e-9):.1f} per hour), about {sum(float(r[5]) for r in summary):.0f} of them real if this deployment is like the average of April and June 2026. Results in {out}")
-    for i, what in ((7, "Dolphins"), (8, "Could be a dolphin or a dugong, please look at them")):
+    for i, what, unit in ((7, "Dolphins", "sounds"), (8, "Could be a dolphin or a dugong, please look at them", "sounds"), (9, "People talking or fish in chorus", "minutes")):
         most = sorted((r for r in summary if r[i]), key=lambda r: -r[i])
         if most:
-            print(f"{what}: {sum(r[i] for r in most)} sounds in {len(most)} recording(s), most in " + ", ".join(f"{r[0]} ({r[i]})" for r in most[:5]))
+            print(f"{what}: {sum(r[i] for r in most)} {unit} in {len(most)} recording(s), most in " + ", ".join(f"{r[0]} ({r[i]})" for r in most[:5]))
     if high:
         print("\nMany calls above 7 kHz within ten minutes, listed as dugongs. Dolphins whistle at this pitch, too, so please look at them: " + ", ".join(map(str, high)))
     if odd:
@@ -249,6 +258,13 @@ def main():
     a.add_argument("--again", action="store_true", help="listen again even if RESULTS already holds this recording")
     a.add_argument("--ear", default=F.EAR, help="another ear from train.py")
     a.add_argument("--names", default=NAMES, help="another naming model")
+    r = sub.add_parser("report", help="write one page about the deployment: were there dugongs, would they have been heard, what else is there")
+    r.add_argument("recordings")
+    r.add_argument("results")
+    r.add_argument("--channel", type=int, default=1)
+    r.add_argument("--batch", type=int, default=4, help="lower it to 1 if GPU memory runs out")
+    r.add_argument("--ear", default=F.EAR, help="another ear from train.py")
+    r.add_argument("--names", default=NAMES, help="another naming model")
     for what, text in (("best", "put the most dugong-like sounds of the results into one file, best first"), ("test", "draw 59 random sounds from the results for you to judge by ear")):
         b = sub.add_parser(what, help=text)
         b.add_argument("recordings")
@@ -262,6 +278,10 @@ def main():
     args = ap.parse_args()
     if args.what == "check":
         return check()
+    if args.what == "report":
+        import report
+        report.write(args.recordings, args.results, args.channel, args.ear, args.names, args.batch)
+        return 0
     if args.what in ("best", "test", "count"):
         import rate
         if args.what == "count":

@@ -16,6 +16,7 @@ WINDOW, FRAMES = 3072, 60                                            # 64 ms tel
 AWAY = np.arange(-1500, 1501, 10.0)                                  # Hz from the line
 SPACING = np.arange(90, 661, 5.0)                                    # Hz between the lines of a stack
 PLAIN = 1.0                                                          # comb of a sound without a stack, in dB: three in ten marked dugong calls have less
+MANY, STACKS = 10, 2.0                                               # sounds in a minute, and their mean comb in dB, from which people talk or fish sing in chorus
 
 
 @torch.no_grad()
@@ -69,3 +70,12 @@ def company(comb, start, end, only=None):
     c, own = (t, comb) if only is None else (t[only], comb[only])
     a, b = np.searchsorted(ts, c - 60, "right"), np.searchsorted(ts, c + 60, "left")
     return ((3 * PLAIN + total[b] - total[a] - own) / (2 + b - a))[:, None].astype(np.float32)
+
+
+def crowds(comb, start, end):
+    """The minutes (0, 1, ...) in which people talk or fish sing in chorus: many sounds, and stacks of lines beside most of them.
+
+    At the dugong site these are the minutes in which people handled the recorder, and one minute in a thousand besides.
+    """
+    minute = ((start + end) / 2 // 60).astype(int)
+    return [int(m) for m in np.unique(minute) if (minute == m).sum() >= MANY and comb[minute == m].mean() >= STACKS]

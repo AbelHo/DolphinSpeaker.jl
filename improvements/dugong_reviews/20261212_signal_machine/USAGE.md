@@ -29,7 +29,7 @@ python find_calls2.py run "MY_RECORDINGS" "MY_RESULTS"
 |---|---|
 | `NAME.Table.1.selections.txt` | Raven table for `NAME.wav` or `NAME.flac` |
 | `calls.csv` | all calls from all recordings in one list |
-| `summary.csv` | per recording: chirps, trills, how many of them are probably real, seconds of calling, dolphins, sounds that could be either, and a remark such as "one repeating sound?" |
+| `summary.csv` | per recording: chirps, trills, how many of them are probably real, seconds of calling, dolphins, sounds that could be either, minutes in which people talk or fish sing in chorus, and a remark such as "one repeating sound?" |
 | `heard/` | what the detector heard. Keep it: it makes the next run fast |
 
 You can stop and start again at any time. Finished recordings are not repeated. Use a new results folder for each set of recordings.
@@ -62,9 +62,27 @@ It is the average of two months that Abel judged by ear. The same score meant mo
 
 For a count without any listening, give two numbers: `clean` for the calls that are nearly certain, `balanced` for all that are likely.
 
-## Look for dugongs at a new place
+## One page about the whole deployment
 
-Count what the tool lists per hour, and compare:
+```bash
+python find_calls2.py report "MY_RECORDINGS" "MY_RESULTS"
+```
+
+Then open `MY_RESULTS/report.html` in a browser. Nobody has to listen. The page answers:
+
+| Question | How the tool finds out |
+|---|---|
+| Did dugongs call here? | It counts the recordings with at least three sounds of the `clean` list. At places without dugongs there was none, at the dugong site one in ten in June and one in five in April |
+| Would it have heard them? | It adds the marked calls of June 2026 to 24 pieces of your recordings, as loud above the background as then, and fainter, and counts how many it lists |
+| What does noise alone give? | It destroys every tone in the same pieces and listens again |
+| What else is there? | Minutes in which people talk or fish sing in chorus, dolphins, and which recordings to look at first |
+| What do the best sounds look like? | Pictures of the twelve most dugong-like ones |
+
+It takes about two minutes with a graphics card and half an hour without. If the recordings have not been listened to yet, that is done first. What the test heard is kept in `selftest.npz`, so the page can be made again in seconds.
+
+The answer compares your place with [places known so far](#what-to-expect). A sound that none of them had can look like a dugong. So look at the pictures before you believe a yes.
+
+To compare by hand:
 
 | Entries per hour | `clean` | `balanced` |
 |---|---:|---:|
@@ -72,7 +90,7 @@ Count what the tool lists per hour, and compare:
 | Dugong site, June 2026 | 3 | 9 |
 | Dugong site, April 2026 | 10 | 22 |
 
-So a `clean` list with several entries per hour means dugongs, or a sound the tool has never met. An empty one means that dugongs called rarely or not at all, or too far away. Then look at the best sounds yourself:
+### Listen to the best sounds
 
 ```bash
 python find_calls2.py best "MY_RECORDINGS" "MY_RESULTS"
@@ -171,7 +189,9 @@ The hearing itself is the same. [How each step was measured](../20261227_progres
 |---|---|
 | `ear_april.pt` | **the detector.** Trained on synthetic calls mixed into April background sound. No annotation was used |
 | `names_v3.npz` | **decides which voices are dugongs** in version 3, chirp or trill, and the chance. Learned from 1,041 annotated April calls and 110 hours from places and trips without dugongs. No annotation of the latter was used |
-| `names_v2.npz` | the same for version 2, learned from the April calls, 12 recordings made at Langkawi, and two meetings with dolphins |
+| `known_calls.npz` | pitch and loudness of 152 marked calls of June 2026, for the test in the report. No sound, and no names of recordings |
+| `compared.json` | what version 3 lists at the dugong site and at places without dugongs, for the report |
+| `names_v2.npz` | the same as `names_v3.npz` for version 2, learned from the April calls, 12 recordings made at Langkawi, and two meetings with dolphins |
 | `names_april.npz` | the same for version 1, learned from April only |
 | `ear_june.pt` | the detector trained on June background sound. It gave the April results and the dolphin test in README.md |
 | `contours_april.npz`, `contours_june.npz` | call shapes heard without labels, mixed into the synthetic calls. Needed only to train again |

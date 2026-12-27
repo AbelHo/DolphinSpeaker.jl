@@ -111,9 +111,10 @@ Written on 13 December. The current plan is [PLAN.md](../20261227_progress_revie
 pip install -r requirements.txt
 python find_calls2.py check
 python find_calls2.py run "MY_RECORDINGS" "MY_RESULTS"
+python find_calls2.py report "MY_RECORDINGS" "MY_RESULTS"
 ```
 
-This writes one Raven table per recording and a list of all calls. [USAGE.md](USAGE.md) explains the settings, the results and what to do when something goes wrong. The weights are in [`weights/`](weights/), so nothing else is needed. Long steps should go through [`job.py`](job.py), which runs them outside the terminal with a memory cap and records failures in `docs/error.log`.
+This writes one Raven table per recording, a list of all calls, and one page that says whether dugongs called there and whether the tool would have heard them. [USAGE.md](USAGE.md) explains the settings, the results and what to do when something goes wrong. The weights are in [`weights/`](weights/), so nothing else is needed. Long steps should go through [`job.py`](job.py), which runs them outside the terminal with a memory cap and records failures in `docs/error.log`.
 
 | To reproduce | Command |
 |---|---|

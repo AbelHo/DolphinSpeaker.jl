@@ -1,4 +1,7 @@
-"""The counting rules, as decided by Abel on 27 December 2026, what is called a dugong, a dolphin or either, when the tool writes "dolphins?", and what sounds beside a line.    python test_rules.py"""
+"""The counting rules, as decided by Abel on 27 December 2026, what is called a dugong, a dolphin or either, when the tool writes "dolphins?", what sounds beside a line,
+and what the report about a deployment answers.    python test_rules.py"""
+from datetime import datetime
+
 import numpy as np
 import torch
 
@@ -9,6 +12,8 @@ import describe
 import find_calls2 as F2
 import name as N
 import one_call as O
+import report
+import selftest
 
 
 def line(start, seconds, pitch):
@@ -94,6 +99,20 @@ def drawn(parts, seconds=0.4, pitch=3000, noise=1.0):
 BESIDE = [("a single line", [(1, 0.5)], False), ("a line with a harmonic at twice its pitch", [(1, 0.5), (2, 0.3)], False), ("two animals at 3 and 3.9 kHz", [(1, 0.5), (1.3, 0.5)], False),
           ("a voice: every harmonic of 200 Hz", [(k / 15, 0.3) for k in range(5, 26)], True), ("a grunt: every harmonic of 330 Hz", [(k / 9, 0.3) for k in range(3, 16)], True)]
 
+# a minute with this many sounds, and this mean comb
+CROWDS = [("12 sounds with stacks of lines in one minute", 12, 2.5, True), ("12 single lines in one minute, a busy dugong", 12, 1.3, False), ("5 sounds with stacks of lines", 5, 3.0, False)]
+WHEN = [("H5_20250504_030000", datetime(2025, 5, 4, 3)), ("8338.240214201545", datetime(2024, 2, 14, 20, 15, 45)), ("20260408_090547", datetime(2026, 4, 8, 9, 5, 47)), ("Sc1_0603_124444", None)]
+
+
+def recordings(*groups, hours=1.0):
+    """Rows as from report.gather: (how many recordings, strict entries in each, dolphins in each, minutes with people or fish in each)."""
+    return [dict(hours=hours, strict=[dict(crowd=False)] * strict, dolphins=dolphins, crowd=list(range(crowd))) for many, strict, dolphins, crowd in groups for _ in range(many)]
+
+
+# the worst place without dugongs has 0.26 strict entries per hour
+ANSWERS = [("ten busy recordings among 99", recordings((10, 20, 0, 0), (89, 0, 0, 0)), "yes"), ("nothing in 39 hours", recordings((39, 0, 0, 0)), "no"), ("as few as at a place without dugongs", recordings((8, 1, 0, 0), (30, 0, 0, 0)), "no"),
+           ("one busy recording", recordings((1, 7, 0, 0), (38, 0, 0, 0)), "perhaps"), ("busy recordings, but all full of dolphins", recordings((20, 30, 500, 0)), "open"), ("nothing in ten hours", recordings((10, 0, 0, 0)), "short"), ("nothing in two hours", recordings((2, 0, 0, 0)), "open")]
+
 if __name__ == "__main__":
     bad = 0
     for what, lines, trill, want in RULES:
@@ -130,4 +149,22 @@ if __name__ == "__main__":
     alone, one = around.surroundings(*heard((1, 5, 6, 4000, 0.1))), around.alone(heard((1, 5, 6, 4000, 0.1))[0])
     bad += not np.allclose(alone, one)
     print("ok  " if np.allclose(alone, one) else "BAD ", "a sound without company has only its own pitch around it")
+    for what, many, comb, want in CROWDS:
+        t = np.linspace(61, 119, many)
+        got = beside.crowds(np.full(many, comb), t, t + 0.1) == [1]
+        bad += got != want
+        print("ok  " if got == want else "BAD ", what, "are people or fish" if got else "give no remark")
+    for name, want in WHEN:
+        got = report.when(name)
+        bad += got != want
+        print("ok  " if got == want else "BAD ", f"{name} was recorded: {got}")
+    for what, rows, want in ANSWERS:
+        got = report.answer(rows, 0.26)
+        bad += got != want
+        print("ok  " if got == want else "BAD ", f"dugongs? {what}: {got}")
+    seconds = [3000, 0, 40, 3000, 600]
+    pieces = selftest.spread(seconds)
+    fine = len(pieces) == 6600 // selftest.SECONDS and all(0 <= a and a + n <= seconds[i] for i, a, n in pieces) and {i for i, *_ in pieces} == {0, 3, 4}
+    bad += not fine
+    print("ok  " if fine else "BAD ", f"the self-test takes {len(pieces)} pieces from 1.8 hours, none from empty or very short recordings")
     raise SystemExit(f"{bad} rules broken" if bad else 0)
