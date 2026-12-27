@@ -1,6 +1,6 @@
 # Tests of the recording search (src/recording_folders.jl) and the runner's arguments and plan (src/runners.jl), on
-# empty files in the folder layouts of the calf data. No packages, a few seconds:
-#   julia --startup-file=no test/test_recording_folders.jl
+# empty files in the folder layouts of the calf data. Only the JSON package, a few seconds:
+#   julia --project=. --startup-file=no test/test_recording_folders.jl
 using Test
 include(joinpath(@__DIR__, "..", "src", "runners.jl"))
 
@@ -97,6 +97,62 @@ const GOPRO = ["GH012176.MP4", "GH022176.MP4", "261223_001_0001.WAV"]
         clash = make_files(mktempdir(), joinpath.("s/A", GOPRO)..., joinpath.("s/New_device/A", GOPRO)...)
         @test_throws "Two recordings" plan_runs(clash, "/out")
         @test length(plan_runs(clash, "/out"; mirror=true)[1]) == 2
+    end
+
+    @testset "skip finished recordings" begin
+        source = read(joinpath(@__DIR__, "..", "src", "run_multitdoa.jl"), String)
+        definition = Meta.parse(source, first(findfirst("const MULTITDOA_VARIANTS", source)))[1]
+        @test RUNNER_METHODS == eval(definition.args[1].args[2])        # the copy in runners.jl is up to date
+
+        folder = "/mnt/data/Coop/TT-shape/7males/04. 23_12_2026/Acoustics/Old_device"
+        dir = mktempdir()
+        used(; kw...) = write(joinpath(dir, "calibration_used.json"), JSON.json(merge(
+            Dict{String,Any}("status" => "completed", "folder" => folder, "methods" => RUNNER_METHODS),
+            Dict{String,Any}(string(k) => v for (k, v) in kw))))
+        why(; kw...) = why_not_done(folder, dir; kw...)
+        @test why() == "no results yet"
+        write(joinpath(dir, "calibration_used.json"), "{\"status\": \"compl"); @test occursin("cannot be read", why())
+        write(joinpath(dir, "calibration_used.json"), "[1]"); @test occursin("cannot be read", why())
+        used(); @test why() === nothing
+        used(status="completed_with_errors"); @test why() === nothing
+        for status in ("started", "failed")
+            used(; status); @test occursin("status: $status", why())
+        end
+        used(methods=["Impulse1_minmax"])
+        @test why(methods=["Impulse1_minmax"]) === nothing && occursin("Impulse6_srpPhat", why())
+        used()
+        @test occursin("rendered video", why(render=true)) && occursin("click features", why(click_features=true)) &&
+            occursin("click trains", why(click_trains=true))
+        used(rendered_video=nothing, render_error="no ffmpeg"); @test occursin("rendered video", why(render=true))
+        used(render=Dict("final_video" => "v.mp4")); @test why(render=true) === nothing
+        used(click_trains=Dict("features_csv" => "f.csv"))
+        @test why(click_features=true) === nothing && occursin("click trains", why(click_trains=true))
+        used(click_trains=Dict("features_csv" => "f.csv", "trains" => 0))
+        @test why(click_features=true, click_trains=true) === nothing
+        used(click_trains_error="python"); @test occursin("click features", why(click_features=true))
+        # the same data mounted elsewhere (also on Windows) is the same recording; another session or group is not
+        for same in ("/media/x/Coop/TT-shape/7males/04. 23_12_2026/Acoustics/Old_device",
+                "Z:\\Coop\\TT-shape\\7males\\04. 23_12_2026\\Acoustics\\Old_device")
+            used(folder=same); @test why() === nothing
+        end
+        for other in ("05. 24_12_2026" => "04. 23_12_2026", "6males" => "7males")
+            used(folder=replace(folder, reverse(other))); @test occursin("another recording", why())
+        end
+        used(folder=nothing); @test occursin("another recording", why())
+
+        # the runner: a dry run shows what is skipped; with everything finished nothing is loaded or run
+        root = make_files(mktempdir(), joinpath.("s", "Old_device", OLD)...); out = joinpath(mktempdir(), "out")
+        results_dir = mkpath(joinpath(out, "Old_device"))
+        write(joinpath(results_dir, "calibration_used.json"), JSON.json(Dict("status" => "completed",
+            "folder" => joinpath(root, "s", "Old_device"), "methods" => RUNNER_METHODS)))
+        said(args) = (file = tempname(); code = open(io -> redirect_stdout(() -> main(args), io), file, "w"); (code, read(file, String)))
+        code, text = said([root, out, "--skip-done", "--dry-run"])
+        @test code == 0 && occursin("skipped: already finished", text) && occursin("0 of 1 recordings would run, 1 skipped", text)
+        code, text = said([root, out, "--skip-done", "--dry-run", "--render"])
+        @test code == 0 && occursin("runs: the finished run lacks the rendered video", text)
+        code, text = said([root, out, "--skip-done"])
+        @test code == 0 && occursin("0 of 0 recordings processed, 1 skipped (already finished)", text)
+        @test !isdefined(@__MODULE__, :run_contiguous_folders_multitdoa_2)
     end
 
     @testset "arguments" begin

@@ -11,6 +11,8 @@
 #
 # The input folder is only read. Everything is written below the output folder, the error log and temporary files too.
 
+import JSON
+
 isdefined(@__MODULE__, :find_recordings) || include(joinpath(@__DIR__, "recording_folders.jl"))
 
 const RUNNER_USAGE = """
@@ -28,6 +30,9 @@ Options:
   --mirror              Repeat the folders of the input below the output folder.
   --skip-list=FILE      Names of folders and files to leave out (default: config/skip_recordings.txt).
   --methods=M1,M2       Only these methods, e.g. Impulse1_minmax,Impulse6_srpPhat (default: all).
+  --skip-done           Skip the recordings whose results folder already holds a finished run with what is asked for now
+                        (the methods, and --render, --click-features, --click-trains), e.g. to resume a stopped batch.
+                        The calibration, sync and code used for it are not compared.
   --force-calibration   Use the nearest calibration for recordings that no calibration is valid for, e.g. the old device
                         before 2023-10-06. The directions can then be wrong; the results record that it was forced.
   --render              Also make the video with the detections drawn on it.
@@ -40,9 +45,13 @@ Exit status: 0 = every recording was processed, 1 = at least one failed (the oth
 nothing to run.
 """
 
-const RUNNER_FLAGS = ("dry-run", "mirror", "force-calibration", "render", "sync-refit", "click-features", "click-trains")
+const RUNNER_FLAGS = ("dry-run", "mirror", "skip-done", "force-calibration", "render", "sync-refit", "click-features",
+    "click-trains")
 const RUNNER_VALUES = ("only", "skip-list", "methods")
 const RUNNER_DEVICES = (:A, :B, :New, :Old)
+# all methods (MULTITDOA_VARIANTS in run_multitdoa.jl), repeated here so that --skip-done needs no analysis code
+const RUNNER_METHODS = ["Impulse1_minmax", "Impulse2_xcorrMaxEnergy", "Impulse3_envelopeFiltered", "Impulse4_xcorrMaxPeak",
+    "Impulse5_gccPhatGuided", "Impulse6_srpPhat", "Impulse5g_gccPhatGuided-gated", "Impulse6g_srpPhat-gated"]
 
 """The folder arguments and a Dict of the options (`true` for a flag, the text for an option with a value)."""
 function parse_runner_args(args)
@@ -109,9 +118,43 @@ function plain_path(path)
     return joinpath(plain_path(dirname(path)), basename(path))
 end
 
-function print_plan(io, recordings, results, left_out)
-    for (r, folder) in zip(recordings, results)
+# the last folders of a path, from the session's group down: the same on computers that mount the data elsewhere
+path_end(path) = last(split(path, ['/', '\\']; keepempty=false), 5)
+
+"""
+    why_not_done(folder, results_dir; methods=RUNNER_METHODS, render=false, click_features=false, click_trains=false)
+
+`nothing` when `results_dir` holds a finished run of the recording `folder` with all that is asked for, else the reason
+to run it, going by the calibration_used.json there.
+"""
+function why_not_done(folder, results_dir; methods=RUNNER_METHODS, render=false, click_features=false, click_trains=false)
+    path = joinpath(results_dir, "calibration_used.json")
+    isfile(path) || return "no results yet"
+    used = try
+        JSON.parsefile(path)
+    catch err
+        err isa InterruptException && rethrow()
+        nothing
+    end
+    used isa AbstractDict || return "its calibration_used.json cannot be read"
+    of = get(used, "folder", nothing)
+    of isa AbstractString && path_end(of) == path_end(folder) ||
+        return "the results there are of another recording and will be overwritten: $(something(of, "not named"))"
+    status = get(used, "status", "none")
+    status in ("completed", "completed_with_errors") || return "the last run did not finish (status: $status)"
+    lacking = setdiff(methods, get(used, "methods", String[]))
+    render && !haskey(used, "render") && push!(lacking, "the rendered video")          # written when the render worked
+    clicks = haskey(used, "click_trains_error") ? Dict() : get(used, "click_trains", Dict())
+    click_features && !haskey(clicks, "features_csv") && push!(lacking, "the click features")
+    click_trains && !haskey(clicks, "trains") && push!(lacking, "the click trains")
+    return isempty(lacking) ? nothing : "the finished run lacks " * join(lacking, ", ")
+end
+
+"""`notes` (with --skip-done): for each recording `why_not_done`'s answer."""
+function print_plan(io, recordings, results, left_out, notes=nothing)
+    for (k, (r, folder)) in enumerate(zip(recordings, results))
         println(io, rpad(r.device, 4), r.folder, "\n      -> ", joinpath(folder, basename(r.folder)))
+        notes === nothing || println(io, "      ", notes[k] === nothing ? "skipped: already finished" : "runs: " * notes[k])
     end
     isempty(left_out) || println(io, "\nLeft out:")
     for (path, reason) in left_out
@@ -192,15 +235,29 @@ function main(args)
         println(stderr, "Error: ", err.msg, "\n(--help shows the options)")
         return 2
     end
-    print_plan(stdout, recordings, results, left_out)
-    haskey(options, "dry-run") && return 0
-
-    load_pipeline()
     methods = haskey(options, "methods") ? (; methods=String.(comma_list(options["methods"]))) : (;)
-    failed = Base.invokelatest(run_recordings, recordings, results; methods...,
-        force_calibration=haskey(options, "force-calibration"), render=haskey(options, "render"), sync_refit=haskey(options, "sync-refit"), click_features=haskey(options, "click-features"),
+    wanted = (; methods..., render=haskey(options, "render"), click_features=haskey(options, "click-features"),
         click_trains=haskey(options, "click-trains"))
-    println("\n", length(recordings) - length(failed), " of ", length(recordings), " recordings processed")
+    notes = haskey(options, "skip-done") ?
+        [why_not_done(r.folder, joinpath(folder, basename(r.folder)); wanted...) for (r, folder) in zip(recordings, results)] :
+        nothing
+    print_plan(stdout, recordings, results, left_out, notes)
+    flush(stdout)                       # in a log file the plan stands before the run's messages
+    todo = notes === nothing ? eachindex(recordings) : findall(!isnothing, notes)
+    skipped = length(recordings) - length(todo)
+    skipped_text = notes === nothing ? "" : ", $skipped skipped (already finished)"
+    if haskey(options, "dry-run")
+        notes === nothing || println("\n", length(todo), " of ", length(recordings), " recordings would run", skipped_text)
+        return 0
+    end
+
+    failed = Pair{String,String}[]
+    if !isempty(todo)
+        load_pipeline()
+        failed = Base.invokelatest(run_recordings, recordings[todo], results[todo]; wanted...,
+            force_calibration=haskey(options, "force-calibration"), sync_refit=haskey(options, "sync-refit"))
+    end
+    println("\n", length(todo) - length(failed), " of ", length(todo), " recordings processed", skipped_text)
     for (folder, reason) in failed
         println("  failed: ", folder, ": ", reason)
     end

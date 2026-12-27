@@ -16,6 +16,7 @@ Start with `--dry-run`: it lists what would run, where the results go and what i
 | `--mirror` | repeat the data folders below the results folder |
 | `--skip-list=FILE` | another list of names to leave out, instead of `config/skip_recordings.txt` |
 | `--methods=M1,M2` | only these methods, e.g. `Impulse1_minmax,Impulse6_srpPhat` |
+| `--skip-done` | skip the recordings that are already finished, e.g. to resume a stopped batch (below) |
 | `--force-calibration` | use the nearest calibration when none is valid for the recording date |
 | `--render` | also make the video with the detections drawn on it |
 | `--sync-refit` | fit the video/sound sync again |
@@ -54,6 +55,21 @@ Give each single session its own results folder: two sessions written to the sam
 `error.log` in the results folder has the technical errors. `calibration_used.json` in each device folder records the
 calibration, the sync, the warnings and, under `file_errors`, the files that were not analysed and why.
 
+## Resuming a stopped batch
+
+Give the same command again with `--skip-done`; `--dry-run --skip-done` lists what would be skipped and why the rest
+runs. A recording counts as finished when `calibration_used.json` in its results folder says `completed` or
+`completed_with_errors`. It runs again when:
+
+- the last run was interrupted (`started`) or `failed`, or the file is missing or unreadable;
+- the finished run lacks something asked for now: a method in `--methods` (default all), `--render`, `--click-features`
+  or `--click-trains` (also when that step failed);
+- the results there are of another recording (the last five folder names differ, so another mount point is fine). They
+  are overwritten, as without the option.
+
+The calibration, the sync, the code version and the files listed under `file_errors` are not looked at. To redo results
+after one of these changed (e.g. with `--sync-refit`), run without `--skip-done`.
+
 ## Old device
 
 - **`.mat` files are read directly**; no conversion to FLAC is needed. `<name>_1.mat` and `<name>_2.mat` are one recording.
@@ -73,6 +89,6 @@ leaving it out would put all later sound on the wrong video frames.
 ## Tests
 
 ```
-julia --startup-file=no test/test_recording_folders.jl
+julia --project=. --startup-file=no test/test_recording_folders.jl
 julia --project=. --startup-file=no test/calibrate_rig/runtime/test_mat_recordings.jl
 ```
