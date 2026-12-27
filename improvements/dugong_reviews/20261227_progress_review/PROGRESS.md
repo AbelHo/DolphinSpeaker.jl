@@ -2,6 +2,38 @@
 
 Newest entry first. The steps are those of [PLAN.md](PLAN.md), the evidence is in [REVIEW.md](REVIEW.md).
 
+## 28 December, 06:20: version 3 is accepted, its documents follow
+
+The tool was taught with all 138 recordings from places and trips without dugongs, and it now measures what sounds beside a line. In places it never heard it lists **1,320 false dugongs instead of 4,965**, at the same share of April's marks found.
+
+| Condition | Version 2 | Version 3 |
+|---|---:|---:|
+| False dugongs, trips with people talking | 3,041 | **510** |
+| Langkawi and Datai | 907 | **136** |
+| Humpback dolphins | 693 | **475** |
+| Irrawaddy dolphins | 324 | **199** |
+| April marks found, default list | 91% of chirps, 91% of trills | 93%, 92% |
+| June marks found, default list | 93%, 95% | 93%, 97% |
+| Real entries in June, by your verdicts | 66% | 64% |
+| Runs of chirps moved up to 7 to 10 kHz, listed as dugongs | 87% | 94% |
+| Faint chirps in a run (12 dB) listed | 56% | 71%: the lost half decibel is back |
+| Added chirps among whistling dolphins: dugong, "dolphin or dugong?" | 85%, 8% | 81%, 9% |
+| Added chirps during fish choruses (new check) | 92% | 84% |
+| Scrambled sound | nothing | nothing |
+| The tool's own run gives the measured numbers | yes | yes |
+
+**The price:** slightly fewer dugongs among dolphins and fish. While people talk next to the recorder, only about 60% of added calls are still listed (version 2: 89%). I accept that, because it is the time when the recorder goes in or comes out.
+
+**Decided on the way, please object if you disagree**
+
+- Heavier teaching with other places alone would have halved the false entries again, but the tool would then have missed most dugongs that call during a fish chorus. The new check showed it. So your marked calls are also taught in the company of fish and voices.
+- "Dolphin or dugong?" is now used only if a sound is more likely than not one of the two. At your site that leaves 96 entries in April instead of 288. Six of the 192 that are gone were marked calls.
+- A level tone is called a dolphin only if the tool is at least 80% sure. Otherwise the machine hum of 22 June, which you had rejected, came back as "dolphins".
+- The default list takes 28 heard sounds per hour in April (version 2: 26), so that chirps and trills both stay clearly above 90%.
+- Version 3 writes into new folders, `dugong_calls_20261228_v3`. Your version 2 results stay as they are.
+
+**Next:** Perlis-Kedah with version 3 (the recordings are being listened to), all tables, the manual, review and plan, and one complete rebuild as a test.
+
 ## 28 December, 04:45: all recordings of the drive are heard, and most false dugongs are people
 
 138 recordings from places and trips without dugongs, 110 hours, are ready for teaching version 3. Version 2 on them, mostly material it never heard:

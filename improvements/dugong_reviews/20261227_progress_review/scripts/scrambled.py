@@ -37,12 +37,12 @@ def run(month, which):
 
 
 def report():
-    one, two, table = N.load(SM / "weights" / "names_april.npz"), N.load(SM / "weights" / "names_v2.npz"), []
+    table, listed_by = [], lambda v, rows: int((N.who(N.chances(tool(v)[0], given(tool(v)[0], rows)), tool(v)[1]) > 0).sum())
     for month in ("april", "june"):
         z = [dict(np.load(p)) for p in sorted(OUT.glob(f"{month}_*.npz"))]
         rows = np.concatenate([q["rows"] for q in z])
         table.append(dict(month=month, recordings=len(z), **{k: round(float(sum(q[k] for q in z)), 1) if k == "hours" else int(sum(q[k] for q in z)) for k in ("hours", "heard", "listed")}, heard_scrambled=len(rows),
-                          listed_scrambled=int((N.who(N.chances(one, given(one, rows)), BALANCED) > 0).sum()), listed_scrambled_v2=int((N.who(N.chances(two, given(two, rows)), float(two["cuts"][1])) > 0).sum()), times_scrambled=2))
+                          **{f"listed_by_version_{v}": listed_by(v, rows) for v in (1, 2, 3)}, times_scrambled=2))
         print("  ", table[-1])
     save("scrambled.tsv", table)
 

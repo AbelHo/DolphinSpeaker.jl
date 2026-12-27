@@ -6,8 +6,8 @@ set to a known level and added to recordings that hold no marked call. Level: si
 
     python scripts/how_loud.py hear 0 1 2                          # quiet June recordings 0-13, any split. Needs the GPU, about 15 s each
     python scripts/how_loud.py hear RECORDINGS RESULTS 0 1 2       # the same in any folder that find_calls2.py has been run on
-    python scripts/how_loud.py report                              # version 1 and version 2: data/how_loud.tsv and data/how_loud_v2.tsv
-    python scripts/how_loud.py report RESULTS                      # version 2: writes RESULTS/how_loud/how_loud.tsv
+    python scripts/how_loud.py report                              # each version: data/how_loud.tsv (the first), how_loud_v2.tsv, how_loud_v3.tsv
+    python scripts/how_loud.py report RESULTS                      # version 3: writes RESULTS/how_loud/how_loud.tsv
 """
 import sys
 
@@ -60,23 +60,23 @@ def table(paths, names, cut):
 
 
 def report(results=None):
-    one, two = N.load(SM / "weights" / "names_april.npz"), N.load(SM / "weights" / "names_v2.npz")
     paths = sorted((results / "how_loud" if results else KEPT / "june").glob("*.npz"))
-    new = table(paths, two, float(two["cuts"][1]))
+    new = table(paths, *tool(3))
     if results:
         with (results / "how_loud" / "how_loud.tsv").open("w", newline="") as f:
             w = csv.DictWriter(f, list(new[0]), delimiter="\t", lineterminator="\n")
             w.writeheader()
             w.writerows(new)
     else:
-        save("how_loud.tsv", [{k: v for k, v in r.items() if "dolphin" not in k} for r in table(paths, one, BALANCED)])     # version 1 knows no dolphins
-        save("how_loud_v2.tsv", new)
+        save("how_loud.tsv", [{k: v for k, v in r.items() if "dolphin" not in k} for r in table(paths, *tool(1))])          # version 1 knows no dolphins
+        save("how_loud_v2.tsv", table(paths, *tool(2)))
+        save("how_loud_v3.tsv", new)
         d = june()
         kind = on_marks(d)
         level = {k: np.round(np.percentile(d["t"]["x"][kind == k][:, COL["peak_db"]], [5, 25, 50, 75, 95]), 1).tolist() for k in KINDS}
         (DATA / "level_of_marked_june_calls.json").write_text(json.dumps(level))
         print("level of June's marked calls, 5/25/50/75/95%:", level)
-    print(len(paths), "recordings, version 2")
+    print(len(paths), "recordings, version 3")
     for r in new:
         print("  ", r)
 

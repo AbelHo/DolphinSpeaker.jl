@@ -68,25 +68,28 @@ def heard(part, parts, start=""):
 
 
 def report():
-    """Entries by place. Dolphins of these trips were never used to teach version 2, and of Langkawi only 12 recordings were."""
+    """Entries by place, each judged by a model that never heard that place."""
     import find_calls2 as F2
-    one, before, two = N.load(SM / "weights" / "names_april.npz"), N.load(WORK / "taught" / "names_around_final.npz"), N.load(F2.NAMES)
-    from teach import on_april
-    before, cut27, total = dict(before, chance=two["chance"]), float(np.sort(on_april("around"))[::-1][2958]), {}
+    from added import tool
+    from teach import never_heard
+    total, models = {}, {}
     for f, p in every():
         if f.exists():
             h, tag = dict(np.load(f)), f.name.split("__")[0]
-            r = total.setdefault(tag, dict(place=tag, recordings=0, hours=0.0, heard=0, version_1=0, on_27_december=0, version_2=0, dolphin_or_dugong=0, dolphins=0))
+            if tag not in total:
+                total[tag] = dict(place=tag, recordings=0, hours=0.0, heard=0, version_1=0, **{f"version_{v}{what}": 0 for v in (2, 3) for what in ("", "_dolphin_or_dugong", "_dolphins")})
+                models[tag] = {v: dict(never_heard(f"version{v}", tag), chance=np.zeros((1, 2))) for v in (2, 3)}
+            r = total[tag]
             r["recordings"] += 1
             r["hours"] += float(h["seconds"]) / 3600
             if len(h["start"]):
                 r["heard"] += len(h["start"])
-                r["version_1"] += int((N.score(one, h)[0] >= BALANCED).sum())
-                r["on_27_december"] += len(F2.whole(before, h, cut27)[0])
-                kinds = [c["type"] for c in F2.whole(two, h, float(two["cuts"][1]))[0]]
-                r["version_2"] += sum(k in F2.DUGONG for k in kinds)
-                r["dolphin_or_dugong"] += kinds.count(F2.EITHER)
-                r["dolphins"] += kinds.count(F2.DOLPHIN)
+                r["version_1"] += int((N.score(tool(1)[0], h)[0] >= BALANCED).sum())
+                for v, names in models[tag].items():
+                    kinds = [c["type"] for c in F2.whole(names, h, tool(v)[1])[0]]
+                    r[f"version_{v}"] += sum(k in F2.DUGONG for k in kinds)
+                    r[f"version_{v}_dolphin_or_dugong"] += kinds.count(F2.EITHER)
+                    r[f"version_{v}_dolphins"] += kinds.count(F2.DOLPHIN)
     save("more_places.tsv", [dict(r, hours=round(r["hours"], 1)) for r in total.values()])
     print((DATA / "more_places.tsv").read_text())
 

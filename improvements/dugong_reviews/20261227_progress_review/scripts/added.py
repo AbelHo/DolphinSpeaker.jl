@@ -68,14 +68,15 @@ def sound(path, a, n):
 
 
 class Listener:
-    """The tool's ear: heard sounds and their own measurements."""
+    """The tool's ear: heard sounds and their own measurements, what sounds beside them at the end."""
 
     def __init__(self):
         self.net, self.front = ear.load(SM / "weights" / "ear_april.pt"), ear.Front()
 
     def __call__(self, w):
         ev = calls.group(hear.hear(self.net, self.front, w, batch=4))
-        return ev, np.stack([describe.features(e, v) for e, v in zip(ev, describe.ride(w, ev))]) if ev else np.zeros((0, len(describe.NAMES)), np.float32)
+        own = np.stack([describe.features(e, v) for e, v in zip(ev, describe.ride(w, ev))]) if ev else np.zeros((0, OWN), np.float32)
+        return ev, np.concatenate((own, beside.measure(w, ev)), 1)
 
 
 def put(add, at, s, db, e):
@@ -138,6 +139,12 @@ class Notes:
     def save(self, path, **more):
         path.parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(path, tag=np.array(self.tag), call=np.array(self.call, int), rows=np.array(self.rows, np.float32).reshape(len(self.rows), len(MEASURED)), **more)
+
+
+def tool(version):
+    """The naming model of this version of the tool, and its default cut."""
+    names = N.load(SM / "weights" / ("names_april.npz" if version == 1 else f"names_v{version}.npz"))
+    return names, BALANCED if version == 1 else float(names["cuts"][1])
 
 
 def judge(paths, names, cut):

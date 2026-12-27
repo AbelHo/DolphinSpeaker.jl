@@ -18,6 +18,7 @@
 !/figures/calling_diary.png
 !/data/
 !/data/among_dolphins.tsv
+!/data/among_fish_and_people.tsv
 !/data/before_after.tsv
 !/data/dolphin_class.tsv
 !/data/high_runs.tsv
@@ -29,12 +30,14 @@
 !/data/first_results.tsv
 !/data/how_loud.tsv
 !/data/how_loud_v2.tsv
+!/data/how_loud_v3.tsv
 !/data/june_against_april.tsv
 !/data/list_quality.tsv
 !/data/merging.tsv
 !/data/more_places.tsv
 !/data/ratings_by_rank.tsv
 !/data/ratios.tsv
+!/data/scorecard.tsv
 !/data/scrambled.tsv
 !/data/teaching_april.tsv
 !/data/teaching_places.tsv

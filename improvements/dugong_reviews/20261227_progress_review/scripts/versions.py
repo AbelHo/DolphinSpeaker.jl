@@ -1,9 +1,9 @@
-"""Version 2 of the tool: put its naming model together, then check that the tool itself gives the measured numbers.
+"""Versions 2 and 3 of the tool: put the naming model together, then check that the tool itself gives the measured numbers.
 
-    python scripts/teach.py run version2             # a minute: teaches with April's marks, Langkawi and two meetings with dolphins
-    python scripts/version2.py make                  # writes artifacts/version2/names_v2.npz and compares it with the tool's own
-    python scripts/version2.py make store            # and puts it into the tool's weights/
-    python scripts/version2.py accept [RESULTS]      # RESULTS holds D1_080426, D1_120426, D1_180626 from find_calls2.py run
+    python scripts/teach.py run version3               # a few minutes: teaches with April's marks and every place without dugongs
+    python scripts/versions.py make 3                  # writes artifacts/version3/names_v3.npz and compares it with the tool's own
+    python scripts/versions.py make 3 store            # and puts it into the tool's weights/
+    python scripts/versions.py accept 3 [RESULTS]      # RESULTS holds D1_080426, D1_120426, D1_180626 from find_calls2.py run
 
 April is always scored by a model that never saw the marks of that date.
 """
@@ -11,13 +11,14 @@ from hashlib import sha256
 import sys
 
 from common import *
-from fixes import AT, NOW, by_tool, named, nth, on_april
+from fixes import LABEL, by_tool, lines_at, named, nth, on_april
 from june_verdicts import on_mark, verdicts
 import vetting as V
 
 CREDIT = dict(C=1.0, P=0.5, U=0.5, N=0.0, O=0.0)
-OUT = WORK / "version2"
-RUNS = [recordings().parents[4] / "data_res/dolphin/marecet/drc/dugong_calls_20261227_v2", OUT / "runs"]        # on the drive, or made by rebuild.py
+DRIVE = recordings().parents[4] / "data_res/dolphin/marecet/drc"
+RUNS = {2: DRIVE / "dugong_calls_20261227_v2", 3: DRIVE / "dugong_calls_20261228_v3"}                 # on the drive, or in artifacts/version3/runs, made by rebuild.py
+weights = lambda v: SM / "weights" / f"names_v{v}.npz"
 
 
 def curve(score, y, w):
@@ -27,9 +28,9 @@ def curve(score, y, w):
     return float(m.intercept_[0]), float(m.coef_[0, 0])
 
 
-def rated(month, score, cut):
+def rated(month, score, cut, arm):
     """Score of the call a rated sound belongs to, your verdict, and how many listed calls it stands for."""
-    rows, lead, span, g, _ = by_tool(month, cut)
+    rows, lead, span, g, _ = by_tool(month, cut, arm=arm)
     if month == "april":
         d = april("april_b")
         i = lead[d["code"][lead] != ""]
@@ -42,19 +43,20 @@ def rated(month, score, cut):
     return np.r_[score[m], s], np.r_[np.full(len(m), V.MARKED_ARE_REAL), y], np.r_[np.ones(len(m)), w]
 
 
-def make(store=False):
-    a, j = named("april")[2], named("june")[2]
-    assert max(np.abs(a - on_april("version2")).max(), np.abs(j - np.load(WORK / "taught" / "version2.npz")["june"]).max()) < 1e-9       # stored as plain arrays, the models give the same scores
-    names, cuts = N.load(WORK / "taught" / "names_version2_final.npz"), [nth(a, AT[k]) for k in ("clean", "balanced", "complete")]
+def make(v, store=False):
+    arm, out = f"version{v}", WORK / f"version{v}"
+    a, j = named("april", arm)[2], named("june", arm)[2]
+    assert max(np.abs(a - on_april(arm)).max(), np.abs(j - np.load(WORK / "taught" / f"{arm}.npz")["june"]).max()) < 1e-9       # stored as plain arrays, the models give the same scores
+    names, cuts = N.load(WORK / "taught" / f"names_{arm}_final.npz"), [nth(a, n) for n in lines_at(arm).values()]
     fits = []
     for month, s in (("april", a), ("june", j)):
-        x, y, w = rated(month, s, cuts[1])
+        x, y, w = rated(month, s, cuts[1], arm)
         fits.append(curve(x, y, w))
         p = 1 / (1 + np.exp(-(fits[-1][0] + fits[-1][1] * x)))
         part = [(lo, hi, (x >= lo) & (x < hi)) for lo, hi in ((cuts[1], -1), (-1, cuts[0]), (cuts[0], 99))]
         print(f"{month}: curve {fits[-1]}, {len(x)} rated or marked. Said and predicted by score:", [(round(lo, 1), round((w * y)[q].sum() / w[q].sum(), 2), round((w * p)[q].sum() / w[q].sum(), 2)) for lo, hi, q in part])
-    made, target = OUT / "names_v2.npz", SM / "weights" / "names_v2.npz"
-    OUT.mkdir(exist_ok=True)
+    made, target = out / weights(v).name, weights(v)
+    out.mkdir(exist_ok=True)
     N.save(made, dict(names, cuts=np.array(cuts), chance=np.array(fits)))
     if store:
         target.write_bytes(made.read_bytes())
@@ -62,30 +64,31 @@ def make(store=False):
         keep = [q for q in sums.read_text().splitlines() if not q.endswith(target.name)]
         sums.write_text("\n".join([*keep, f"{sha256(target.read_bytes()).hexdigest()}  {target.name}"]) + "\n")
     print("cuts", cuts)
-    print("the tool's names_v2.npz is", "the same file" if target.exists() and made.read_bytes() == target.read_bytes() else "DIFFERENT")
+    print(f"the tool's {target.name} is", "the same file" if target.exists() and made.read_bytes() == target.read_bytes() else "DIFFERENT")
 
 
-def accept(results=None):
+def accept(v, results=None):
     """The tool's own run, judged like the measurements in fixes.py. Keeps one row per call for the diary."""
     import find_calls2 as F2
-    results = Path(results) if results else next(p for p in RUNS if (p / "D1_180626" / "calls.csv").exists())
+    arm, out = f"version{v}", WORK / f"version{v}"
+    results = Path(results) if results else next(p for p in (RUNS[v], out / "runs") if (p / "D1_180626" / "calls.csv").exists())
     print("reading", results)
-    final, inv, ok, kept = N.load(F2.NAMES), __import__("data").inventory(), True, []
-    held = {g: dict(N.load(WORK / "taught" / f"names_version2_{g}.npz"), cuts=final["cuts"], chance=final["chance"]) for g in "ABCD"}
+    final, inv, ok, kept = N.load(weights(v)), __import__("data").inventory(), True, []
+    held = {g: dict(N.load(WORK / "taught" / f"names_{arm}_{g}.npz"), cuts=final["cuts"], chance=final["chance"]) for g in "ABCD"}
     want = {(r["month"], r["list"]): r for r in csv.DictReader((DATA / "before_after.tsv").open(), delimiter="\t")}
     for month, folders in (("april", ("D1_080426", "D1_120426")), ("june", ("D1_180626",))):
         rec, span, members, ev, seen, hours = [], [], [], [], 0, 0.0
         for folder in folders:
             files = sorted((results / folder / "heard").glob("*.npz"))
             with (results / folder / "calls.csv").open() as f:
-                listed_by_tool = sum(1 for _ in f) - 1
-            total = 0
+                by_tool_ = [r["type"] for r in csv.DictReader(f)]
+            again = []
             for n, p in enumerate(files):
                 key = f"{folder}/{p.name.split('.ch')[0]}.flac"
                 h = dict(np.load(p))
                 hours += float(h["seconds"]) / 3600
                 seen += len(h["start"])
-                total += len(F2.whole(final, h, float(final["cuts"][1]))[0])
+                again += [c["type"] for c in F2.whole(final, h, float(final["cuts"][1]))[0]]
                 for c in F2.whole(final if month == "june" else held[inv[key]["group"]], h, float(final["cuts"][1]))[0]:
                     if c["type"] not in F2.DUGONG or n == 0 and c["start"] < 180:          # people talk while the recorder goes in, left out in all measurements
                         continue
@@ -94,22 +97,24 @@ def accept(results=None):
                     members.append(range(len(ev), len(ev) + len(c["lines"])))
                     ev += [dict(start=h["start"][i], end=h["end"][i], frame=h["frame"][h["at"][i]:h["at"][i + 1]], freq=h["freq"][h["at"][i]:h["at"][i + 1]]) for i in c["lines"]]
                     kept.append((key, c["start"], c["end"], c["type"], c["score"]))
-            ok &= total == listed_by_tool
-            print(f"{folder}: {len(files)} recordings, {listed_by_tool} calls in calls.csv, {total} when counted again from what was heard")
+            # the rule for "dolphin or dugong?" became stricter after version 2 had run, so there only the dugong calls must agree
+            compared = [sum(v == 3 or t in F2.DUGONG for t in ts) for ts in (by_tool_, again)]
+            ok &= compared[0] == compared[1]
+            print(f"{folder}: {len(files)} recordings, {compared[0]} {'entries' if v == 3 else 'dugong calls'} in calls.csv, {compared[1]} when counted again from what was heard")
         found = count(marks(month), rec, span, members, ev)[1]
-        w = want[month, NOW]
+        w = want[month, LABEL[arm]]
         same = abs(len(rec) - int(w["rows"])) <= 0.01 * int(w["rows"]) and all(abs(found[k] - int(w[f"{k}s_found"])) <= 2 for k in KINDS)
         ok &= same
         print(f"{month}: {hours:.1f} h, the tool lists {len(rec)} calls and finds {found['chirp']} chirps and {found['trill']} trills. Measured: {w['rows']}, {w['chirps_found']}, {w['trills_found']}. {'SAME' if same else 'DIFFERENT'}")
-    OUT.mkdir(exist_ok=True)
-    (OUT / "calls.json").write_text(json.dumps(kept))
+    out.mkdir(exist_ok=True)
+    (out / "calls.json").write_text(json.dumps(kept))
     print("ACCEPTED" if ok else "NOT ACCEPTED")
     return ok
 
 
 if __name__ == "__main__":
-    what, *more = sys.argv[1:]
+    what, v, *more = sys.argv[1:]
     if what == "make":
-        make("store" in more)
-    elif not accept(*more):
+        make(int(v), "store" in more)
+    elif not accept(int(v), *more):
         sys.exit(1)

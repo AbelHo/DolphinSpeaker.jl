@@ -1,4 +1,4 @@
-"""Does version 2 take a dugong that calls high for a dolphin? Runs of June chirps at their own pitch and moved up, added to
+"""Does the tool take a dugong that calls high for a dolphin? Runs of June chirps at their own pitch and moved up, added to
 quiet June recordings, 14 to 18 dB above the background. No annotation needed.
 
     python scripts/high_runs.py hear 0 1 2     # any of the rounds 0-2, twelve recordings each. Needs the GPU, a minute each
@@ -7,7 +7,6 @@ quiet June recordings, 14 to 18 dB above the background. No annotation needed.
 import sys
 
 from added import *
-from teach import on_april
 
 MOVED = {1.0: "own, 3.3-4.7 kHz", 1.5: "5-7 kHz", 2.1: "7-10 kHz", 2.6: "8.6-12 kHz"}
 OUT = KEPT / "high_runs"
@@ -40,13 +39,12 @@ def run(which):
 
 
 def report():
-    one, before, two, paths = N.load(SM / "weights" / "names_april.npz"), N.load(WORK / "taught" / "names_around_final.npz"), N.load(SM / "weights" / "names_v2.npz"), sorted(OUT.glob("*.npz"))
-    first, old, new = judge(paths, one, BALANCED), judge(paths, before, np.sort(on_april("around"))[::-1][2958]), judge(paths, two, float(two["cuts"][1]))
+    first, old, new = (judge(sorted(OUT.glob("*.npz")), *tool(v)) for v in (1, 2, 3))
     rows = []
     for t, (n, heard, dugong, either, dolphin) in sorted(new.items(), key=lambda q: [float(v) for v in q[0].split("|")]):
         k, size = t.split("|")
-        rows.append(dict(moved_to=MOVED[float(k)], chirps_in_the_run=int(size), added=int(n), heard=round(heard / n, 3), listed_by_version_1=round(first[t][2] / n, 3), listed_on_27_december=round(old[t][2] / n, 3),
-                         listed_by_version_2=round(dugong / n, 3), dolphin_or_dugong=round(either / n, 3), dolphin=round(dolphin / n, 3)))
+        rows.append(dict(moved_to=MOVED[float(k)], chirps_in_the_run=int(size), added=int(n), heard=round(heard / n, 3), listed_by_version_1=round(first[t][2] / n, 3), listed_by_version_2=round(old[t][2] / n, 3),
+                         listed_by_version_3=round(dugong / n, 3), dolphin_or_dugong=round(either / n, 3), dolphin=round(dolphin / n, 3)))
     save("high_runs.tsv", rows)
     print((DATA / "high_runs.tsv").read_text())
 

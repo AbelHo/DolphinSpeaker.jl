@@ -1,7 +1,8 @@
 """Make every file of this folder that is not in git: artifacts/, data/, figures/, examples/, listen.html and vetting/.
 
-    /home/spin/miniconda3/bin/python scripts/rebuild.py          # about 35 minutes with the GPU. Finished parts are kept
-    /home/spin/miniconda3/bin/python scripts/rebuild.py more     # also every recording of the other places, another 45 minutes
+    /home/spin/miniconda3/bin/python scripts/rebuild.py          # about four hours with the GPU. Finished parts are kept
+
+Most of that time goes into 138 recordings from other places, 200 GB to read. Start it through the tool's job.py.
 
 Needs the drive with the recordings, and these files of earlier folders that are not in git either. Each is made by the
 commands in its own folder's REPRODUCE.md or DEVELOPMENT.md:
@@ -12,7 +13,7 @@ commands in its own folder's REPRODUCE.md or DEVELOPMENT.md:
 
 An existing listening test is never drawn again, so your verdicts are safe. The verdicts themselves cannot be made again:
 without vetting/june_reel.Table.1.selections_ABEL.txt everything that rests on them is left out.
-Version 2's run over all three deployments is read from the drive. If it is not there, it is made here, which takes another 17 minutes.
+Version 3's run over all three deployments is read from the drive. If it is not there, it is made here, which takes another 20 minutes.
 """
 import os
 from pathlib import Path
@@ -43,10 +44,13 @@ for d in ("data", "examples", "figures", "vetting"):
     (HERE / d).mkdir(exist_ok=True)
 together(("other_places.py", "heard", "LGK2021", "LGK2025"), ("other_places.py", "heard", "LGK2023", "PerlisKedah2022", "Sc1", "Sc6"),
          ("-c", "import common; common.april('april_b')"), ("-c", "import common; common.april('june_b2')"))
+together(*[("beside_site.py", "hear", f"{i}/3") for i in range(3)])
+together(("beside_site.py", "join"))
+together(*[("more_places.py", "heard", f"{i}/2") for i in range(2)])
 added = lambda what, n: [str(i) for i in range(n) if not (HERE / "artifacts" / "added" / what / f"{i}.npz").exists()]
 split = lambda script, todo, k: [(script, "hear", *todo[i::k]) for i in range(k) if todo[i::k]]
 together(("other_places.py", "scores"), *split("how_loud.py", added("june", 14), 3))
-together(("teach.py", "run"), *split("among_dolphins.py", added("among_dolphins", 15), 2))
+together(("teach.py", "run"), *split("among_dolphins.py", added("among_dolphins", 22), 2))
 together(*split("high_runs.py", added("high_runs", 3), 3) or [("-c", "pass")])
 for month in ("april", "june"):                                       # whole recordings at once, two of them fill the GPU
     todo = [str(n) for n in range(10) if not (HERE / "artifacts" / "added" / "scrambled" / f"{month}_{n}.npz").exists()]
@@ -55,18 +59,16 @@ for month in ("april", "june"):                                       # whole re
 if not (HERE / "vetting" / "june_reel.Table.1.selections.txt").exists():
     together(("vetting.py", "draw"))
 answered = (HERE / "vetting" / "june_reel.Table.1.selections_ABEL.txt").exists()
-together(("check_june.py",), ("ratings.py",), ("repeats.py",), ("teach.py", "report"), ("other_places.py", "report"), ("how_loud.py", "report"), ("scrambled.py", "report"), ("among_dolphins.py", "report"), ("high_runs.py", "report"), ("examples.py",))
+together(("check_june.py",), ("ratings.py",), ("repeats.py",), ("teach.py", "report"), ("other_places.py", "report"), ("how_loud.py", "report"), ("scrambled.py", "report"), ("among_dolphins.py", "report"), ("high_runs.py", "report"), ("more_places.py", "report"), ("examples.py",))
 together(("learners.py",))
 together(("learners.py", "dolphins"), ("rates.py",))
-if "more" in sys.argv[1:]:
-    together(*[("more_places.py", "heard", f"{i}/2") for i in range(2)])
-    together(("more_places.py", "report"))
 if answered:
-    import version2
+    import versions
     if not (HERE / "vetting" / "june_second_look.flac").exists():
         together(("vetting.py", "again"))
-    together(("june_verdicts.py",), ("fixes.py",), ("version2.py", "make"))
-    if not any((p / "D1_180626" / "calls.csv").exists() for p in version2.RUNS):
-        together(*[(str(TOOL), "run", str(version2.recordings() / d), str(version2.RUNS[1] / d)) for d in ("D1_080426", "D1_120426", "D1_180626")])
-    together(("version2.py", "accept"))
+    together(("june_verdicts.py",), ("fixes.py",), ("scorecard.py",), ("versions.py", "make", "2"), ("versions.py", "make", "3"))
+    here = HERE / "artifacts" / "version3" / "runs"
+    if not any((p / "D1_180626" / "calls.csv").exists() for p in (versions.RUNS[3], here)):
+        together(*[(str(TOOL), "run", str(versions.recordings() / d), str(here / d)) for d in ("D1_080426", "D1_120426", "D1_180626")])
+    together(("versions.py", "accept", "3"))
 together(("figures.py", *(("progress", "ratings", "verdicts", "loud", "diary", "sounds") if answered else ("progress", "ratings", "loud", "sounds"))))

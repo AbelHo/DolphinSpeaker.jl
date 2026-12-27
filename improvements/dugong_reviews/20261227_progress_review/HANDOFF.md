@@ -1,30 +1,55 @@
 # Handoff: where the dugong work stands
 
-State on 28 December 2026, 04:15. Read [PROGRESS.md](PROGRESS.md) and [PLAN.md](PLAN.md) first, [REVIEW.md](REVIEW.md) for the evidence, and the [map](../../../docs/dugong_research_map.md) for files.
+State on 28 December 2026, 06:20. Read [PROGRESS.md](PROGRESS.md) and [PLAN.md](PLAN.md) first, [REVIEW.md](REVIEW.md) for the evidence, and the [map](../../../docs/dugong_research_map.md) for files.
 
 ## Done
 
-- **Version 2 of the tool is finished** (`../20261212_signal_machine/find_calls2.py`, step 5): types chirp, trill, dolphin, "dolphin or dugong?". Accepted, committed, results on the drive refreshed.
-- **June listening test**: 61% real (54 to 67%). Abel's answers are in `vetting/june_reel.Table.1.selections_ABEL.txt`.
-- **All other recordings of the drive are being heard**, with their lines, into `artifacts/more/` (`scripts/more_places.py`): Langkawi 88, Datai 13, humpback dolphins on six dates, Irrawaddy dolphins on two, "no animals", porpoises, pingers, 135 in all. They run as `more_places_0` and `more_places_1` of the tool's `job.py` (`python job.py list`) and should end around 05:00. If they stopped, start the same command again: finished files are kept.
+- **Version 3 of the tool is accepted** and is the default of `../20261212_signal_machine/find_calls2.py` (`weights/names_v3.npz`). Version 2 is still there with `--names weights/names_v2.npz`: taught again with today's code it is the same to the last digit, and its acceptance test passes. Only its "dolphin or dugong?" entries are fewer, because the rule for them became stricter.
+- **Everything on the drive without dugongs is heard**: 138 recordings, 110 hours, in `artifacts/more/` (`scripts/more_places.py`). One pinger recording is stored twice on the drive and counts once.
+- **Most false dugongs are people talking, then fish** (pictures of random entries, `data/more_places.tsv`).
+- **The tool measures what sounds beside a line** (`../20261212_signal_machine/beside.py`, committed): `comb` and `beside` of each line, `comb60` of the minute around it. Version 2 ignores them. Kept `heard/` files of version 2 lack them, so a model that needs them makes the tool listen again.
 
 Abel is away for some hours and wants the work to go on without questions, with a report in PROGRESS.md at each milestone. He pushes himself.
 
-## Next: step 6, version 3
+## Step 6, version 3: what the trials showed
 
-Abel's words: finish a version, then add the Langkawi and Datai recordings in the next version.
+All at the shortest April list with 90% of chirps and trills found, places judged by models that never heard them:
 
-1. **What version 2 lists at Langkawi**, about 710 entries in 60 hours. 278 are from the first three minutes of 23 October 2021 10:35 and 3 May 2025 10:18, when people put the recorder into the water. Most others are trill-like sounds at 2 to 3.5 kHz, 0.4 s long, in the nights of 2025 (22h to 02h) and the afternoon of 2023, probably fish. 4 May 2025 10h has 26 calls at 8 kHz, half a second long, of unknown origin. So the main thing to teach are voices of people and fish choruses. `lgk.py` in the scratch folder below prints this.
-2. **Material.** `recipe.teach(held, elsewhere)` takes a list of recordings without dugongs: what was heard, its 48 measurements, the weight of each sound, and whether it is a trip with dolphins. `teach.elsewhere()` builds it from the 12 + 5 recordings of version 2. For version 3 add an arm that builds it from `artifacts/more/` (file names begin with the place) and the two trips of 2024 in `artifacts/dolphins/`. The 12 Langkawi recordings of version 2 are also in `artifacts/more/`, so do not count them twice. Each recording counts with the square root of what was heard in it. Total weights so far: 400 for Langkawi, 400 for the trips, 100 for single whistles.
-3. **Test only by leaving out** a whole year at Langkawi, Datai, or a whole trip. Four or five groups of places are enough, each judged by a model that heard none of the group: for example Langkawi 2021 with one Irrawaddy date and two humpback dates, Langkawi 2025 with the other Irrawaddy date, and so on. Version 2 on the same recordings is the comparison (`data/more_places.tsv`). Compare recipes at the shortest April list that finds 90% of chirps and of trills, otherwise a longer list looks better than it is.
-4. **Irrawaddy dolphins** whistle at 4 to 6 kHz, about half a second, trill-like. They do not pass the rule for a whistling stretch (40% above 7 kHz), so their crowded minutes have to be taught as dolphins because of the trip. Two dates: teach with one, test on the other. Danger: dugong trills look alike. If trills suffer, "dolphin or dugong?" is the honest answer for them.
-5. **Faint chirps.** Version 2 lost half a decibel through its first estimate of which unmarked sounds are calls: the annotator marked loud calls, so the estimate learns "faint means no call". Try that estimate without the loudness measurements (`peak_db`, `mean_db`, `odds_*`, `log_score`).
-6. Accept only if a left-out year or trip gives fewer entries and the April and June marks stay above 90%, and high runs, dugongs among dolphins and scrambled sound stay as they are. Otherwise version 2 stays, with a written "no".
-7. New weights as `names_v3.npz`, version 2 stays available through `--names`. Then the same round as for version 2: `version2.py make store` and `accept`, all reports, DRC and Perlis-Kedah refreshed, documents, commit. `rebuild.py` needs the new arm, and a line that repeats `data/how_loud_perlis.tsv` (`how_loud.py hear RECORDINGS RESULTS`, then `report RESULTS`).
+| | False dugongs in places never heard: all | people talking | Langkawi, Datai | Humpback | Irrawaddy | Added chirps among dolphins: dugong + either | among fish | faint chirps in runs, 12 dB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Version 2 | 4,964 | 3,040 | 907 | 693 | 324 | 85 + 8% | 92 + 0% | 56% |
+| All places taught, same measurements (F) | 3,241 | 2,113 | 485 | 377 | 266 | 81 + 10% | 89 + 0% | 65% |
+| + `comb`, `beside` (G) | 3,026 | 2,000 | 386 | 371 | 269 | 80 + 12% | 89 + 0% | 65% |
+| + `comb60` (B) | 2,317 | 1,381 | 286 | 377 | 273 | 75 + 16% | 85 + 1% | 63% |
+| B, no company at all (N) | 3,949 | 1,661 | 433 | 1,725 | 130 | 89 + 4% | 87 + 6% | 76% |
+| B, calls also taught among fish and people (D) | 4,363 | 2,468 | 1,183 | 442 | 270 | 77 + 15% | 93 + 0% | 65% |
+| B, other sounds 10 times as heavy (Q) | 1,259 | 543 | 139 | 333 | 244 | 64 + 19% | **27** + 16% | 66% |
+| Both together, balanced (X) | 1,881 | 1,025 | 255 | 366 | 235 | 80 + 12% | 90 + 1% | 65% |
+| X, other sounds 3 times as heavy (X3) | 1,241 | 568 | 133 | 345 | 195 | 77 + 15% | 85 + 5% | 70% |
+| **X, 6 times, copies doubled (X6e): chosen** | **1,208** | 458 | 108 | 451 | 191 | 81 + 11% | 86 + 5% | 68% |
 
-Chance alone (other random seeds) moves the entries in never-heard places by about 25, April's marks by about 5, and the among-dolphins figures by 0.01. Teaching version 2 takes two minutes with ten processes.
+X6e finds 768 + 216 April marks in 2,623 entries (86% real) and 115 + 60 June marks in 652 entries (65% real, version 2: 693 entries). Runs of chirps at 7 to 10 kHz: 94 + 3%. Scrambled sound: nothing. Among people talking only 57 + 22% of added chirps are listed (version 2: 89%), which I accept: that is the time when the recorder goes in or comes out.
 
-Working scripts of 28 December, not in git, in `/tmp/claude-1000/s/005935580512/scratchpad/`: `fair.py VARIANT` (all checks at 90% of April found, needs `VARIANT/taught/`), `fresh.py` and `fresh2.py` (places in `artifacts/more/`), `highd.py`, `loudv.py`. The best of them should become one script `scorecard.py` here.
+**What follows from it**
+
+- More places alone help little against voices. The new measurement halves the rest, and `comb60` is the strongest of the three.
+- **Heavier other places alone make the model go by company**: dugongs calling during a fish chorus are lost. The check "among fish and people" (`among_dolphins.py`, parts 15 to 21) shows this, the old checks do not.
+- Marked calls must also be taught among fish and voices, but only together with heavier other places. Otherwise the choruses come back.
+- Teaching the copies one octave up three to four times as strongly (0.15 to 0.2) keeps runs of high chirps at 94% and wins back the half decibel for faint chirps.
+- Estimating the unmarked calls without loudness does not help. Judging each sound without any company gives twice as many false entries.
+- Irrawaddy dolphins: the date with 178 sounds improves from 57 to about 20 entries when the other date is taught, the reverse hardly works. The final model hears both.
+- Quick mode (3 bags instead of 6, 400 sounds per recording instead of 800) gives the same picture in a third of the time.
+
+**The recipe**: `scripts/recipe.py` (`VERSION3`) and `scripts/teach.py` (`GROUPS`, `everywhere`, `never_heard`). The final model as taught, with 6 bags and 800 sounds per recording, gives 1,320 false entries in `data/scorecard.tsv`. Trials ran from a frozen copy in the scratch folder (`v3/run4.py`, `v3/cards.py`, results in `v3/cards4.json`).
+
+## What is left for version 3
+
+1. **Perlis-Kedah.** The job `listen_v3` listens to it for `perlis/dugong_calls_20261228_v3`, still with version 2's names. When it has ended, run `find_calls2.py run` once more on the same folders (seconds), then `find_calls2.py best RECORDINGS RESULTS --without 091320`. DRC is done: `drc/dugong_calls_20261228_v3/`, with a log for each deployment.
+2. **Reports with version 3**: `how_loud.py report`, `among_dolphins.py report`, `high_runs.py report`, `scrambled.py report`, `more_places.py report`, `rates.py` (GPU), `figures.py diary` and `loud` (both still read version 2: `WORK / "version2" / "calls.json"`, `names_v2.npz`, `"= version 2"`). For Perlis-Kedah `how_loud.py hear RECORDINGS RESULTS`, then `report RESULTS`, and copy the table to `data/how_loud_perlis.tsv`.
+3. **Documents**: USAGE (settings table, chance, "What changed in version 3", weights), README, REVIEW, PLAN (step 6 done, step 7 next, first results), this file, the map, memory, PROGRESS.md. `data/before_after_places.tsv` is replaced by `data/more_places.tsv`: take it out of git and out of REVIEW.
+4. `find_calls2.py check` on a fresh clone.
+5. **Rebuild test**: `rebuild.py` is changed for version 3. Add the Perlis-Kedah loudness line and run it once from an empty copy. The 138 recordings alone take 2.7 hours to hear, so link `artifacts/more/` and hear only a few again to compare. (They were heard before `beside` existed. It was added from the side spectra, which agree with the tool to 0.002 dB.)
+6. Commit by explicit path, do not push.
 
 ## Waiting for Abel, nothing depends on it
 
@@ -43,7 +68,7 @@ Working scripts of 28 December, not in git, in `/tmp/claude-1000/s/005935580512/
 - Sounds marked "Whistle" at the dugong site are dolphins, apart from slips. The other marks there are right.
 - Langkawi has no dugongs. At Perlis-Kedah dugongs were never annotated, so missing labels prove nothing.
 
-## How version 2 is put together
+## How the tool is put together
 
 | Part | Where |
 |---|---|
@@ -51,9 +76,11 @@ Working scripts of 28 December, not in git, in `/tmp/claude-1000/s/005935580512/
 | Dugong, dolphin, either or neither | `who` in `name.py`. Listed is what reaches the setting as a dugong, or is more likely than not one of the two animals. `calls` in `find_calls2.py` names a call after its most dugong-like line |
 | How high the sounds around a sound are, and the remark "dolphins?" | `around.py` in the tool's folder |
 | How the naming model is taught | `scripts/recipe.py`, run by `scripts/teach.py run version2` for every date and place held out |
-| Settings and chance in percent | `scripts/version2.py make store`. Settings are heard lines per hour in April: 10, 26, 40 (`fixes.RATES`). The two chance curves are fitted to the ratings of April and the verdicts of June |
+| Settings and chance in percent | `scripts/versions.py make 2 store`. Settings are heard lines per hour in April: 10, 26, 40 (`fixes.RATES`, per version). The two chance curves are fitted to the ratings of April and the verdicts of June |
 | Measured numbers | `scripts/fixes.py`, with the tool's own sorting and joining |
 | Best sounds, listening test | `rate.py`, used through `find_calls2.py best`, `test` and `count` |
+| What sounds beside a line, and in the minute around it (version 3) | `beside.py` in the tool's folder. `beside_site.py` adds it to the lines of April and June, which were heard before it existed |
+| All checks of a version at the same share of marks found | `scripts/scorecard.py` |
 | Checks with added calls and scrambled sound | `scripts/added.py` and the four scripts that use it. They hear once (`hear`, GPU, kept in `artifacts/added/`) and judge any model in seconds (`report`) |
 | Self-check | `example.py` draws the sounds, no recording needed |
 
