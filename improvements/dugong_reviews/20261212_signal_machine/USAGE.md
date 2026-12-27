@@ -21,7 +21,7 @@ python find_calls2.py check
 python find_calls2.py run "MY_RECORDINGS" "MY_RESULTS"
 ```
 
-`MY_RECORDINGS` is a folder, searched with its subfolders, or a single `.wav` or `.flac` file. Any sample rate works. The calls lie between about 0.6 and 14 kHz, so use recordings made at 32 kHz or more. Keep the quotes if a name contains spaces.
+`MY_RECORDINGS` is a folder, searched with its subfolders, or a single `.wav` or `.flac` file. Recordings from different recorders can be mixed: everything is converted to 48 kHz first. Any sampling rate from 44.1 kHz up gives the same list. At 32 kHz about 5% of the calls are lost, and 16 kHz is too low. Keep the quotes if a name contains spaces.
 
 `MY_RESULTS` then holds:
 
@@ -97,6 +97,7 @@ The `Notes` column is empty for your own remarks.
 - **People are voices too.** Talking and handling noise while the recorder goes in or comes out of the water gives false calls. Leave those minutes out.
 - **Read the warning at the end of a run.** It names recordings in which almost everything was listed only because similar sounds are near it. That was typical of people talking, machine tones and grunting fish.
 - **Groups of dolphins are left out.** Dolphins whistle in dense groups, mostly above 7 kHz. The tool compares each sound with those around it, and writes "dolphins?" into `summary.csv` when it meets such a group. In two meetings with dolphins that it had never heard, 99% and 92% fewer sounds were listed than by version 1.
+- **Runs of high chirps are lost.** When all calls around are above 7 kHz, version 2 takes them for dolphins, even if they are dugongs. It then lists 0 to 8% of them, version 1 more than 90%. High chirps among lower ones are kept. If you expect high calls, or `summary.csv` says "dolphins?", run `find_calls.py` as well and compare.
 - **Single low whistles still get in.** Whistles at 2 to 3 kHz without company look like trills. At the dugong site they make up about 1% of the list.
 - **Dugongs calling among dolphins are partly lost.** In a test with added calls, about 60% of typical chirps and 80% of typical trills were still listed while dolphins whistled around them.
 - **Weak single calls are often left out**, even when they were heard. In a run of calls they are kept.

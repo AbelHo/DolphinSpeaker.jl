@@ -19,6 +19,12 @@
 !/data/
 !/data/among_dolphins.tsv
 !/data/before_after.tsv
+!/data/dolphin_class.tsv
+!/data/high_runs.tsv
+!/data/how_loud_perlis.tsv
+!/data/learners.tsv
+!/data/like_dolphins.tsv
+!/data/rates.tsv
 !/data/before_after_places.tsv
 !/data/first_results.tsv
 !/data/how_loud.tsv

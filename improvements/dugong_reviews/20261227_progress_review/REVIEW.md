@@ -1,15 +1,16 @@
 # Dugong detector: what works, what does not, and why
 
-27 December 2026, updated the same evening with your verdicts on June · [Plan](PLAN.md) · [Map of all files](../../../docs/dugong_research_map.md) · Sounds: open `listen.html` in a browser
+27 December 2026, updated on 28 December · [Plan](PLAN.md) · [Map of all files](../../../docs/dugong_research_map.md) · Sounds: open `listen.html` in a browser
 
 **The detector finds over 90% of the marked calls, in April and in June. But by your ear only about 61% of its June list is real, against about 84% in April.** That is below the 65% line fixed before you listened. April's precision cannot be assumed for a new deployment.
 
 Version 2 of the tool was built today. In June it lists a fifth fewer entries, finds the same marked calls, and about 65% of its list is real. It also leaves out groups of dolphins, which version 1 took for dugongs. It learned that [without any annotation](#dolphins-without-annotation).
 
-Two things are still in the way:
+Three things are still in the way:
 
-1. **Faint sounds decide the precision.** You were unsure about 18 of the 52 June sounds, and those are the faint ones. If all of them are calls, 78% of version 2's June list is real. If none is, 51%.
-2. **Single low whistles look like trills**, to the tool and perhaps to the ear. At your site they are rare, about 1% of the list.
+1. **Version 2 drops runs of high chirps.** When all calls around are above 7 kHz, it takes them for dolphins, even if they are dugongs. I built that in on 27 December and found it a day later. A remedy is [tested](#sampling-rate-other-models-and-dolphins-as-a-class) but not built in yet.
+2. **Faint sounds decide the precision.** You were unsure about 18 of the 52 June sounds, and those are the faint ones. If all of them are calls, 78% of version 2's June list is real. If none is, 51%.
+3. **Single low whistles look like trills**, to the tool and perhaps to the ear. At your site they are rare, about 1% of the list.
 
 Words used here. A **mark** is a box the annotator drew. An **entry** or **detection** is one line of the tool's list. A mark is **found** if a detection overlaps it by at least 0.30 in time, or runs through at least half of it. "You" is Abel. The sound files, the listening page and your answers are on the main machine only, not in git. The section [Files](#files) says how to make the rest again.
 
@@ -70,8 +71,9 @@ You will record where dolphins whistle, so version 2 has to leave them out. Entr
 - **Whole recordings are enough.** Everything heard in a meeting with dolphins counts as "not a dugong". None of the 2,089 marked whistles was used.
 - **Teaching alone costs too much.** It also throws away dugong chirps above 7 kHz.
 - **The surroundings tell them apart.** Dolphins whistle in groups: 16 to 124 sounds a minute, half of them above 8 to 11 kHz. Your site has about one sound a minute, half of them above 4 kHz. So version 2 also measures how high the sounds within 1 and 10 minutes are. Other settings give the same picture.
-- **It costs some dugong calls while dolphins are there.** I added known dugong calls to these three sets of recordings. Of calls as loud as a typical marked one, version 2 still lists about 60% of the chirps and 80% of the trills. Version 1 lists 94 to 99%, but among thousands of whistles. In the HydroMoth recording version 2 keeps 87% and 97% ([table](data/among_dolphins.tsv)). Away from dolphins nothing changes.
-- **13 April, 17h, at your site:** version 1 listed 78 sounds, version 2 lists two and writes "dolphins?" next to the recording. The 78 are chirps at 7 to 10 kHz with two long whistles at 9 to 10 kHz among them. The annotator marked only a "possible whistle". I take them for dolphins, but you once rated one of them a clear chirp.
+- **It costs some dugong calls while dolphins are there.** I added known dugong calls to these three sets of recordings. Of calls as loud as a typical marked one, version 2 still lists about 60% of the chirps and 80% of the trills. Version 1 lists 94 to 99%, but among thousands of whistles. In the HydroMoth recording version 2 keeps 87% and 97% ([table](data/among_dolphins.tsv)).
+- **13 April, 17h, at your site:** version 1 listed 78 sounds, version 2 lists two and writes "dolphins?" next to the recording. The 78 are chirps at 7 to 10 kHz with two long whistles at 9 to 10 kHz among them. The annotator marked only a "possible whistle". At first I took them for dolphins. Taken alone, though, they are no more like the dolphin recordings than your marked high dugong calls are ([table](data/like_dolphins.tsv)), they come every 0.4 to 0.45 seconds as dugong chirps do, and you once rated one of them a clear chirp. They may well be dugongs, and then version 2 is wrong here.
+- **Runs of high chirps are lost.** I moved known dugong chirps up to 7 to 10 kHz and added them to quiet recordings. Version 1 lists 92 to 95% of them, version 2 only 0 to 8% ([table](data/high_runs.tsv)). High chirps among lower ones are kept: of your 78 marked calls above 7 kHz, version 1 lists 66 and version 2 64.
 - **Single low whistles still get in.** You say that the sounds marked "Whistle" at your site are dolphins. The tool hears 26 of them and lists 24. Most lie at 2 to 3 kHz with little around them, just like trills. In December you rated two of them as clear dugong calls, so the ear may not settle it either.
 
 ### Your answer about trills
@@ -79,6 +81,17 @@ You will record where dolphins whistle, so version 2 has to leave them out. Entr
 **One heard line is one call.** For B you heard one long call, for C most likely one, and the tool follows each as one line. D stays open: the tool follows a faint line through the pause and lists one call. Since snaps can mask part of a call, a pause of up to half a second does not split a trill.
 
 In A you heard more than one animal, and the numbers agree. The upper line runs at 1.67 times the pitch of the long lower one, so it is no harmonic, as my caption had claimed. This also exposed a fault in my first joining rule. It accepted a ratio of 1.5, but there is no peak there: the meaningless ratios next to it joined just as many pairs. At twice the pitch there is a clear one ([table](data/ratios.tsv)). The tool now joins lines only at the same, twice or three times the pitch.
+
+### Sampling rate, other models, and dolphins as a class
+
+Your questions of 27 December, tested. None of this is built in yet.
+
+- **The sampling rate does not matter from 44.1 kHz up.** Your site was recorded at 48 kHz, all other places at 384 kHz. Everything is converted to 48 kHz first. The same ten minutes stored at 44.1 to 384 kHz give the same list. At 32 kHz 5% of the calls are lost, at 16 kHz 29% ([table](data/rates.tsv)).
+- **The model did not learn "converted" instead of "not a dugong".** Known dugong calls added to converted recordings from Perlis-Kedah are listed at least as often as at your site ([there](data/how_loud_perlis.tsv), [here](data/how_loud_v2.tsv)).
+- **Another kind of model would not help at your site.** Larger trees, a random forest, a logistic regression and a neural network find 754 to 767 marked chirps in April and 114 or 115 in June, with the same share of real calls in June. In places they never heard, none beats the present trees clearly and two are much worse ([table](data/learners.tsv)). What limits the tool is what it is told about each sound and what it is taught with.
+- **Dolphins as a class of their own are better than only rejecting them.** Fewer other sounds get in, and the tool could list the dolphins. A model taught with one meeting, without marks, recognises 88 to 99% of the marked whistles it hears in the other ([table](data/dolphin_class.tsv)). It hears only about 70% of the marked ones, because it listens up to 14 kHz and half of them reach about 19 kHz or higher.
+- **High dugongs can be brought back.** Teaching with April calls moved up in pitch does it: in a first test 78 to 96% of the high runs are listed again. Together with the dolphin class, dolphins and other animals still stay out: 648 entries in places it never heard, against 9,496 in version 1.
+- **The low whistles at your site are not like the dolphins of those two meetings.** Only 8% of them are more like the dolphin recordings than like your site.
 
 ![Typical sounds](figures/typical_sounds.png)
 

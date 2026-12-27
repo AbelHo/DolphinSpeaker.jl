@@ -10,7 +10,7 @@
 > | Real calls in the default list, version 2 | 86% (82%) | 65% (51%) |
 > | Marked chirps and trills found, version 2 | 91% and 92% | 93% and 97% |
 >
-> The recall goal is met in both months, the precision goal only in April. Version 2 also leaves out groups of dolphins, which version 1 lists as chirps. It learned that without any annotation of dolphins. [Review](../20261227_progress_review/REVIEW.md)
+> The recall goal is met in both months, the precision goal only in April. Version 2 also leaves out groups of dolphins, which version 1 lists as chirps. It learned that without any annotation of dolphins. Its known fault: it takes runs of dugong chirps above 7 kHz for dolphins, too, when nothing lower is around. [Review](../20261227_progress_review/REVIEW.md)
 
 **June, the independent exam.** Settings were frozen and committed before its labels were read, and the ear was trained on April noise only. The setting worth 24 detections per hour in April gave 923 detections (11 per hour) over 82 hours:
 

@@ -1,6 +1,6 @@
 # Handoff: where the dugong work stands
 
-State on the evening of 27 December 2026. Read [PLAN.md](PLAN.md) first, [REVIEW.md](REVIEW.md) for the evidence, and the [map](../../../docs/dugong_research_map.md) for files.
+State on 28 December 2026. Read [PLAN.md](PLAN.md) first, [REVIEW.md](REVIEW.md) for the evidence, and the [map](../../../docs/dugong_research_map.md) for files.
 
 ## Done
 
@@ -13,14 +13,16 @@ Abel pushes himself.
 
 ## Next
 
-Step 5 of the plan: teach with all 88 Langkawi recordings and the 9 hours from Datai, without annotation. `scripts/other_places.py` listens to a drawn sample of four per place, so it needs a list of all files. Everything heard goes through `scripts/teach.py` as before (`FREE`, each recording weighted by the square root of its count).
+**Version 2 has a fault:** it drops runs of high chirps (above 7 kHz) when nothing lower is around, `scripts/high_runs.py`. Step 5 of the plan repairs it: arm "both" of `scripts/learners.py`, that is dolphins as a class of their own plus 5% April calls moved up in pitch. To build it in, `N.pack` and `N.score` need a third class, the table a type "dolphin" and a type for "either", and `scripts/version2.py`, `fixes.py`, `among_dolphins.py`, `high_runs.py` and the results on the drive have to be made again. Abel has not said go yet.
+
+Step 6 of the plan: teach with all 88 Langkawi recordings and the 9 hours from Datai, without annotation. `scripts/other_places.py` listens to a drawn sample of four per place, so it needs a list of all files. Everything heard goes through `scripts/teach.py` as before (`FREE`, each recording weighted by the square root of its count).
 
 ## Waiting for Abel, nothing depends on it
 
 | What | Where the answer comes from |
 |---|---|
 | What he makes of Perlis-Kedah | he looks at `best_sounds/` and decides. Never teach with this place |
-| Are the high chirps of 13 April 17h dolphins? | his message. Version 1 listed 78, version 2 lists two |
+| Are the high chirps of 13 April 17h dugongs or dolphins? | his message. Version 1 listed 78, version 2 lists two. By the sound alone they are no more like dolphins than marked high dugong calls |
 
 `vetting/june_second_look.*` holds the 18 June sounds he was unsure about, with more around them. It was made before he decided against more rating. Do not ask for it. If he fills it in anyway, `scripts/vetting.py count` shows both results.
 
@@ -44,7 +46,7 @@ Step 5 of the plan: teach with all 88 Langkawi recordings and the 9 hours from D
 
 Measure the surroundings of a sound on the whole recording, before any minutes are cut. Otherwise the numbers differ from the tool's (the acceptance test caught this once).
 
-Tried and not worth repeating: teaching with the ratings (no reliable gain), a rule that each sound must be believable alone (costs recall in April), the calling rate of the whole recording as a hint, teaching with dolphins without the surroundings (April chirps fall to 86%), joining at the pitch ratio 1.5 or 4 (no peak there, `data/ratios.tsv`).
+Tried and not worth repeating: teaching with the ratings (no reliable gain), a rule that each sound must be believable alone (costs recall in April), the calling rate of the whole recording as a hint, teaching with dolphins without the surroundings (April chirps fall to 86%), joining at the pitch ratio 1.5 or 4 (no peak there, `data/ratios.tsv`), other kinds of models for the naming step (`data/learners.tsv`: the same at the dugong site, none clearly better elsewhere).
 
 ## Rules from Abel
 
