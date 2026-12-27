@@ -7,6 +7,7 @@
 # later set_device__* call, as the set_device__ presets do. Selection is select_profile_v2_1 (its refusals and
 # warnings unchanged); the activation is T23's _activate_clicker_calibration_2_1!.
 
+isdefined(@__MODULE__, :recording_files) || include(joinpath(@__DIR__, "..", "recording_folders.jl"))
 isdefined(@__MODULE__, :RIG_CALIBRATION_STATE) || (RIG_CALIBRATION_STATE = nothing)
 # 2026-12-08: rig set without a recording = the calibration is chosen for each folder when a runner starts on it
 isdefined(@__MODULE__, :RIG_CALIBRATION_PENDING) || (RIG_CALIBRATION_PENDING = nothing)
@@ -30,36 +31,40 @@ end
 
 _rs21_bundled_rigs() = sort([joinpath(@__DIR__, "rigs", f) for f in readdir(joinpath(@__DIR__, "rigs")) if endswith(f, ".json")])
 
+"""The files of a recording folder without tap tests and earlier results (recording_folders.jl), for split_vid_au."""
+_rs21_readdir_2(folder; join=true) = join ? recording_files(folder) : basename.(recording_files(folder))
+
 """(videos, recorder files) of `recording`: a recording folder or one video file."""
 function _rs21_files(recording::AbstractString)
     if isfile(recording)
         return String[abspath(recording)], String[]
     end
     isdir(recording) || error("The recording $recording does not exist. What to do: give the folder that holds the video and the recorder files.")
-    vids, auds = Base.invokelatest(split_vid_au, recording; readdir_func=readdir_all)
+    vids, auds = Base.invokelatest(split_vid_au, recording; readdir_func=_rs21_readdir_2)
     isempty(vids) && error("No video files were found in $recording. What to do: give the folder that holds the camera's videos.")
     return String.(vids), String.(auds)
 end
 
 """
 T29/I21: the recorder files of a recording folder by what the files ARE (ffprobe, as discovery S0 and preparation do),
-not by a fixed extension list: every non-video file with a readable sound track, plus `.mat` recorder files (which the
-pipeline reads itself). Same order as split_vid_au (sorted names). Returns `(files, unreadable)`; `unreadable` lists
-files with a sound-file extension that ffprobe cannot read.
+not by a fixed extension list: every non-video file with a readable sound track, `.mat` recorder files included. The
+second half of a `.mat` recording (`_2.mat`) belongs to its `_1.mat` and is not listed. Same order as split_vid_au
+(sorted names). Returns `(files, unreadable)`; `unreadable` lists files with a sound-file extension that cannot be read
+(a second half too: only the first half of that recording is then used).
 """
 function _rs21_recorder_files_2(folder, videos)
     vids = Set(abspath.(videos)); files = String[]; unreadable = String[]
     sound_ext = Set(lowercase.(String.(autypes)))
-    for p in Base.invokelatest(readdir_all, folder; join=true) |> skiphiddenfiles
-        isfile(p) && !(abspath(p) in vids) || continue
-        ext = lowercase(splitext(p)[2])
-        ext == ".mat" && (push!(files, p); continue)
+    paths = [p for p in recording_files(folder) if isfile(p) && !(abspath(p) in vids)]
+    second_halves = Set(filter(!isnothing, [_clicker_call(:pg_mat_second_half, p) for p in paths]))
+    for p in paths
+        half = p in second_halves
         ok = try
-            _clicker_call(:pg_audio_info, p); true
+            _clicker_call(half ? :pg_mat_header : :pg_audio_info, p); true
         catch
             false
         end
-        ok ? push!(files, p) : (ext in sound_ext && push!(unreadable, p))
+        ok ? (half || push!(files, p)) : (lowercase(splitext(p)[2]) in sound_ext && push!(unreadable, p))
     end
     return files, unreadable
 end
@@ -72,6 +77,77 @@ function _rs21_files_2(recording::AbstractString)
     isempty(bad) || error("These sound files cannot be read: $(join(basename.(bad), ", ")). What to do: check that they are " *
         "complete recorder files (copy them again from the recorder), or move them out of the folder.")
     return vids, auds
+end
+
+"""
+    _rs21_session_files_2(folder, rig) -> (; videos, audio, left_out)
+
+The files of a recording folder that can be analysed with `rig` (`nothing`: no rig), so that one bad file does not stop
+the folder. Nothing in the folder is changed. `left_out` maps the names of the other files to the reason:
+- recorder files that cannot be read, or that have another channel count than the rig's recorder (unless all have);
+- with a per-recording sync (the old device), an empty video, a video without its sound file or a sound file without
+  its video. The pairs are found by the date and time in the file names; names without one are paired in order, as
+  before.
+A recorder that runs through (rigs A and B) writes files that follow each other without a gap, so a bad file between
+two good ones is an error: leaving it out would move all later sound to the wrong video frames.
+"""
+function _rs21_session_files_2(folder, rig)
+    videos, _ = _rs21_files(folder)
+    audio, unreadable = _rs21_recorder_files_2(folder, videos)
+    left_out = Dict{String,String}(basename(p) => "unreadable: check that it is a complete recorder file " *
+        "(copy it again from the recorder)" for p in unreadable)
+    isempty(audio) && error("No readable recorder file was found in $folder. What to do: check that it holds the recorder's sound files." *
+        (isempty(unreadable) ? "" : " These cannot be read: $(join(basename.(unreadable), ", "))."))
+    rig === nothing && return (; videos, audio, left_out)
+
+    wanted = get(get(rig["array"], "recorder", Dict()), "n_channels", nothing)
+    channels = [Int(_clicker_call(:pg_audio_info, p)["channels"]) for p in audio]
+    if wanted !== nothing && Int(wanted) in channels
+        for (p, n) in zip(audio, channels)
+            n == wanted || (left_out[basename(p)] = "it has $n channel(s), this rig's recorder has $wanted: not an original recorder file")
+        end
+        audio = audio[channels .== wanted]
+    end
+
+    if get(get(rig, "sync", Dict()), "mode", "continuous") == "per_recording"
+        for p in filter(p -> filesize(p) == 0, videos)
+            left_out[basename(p)] = "the video is empty (0 bytes)"
+        end
+        filter!(p -> filesize(p) > 0, videos)
+        isempty(videos) && error("Every video in $folder is empty (0 bytes). What to do: copy them again from the camera.")
+        videos, audio = _rs21_pair_by_time_2!(left_out, videos, audio)
+    else
+        all_sound = sort!(vcat(audio, filter(p -> !(p in audio) && haskey(left_out, basename(p)), recording_files(folder))))
+        kept = findall(in(audio), all_sound)
+        gap = setdiff(first(kept):last(kept), kept)
+        isempty(gap) || error("The recorder file $(basename(all_sound[first(gap)])) between two good ones cannot be used " *
+            "($(left_out[basename(all_sound[first(gap)])])). The sound after it could not be lined up with the video.")
+    end
+    return (; videos, audio, left_out)
+end
+
+"""The videos and recorder files that share the date and time in their names, in time order; the others go to `left_out`.
+Several sound files of one time are copies of the same recording: the recorder's own `.mat` is preferred, then FLAC."""
+function _rs21_pair_by_time_2!(left_out, videos, audio)
+    time_of(p) = (m = match(RS21_NAME_TIME_RE_2, basename(p)); m === nothing ? nothing : join(m.captures))
+    any(isnothing, time_of.(vcat(videos, audio))) && return videos, audio
+    allunique(time_of.(videos)) || return videos, audio
+    preference(p) = something(findfirst(==(lowercase(splitext(p)[2])), (".mat", ".flac", ".wav")), 4)
+    sound_at = Dict{String,String}()
+    for p in sort(audio; by=preference)
+        first_choice = get!(sound_at, time_of(p), p)
+        first_choice == p || @info "$(basename(p)) is not used: $(basename(first_choice)) is the same recording"
+    end
+    times = sort!(collect(intersect(time_of.(videos), keys(sound_at))))
+    isempty(times) && return videos, audio
+    for p in videos
+        time_of(p) in times || (left_out[basename(p)] = "no recorder file was made at the same time as this video")
+    end
+    for p in values(sound_at)
+        time_of(p) in times || (left_out[basename(p)] = "no video was made at the same time as this recorder file")
+    end
+    video_at = Dict(time_of(p) => p for p in videos)
+    return [video_at[t] for t in times], [sound_at[t] for t in times]
 end
 
 """
@@ -370,7 +446,12 @@ function _rs21_set(rigsrc, calibration_path, recording, c_m_s, setting_id, force
     rig = _rs21_load_rig(rigsrc)
     vids = String[]; auds = String[]; idents = Any[]
     if recording !== nothing
-        vids, auds = _rs21_files_2(String(recording))      # T29/I21: recorder files by content, any format
+        if chosen_how == _RS21_PER_FOLDER       # a runner analyses what it can read; the files left out go to its record
+            files = _rs21_session_files_2(String(recording), rig)
+            vids, auds = files.videos, files.audio
+        else
+            vids, auds = _rs21_files_2(String(recording))      # T29/I21: recorder files by content, any format
+        end
         rig_json = tempname() * ".json"
         try
             _clicker_call(:write_json, rig_json, rig)

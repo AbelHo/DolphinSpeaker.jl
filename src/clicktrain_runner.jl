@@ -52,6 +52,7 @@ end
 
 # number of samples of a recorder file, without reading it
 function _ct_nsamples(path)
+    lowercase(splitext(path)[2]) == ".mat" && return Int(_clicker_call(:pg_audio_info, path)["samples"])
     lowercase(splitext(path)[2]) == ".wav" && try
         return Int(first(wavread(path; format="size")))
     catch
@@ -62,6 +63,8 @@ end
 
 # native samples a:b of a recorder file (all channels)
 function _ct_read_range(path, a, b)
+    lowercase(splitext(path)[2]) == ".mat" &&
+        return _clicker_call(:pg_read_mat, path, 1:_clicker_call(:pg_audio_info, path)["channels"], a, b)
     lowercase(splitext(path)[2]) == ".wav" && try
         return first(wavread(path; subrange=a:b, format="native"))
     catch

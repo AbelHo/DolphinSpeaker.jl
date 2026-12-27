@@ -350,8 +350,25 @@ function _mt2_wav_layout(path)
     end
 end
 
-"""A WAV file holding samples `a:b` (1-based) of `path`: the same sample format, bytes copied unchanged."""
+"""How a recorder file is cut into blocks: `(; samples, fs, channels, ...)` of a plain WAV or an NI recorder `.mat`
+recording (both halves), `nothing` for other formats."""
+function _mt2_layout_2(path)
+    _clicker_call(:pg_is_mat, path) || return _mt2_wav_layout(path)
+    parts = _clicker_call(:pg_mat_parts, path)
+    return (; parts, samples=sum(p.samples for p in parts), fs=parts[1].fs, channels=parts[1].channels)
+end
+
+"""Samples `a:b` (1-based) of a recorder file with layout `w`, all channels, in the file's own number type."""
+_mt2_read_samples_2(path, w, a, b) = haskey(w, :parts) ? _clicker_call(:pg_read_mat, path, 1:w.channels, a, b; w.parts) :
+    first(wavread(path; subrange=a:b, format="native"))
+
+"""A WAV file holding samples `a:b` (1-based) of `path`: from a WAV the same sample format, bytes copied unchanged;
+from a `.mat` recording 32-bit float (more than the recorder's 16 bits)."""
 function _mt2_write_block(path, w, a, b, out)
+    if haskey(w, :parts)
+        wavwrite(Float32.(_mt2_read_samples_2(path, w, a, b)), out; Fs=w.fs, nbits=32, compression=WAV.WAVE_FORMAT_IEEE_FLOAT)
+        return out
+    end
     n = (b - a + 1) * w.align
     open(out, "w") do o
         write(o, "RIFF", htol(UInt32(4 + 8 + length(w.fmt) + isodd(length(w.fmt)) + 8 + n + isodd(n))), "WAVE",
@@ -387,13 +404,12 @@ The automatic click threshold detect_impulse would use for the whole file (75th 
 the reference hydrophone, times impulsive_autothreshold_median_ratio), computed block by block.
 """
 function _mt2_file_threshold(aufname, blocks)
+    w = _mt2_layout_2(aufname)
     channel = get_relevant_channels(rx_vect)[ref_channel]
     envelope = Float32[]
     for (a, b, _, _) in blocks
-        data, fs = wavread(aufname; subrange=a+1:b, format="native")
-        x = data[:, channel:channel]
-        data = nothing
-        append!(envelope, Float32.(abs.(hilbert(vec(filter_simple(x, impulsive_band_pass; fs=fs))))))
+        x = _mt2_read_samples_2(aufname, w, a + 1, b)[:, channel:channel]
+        append!(envelope, Float32.(abs.(hilbert(vec(filter_simple(x, impulsive_band_pass; fs=w.fs))))))
     end
     return quantile!(envelope, 0.75) * impulsive_autothreshold_median_ratio
 end
@@ -418,11 +434,11 @@ function _mt2_safe_length(n, fs)
 end
 
 """
-`process_detections_multitdoa_2` on consecutive blocks of one WAV file, merged by time: a detection belongs to
+`process_detections_multitdoa_2` on consecutive blocks of one WAV or `.mat` recording, merged by time: a detection belongs to
 the block whose core holds its time (tonal segments: its start), so the overlaps are not counted twice.
 """
 function _mt2_process_chunked(aufname, vidfname; res_dir, chunk_s, overlap_s, methods, closure_max, flag_shape, kwargs...)
-    w = _mt2_wav_layout(aufname)
+    w = _mt2_layout_2(aufname)
     blocks = _mt2_blocks(w.samples, w.fs, chunk_s, overlap_s)
     stem = splitext(basename(aufname))[1]
     work = joinpath(res_dir, "chunks", stem)
@@ -501,14 +517,14 @@ function _mt2_process_chunked(aufname, vidfname; res_dir, chunk_s, overlap_s, me
 end
 
 """Block length for one recorder file: `chunk_s` seconds, `nothing` = whole file, `:auto` (2026-12-08) = blocks of
-180 s for any plain WAV longer than 225 s, else the file as ONE block. Blocks keep the memory near 8 GB, and every
-block is trimmed so the old detector never reads past the end of the file (whole-file runs could crash there: a
-BoundsError in its tonal clip). Files that cannot be cut (RF64, unreadable layout) run whole."""
+180 s for any plain WAV or `.mat` recording longer than 225 s, else the file as ONE block. Blocks keep the memory near
+8 GB, and every block is trimmed so the old detector never reads past the end of the file (whole-file runs could crash
+there: a BoundsError in its tonal clip). Files that cannot be cut (RF64, unreadable layout) run whole."""
 function _mt2_chunk_for(aufname, duration, chunk_s, margin_bytes)
     chunk_s === nothing && return nothing
-    w = _mt2_wav_layout(aufname)
+    w = _mt2_layout_2(aufname)
     if w === nothing
-        chunk_s === :auto || @warn "Only plain WAV recorder files can be processed in blocks; $(basename(aufname)) is processed whole"
+        chunk_s === :auto || @warn "Only plain WAV and .mat recorder files can be processed in blocks; $(basename(aufname)) is processed whole"
         return nothing
     end
     if chunk_s === :auto
@@ -630,10 +646,11 @@ end
 # ---- T28/I10, I11 (review 2026-12-01): exact frame times and sample-based file starts, for this runner only (the
 # frame mapping of run_contiguous_folders_2, _rc2_frames, is unchanged)
 
-"""The presentation time (s, chapter-local) of every frame of every chapter, from the container packets (no decode)."""
+"""The presentation time (s, chapter-local) of every frame of every chapter, from the container packets (no decode).
+Packets with the same time are counted as the decoder shows them (`pg_decoded_frame_times`)."""
 function _mt2_pts_tables(vidlist)
     fp = _clicker_call(:pg_ffprobe)
-    return [Float64.(_clicker_call(:pg_video_info, v; ffprobe=fp)["pts"]) for v in vidlist]   # any camera; packet PTS, sorted
+    return [Float64.(_clicker_call(:pg_video_info, v; ffprobe=fp, repeated_times=true)["pts"]) for v in vidlist]   # any camera; packet PTS, sorted
 end
 
 """Chapter table of frame_map.json from the exact PTS tables: frames per chapter, first PTS, frames before it."""
@@ -928,10 +945,33 @@ function _mt2_out_time_2(segs, starts, file, t)
     return NaN
 end
 
-"""The sample rate (Hz) of the first sound stream of `path`."""
+"""The sample rate (Hz) of the first sound stream of `path`, or of an NI recorder `.mat` file."""
 function _mt2_audio_rate_2(path)
+    _clicker_call(:pg_is_mat, path) && return Int(_clicker_call(:pg_audio_info, path)["fs"])
     a = first(filter(s -> get(s, "codec_type", "") == "audio", get_media_info(path)["streams"]))
     return parse(Int, string(a["sample_rate"]))
+end
+
+"""The duration (s) of a recorder file; a `.mat` file's includes its second half."""
+_mt2_file_duration_2(path) = Float64(_clicker_call(:pg_is_mat, path) ? _clicker_call(:pg_audio_info, path)["duration_s"] : get_duration(path))
+
+"""A sound file ffmpeg can read for `path`: `path` itself, or for a `.mat` recording the same samples (32-bit float) in a
+new file in `dir`. Wave64, because an hour of recorder sound does not fit into a WAV file."""
+function _mt2_ffmpeg_sound_2(path, dir)
+    _clicker_call(:pg_is_mat, path) || return path
+    info = _clicker_call(:pg_audio_info, path)
+    parts = _clicker_call(:pg_mat_parts, path)
+    out = joinpath(dir, splitext(basename(path))[1] * ".w64")
+    cmd = Cmd([_clicker_call(:pg_ffmpeg), "-v", "error", "-nostdin", "-y", "-f", "f32le", "-ar", string(info["fs"]),
+        "-ac", string(info["channels"]), "-i", "pipe:0", "-c:a", "pcm_f32le", out])
+    block = 2^20
+    open(pipeline(cmd; stderr=stderr), "w") do io
+        for from in 1:block:info["samples"]
+            x = _clicker_call(:pg_read_mat, path, 1:info["channels"], from, from + block - 1; parts)
+            write(io, permutedims(Float32.(x)))
+        end
+    end
+    return out
 end
 
 """
@@ -1056,13 +1096,18 @@ function _mt2_add_sound_2(combined, over, vidlist, audlist, starts, durations, s
     vs = first(filter(s -> get(s, "codec_type", "") == "video", get_media_info(over)["streams"]))
     final = string(over, "_DYnormalized-audio.mp4")                  # the name combine_vidau gives
     part = final * ".part.mp4"
-    cmd, worst = _mt2_mux_cmd_2(_clicker_call(:pg_ffmpeg), over, audlist, rates, segs, length(P) * line.b, part;
-        out_rate, copy_video=get(vs, "pix_fmt", "") == "yuv420p")
+    sound_dir = mktempdir(dirname(over))                             # .mat recordings as sound files, for ffmpeg only
+    worst = 0.0
     try
+        used = Set(s.file for s in segs)
+        sound = [i in used ? _mt2_ffmpeg_sound_2(a, sound_dir) : a for (i, a) in enumerate(audlist)]
+        cmd, worst = _mt2_mux_cmd_2(_clicker_call(:pg_ffmpeg), over, sound, rates, segs, length(P) * line.b, part;
+            out_rate, copy_video=get(vs, "pix_fmt", "") == "yuv420p")
         run(cmd)
         mv(part, final; force=true)
     finally
         rm(part; force=true)
+        rm(sound_dir; recursive=true, force=true)
     end
     out["final_video"] = final
     out["audacity_rendered"] = _mt2_audacity_rendered_2(dirname(over), segs, starts)
@@ -1088,8 +1133,10 @@ combined audacity labels, `calibration_used.json`, `sync_affine.json`, `frame_ma
 `render=true` also joins the videos, draws `render_method` on them and adds the recorder sound placed like the CSVs'
 frames (sync pieces, drift, picture lag): `<joined>_overlaid.mkv_DYnormalized-audio.mp4`, details in
 calibration_used.json `render`. `uncalibrated=true` allows a run without a
-rig calibration. `rgb_bands` / `rgb_bands_tonal`: dot colour bands for this run only (default: the globals that
-config.jl, the device setters and set_rig_calibration! set; recorded in calibration_used.json `colour_bands`).
+rig calibration. A file that cannot be used (a damaged recorder file, an old-device video without its sound file) is
+left out and the others are analysed: its name and the reason go to calibration_used.json `file_errors`
+(`_rs21_session_files_2`). The recordings are only read; everything is written to `res_dir`.
+`rgb_bands` / `rgb_bands_tonal`: dot colour bands for this run only (default: the globals that config.jl, the device setters and set_rig_calibration! set; recorded in calibration_used.json `colour_bands`).
 
 Optional click-train steps (2026-12-11, off by default; src/clicktrain_runner.jl, a failure there keeps the rest):
 - `click_features=true`: `combined_impulse__audacity__features.csv`, the click feature table of the combined click
@@ -1171,15 +1218,11 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         "started_utc" => string(_clicker_call(:_v2_now_utc))))
     write_used() = _clicker_call(:write_json, used_path, record)
     try
-        vidlist, _ = Base.invokelatest(split_vid_au, folder; readdir_func=readdir_all)
-        isempty(vidlist) && error("No video files were found in $folder. Check that the folder holds the camera's videos.")
         # T29/I21: the recorder files by content (ffprobe), any accepted format; non-WAV files are decoded below
-        audlist, unreadable = _rs21_recorder_files_2(folder, vidlist)
-        isempty(unreadable) || error("These sound files cannot be read: $(join(basename.(unreadable), ", ")). What to do: check that " *
-            "they are complete recorder files (copy them again from the recorder), or move them out of the folder.")
-        isempty(audlist) && error("No recorder files were found in $folder. Check that the folder holds the recorder's sound files.")
-        record["n_videos"] = length(vidlist); record["n_audio"] = length(audlist)
         rig = cal === nothing ? nothing : cal.rig
+        vidlist, audlist, errors = _rs21_session_files_2(folder, rig)
+        isempty(errors) || push!(warnings, "left out: " * join(("$name ($(errors[name]))" for name in sort!(collect(keys(errors)))), "; "))
+        record["n_videos"] = length(vidlist); record["n_audio"] = length(audlist)
         if state !== nothing
             check = _rs21_check_folder(state, vidlist, audlist)
             append!(warnings, setdiff(check.warnings, warnings))
@@ -1214,8 +1257,7 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         any(audwork .!= audlist) && (record["decoded_audio"] = [basename(a) for (a, w) in zip(audlist, audwork) if a != w])
         # per file, as many in parallel as the memory allows
         results = Vector{Any}(undef, length(audlist))
-        errors = Dict{String,String}()
-        durations = Float64.(get_duration.(audwork))
+        durations = _mt2_file_duration_2.(audwork)
         margin = isnothing(memory_margin_gb) ? default_memory_margin_bytes() : round(Int, memory_margin_gb * 2^30)
         blocks = [_mt2_chunk_for(audwork[i], durations[i], chunk_s, margin) for i in eachindex(audlist)]
         record["block_s"] = blocks; record["block_overlap_s"] = any(!isnothing, blocks) ? chunk_overlap_s : nothing

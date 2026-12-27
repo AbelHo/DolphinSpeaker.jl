@@ -294,6 +294,26 @@ end
     @test median(errs_b) < 4.0
     @test any(contains("blocks"), CC.read_json(joinpath(outb.res_dir2, "calibration_used.json"))["warnings"])
 
+    # 2026-12-23: one bad recorder file (a truncated, unreadable one) is skipped, it does not fail the whole folder
+    bad_dir = joinpath(SCRATCH, "fixture", "rec_badfile")
+    cp(FOLDER3, bad_dir; force=true)
+    raw = joinpath(bad_dir, "rec_0001.broken.flac")
+    ff_run("-f", "lavfi", "-i", "sine=frequency=40000:sample_rate=$(FS):duration=6", "-c:a", "flac", raw)
+    bytes = open(io -> read(io), raw; read=true)   # truncate to half its size: ffprobe cannot read it
+    open(raw, "w") do io
+        write(io, view(bytes, 1:(length(bytes) ÷ 2)))
+    end
+    # the broken file's name ends in .flac, which _rs21_recorder_files_2 lists as unreadable (the good WAV stays)
+    set_rig_calibration!(RIG3; registry_location=REG3)   # the rig only: each folder gets its calibration inside the runner
+    out_badf = run_contiguous_folders_multitdoa_2(bad_dir; res_dir=joinpath(SCRATCH, "results_badfile"),
+        methods=["Impulse1_minmax"], chunk_s=nothing)
+    used_badf = CC.read_json(joinpath(out_badf.res_dir2, "calibration_used.json"))
+    @test out_badf.calibration_used["status"] == "completed_with_errors"
+    @test haskey(used_badf["file_errors"], "rec_0001.broken.flac")
+    @test any(contains("rec_0001.broken.flac"), used_badf["warnings"])
+    @test CC.nrow(read_csv(joinpath(out_badf.res_dir2, "Impulse1_minmax_status.csv"))) > 50   # the good file was analysed
+    clear_rig_calibration!()
+
     # a folder the active (automatically chosen) calibration was not made for is refused
     late = joinpath(SCRATCH, "registry_late2"); install_profile(late, CC.validate_rig(rig_of("synthetic_tri", P3)); valid_from="2026-12-10")
     set_rig_calibration!(RIG3; recording=FOLDER3, registry_location=late, force=true)
