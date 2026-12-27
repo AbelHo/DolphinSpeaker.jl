@@ -32,6 +32,8 @@ X6e finds 768 + 216 April marks in 2,623 entries (86% real) and 115 + 60 June ma
 
 **What follows from it**
 
+- Numbers to remember: 90% of the marked chirps have a `comb` below 2 dB and 95% lie in minutes with a `comb60` below 1.7. People talking and fish choruses have 2 to 4.
+
 - More places alone help little against voices. The new measurement halves the rest, and `comb60` is the strongest of the three.
 - **Heavier other places alone make the model go by company**: dugongs calling during a fish chorus are lost. The check "among fish and people" (`among_dolphins.py`, parts 15 to 21) shows this, the old checks do not.
 - Marked calls must also be taught among fish and voices, but only together with heavier other places. Otherwise the choruses come back.
@@ -44,7 +46,16 @@ X6e finds 768 + 216 April marks in 2,623 entries (86% real) and 115 + 60 June ma
 
 ## What is left for version 3
 
-1. **Perlis-Kedah.** The job `listen_v3` listens to it for `perlis/dugong_calls_20261228_v3`, still with version 2's names. When it has ended, run `find_calls2.py run` once more on the same folders (seconds), then `find_calls2.py best RECORDINGS RESULTS --without 091320`. DRC is done: `drc/dugong_calls_20261228_v3/`, with a log for each deployment.
+1. **Perlis-Kedah.** The job `listen_v3` (`python job.py list` in the tool's folder) listens to it, still with version 2's names. When it has ended, run the same command once more in the tool's folder, which takes seconds because what was heard is kept:
+
+   ```bash
+   P="/media/spin/anas2/data/marecet/Acoustics-Abel/Hydromoth - PAM/June 2022 - Perlis-Kedah"
+   R=/media/spin/anas2/data_res/dolphin/marecet/perlis/dugong_calls_20261228_v3
+   python find_calls2.py run "$P" $R > $R/run.log
+   python find_calls2.py best "$P" $R --without 091320
+   ```
+
+   Compare with version 2 there: 609 entries, 298 of them in the first five minutes, when people talk. DRC is done: `drc/dugong_calls_20261228_v3/`, with a log for each deployment.
 2. **Reports with version 3**: `how_loud.py report`, `among_dolphins.py report`, `high_runs.py report`, `scrambled.py report`, `more_places.py report`, `rates.py` (GPU), `figures.py diary` and `loud` (both still read version 2: `WORK / "version2" / "calls.json"`, `names_v2.npz`, `"= version 2"`). For Perlis-Kedah `how_loud.py hear RECORDINGS RESULTS`, then `report RESULTS`, and copy the table to `data/how_loud_perlis.tsv`.
 3. **Documents**: USAGE (settings table, chance, "What changed in version 3", weights), README, REVIEW, PLAN (step 6 done, step 7 next, first results), this file, the map, memory, PROGRESS.md. `data/before_after_places.tsv` is replaced by `data/more_places.tsv`: take it out of git and out of REVIEW.
 4. `find_calls2.py check` on a fresh clone.
