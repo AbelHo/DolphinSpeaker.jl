@@ -26,10 +26,12 @@ import time
 import numpy as np
 
 import around
+import beside
 import ear
 import find_calls as F
 import name as N
 import one_call
+import table as T
 from scan import log_error
 
 NAMES = F.WEIGHTS / "names_v2.npz"
@@ -53,11 +55,25 @@ def cut_for(names, percent):
     return float(grid[min(np.searchsorted(chance(names, grid), percent), len(grid) - 1)])
 
 
-def alone(x, near):
-    """The surroundings of a sound that has no company."""
-    near = near.copy()
-    near[:, :7], near[:, 7:9], near[:, 9] = 0, np.log(600), 0
-    return np.concatenate((near, around.alone(x)), 1)
+def alone(t):
+    """The same sounds without any company."""
+    k = len(T.NEAR)
+    near = t["near"].copy()
+    near[:, :7], near[:, 7:9], near[:, 9], near[:, k:k + len(around.NAMES)] = 0, np.log(600), 0, around.alone(t["x"])
+    near[:, k + len(around.NAMES) + len(beside.NAMES):] = beside.PLAIN
+    return dict(t, near=near)
+
+
+def described(names, h):
+    """Every heard line of a recording, with the measurements this naming model was taught with."""
+    side = [h["beside"], beside.company(h["beside"][:, 0], h["start"], h["end"])] if wants(names) else []
+    near = np.concatenate((h["near"], around.surroundings(h["x"], h["start"], h["end"]), *side), 1)
+    return dict(x=h["x"], near=near[:, :len(names["features"]) - h["x"].shape[1]])
+
+
+def wants(names):
+    """Does this naming model know what sounds beside a line? Version 2 did not."""
+    return beside.NAMES[0] in names["features"]
 
 
 def calls(h, lines, kind, score, trill):
@@ -81,7 +97,7 @@ def whole(names, h, cut):
     """Calls of one recording from the voices heard in it, and the share of the dugong lines that would be listed without company."""
     if not len(h["start"]):
         return [], 1.0
-    t = dict(x=h["x"], near=np.concatenate((h["near"], around.surroundings(h["x"], h["start"], h["end"])), 1))
+    t = described(names, h)
     p = N.chances(names, t)
     kind, (score, trill) = N.who(p, cut), N.score(names, t, p)
     found = calls(h, [(h["frame"][a:b], h["freq"][a:b].astype(float)) for a, b in zip(h["at"][:-1], h["at"][1:])], kind, score, trill)
@@ -90,7 +106,7 @@ def whole(names, h, cut):
     rows = np.array([i for c in found if c["type"] in DUGONG for i in c["lines"] if kind[i] == N.DUGONG], int)
     if not len(rows):
         return found, 1.0
-    lonely = N.who(N.chances(names, dict(x=h["x"][rows], near=alone(h["x"][rows], h["near"][rows]))), cut) == N.DUGONG
+    lonely = N.who(N.chances(names, alone({k: v[rows] for k, v in t.items()})), cut) == N.DUGONG
     return found, float(lonely.mean())
 
 
@@ -140,7 +156,7 @@ def find(source, out, setting="balanced", percent=None, ear_file=F.EAR, names_fi
             if kept.exists() and not again:
                 with np.load(kept, allow_pickle=False) as f:
                     h = {k: f[k] for k in f.files}
-                if str(h["ear"]) != tag or "freq" not in h:          # another ear, or kept by version 1
+                if str(h["ear"]) != tag or "freq" not in h or wants(names) and "beside" not in h:              # another ear, or kept by an earlier version
                     h = None
             if h is None:
                 if net is None:

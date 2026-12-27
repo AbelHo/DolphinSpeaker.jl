@@ -1,7 +1,9 @@
-"""The counting rules, as decided by Abel on 27 December 2026, what is called a dugong, a dolphin or either, and when the tool writes "dolphins?".    python test_rules.py"""
+"""The counting rules, as decided by Abel on 27 December 2026, what is called a dugong, a dolphin or either, when the tool writes "dolphins?", and what sounds beside a line.    python test_rules.py"""
 import numpy as np
+import torch
 
 import around
+import beside
 import decode
 import describe
 import find_calls2 as F2
@@ -75,6 +77,23 @@ def heard(*groups):
 GROUPS = [("a dense group of high sounds", [(250, 0, 900, 10000, 0.3)], True), ("high sounds among a few low ones", [(70, 0, 500, 9000, 0.2), (15, 0, 900, 4000, 0.1)], True),
           ("a busy dugong with its harmonics", [(300, 0, 1200, 4000, 0.1), (120, 0, 1200, 8000, 0.1)], False), ("a quiet night with a few high sounds", [(10, 0, 3000, 9000, 0.2), (8, 0, 3000, 4000, 0.2)], False)]
 
+
+
+def drawn(parts, seconds=0.4, pitch=3000, noise=1.0):
+    """What the tool measures beside a line at 3 kHz that glides a little. parts: loudness of each line and how it relates to the first, as a ratio of the pitch."""
+    rng, sr = np.random.default_rng(0), beside.SR
+    t = np.arange(int(3 * sr)) / sr
+    glide = pitch * 2 ** (0.1 * np.sin(5 * t))
+    on = (t > 1) & (t < 1 + seconds)
+    x = noise * rng.normal(size=len(t)) + sum(a * on * np.sin(2 * np.pi * np.cumsum(k * glide) / sr) for k, a in parts)
+    f = np.arange(round(1 / decode.FRAME) + 1, round((1 + seconds) / decode.FRAME))
+    return beside.measure(torch.as_tensor(x, dtype=torch.float32), [dict(frame=f, freq=np.interp(f * decode.FRAME, t, glide))])[0]
+
+
+# comb: contrast of lines 90 to 660 Hz beside this one. Marked calls have about 1 dB, 95% of them less than 2.5
+BESIDE = [("a single line", [(1, 0.5)], False), ("a line with a harmonic at twice its pitch", [(1, 0.5), (2, 0.3)], False), ("two animals at 3 and 3.9 kHz", [(1, 0.5), (1.3, 0.5)], False),
+          ("a voice: every harmonic of 200 Hz", [(k / 15, 0.3) for k in range(5, 26)], True), ("a grunt: every harmonic of 330 Hz", [(k / 9, 0.3) for k in range(3, 16)], True)]
+
 if __name__ == "__main__":
     bad = 0
     for what, lines, trill, want in RULES:
@@ -101,6 +120,10 @@ if __name__ == "__main__":
     hum = around.dolphins(x, start, end, np.ones(len(x), bool))
     bad += hum
     print("BAD " if hum else "ok  ", "level hums at 10 kHz give no remark")
+    for what, parts, want in BESIDE:
+        comb = drawn(parts)[0]
+        bad += (comb > 3) != want
+        print("ok  " if (comb > 3) == want else "BAD ", what, f"has {'' if comb > 3 else 'no '}stack of lines beside it ({comb:.1f} dB)")
     alone, one = around.surroundings(*heard((1, 5, 6, 4000, 0.1))), around.alone(heard((1, 5, 6, 4000, 0.1))[0])
     bad += not np.allclose(alone, one)
     print("ok  " if np.allclose(alone, one) else "BAD ", "a sound without company has only its own pitch around it")
