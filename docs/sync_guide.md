@@ -1,0 +1,381 @@
+# Synchronization guide: how recordings are lined up, and how to build a viewer on them
+
+Start here to understand how this repo puts a camera's picture and a recorder's sound on the same clock, what a run
+writes, and what a synchronized viewer needs. Written 2026-12-27; formats and numbers were checked on real results.
+
+| Part | For |
+|---|---|
+| [1. The short version](#1-the-short-version) | everyone |
+| [2. The rigs](#2-the-rigs) – [4. How each rig is synced](#4-how-each-rig-is-synced) | understanding the sync |
+| [5. Running it](#5-running-it), [6. The output files](#6-the-output-files) | using the results |
+| [7. Building the viewer](#7-building-the-viewer) | **the next agent: requirements, inputs, algorithm, traps, tests** |
+| [8. Accuracy](#8-accuracy-and-limits) – [10. Code map](#10-code-map) | reference |
+
+Details live in: [sync_delay.md](sync_delay.md) (the sync table and its formulas), [sync_browser.md](sync_browser.md)
+(the ready JavaScript module), [sync_simple.md](sync_simple.md) (joining files with ffmpeg),
+[calibrate_rig_sync.md](calibrate_rig_sync.md) (all sync methods and settings), [session_runner.md](session_runner.md)
+(running a session).
+
+## 1. The short version
+
+- A rig is one camera plus one multi-channel recorder. They have separate clocks, start at different moments, and run
+  at slightly different speeds.
+- A run finds two numbers that link them, an **offset** and a **drift**, plus a fixed **picture lag** for the old device:
+
+  ```
+  picture time in the video file = offset_s + k × time in the recorder file + video_lag_s        k = 1 + drift_ppm / 1e6
+  ```
+- **`sync_delay.csv` holds these numbers for every stretch of every file.** With it and the original media, a player
+  needs nothing else to stay in sync.
+- **`<method>_status.csv` holds every detection** with its recorder time, video time, frame time and pixel.
+- `tools/web/sync_player.js` already plays the original video files with recorder sound in sync in a browser.
+
+What one run does, per recording folder:
+
+```
+find the files → pick rig + calibration → SYNC camera and recorder → detect clicks and whistles in the sound
+   → time differences between hydrophones → direction → pixel in the video → frame on screen at that moment → files
+```
+
+## 2. The rigs
+
+| | GoPro rigs A and B | Old device |
+|---|---|---|
+| Folder names | `New_device/A`, `New_device_B`, `New_device`, ... | `Old_device`, `Old_acoustics`, `Acoustics`, ... |
+| Video | several `.MP4` chapters of one continuous recording | one `.mkv` per recording of up to 6 min |
+| Picture | H.264, 2704×1520, 59.94 fps | H.264 or HEVC, 3840×2160, 20 fps, **some frames missing** |
+| Camera sound | AAC, 48 kHz: hears the pool | 8 kHz: carries the sync tone, not the pool |
+| Recorder | Zoom F6 `.WAV`, 192 kHz, 24-bit, 5 channels | NI recorder `.mat` or `.flac`, 500 kHz, 4 channels |
+| Hydrophone channels | 3, 4, 5 (1 and 2 are a mix of them) | 1, 2, 3 (channel 4 is the sync tone) |
+| File layout | recorder files follow each other without a gap | each video has its own sound file; unknown pause between recordings |
+| Rig file | `src/clicker_calibration/rigs/gopro_d3_A.json`, `..._B.json` | `rigs/calf_hk_old.json` |
+| How the rig is recognised | camera serial number | `.mkv` videos |
+
+Other rigs can be described with a `rig.json`; their sync methods are in [calibrate_rig_sync.md](calibrate_rig_sync.md).
+
+## 3. The time axes
+
+Most viewer bugs come from mixing these up.
+
+| Name | Zero | Where it appears |
+|---|---|---|
+| **recorder file time** `r` | first sample of one recorder file | `recorder_from_s`, `recorder_to_s` |
+| **joined recorder time** | first sample of the folder's first recorder file | `time_s`, `combined_*__audacity.txt` |
+| **video file time** `v` | start of one video file (`video.currentTime`) | `frame_pts_s` |
+| **joined video time** | start of the folder's first video file | `t_video_s`, `combined_*__audacity_video.txt` |
+| **frame number** | first frame of the first video file = 0, counted on through all files | `frame` |
+
+```
+joined recorder time = recorder_file_start_s + r          joined video time = video_file_start_s + v
+```
+
+- `t_video_s` is **picture** time: the old device's 0.207 s lag is already in it. Do not add it again.
+- "Joined" means the files end to end. For the old device this is **not** clock time: the pauses between recordings are
+  left out.
+- `chapter` in the detection tables is the 1-based number of the video file, in the order of `frame_map.json`.
+
+## 4. How each rig is synced
+
+### GoPro A and B: by the pool sound both devices heard
+
+One offset and one drift for the whole folder.
+
+1. The recorder files are joined; so are the camera's sound tracks (the padding at the end of each AAC track is removed).
+2. 6-second pieces of recorder channel 1 are searched in the camera sound (200–800 Hz), giving a rough line.
+3. About 20 pieces spread over the recording are matched again at 48 kHz (200 Hz–10 kHz).
+4. A robust straight line through those matches gives offset and drift. Pieces that do not stand out or do not fit the
+   line are dropped; with too few left the sync fails instead of guessing.
+
+Code: `fit_folder_sync_affine_packets` (`prepare_generic.jl`) → `prep_synchronize`, `prep_fit_sync` (`prepare.jl`) →
+`_fsync_assemble` (`folder_sync.jl`), all in `src/clicker_calibration/`. Drift is typically +60 to +66 ppm: 0.1 s over 26 minutes.
+
+### Old device: by a tone recorded on both sides
+
+One offset and one drift **per recording**, because the offset changes every time (from −2.2 s to −0.1 s in the 66 recordings studied).
+
+1. Each recording has a 0.25 s, 3 kHz tone at its start and a 2 kHz tone about 27 s before its end. Both are wired to
+   recorder channel 4 and to the camera's sound input.
+2. Videos and sound files are paired by the date and time in their names.
+3. Each tone is timed on both sides with a matched filter. Start and end tone together give offset and drift.
+4. **Only one tone usable:** it gives the offset; the drift comes from the session's other recordings, or is taken as 0 when none has two tones.
+5. **No usable tone:** that recording is left out and the others continue.
+6. The camera's picture is 0.207 s behind its own sound. This fixed lag comes from the calibration.
+
+Code: `_rs21_session_files_2`, `_rs21_pair_by_time_2!` (`rig_setter_2_1.jl`), `pg_sync_per_recording_2`,
+`pg_sync_from_tone_mf_2` (`sync_generic_2.jl`), `_mt2_drop_unsynced_2!` (`src/run_multitdoa_2.jl`). Which old sessions have
+no tone at all: `improvements/old_device_sync_tone/REPORT.md`.
+
+### Older runners
+
+| Function | Sync |
+|---|---|
+| `run_contiguous_folders_multitdoa_2` (used by `src/runners.jl`) | offset + drift, exact frame times. **Use this one.** |
+| `run_contiguous_folders_calibrated_2_1`, `run_contiguous_folders_2` | offset + drift |
+| `run_contiguous_folders`, `run_contiguous_folders_multitdoa` | one constant delay, no drift |
+| `process_one_set`, `process_folder` | one constant delay per file pair, no drift |
+
+Results of the constant-delay runners have a `sync_delay.csv` with only `foldername,delay_s,confidence`. The viewer cannot
+use those: run the folder again with `src/runners.jl`.
+
+### Lining up different rigs with each other
+
+Not covered here yet. A run treats every rig on its own; nothing in its output links the clocks of A, B and the old device.
+
+## 5. Running it
+
+```
+julia --project=. --threads=auto src/runners.jl "<session folder>" "<results folder>" --dry-run      # look first
+julia --project=. --threads=auto src/runners.jl "<session folder>" "<results folder>"
+```
+
+About 15–20 minutes per rig. Each rig gets its own results folder, `<results>/A`, `<results>/B`, `<results>/Old_device`.
+Add `--click-trains` for click trains and `--render` for a finished video. All options: [session_runner.md](session_runner.md).
+
+The data folder is never written to. The sync is stored in the results folder and reused by the next run when the media
+and the sync settings are unchanged (`--sync-refit` forces a new one).
+
+**Did the sync work?** In `calibration_used.json`: `status` is `completed`, or `completed_with_errors` with the files that
+were left out in `file_errors`; `sync_fit.status` is `valid`. When the sync fails, `status` is `failed`, `error` says why,
+and there is no `sync_delay.csv`.
+
+## 6. The output files
+
+### Needed by a viewer
+
+| File | What it is |
+|---|---|
+| `sync_delay.csv` | **the sync**: one row per stretch of a recorder file filmed by one video file |
+| `<method>_status.csv` | **all detections** of one method: times, frame, pixel, quality |
+| `detection_pixels__color255_webui__<method>.csv` | how to draw them: colour, opacity, shape. **Same rows, same order** as the status file |
+| `frame_map.json` | video files in order, `fps`, frames per file, frames before each file, first and last frame time |
+| `calibration_used.json` | rig, status, warnings, left-out files, colour bands, recorder start times |
+| `rig.json` | hydrophone channels (`array.sensors[].recorder_channel`), sample rate, reference hydrophone |
+
+**`sync_delay.csv`**: `foldername, delay_s, confidence, recorder_file, video_file, recorder_from_s, recorder_to_s, offset_s,
+drift_ppm, video_lag_s, recorder_file_start_s, video_file_start_s`. Use `offset_s` and `drift_ppm`. `delay_s` is an old,
+approximate value kept for old scripts. For a `.mat` recording `recorder_file` is the `_1.mat`; it stands for both halves.
+
+**`<method>_status.csv`** (one row per click, or per frame of a whistle):
+
+| Column | Meaning |
+|---|---|
+| `row` | row number, the link to the drawing file |
+| `kind` | `impulsive` (click) or `tonal` (whistle) |
+| `file`, `time_s` | recorder file; **joined** recorder time. File time = `time_s − recorder_file_start_s` |
+| `t_video_s` | joined video (picture) time |
+| `chapter`, `frame_pts_s` | video file number and the time **in that file** of the frame on screen |
+| `frame` | frame number over all video files, from 0 |
+| `in_video` | `false`: the camera was not filming; do not draw |
+| `px`, `py` | pixel in the original picture, origin top left; `NaN` when there is no valid direction |
+| `status` | `ok`, `outside_image`, or why there is no pixel: `outside_image_circle`, `invalid_distortion`, `impossible_tdoa`, `behind_camera`, ... |
+| `train_id`, `train_size` | detector's click group (simple rule; for real trains use `clicktrains/`) |
+| `closure_ok`, `closure_samples` | do the three hydrophone delays agree? `false` = less reliable direction |
+| `snr_db`, `level_db` | loudness over the background, and absolute |
+| `uncertainty_px` | estimated direction uncertainty in pixels |
+
+Clicks come first, then whistles; the rows are **not** sorted by time. Quality columns are empty for whistles.
+
+**Drawing file**: `frame, px, py, radius, r, g, b, a, shape, type`. Colours are 0–255 (0–1 in `detection_pixels.csv`).
+Red, green and blue are the energy in the low, middle and high band of `calibration_used.json` `colour_bands`; `a` is the
+opacity, from the loudness. Shapes: **circle** = click, **triangle** = click whose delays do not agree, **square** = whistle.
+
+**Methods.** `Impulse1_minmax`, `Impulse2_xcorrMaxEnergy`, `Impulse3_envelopeFiltered`, `Impulse4_xcorrMaxPeak`,
+`Impulse5_gccPhatGuided`, `Impulse6_srpPhat`: the same clicks, a different way to find the direction. `Impulse5g` and
+`Impulse6g` keep only clicks whose delays agree. Default for display: `Impulse6_srpPhat`, which `--render` uses too.
+
+### Labels
+
+Tab-separated `start, end, label`, without a header. Clicks have start = end.
+
+| File | Time axis |
+|---|---|
+| `combined_impulse__audacity.txt`, `combined_tonal__audacity.txt`, `combined_impulsetrain__audacity.txt` | joined recorder time |
+| the same with `__audacity_video.txt` | joined video time, filmed parts only |
+| the same with `__audacity_rendered.txt` (`--render`) | time in the rendered video |
+| `clicktrains/clicktrains__audacity.txt`, `clicktrains/impulses_relabeled__audacity.txt` (`--click-trains`) | joined recorder time |
+| `clicktrains/<file>__clicktrains__raven.txt`, ... | time in that recorder file, for Raven |
+
+### Other files
+
+- `sync_affine.json`: how the sync was found (matches, residuals, input files); `pieces` for the old device. For checking a
+  sync, not for playing.
+- `multitdoa_summary.csv`: clicks per method and how many fall inside the picture.
+- `detection_pixels.csv`, `detection_pixels_valid.csv`, `detection_pixels_status.csv`: method 1 only, older format.
+- `validity_summary.csv`: share of usable directions per 10 s.
+- `combined__..._overlaid.mkv_DYnormalized-audio.mp4` (`--render`): one finished video with dots and recorder sound, already in sync.
+- `error.log` (next to the device folders): technical errors.
+
+## 7. Building the viewer
+
+**Goal, step one:** for one rig, play the original video with the detections drawn on it, together with the recorder sound,
+its waveform and its spectrogram, with the same detections marked there. All in sync, also after a seek.
+**Later:** several rigs at once. Keep everything that belongs to one rig (its files, `sync_delay.csv`, detections, frame
+lookup) in one object, with "show this moment" as its interface; then more rigs can be added beside it.
+
+### 7.1 What already exists
+
+`tools/web/sync_player.js` has no dependencies and is tested:
+
+| Function | Use |
+|---|---|
+| `parseSyncDelay(text)` | read `sync_delay.csv` |
+| `recorderAt(rows, videoFile, v)` | which recorder file and time belongs to this picture, or `null` |
+| `pictureAt(rows, recorderFile, r)` | the other way: a click in the sound → video file and time |
+| `videoFiles(rows)`, `sessionToVideo(files, T)` | playlist, and one seek bar over all files |
+| `SyncedPlayer` | plays a `<video>` and keeps an `<audio>` locked to it, including file changes and drift |
+
+Use it rather than writing the time mapping again. Missing today: drawing the detections, waveform and spectrogram, a
+detection list, a media server, and preparing playback copies.
+
+### 7.2 Inputs, and test data on this computer
+
+A viewer needs a **results folder** and the **media folder** it came from. `calibration_used.json` `folder` and the paths in
+`frame_map.json` are those of the computer that did the run: match media by **file name** and let the user choose the folder.
+
+| Rig | Media | Results |
+|---|---|---|
+| A | `/media/spin/anas2/data/calf/upload/TT-shape/7males/03. 16_12_2026/Acoustics/New_device/A` | `/media/spin/anas2/data/calf/upload/results/new_20261223/A` |
+| B | `.../New_device/B` | `.../new_20261223/B` |
+| Old | `.../Old_device` (`.flac`) | `.../new_20261223/Old_device_temp` |
+
+Never write into the media folders. Put playback copies and caches in a separate folder.
+
+### 7.3 Making the media playable
+
+These commands were tested: no time shift between the copy and the original.
+
+| Media | In a browser | Do |
+|---|---|---|
+| GoPro `.MP4` | H.264: plays as it is | nothing |
+| old device `.mkv`, H.264 | container not reliably supported | `ffmpeg -i rec.mkv -map 0:v:0 -c copy -movflags +faststart rec.mp4` (seconds) |
+| old device `.mkv`, HEVC (many 2021–2025 files) | depends on browser and hardware | the same with `-tag:v hvc1`, or convert to H.264 with `-fps_mode passthrough` (not tested here) |
+| Zoom `.WAV`, 5 channels | not playable | `ffmpeg -i rec.WAV -af "pan=mono\|c0=c4" -ar 48000 -c:a flac rec.WAV.flac` |
+| `.flac`, 500 kHz | not playable | the same with `c0=c2` |
+| `.mat` | ffmpeg cannot read it | first `_mt2_ffmpeg_sound_2(mat, dir)` (`src/run_multitdoa_2.jl`), which writes a sound file with both halves; then as `.flac` |
+
+- `c4` and `c2` are the reference hydrophones (channel 5 and channel 3; ffmpeg counts from 0). Take one hydrophone, not a
+  mix of all: mixing cancels parts of a click.
+- Do not trim a copy and do not change its speed. Never convert a video to a constant frame rate.
+- A 48 kHz copy only has sound up to 24 kHz. Most of a dolphin click is higher, so the **waveform and spectrogram must come
+  from the original file**, not from the copy.
+
+### 7.4 Keeping everything in sync
+
+The **video is the master clock**. For every frame shown:
+
+1. Take the time of the frame on screen: `mediaTime` from `video.requestVideoFrameCallback`; `currentTime` is less exact.
+2. `recorderAt(rows, videoFile, v)` gives the recorder file and time `r`. `null` means no recorder sound at this moment.
+3. **Sound:** play the copy at `r`, at speed `video.playbackRate / k`; correct small errors by speed, large ones by a seek.
+   `SyncedPlayer` does this.
+4. **Waveform and spectrogram:** draw the cursor at `r`. Their axis is recorder file time, so nothing in them has to be
+   shifted or stretched.
+5. **Dots on the video:** the detections of this video file whose `frame_pts_s` is the frame on screen (7.5).
+6. **Click on the spectrogram or a detection:** `pictureAt` gives the video file and time to jump to.
+
+### 7.5 Drawing the detections
+
+- **Find a frame's detections by `chapter` and `frame_pts_s`**, with half a frame of tolerance. **Do not use `frame / fps`:**
+  on the old device it is wrong for 31 % of the detections, because its videos have missing frames. It happens to work on
+  the GoPros.
+- Draw only rows with `in_video = true`, a finite `px`, `py`, and a position inside the picture.
+- Scale the pixels from the original size (2704×1520 or 3840×2160) to the displayed size, and allow for black borders.
+- **Keep dots visible a little longer.** One frame is 17 ms, and only about a quarter of the frames have a dot. Let them
+  fade over 100–300 ms (adjustable), and keep an "exact frame only" setting for checking.
+- Up to 72 dots fall on one frame: use a `<canvas>`, not one HTML element per dot.
+- Mark the same detection in both views. In the sound it is at `time_s − recorder_file_start_s` of `file`. Use the same colour.
+- Useful filters: method, clicks or whistles, `closure_ok`, minimum `snr_db`, maximum `uncertainty_px`.
+
+### 7.6 Waveform and spectrogram
+
+- Compute them on the server for the visible window only, a few seconds around the cursor, and cache the tiles. A whole
+  file is 2 GB.
+- Reading a window: WAV by seeking; FLAC with `ffmpeg -ss`; `.mat` with `pg_read_mat(path, channels, from, to)` in Julia, or in
+  Python `h5py.File(p)["data"][channel, a:b]` (channels × samples, channel from 0). One second takes about 0.1 s.
+- For a `_1.mat`, the samples after its end are in the `_2.mat`. `pg_read_mat` handles this; `h5py` does not.
+- Frequency range: up to 96 kHz (A, B) and 250 kHz (old device). A 1024-point FFT is 5 ms long on A and B.
+- Whistles need a longer window than clicks, so make the FFT size a setting.
+- Let the user choose the hydrophone channel from `rig.json`.
+
+### 7.7 The server
+
+- It must answer **HTTP Range requests** (status 206), or the browser cannot seek in the videos. Python's `http.server` does
+  not (tested). FastAPI/Starlette's file response, nginx or a small handler do.
+- Status files are up to 50 MB with 210,000 rows. Read them on the server, sort by `chapter` and `frame_pts_s`, and send
+  only the needed columns in time slices.
+- Media are 4 GB per GoPro file: stream them, never load them into memory.
+
+### 7.8 Traps
+
+- Rows are not sorted by time, and a file name can contain spaces, commas and dots (`20261214_15.33.43_log..mat`).
+- `sync_delay.csv` is not quoted: a comma in the **device folder's** own name would shift its columns. No such folder is known.
+- A moment can have no recorder sound: before the recorder starts, after it stops, and about 10 ms between GoPro files.
+- On A and B the recorder file changes in the middle of a video file. On the old device both change together.
+- `video_file` is `*` when a run was forced to use a constant delay (`allow_constant_fallback=true`): not usable.
+- Use a real path or upload dialog for results from the other computer: their stored paths start with `/Users/Beluga/...`.
+
+### 7.9 Suggested order, and when it is done
+
+1. Server, folder choice, playback copies; `SyncedPlayer` with one seek bar for the session (rig B).
+2. Dots on the video.
+3. Waveform and spectrogram with cursor and the same detections; clicking in one view moves the other.
+4. The old device: missing frames, a new offset per recording, the picture lag.
+
+Check each step:
+
+- `node tools/web/test_sync_player.mjs <results folder> ...` passes.
+- Jump to 20 random detections, some near the end of the session. The video must show the frame `frame_pts_s`, and the sound
+  cursor must stand on the click in the spectrogram (within 1 ms of `time_s`).
+- After 10 minutes of playing, and after 20 random seeks, sound and picture are less than 20 ms apart.
+- Compare with `--render`: the same dots on the same frames.
+- Changing between video files, and between recorder files in the middle of a video, causes no jump.
+
+## 8. Accuracy and limits
+
+| | Typical | Note |
+|---|---|---|
+| Time mapping, `sync_delay.csv` against the detections | exact | 491,577 detections of A, B and the old device checked |
+| A and B, recorder ↔ camera sound | 0.1–0.2 ms | residual of the fit |
+| Old device, two tones | 2.5 ms (worst 14 ms) | per recording |
+| Old device, end tone only | 7 ms, or 15 ms without a measured drift (worst 32 ms) | largest at the start of the file |
+| Old device, picture lag of 0.207 s | ± 27 ms | measured on an older camera of this type, not on this one |
+| One video frame | 17 ms (GoPro), 50 ms (old device) | the limit of what can be seen |
+| Browser playback | a few ms | depends on the browser |
+
+- Sound needs 0.7 ms per metre of water. A dolphin 10 m away is heard 7 ms after the picture shows it. This is not corrected.
+- Good sync does not mean good direction. The calibrations of the old device and of some GoPro settings are provisional;
+  `calibration_used.json` `warnings` says so. The viewer should show these warnings.
+
+## 9. When the sync fails
+
+| Message or sign | Meaning | What to do |
+|---|---|---|
+| `insufficient_anchors` (A, B) | the camera sound could not be matched to the recorder | check that the camera has sound and that both files are from the same session |
+| `start sync burst was not found` (old device) | the tone is missing on one side | nothing if the camera did not record it; otherwise mark a clap ([calibrate_rig_sync.md](calibrate_rig_sync.md)) |
+| `not lined up with ...` in `file_errors` | one old-device recording was left out | the others are fine |
+| old-device video and sound do not belong together | file names without a date and time are paired in order | give correct names to **copies**, never rename the originals |
+
+## 10. Code map
+
+| What | Where |
+|---|---|
+| Command line, finding recordings | `src/runners.jl`, `src/recording_folders.jl`, `config/skip_recordings.txt` |
+| One folder from sync to output files | `run_contiguous_folders_multitdoa_2` in `src/run_multitdoa_2.jl` |
+| – sync and its cache | `_mt2_sync` |
+| – recorder time → video time → frame | `_mt2_video_time`, `_mt2_frames_2`, `_mt2_pts_tables` |
+| – writing `sync_delay.csv`, detections, labels | `_mt2_sync_delay_csv_2`, `_mt2_write`, `_mt2_audacity_video_2` |
+| – rendered video | `_mt2_render_2`, `_mt2_add_sound_2` |
+| Choice of sync method | `fit_folder_sync_affine_2` in `src/clicker_calibration/prepare_generic.jl` |
+| Camera-sound sync | `src/clicker_calibration/prepare.jl`, `folder_sync.jl` |
+| Tone sync, per recording | `src/clicker_calibration/sync_generic_2.jl` |
+| `.mat` reading, frame times | `pg_read_mat`, `pg_audio_info`, `pg_video_info` in `prepare_generic.jl` |
+| Browser playback | `tools/web/sync_player.js` |
+
+Tests:
+
+```
+node tools/web/test_sync_player.mjs [results folder ...]
+julia --project=. --startup-file=no test/clicker_calibration/test_t29_v4.jl                  # tone sync
+julia --project=. --startup-file=no test/clicker_calibration/test_v2_folder_sync.jl          # camera-sound sync
+julia --project=. --startup-file=no test/calibrate_rig/runtime/test_multitdoa_2.jl           # frames and output files
+julia --project=. --startup-file=no test/calibrate_rig/runtime/test_mat_recordings.jl        # .mat, pairing, left-out files
+```

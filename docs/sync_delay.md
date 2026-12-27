@@ -6,7 +6,8 @@ needs to put the camera files and the recorder files back together, with no othe
 - for the old device, a separate offset and drift for each recording;
 - the picture lag (old device 0.207 s; GoPro 0).
 
-This page gives the formulas and the player algorithm.
+This page gives the formulas and the player algorithm. For the whole picture (rigs, sync methods, all output files, how to
+build a viewer), start with [sync_guide.md](sync_guide.md).
 
 Short version for joining files with ffmpeg (two numbers per session for A/B, per recording for the old
 device): [sync_simple.md](sync_simple.md).
@@ -55,8 +56,9 @@ Joined timelines (as in the CSVs' `time_s` / `t_video_s` and `combined_*__audaci
 - recorder time = `recorder_file_start_s + r`;
 - video time = `video_file_start_s + v`.
 
-**Frames.** In a video file, the frame shown at `v` is the last frame whose time stamp is at or before `v`. For a
-constant-rate camera that is `floor(v * fps)`. The overlay CSVs count frames over all video files in order: add the
+**Frames.** In a video file, the frame shown at `v` is the last frame whose time stamp is at or before `v`. For the
+GoPros that is `floor(v * fps)`. **Not for the old device:** its videos have missing frames, so this is wrong for about a
+third of the detections. Use `chapter` and `frame_pts_s` from `<method>_status.csv` instead. The overlay CSVs count frames over all video files in order: add the
 frames of the earlier files (`frame_map.json`, `cum_frames_before`).
 
 ## Player algorithm (the video is the master clock)
