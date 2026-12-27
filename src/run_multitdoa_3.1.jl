@@ -13,8 +13,8 @@ include(joinpath(@__DIR__, "run_example.jl"))
 include(joinpath(@__DIR__, "run_multitdoa_2.jl"))
 
 REPO = dirname(@__DIR__)
-DATA = "/media/spin/anas2/data/calf/upload/TT-shape/TDA_06022026"                          # A/, B/, Old/
-RES  = "/media/spin/anas2/data/calf/upload/results/TT-shape/TDA_06022026_multitdoa_3.1"     # never inside DATA
+DATA = "/media/spin/anas2/data/calf/upload/TT-shape/7males/03. 16_12_2026/Acoustics"                          # A/, B/, Old/
+RES  = "/media/spin/anas2/data/calf/upload/results/new_20261223"     # never inside DATA
 
 """Print which profile a finished folder used (from its calibration_used.json)."""
 function report(device, result)
@@ -31,20 +31,32 @@ end
 
 # ---- Rig A: GoPro A + D3 array. Recognised by the camera serial; profile by its stabilisation setting and date.
 set_rig_calibration!(:A)
-result_A = run_contiguous_folders_multitdoa_2(joinpath(DATA, "A"); res_dir=RES)
+result_A = run_contiguous_folders_multitdoa_2(joinpath(DATA, "New_device/A"); res_dir=RES)
 report("A", result_A)
 clear_rig_calibration!()
 
 # ---- Rig B: GoPro B + D3 array, the same way.
 set_rig_calibration!(:B)
-result_B = run_contiguous_folders_multitdoa_2(joinpath(DATA, "B"); res_dir=RES)
+result_B = run_contiguous_folders_multitdoa_2(joinpath(DATA, "New_device/B"); res_dir=RES)
 report("B", result_B)
 clear_rig_calibration!()
+
+# include("audio.jl")
+mat2flac_check(joinpath(DATA, "Old_device"); outfilepath=:inplace, remove_original=true)
 
 # ---- Old device: IP camera + NI recorder. Its camera has no serial, so name its rig file. Each recording pair is
 # synced on its own (sync bursts on channel 4) and the profile adds the camera's 0.207 s picture lag.
 set_rig_calibration!(joinpath(REPO, "rigs", "calf_hk_old.json"))
-result_Old = run_contiguous_folders_multitdoa_2(joinpath(DATA, "Old"); res_dir=RES)
+result_Old = run_contiguous_folders_multitdoa_2(joinpath(DATA, "Old_device"); res_dir=RES)
+report("Old", result_Old)
+clear_rig_calibration!()
+
+# old structure
+data_fol = "/media/spin/anas2/data/calf/coop/20231128"
+res_dir = "/media/spin/anas2/data/calf/upload/results/new_20261223/old_type"
+
+set_rig_calibration!(joinpath(REPO, "rigs", "calf_hk_old.json"))
+result_Old = run_contiguous_folders_multitdoa_2(data_fol; res_dir=res_dir);
 report("Old", result_Old)
 clear_rig_calibration!()
 
