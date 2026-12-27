@@ -15,7 +15,7 @@ SR, HOP = describe.SR, describe.HOP
 WINDOW, FRAMES = 3072, 60                                            # 64 ms tell lines 100 Hz apart. At most so many looks at one line
 AWAY = np.arange(-1500, 1501, 10.0)                                  # Hz from the line
 SPACING = np.arange(90, 661, 5.0)                                    # Hz between the lines of a stack
-PLAIN = 1.0                                                          # comb of a sound without a stack, in dB: half of the marked dugong calls have less
+PLAIN = 1.0                                                          # comb of a sound without a stack, in dB: three in ten marked dugong calls have less
 
 
 @torch.no_grad()
