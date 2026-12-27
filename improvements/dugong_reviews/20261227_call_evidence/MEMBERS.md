@@ -1,0 +1,16 @@
+# Can other observed bands help with reporting windows?
+
+An exploratory follow-up after the fixed visibility partition. Of 38/40 trills still unmatched by the audible regions on the paired 28/h masks, 31/33 each had at least one geometrically compatible fragment in a chosen family. Only 18/17 had one on the selected representative. Holding every emitted span fixed, only 13 additional trills in each ordering had **any** disjoint compatible witness among the family's alternative measurements. Simply appending extra highlights without changing any previous boundaries cannot be relied on to close a deficit of 15/17.
+
+## Measure the headroom with real proposals
+
+1. Use the paired 24 and 28/h transferred decisions and the original switch. No new activation or training. Project the actual PCM along every measured line of the selected families. Check a replay of the original projections. The counts of lines and distinct decision rows both matter. No pitch is invented between different harmonics.
+2. Construct the same audible-region proposals on each measured line. Use the original observed time bounds with no outer expansion in the **ceiling**. Compute the jointly attainable assignment of disjoint intervals as in the existing study. Compare representative alone, all bands, and adding ordinary valley boundaries. Pay for each *actual* interval in the real lists. Do not attach an event interpretation to the upper bound.
+3. Test a physical selector. A strong audible region can be a better witness than an entire long but weak ridge. Use correspondence of observed frequency, timing and accumulated excess evidence to compare explanations. Include a strongest-line control, a disjoint scheduling experiment and a matched cost limit. No learning from evaluation intervals or buying multiple simultaneous reports. Include all resulting losses and workload.
+4. Distinguish harmless changes of frame origin, clipping more or less of an audible region and switching bands. Report whether any benefit survives at .50 time overlap. No change to the operational detector.
+
+## Fixed selector
+
+Apply the existing audible-region rule separately to every line. Protect the original representative if no measurement is longer than 230 ms. This test concerns long families. Give an island its integrated bounded evidence minus the price of a stretch, plus a log bonus for the number of *other detector and window combinations* corroborating it. Count each combination once. Require overlap at least half by time IoU and median pitch within 8%. For a control use the line with the strongest total positive evidence and retain its own islands.
+
+For the main test choose nonoverlapping positively supported regions with maximum summed utility. If there are none, fall back to the previous representative's regions. Never use multiple overlapping regions of a shared parent. Contrast with choosing on the same pitch band as the representative (median pitch within 8%). Test both unconstrained and by charging a uniform extra cost per region until the pooled list is ≤3,450. Retain one per activated family even with a high price. The pooled budget variant is an offline diagnostic. No held recordings inform the unrestricted rule.

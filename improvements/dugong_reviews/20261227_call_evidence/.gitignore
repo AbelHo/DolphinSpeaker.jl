@@ -1,0 +1,9 @@
+# All private inputs, predictions, caches, media, and other products are local.
+*
+!/.gitignore
+!/*.py
+!/*.md
+!/*.sh
+!/summary/
+!/summary/*.tsv
+!/summary/*.json

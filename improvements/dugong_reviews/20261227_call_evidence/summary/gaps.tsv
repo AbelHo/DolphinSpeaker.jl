@@ -1,0 +1,3 @@
+pool	trills	enough	parents	shared_parents	shared_marks	shared_unmatched	single_unmatched	no_lead_unmatched	pairs	files	days	overlap_touch	usable	at_least_64	gap_ms	usable_no_centers	usable_seen_half	usable_both_half	usable_no_32ms_hole	usable_strong_half	wide_no_centers	wide_seen_half	wide_both_half	wide_no_32ms_hole	wide_strong_half
+june_b2	240	213	188	18	43	30	10	24	25	13	6	0	25	17	97.6	0	25	3	25	0	0	17	1	17	0
+april_b	240	207	183	18	42	29	6	26	24	11	6	0	24	17	118.5	0	24	3	24	0	0	17	1	17	0

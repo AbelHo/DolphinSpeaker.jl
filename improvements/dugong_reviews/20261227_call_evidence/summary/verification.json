@@ -1,0 +1,16 @@
+{
+  "april_b": {
+    "fusion_rotation_checks": 24,
+    "independent_interval_problems": 48,
+    "local_export_rows": 13273,
+    "match_problems": 210,
+    "reports": 113714
+  },
+  "june_b2": {
+    "fusion_rotation_checks": 24,
+    "independent_interval_problems": 48,
+    "local_export_rows": 13316,
+    "match_problems": 210,
+    "reports": 114338
+  }
+}

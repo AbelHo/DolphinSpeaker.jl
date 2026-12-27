@@ -1,0 +1,39 @@
+{
+  "development_archive": "April",
+  "event_minimum": {
+    "chirps": 751,
+    "trills": 217
+  },
+  "independent_field_precision_measured": false,
+  "learned_interval_model": false,
+  "reach": {
+    "chirps": 793,
+    "parents": 3450,
+    "trills": 228
+  },
+  "tests": {
+    "allocation": {
+      "opportunity_margin": [],
+      "rows": 52
+    },
+    "neighbors": {
+      "opportunity_margin": [],
+      "rows": 48
+    },
+    "paired": {
+      "opportunity_margin": [
+        {
+          "budget": "size28",
+          "method": "sum",
+          "pool": "april_b",
+          "view": "aligned"
+        }
+      ],
+      "rows": 36
+    },
+    "ranked": {
+      "opportunity_margin": [],
+      "rows": 106
+    }
+  }
+}

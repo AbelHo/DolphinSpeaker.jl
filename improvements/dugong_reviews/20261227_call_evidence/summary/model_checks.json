@@ -1,0 +1,20 @@
+{
+  "april_b": {
+    "credit_comparisons": 109698,
+    "decisions": 370470,
+    "fits": 28,
+    "max_abs_error": 0.0,
+    "score_vectors": 44,
+    "transfer_checks": 88,
+    "trees": 15120
+  },
+  "june_b2": {
+    "credit_comparisons": 163836,
+    "decisions": 593328,
+    "fits": 28,
+    "max_abs_error": 0.0,
+    "score_vectors": 44,
+    "transfer_checks": 88,
+    "trees": 15120
+  }
+}
