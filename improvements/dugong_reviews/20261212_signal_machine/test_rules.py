@@ -106,13 +106,19 @@ WHEN = [("H5_20250504_030000", datetime(2025, 5, 4, 3)), ("8338.240214201545", d
 
 
 def recordings(*groups, hours=1.0):
-    """Rows as from report.gather: (how many recordings, strict entries in each, dolphins in each, minutes with people or fish in each)."""
-    return [dict(hours=hours, strict=[dict(crowd=False)] * strict, dolphins=dolphins, crowd=list(range(crowd))) for many, strict, dolphins, crowd in groups for _ in range(many)]
+    """Rows as from report.gather: (how many recordings, strict entries in each or the hours at which they come, dolphins in each, minutes with people or fish in each)."""
+    calls = lambda strict: [dict(crowd=False, start=3600 * h) for h in (strict if isinstance(strict, list) else [0] * strict)]
+    return [dict(hours=hours, strict=calls(strict), dolphins=dolphins, whistles=[0] * dolphins, crowd=list(range(crowd))) for many, strict, dolphins, crowd in groups for _ in range(many)]
 
 
 # the worst place without dugongs has 0.26 strict entries per hour
 ANSWERS = [("ten busy recordings among 99", recordings((10, 20, 0, 0), (89, 0, 0, 0)), "yes"), ("nothing in 39 hours", recordings((39, 0, 0, 0)), "no"), ("as few as at a place without dugongs", recordings((8, 1, 0, 0), (30, 0, 0, 0)), "no"),
-           ("one busy recording", recordings((1, 7, 0, 0), (38, 0, 0, 0)), "perhaps"), ("busy recordings, but all full of dolphins", recordings((20, 30, 500, 0)), "open"), ("nothing in ten hours", recordings((10, 0, 0, 0)), "short"), ("nothing in two hours", recordings((2, 0, 0, 0)), "open")]
+           ("one busy recording", recordings((1, 7, 0, 0), (38, 0, 0, 0)), "perhaps"), ("busy recordings, but all full of dolphins", recordings((20, 30, 500, 0)), "open"), ("nothing in ten hours", recordings((10, 0, 0, 0)), "short"), ("nothing in two hours", recordings((2, 0, 0, 0)), "open"),
+           # an hour counts, however long the recordings are
+           ("a recording of 24 hours with three busy hours", recordings((1, [2, 2.1, 2.2, 9, 9.1, 9.3, 17, 17.1, 17.2], 0, 0), hours=24), "yes"), ("a recording of 24 hours with a sound now and then", recordings((1, [2, 6, 11, 17, 21], 0, 0), hours=24), "no"),
+           ("recordings of five minutes, three busy hours", recordings((3, 1, 0, 0), (9, 0, 0, 0), (3, 1, 0, 0), (9, 0, 0, 0), (3, 1, 0, 0), (250, 0, 0, 0), hours=1 / 12), "yes"), ("recordings of five minutes, a sound now and then", recordings(*[(1, 1, 0, 0), (59, 0, 0, 0)] * 5, hours=1 / 12), "no"),
+           # among many hours a few are busy by chance
+           ("two months with 20 busy hours", recordings((20, 5, 0, 0), (1380, 0, 0, 0)), "perhaps"), ("two months with 100 busy hours", recordings((100, 5, 0, 0), (1300, 0, 0, 0)), "yes")]
 
 if __name__ == "__main__":
     bad = 0
@@ -173,4 +179,8 @@ if __name__ == "__main__":
     fine = len(pieces) == 6600 // selftest.SECONDS and all(0 <= a and a + n <= seconds[i] for i, a, n in pieces) and {i for i, *_ in pieces} == {0, 3, 4}
     bad += not fine
     print("ok  " if fine else "BAD ", f"the self-test takes {len(pieces)} pieces from 1.8 hours, none from empty or very short recordings")
+    minute = selftest.spread([60.0] * 500)
+    fine = len(minute) == 120 and all(a == 0 and n == 60 for _, a, n in minute)
+    bad += not fine
+    print("ok  " if fine else "BAD ", f"files of a minute give {len(minute)} pieces, as much sound as 24 of five minutes")
     raise SystemExit(f"{bad} rules broken" if bad else 0)

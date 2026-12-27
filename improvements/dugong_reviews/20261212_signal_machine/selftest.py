@@ -1,7 +1,7 @@
 """Would the tool have heard dugongs here, and what does it make of noise alone? A deployment tests itself, nobody has to listen.
 
 The calls that were marked in June 2026 (weights/known_calls.npz: their pitch and loudness over time, no sound) are drawn again and added
-to 24 pieces of five minutes, spread evenly over all recordings. They come in the sequences in which they were made, as loud above the
+to two hours of sound, 24 pieces of five minutes spread evenly over all recordings. They come in the sequences in which they were made, as loud above the
 background as then, and fainter. Each sequence is judged as if only it had been added. The same pieces are also heard with every tone
 destroyed: what is still listed there, noise alone can do.
 
@@ -26,7 +26,7 @@ import voice
 
 SR, HOP, OWN = ear.SR, ear.HOP, len(describe.NAMES)
 KNOWN = F.WEIGHTS / "known_calls.npz"
-PIECES, SECONDS, SHORTEST = 24, 300, 60                              # pieces, and how long each is
+PIECES, SECONDS, SHORTEST = 24, 300, 55                              # pieces, how long each is, and how short a file may be. June's longest sequence takes 48 s
 FAINTER = (0, -3, -6, -9, -12)                                       # dB against June
 PAUSE = (5.0, 9.0)                                                   # seconds between two sequences
 
@@ -83,9 +83,10 @@ def known():
 
 
 def spread(seconds):
-    """Pieces spread evenly over recordings of these lengths: [(recording, first second, length)]."""
+    """Pieces spread evenly over recordings of these lengths: [(recording, first second, length)]. Two hours in all, so short files give more pieces."""
     seconds = np.where(np.asarray(seconds) >= SHORTEST, seconds, 0)
-    reach, n = np.cumsum(seconds), int(min(PIECES, max(1, seconds.sum() // SECONDS)))
+    reach, one = np.cumsum(seconds), min(SECONDS, float(np.median(seconds[seconds > 0]))) if seconds.any() else SECONDS
+    n = int(min(PIECES * SECONDS // one, max(1, seconds.sum() // one)))
     out = []
     for at in (np.arange(n) + 0.5) / n * reach[-1] if reach[-1] else ():
         i = int(np.searchsorted(reach, at, "right"))

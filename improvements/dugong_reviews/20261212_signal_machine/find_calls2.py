@@ -262,6 +262,7 @@ def main():
     r.add_argument("recordings")
     r.add_argument("results")
     r.add_argument("--channel", type=int, default=1)
+    r.add_argument("--minutes", type=float, default=60, help="sound handled at once if the recordings have not been listened to yet. Lower it if memory runs out")
     r.add_argument("--batch", type=int, default=4, help="lower it to 1 if GPU memory runs out")
     r.add_argument("--ear", default=F.EAR, help="another ear from train.py")
     r.add_argument("--names", default=NAMES, help="another naming model")
@@ -280,7 +281,7 @@ def main():
         return check()
     if args.what == "report":
         import report
-        report.write(args.recordings, args.results, args.channel, args.ear, args.names, args.batch)
+        report.write(args.recordings, args.results, args.channel, args.ear, args.names, args.batch, args.minutes)
         return 0
     if args.what in ("best", "test", "count"):
         import rate
