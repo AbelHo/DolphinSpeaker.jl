@@ -1,13 +1,14 @@
 # Handoff: where the dugong work stands
 
-State on 28 December 2026, 06:20. Read [PROGRESS.md](PROGRESS.md) and [PLAN.md](PLAN.md) first, [REVIEW.md](REVIEW.md) for the evidence, and the [map](../../../docs/dugong_research_map.md) for files.
+State on 28 December 2026, 06:40. Read [PROGRESS.md](PROGRESS.md) and [PLAN.md](PLAN.md) first, [REVIEW.md](REVIEW.md) for the evidence, and the [map](../../../docs/dugong_research_map.md) for files.
 
 ## Done
 
 - **Version 3 of the tool is accepted** and is the default of `../20261212_signal_machine/find_calls2.py` (`weights/names_v3.npz`). Version 2 is still there with `--names weights/names_v2.npz`: taught again with today's code it is the same to the last digit, and its acceptance test passes. Only its "dolphin or dugong?" entries are fewer, because the rule for them became stricter.
 - **Everything on the drive without dugongs is heard**: 138 recordings, 110 hours, in `artifacts/more/` (`scripts/more_places.py`). One pinger recording is stored twice on the drive and counts once.
 - **Most false dugongs are people talking, then fish** (pictures of random entries, `data/more_places.tsv`).
-- **The tool measures what sounds beside a line** (`../20261212_signal_machine/beside.py`, committed): `comb` and `beside` of each line, `comb60` of the minute around it. Version 2 ignores them. Kept `heard/` files of version 2 lack them, so a model that needs them makes the tool listen again.
+- **All tables, figures and documents are made with version 3**, and Perlis-Kedah is done: its strict list is empty, the default list has 2.3 entries per hour, as places without dugongs do.
+- **The tool measures what sounds beside a line** (`../20261212_signal_machine/beside.py`): `comb` and `beside` of each line, `comb60` of the minute around it. Version 2 ignores them. Kept `heard/` files of version 2 lack them, so a model that needs them makes the tool listen again.
 
 Abel is away for some hours and wants the work to go on without questions, with a report in PROGRESS.md at each milestone. He pushes himself.
 
@@ -32,8 +33,7 @@ X6e finds 768 + 216 April marks in 2,623 entries (86% real) and 115 + 60 June ma
 
 **What follows from it**
 
-- Numbers to remember: 90% of the marked chirps have a `comb` below 2 dB and 95% lie in minutes with a `comb60` below 1.7. People talking and fish choruses have 2 to 4.
-
+- Numbers to remember: 80% of the marked calls have a `comb` below 2 dB and 95% of the chirps lie in minutes with a `comb60` below 1.7. People talking and fish choruses have 2 to 4.
 - More places alone help little against voices. The new measurement halves the rest, and `comb60` is the strongest of the three.
 - **Heavier other places alone make the model go by company**: dugongs calling during a fish chorus are lost. The check "among fish and people" (`among_dolphins.py`, parts 15 to 21) shows this, the old checks do not.
 - Marked calls must also be taught among fish and voices, but only together with heavier other places. Otherwise the choruses come back.
@@ -46,28 +46,21 @@ X6e finds 768 + 216 April marks in 2,623 entries (86% real) and 115 + 60 June ma
 
 ## What is left for version 3
 
-1. **Perlis-Kedah.** The job `listen_v3` (`python job.py list` in the tool's folder) listens to it, still with version 2's names. When it has ended, run the same command once more in the tool's folder, which takes seconds because what was heard is kept:
+1. `find_calls2.py check` on a fresh clone.
+2. **Rebuild test**: `rebuild.py` was repaired on 28 December (Perlis-Kedah loudness added, an empty recording no longer stops it, whole recordings run two at a time). Run it once from an empty copy, with `artifacts/more/` linked, because the 138 recordings alone take 2.7 hours to hear, and hear a few of them again to compare. (They were heard before `beside` existed. It was added from the side spectra, which agree with the tool to 0.002 dB.)
 
-   ```bash
-   P="/media/spin/anas2/data/marecet/Acoustics-Abel/Hydromoth - PAM/June 2022 - Perlis-Kedah"
-   R=/media/spin/anas2/data_res/dolphin/marecet/perlis/dugong_calls_20261228_v3
-   python find_calls2.py run "$P" $R > $R/run.log
-   python find_calls2.py best "$P" $R --without 091320
-   ```
+## Step 7, every deployment tests itself: what is known
 
-   Compare with version 2 there: 609 entries, 298 of them in the first five minutes, when people talk. DRC is done: `drc/dugong_calls_20261228_v3/`, with a log for each deployment.
-2. **Reports with version 3**: `how_loud.py report`, `among_dolphins.py report`, `high_runs.py report`, `scrambled.py report`, `more_places.py report`, `rates.py` (GPU), `figures.py diary` and `loud` (both still read version 2: `WORK / "version2" / "calls.json"`, `names_v2.npz`, `"= version 2"`). For Perlis-Kedah `how_loud.py hear RECORDINGS RESULTS`, then `report RESULTS`, and copy the table to `data/how_loud_perlis.tsv`.
-3. **Documents**: USAGE (settings table, chance, "What changed in version 3", weights), README, REVIEW, PLAN (step 6 done, step 7 next, first results), this file, the map, memory, PROGRESS.md. `data/before_after_places.tsv` is replaced by `data/more_places.tsv`: take it out of git and out of REVIEW.
-4. `find_calls2.py check` on a fresh clone.
-5. **Rebuild test**: `rebuild.py` is changed for version 3. Add the Perlis-Kedah loudness line and run it once from an empty copy. The 138 recordings alone take 2.7 hours to hear, so link `artifacts/more/` and hear only a few again to compare. (They were heard before `beside` existed. It was added from the side spectra, which agree with the tool to 0.002 dB.)
-6. Commit by explicit path, do not push.
+- **Mistakes per hour are steadier than their share.** Default list: 3.1, 4.0 and 3.3 per hour in the three deployments of the dugong site by Abel's ratings, 0.4 to 3.4 at Langkawi and Datai by models that never heard the place (2.0 in all), 2.3 at Perlis-Kedah. Strict list: 0.15 per hour at Langkawi and Datai (12 entries in 82 hours, 95% of the recordings have none), 9.7 and 2.6 at the dugong site, 0 at Perlis-Kedah.
+- So a deployment can be compared with places without dugongs by counting. That is the core of the page. The rest: how loud a call must be there, what noise alone gives, where people, fish and dolphins are heard, which recordings to distrust, and pictures of the best sounds.
+- Pieces that exist: `scripts/how_loud.py` and `added.py` (known calls, needs a small bank of call shapes in the tool's `weights/`), `scripts/scrambled.py` (`voice.scramble`), `beside.company` (stacks of lines), `around.dolphins`, `rate.py` (best sounds).
 
 ## Waiting for Abel, nothing depends on it
 
 | What | Where the answer comes from |
 |---|---|
-| What he makes of Perlis-Kedah | he looks at `best_sounds/` and decides. Never teach with this place |
-| Are the high chirps of 13 April 17h dugongs or dolphins? | his message. Version 2 lists about 110 as dugongs with the remark "dolphins?" |
+| What he makes of Perlis-Kedah | he looks at `best_sounds/` and decides. The recordings give no sign of dugongs. Never teach with this place |
+| Are the high chirps of 13 April 17h dugongs or dolphins? | his message. The tool lists about 105 as dugongs with the remark "dolphins?" |
 
 `vetting/june_second_look.*` holds the 18 June sounds he was unsure about, with more around them. It was made before he decided against more rating. Do not ask for it. If he fills it in anyway, `scripts/vetting.py count` shows both results.
 
@@ -86,8 +79,8 @@ X6e finds 768 + 216 April marks in 2,623 entries (86% real) and 115 + 60 June ma
 | Joining lines into calls, machine tones | `one_call.py` in the tool's folder, checked by `test_rules.py` |
 | Dugong, dolphin, either or neither | `who` in `name.py`. Listed is what reaches the setting as a dugong, or is more likely than not one of the two animals. `calls` in `find_calls2.py` names a call after its most dugong-like line |
 | How high the sounds around a sound are, and the remark "dolphins?" | `around.py` in the tool's folder |
-| How the naming model is taught | `scripts/recipe.py`, run by `scripts/teach.py run version2` for every date and place held out |
-| Settings and chance in percent | `scripts/versions.py make 2 store`. Settings are heard lines per hour in April: 10, 26, 40 (`fixes.RATES`, per version). The two chance curves are fitted to the ratings of April and the verdicts of June |
+| How the naming model is taught | `scripts/recipe.py`, run by `scripts/teach.py run version3` for every date and group of places held out |
+| Settings and chance in percent | `scripts/versions.py make 3 store`. Settings are heard lines per hour in April: 10, 28, 40 (`fixes.RATES`, per version). The two chance curves are fitted to the ratings of April and the verdicts of June |
 | Measured numbers | `scripts/fixes.py`, with the tool's own sorting and joining |
 | Best sounds, listening test | `rate.py`, used through `find_calls2.py best`, `test` and `count` |
 | What sounds beside a line, and in the minute around it (version 3) | `beside.py` in the tool's folder. `beside_site.py` adds it to the lines of April and June, which were heard before it existed |
@@ -104,7 +97,7 @@ Tried and not worth repeating: teaching with the ratings (no reliable gain), a r
 ## Rules from Abel
 
 - No large files and no private data in git: recordings, clips, tables that name recordings, his answers. The `.gitignore` here denies everything not listed. `typical_sounds.png` and `calling_diary.png` are allowed exceptions.
-- Files kept out of git must be reproducible: `scripts/rebuild.py` makes all of them except his answers. Add new outputs to it. It was changed on 28 December, and every step was run on its own. The whole script has not been run from an empty copy since. Do that once at the end of version 3.
+- Files kept out of git must be reproducible: `scripts/rebuild.py` makes all of them except his answers. Add new outputs to it.
 - Commit only this work, by explicit path. Do not push.
 
 ## Open, only if he asks

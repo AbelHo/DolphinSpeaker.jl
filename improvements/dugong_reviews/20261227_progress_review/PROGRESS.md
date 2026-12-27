@@ -2,6 +2,34 @@
 
 Newest entry first. The steps are those of [PLAN.md](PLAN.md), the evidence is in [REVIEW.md](REVIEW.md).
 
+## 28 December, 06:40: Perlis-Kedah gives no sign of dugongs, and all documents describe version 3
+
+**Perlis-Kedah with version 3: the strict list is empty.** In 32 hours no sound reaches the setting `clean`. At your site that list has 10 entries per hour in April and 3 in June.
+
+| Perlis-Kedah, 32 hours | Version 2 | Version 3 |
+|---|---:|---:|
+| Default list | 609 | 103 |
+| of these in the first five minutes, when people talk | 298 | 30 |
+| of these on 7 June, 23h | 102 | 0 |
+| Strict list (`clean`) | 83, of these 72 in the first five minutes | **0** |
+
+- What disappeared is a chorus of fish, and people. I looked at pictures of about 40 random sounds.
+- What is left, 2.3 entries per hour, is what the tool also lists at Langkawi, where there are no dugongs.
+- The tool is not deaf there: known calls added to those recordings are listed as often as at your site.
+- One sound is worth a look: a regular double tone on 8 June at 14:16, ten seconds long. It is the first in `best_sounds/`.
+
+Results: `data_res/dolphin/marecet/perlis/dugong_calls_20261228_v3/`. Version 2's folder is untouched.
+
+**New and useful for every other place:** the number of mistakes per hour hardly changes from place to place, unlike their share. By your ratings it is 3 to 4 per hour at your site, and 0.4 to 3.4 where there are no dugongs. The `clean` list holds only one entry in seven hours at places without dugongs. So a new place can be judged by counting, without listening.
+
+**In June version 3 is better than its 64% suggests.** While people handled the recorder, version 2 listed 107 sounds and version 3 lists 9. The share leaves those minutes out. In all, version 3 has about 260 mistakes in June, version 2 had 320 and version 1 had 460.
+
+**A fault I leave in:** 26 of June's 33 "dolphins" are the hum of a machine on two mornings. It does not touch the dugong counts, and the manual says so.
+
+[Manual](../20261212_signal_machine/USAGE.md), [review](REVIEW.md), [plan](PLAN.md) and the [map](../../../docs/dugong_research_map.md) are up to date, and all tables and figures are made with version 3.
+
+**Next:** rebuilding everything from an empty copy as a test, and step 7: one command by which every deployment tests itself.
+
 ## 28 December, 06:20: version 3 is accepted, its documents follow
 
 The tool was taught with all 138 recordings from places and trips without dugongs, and it now measures what sounds beside a line. In places it never heard it lists **1,320 false dugongs instead of 4,965**, at the same share of April's marks found.

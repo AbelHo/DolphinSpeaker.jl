@@ -7,7 +7,7 @@ set to a known level and added to recordings that hold no marked call. Level: si
     python scripts/how_loud.py hear 0 1 2                          # quiet June recordings 0-13, any split. Needs the GPU, about 15 s each
     python scripts/how_loud.py hear RECORDINGS RESULTS 0 1 2       # the same in any folder that find_calls2.py has been run on
     python scripts/how_loud.py report                              # each version: data/how_loud.tsv (the first), how_loud_v2.tsv, how_loud_v3.tsv
-    python scripts/how_loud.py report RESULTS                      # version 3: writes RESULTS/how_loud/how_loud.tsv
+    python scripts/how_loud.py report RESULTS [TABLE]              # version 3: writes RESULTS/how_loud/how_loud.tsv, or this table
 """
 import sys
 
@@ -59,11 +59,11 @@ def table(paths, names, cut):
     return rows
 
 
-def report(results=None):
+def report(results=None, to=None):
     paths = sorted((results / "how_loud" if results else KEPT / "june").glob("*.npz"))
     new = table(paths, *tool(3))
     if results:
-        with (results / "how_loud" / "how_loud.tsv").open("w", newline="") as f:
+        with (to or results / "how_loud" / "how_loud.tsv").open("w", newline="") as f:
             w = csv.DictWriter(f, list(new[0]), delimiter="\t", lineterminator="\n")
             w.writeheader()
             w.writerows(new)

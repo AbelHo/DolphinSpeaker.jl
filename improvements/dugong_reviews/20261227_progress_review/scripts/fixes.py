@@ -57,8 +57,11 @@ def by_tool(month, cut, types=F2.DUGONG, arm="version3"):
 
 
 def line(month, label, d, got, other=None):
-    """One row of the table. other: the list with the sounds that could be either as well, and the number of dolphins."""
-    from june_verdicts import real
+    """One row of the table. other: the list with the sounds that could be either as well, and the number of dolphins.
+
+    `real` leaves out the minutes in June when people handled the recorder. How many entries lie in them is a column of its own.
+    """
+    from june_verdicts import on_mark, real
     rows, lead, span, g, ev = got
     refs = marks(month)
     n = {k: sum(r[4] == k for v in refs.values() for r in v) for k in KINDS}
@@ -69,7 +72,7 @@ def line(month, label, d, got, other=None):
         sure = real_share(d, lead)[0]
     else:                                                             # by your verdicts of 27 December
         p, lo, hi, sure, _, k = real(rows, g, lead, span)
-    row |= dict(real=round(p, 3), low90=round(lo, 3), high90=round(hi, 3), sure_only=round(sure, 3), ratings=k, dolphin_or_dugong="", dolphins="", chirps_found_with_these="", trills_found_with_these="")
+    row |= dict(real=round(p, 3), low90=round(lo, 3), high90=round(hi, 3), sure_only=round(sure, 3), ratings=k, while_people_handled_it=int(on_mark(lead, span)[1].sum()) if month == "june" else "", dolphin_or_dugong="", dolphins="", chirps_found_with_these="", trills_found_with_these="")
     if other:
         (_, lead, span, g, ev), dolphins = other
         f = count(refs, d["rec"][lead], span, g, ev)[1]

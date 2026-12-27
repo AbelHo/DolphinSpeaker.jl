@@ -13,7 +13,8 @@ commands in its own folder's REPRODUCE.md or DEVELOPMENT.md:
 
 An existing listening test is never drawn again, so your verdicts are safe. The verdicts themselves cannot be made again:
 without vetting/june_reel.Table.1.selections_ABEL.txt everything that rests on them is left out.
-Version 3's run over all three deployments is read from the drive. If it is not there, it is made here, which takes another 20 minutes.
+Version 3's results for all three deployments and for Perlis-Kedah are read from the drive. If they are not there, they are made here, in
+artifacts/version3/runs/, which takes another half hour.
 """
 import os
 from pathlib import Path
@@ -32,7 +33,7 @@ def together(*commands):
     for c in commands:
         log = logs / ("_".join(c).replace(".py", "").replace("/", "")[-80:] + ".txt")
         jobs.append((c, log, subprocess.Popen([sys.executable, *(["-c", c[1]] if c[0] == "-c" else [str(HERE / "scripts" / c[0]), *c[1:]])], cwd=HERE / "scripts", env=ENV, stdout=log.open("w"), stderr=subprocess.STDOUT)))
-    failed = [(c, log) for c, log, j in jobs if j.wait()]
+    failed = [(c, log) for c, log, j in jobs if j.wait() and not (c[0] == str(TOOL) and Path(c[3], "summary.csv").exists())]          # the tool also complains about an empty recording
     if failed:
         sys.exit("\n".join(f"failed: {' '.join(c)}, see {log}" for c, log in failed))
     print("done:", ", ".join(" ".join(c) for c in commands), flush=True)
@@ -62,13 +63,24 @@ answered = (HERE / "vetting" / "june_reel.Table.1.selections_ABEL.txt").exists()
 together(("check_june.py",), ("ratings.py",), ("repeats.py",), ("teach.py", "report"), ("other_places.py", "report"), ("how_loud.py", "report"), ("scrambled.py", "report"), ("among_dolphins.py", "report"), ("high_runs.py", "report"), ("more_places.py", "report"), ("examples.py",))
 together(("learners.py",))
 together(("learners.py", "dolphins"), ("rates.py",))
+import versions                                                       # noqa: E402
+
+here, drc = HERE / "artifacts" / "version3" / "runs", versions.recordings()
+kept = lambda name, *places: next((p for p in places if (p / name / "calls.csv").exists()), None)
+missing = [d for d in ("D1_080426", "D1_120426", "D1_180626") if not kept("D1_180626", versions.RUNS[3]) and not kept(d, here)]
+runs = [(str(TOOL), "run", str(drc / d), str(here / d)) for d in missing]
+if not kept("", versions.PERLIS, here / "perlis"):
+    runs.append((str(TOOL), "run", str(drc.parent / "June 2022 - Perlis-Kedah"), str(here / "perlis")))
+for i in range(0, len(runs), 2):                                      # whole recordings, so no more than two at once
+    together(*runs[i:i + 2])
+perlis = kept("", versions.PERLIS, here / "perlis")
+todo = [str(n) for n in range(14) if not (perlis / "how_loud" / f"{n}.npz").exists()]
+if todo:
+    together(*[("how_loud.py", "hear", str(drc.parent / "June 2022 - Perlis-Kedah"), str(perlis), *todo[i::3]) for i in range(3) if todo[i::3]])
+together(("how_loud.py", "report", str(perlis), str(HERE / "data" / "how_loud_perlis.tsv")))
 if answered:
-    import versions
     if not (HERE / "vetting" / "june_second_look.flac").exists():
         together(("vetting.py", "again"))
     together(("june_verdicts.py",), ("fixes.py",), ("scorecard.py",), ("versions.py", "make", "2"), ("versions.py", "make", "3"))
-    here = HERE / "artifacts" / "version3" / "runs"
-    if not any((p / "D1_180626" / "calls.csv").exists() for p in (versions.RUNS[3], here)):
-        together(*[(str(TOOL), "run", str(versions.recordings() / d), str(here / d)) for d in ("D1_080426", "D1_120426", "D1_180626")])
     together(("versions.py", "accept", "3"))
 together(("figures.py", *(("progress", "ratings", "verdicts", "loud", "diary", "sounds") if answered else ("progress", "ratings", "loud", "sounds"))))

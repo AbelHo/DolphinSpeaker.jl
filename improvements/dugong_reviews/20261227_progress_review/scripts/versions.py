@@ -18,6 +18,7 @@ import vetting as V
 CREDIT = dict(C=1.0, P=0.5, U=0.5, N=0.0, O=0.0)
 DRIVE = recordings().parents[4] / "data_res/dolphin/marecet/drc"
 RUNS = {2: DRIVE / "dugong_calls_20261227_v2", 3: DRIVE / "dugong_calls_20261228_v3"}                 # on the drive, or in artifacts/version3/runs, made by rebuild.py
+PERLIS = DRIVE.parent / "perlis" / "dugong_calls_20261228_v3"
 weights = lambda v: SM / "weights" / f"names_v{v}.npz"
 
 

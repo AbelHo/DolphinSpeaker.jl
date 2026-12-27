@@ -35,14 +35,16 @@ All on the external drive, under `/media/spin/anas2/data/marecet/Acoustics-Abel/
 
 ## The current detector
 
-Folder: [`improvements/dugong_reviews/20261212_signal_machine/`](../improvements/dugong_reviews/20261212_signal_machine/). Version 2 since 27 December. Version 1, of 13 December, is still there and gives the same results as before.
+Folder: [`improvements/dugong_reviews/20261212_signal_machine/`](../improvements/dugong_reviews/20261212_signal_machine/). Version 3 since 28 December. Versions 1 and 2 are still there and give the same results as before.
 
 | File | What it does |
 |---|---|
-| `find_calls2.py` | **the tool**, version 2: recordings in, Raven tables and a list of calls out. Also collects the best sounds of a place for a quick look (`rate.py`) and checks itself (`example.py`) |
+| `find_calls2.py` | **the tool**, version 3: recordings in, Raven tables and a list of calls out. Also collects the best sounds of a place for a quick look (`rate.py`) and checks itself (`example.py`) |
 | `one_call.py` | which heard lines are one call, and which are machine tones |
 | `around.py` | how high the sounds around a sound are |
-| `weights/names_v2.npz` | decides which tones are dugong calls, dolphins, or could be either. Learned from the April marks, from Langkawi, where there are no dugongs, and from two meetings with dolphins |
+| `beside.py` | what sounds beside a line at the same moment. Tells people talking and grunting fish from single lines |
+| `weights/names_v3.npz` | decides which tones are dugong calls, dolphins, or could be either. Learned from the April marks and from 138 recordings of places and trips without dugongs |
+| `weights/names_v2.npz` | the same in version 2, from the April marks, 12 recordings of Langkawi and two meetings with dolphins |
 | `find_calls.py` | version 1 |
 | `weights/ear_april.pt` | hears tones. Trained on synthetic calls in April sea noise, no marks |
 | `weights/names_april.npz` | the same decision in version 1, from the April marks only |
@@ -52,6 +54,18 @@ Folder: [`improvements/dugong_reviews/20261212_signal_machine/`](../improvements
 | `june.py`, `results/june_exam.json` | the June test, settings frozen before its marks were read |
 | `results/review/` | your verdicts on 14 April 05:00 |
 | `artifacts/heard/*/table.pkl` [local] | every sound heard, with its line and measurements |
+
+How a version of the naming step is taught and checked, all in [`20261227_progress_review/scripts/`](../improvements/dugong_reviews/20261227_progress_review/scripts/):
+
+| File | What it does |
+|---|---|
+| `recipe.py`, `teach.py` | what versions 2 and 3 are taught with, and teaching them with every date and place held out |
+| `more_places.py` | hears all 138 recordings from places and trips without dugongs, and counts what each version lists there |
+| `beside_site.py` | adds the measurement of `beside.py` to the sounds of April and June, which were heard before it existed |
+| `versions.py` | puts a version together and tests that the tool itself gives the measured numbers |
+| `scorecard.py` | all checks of two versions side by side, at the same share of April's marks found |
+| `how_loud.py`, `among_dolphins.py`, `high_runs.py`, `scrambled.py` | the checks with known calls added, and with every tone destroyed |
+| `rebuild.py` | makes every file that is not in git again |
 
 ## Research folders, oldest first
 
@@ -74,7 +88,7 @@ All under `improvements/`. "Best 1,233" is the common yardstick: how many of Apr
 | 26 Dec | [`dugong_reviews/20261226_owner_audit`](../improvements/dugong_reviews/20261226_owner_audit/REPORT.md) | What do your 1,009 ratings say? | Short list 91% clear calls, weak end 52 to 55% | the ratings |
 | 26 Dec | [`dugong_reviews/20261226_multiresolution`](../improvements/dugong_reviews/20261226_multiresolution/REPORT.md) | Do shorter windows find the missed chirps? | 3 more matches | nothing |
 | 27 Dec | [`dugong_reviews/20261227_call_evidence`](../improvements/dugong_reviews/20261227_call_evidence/REPORT.md) | Report only the audible part of a line? | Tighter boxes around the same calls | an optional reporting layer |
-| 27 Dec | [`dugong_reviews/20261227_progress_review`](../improvements/dugong_reviews/20261227_progress_review/REVIEW.md) | Where do we stand? | Review and plan. Your verdicts on June: 61% real. Version 2 of the tool | start here |
+| 27 Dec | [`dugong_reviews/20261227_progress_review`](../improvements/dugong_reviews/20261227_progress_review/REVIEW.md) | Where do we stand? | Review and plan. Your verdicts on June: 61% real. Versions 2 and 3 of the tool | start here |
 
 ## Data that several folders need
 
