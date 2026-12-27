@@ -2,6 +2,24 @@
 
 Newest entry first. The steps are those of [PLAN.md](PLAN.md), the evidence is in [REVIEW.md](REVIEW.md).
 
+## 28 December, 04:45: all recordings of the drive are heard, and most false dugongs are people
+
+138 recordings from places and trips without dugongs, 110 hours, are ready for teaching version 3. Version 2 on them, mostly material it never heard:
+
+| Where | Hours | Listed as dugongs | What they are |
+|---|---:|---:|---|
+| Two trips with net alarms (pingers) near dolphins | 8.8 | 3,016 | people talking on the boat |
+| Porpoise trips and "no animals" | 2.5 | 161 | people talking |
+| Langkawi and Datai | 82.2 | 715 | about 40% people putting the recorder in, most others fish |
+| Irrawaddy dolphins | 1.3 | 336 | their whistles |
+| Humpback dolphins, eight dates | 15.3 | 580 | whistles, and people talking |
+
+I looked at pictures of random entries. Voices show as stacks of lines 100 to 400 Hz apart. The Langkawi choruses are short grunts of fish, also with closely spaced lines. Dugongs and dolphins make single lines.
+
+**Decided:** the tool gets one more measurement, "what sounds beside the line at the same moment". Teaching with the new recordings alone halved the false entries at Langkawi, but left most voices in, because nothing the tool measured so far describes a voice. No annotation is needed for this. In a first test 57% of the voices and 30 to 37% of the fish are above 95% of your marked calls.
+
+One pinger recording is stored twice (H8 and H9, 24 May 2024, 14:01:43). I count it once.
+
 ## 28 December, 04:15: version 2 is finished (step 5)
 
 Dolphins are now listed as a type of their own, sounds that could be either as "dolphin or dugong?", and runs of high calls are back. Your four conditions are met:

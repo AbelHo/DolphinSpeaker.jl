@@ -13,21 +13,35 @@ from common import *
 
 ACOUSTICS = recordings().parents[1]
 HUMPBACK, IRRAWADDY = ACOUSTICS / "Aquafeeler - towed" / "Indo-Pacific humpback dolphin", ACOUSTICS / "Aquafeeler - towed" / "Irrawaddy dolphin"
-# place or meeting: folder. "Dolphin": a boat with a towed recorder, following dolphins
+PINGER, SOUNDTRAP = ACOUSTICS / "Hydromoth - PAM" / "Pinger data", ACOUSTICS / "SoundTrap - PAM & towed"
+# place or meeting: folder. "Dolphin": a boat with a towed recorder, following dolphins. "Pinger": net alarms tried out near dolphins. The pings are far above
+# what the tool hears, but people talk on the boat for hours
 MORE = {"NoAnimals2025": ACOUSTICS / "No animals files",
         "Dolphin20200209": HUMPBACK / "09022020", "Dolphin20220316": HUMPBACK / "16032022", "Dolphin20220618": HUMPBACK / "18062022", "Dolphin20230207": HUMPBACK / "07022023",
         "Dolphin20230210": HUMPBACK / "10022023", "Dolphin20230603": HUMPBACK / "03062023", "Irrawaddy20230707": IRRAWADDY / "07072023 - Ob1", "Irrawaddy20230819": IRRAWADDY / "19082023 - Ob3",
         "LGK2023": ACOUSTICS / "Hydromoth - PAM" / "Feb 2023 - LGK", "LGK2025": ACOUSTICS / "Hydromoth - PAM" / "Hydromoth 2025-LGK", "LGK2021": ACOUSTICS / "Hydromoth - PAM" / "Oct 2021 - LGK",
-        "Datai2024": ACOUSTICS / "SoundTrap - PAM & towed" / "PAM", "Porpoise2025": ACOUSTICS / "SoundTrap - PAM & towed" / "Porpoise clicks", "Pinger": ACOUSTICS / "Hydromoth - PAM" / "Pinger data"}
+        "Datai2024": SOUNDTRAP / "PAM", "Porpoise2025": SOUNDTRAP / "Porpoise clicks",
+        "Sc1": SOUNDTRAP / "Indo-Pacific humpback dolphins" / "22052024 - Sc1", "Sc6": SOUNDTRAP / "Indo-Pacific humpback dolphins" / "14052024 - Sc6", "Pinger20240524": PINGER / "24052024", "Pinger20250320": PINGER / "20032025"}
 OUT = WORK / "more"
 
 
+def middle(p):
+    """One megabyte from the middle of a file."""
+    with p.open("rb") as f:
+        f.seek(p.stat().st_size // 2)
+        return f.read(2 ** 20)
+
+
 def every(start=""):
-    """(kept file, recording) of every full recording, in a fixed order."""
+    """(kept file, recording) of every full recording, in a fixed order. One that was also copied into a second folder counts once."""
+    seen = defaultdict(list)
     for tag, folder in MORE.items():
         if tag.startswith(start):
             for p in sorted(p for p in folder.rglob("*") if p.suffix.lower() in (".flac", ".wav") and not p.name.startswith("sel.")):
-                yield OUT / f"{tag}__{'_'.join(p.relative_to(folder).with_suffix('').parts)}.npz", p
+                like = seen[p.name, p.stat().st_size]
+                if not any(middle(p) == middle(q) for q in like):
+                    yield OUT / f"{tag}__{'_'.join(p.relative_to(folder).with_suffix('').parts)}.npz", p
+                like.append(p)
 
 
 def heard(part, parts, start=""):
