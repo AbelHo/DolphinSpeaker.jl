@@ -30,3 +30,7 @@ src/clicker_calibration/calibrations/registry_backups
 docs/error.log
 docs/error.log
 .CondaPkg/meta
+
+# agent task notes, reports and one-off scripts, kept locally only
+/improvements/runner_skip_done/
+/improvements/gopro_b_sync_20261214/
