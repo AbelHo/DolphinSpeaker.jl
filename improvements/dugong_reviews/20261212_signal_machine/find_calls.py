@@ -64,9 +64,13 @@ def pieces(path, channel, minutes):
             at += 1
 
 
-def listen(net, front, path, channel, minutes, batch):
-    """Every voice in one recording with its description, as plain arrays. Also the length in seconds."""
+def listen(net, front, path, channel, minutes, batch, lines=False):
+    """Every voice in one recording with its description, as plain arrays. Also the length in seconds.
+
+    lines: also the pitch of every voice over time. Voice i owns frame[at[i]:at[i + 1]] and freq[at[i]:at[i + 1]].
+    """
     events, feats, seconds = [], [], 0.0
+    frame, freq = [], []
     for offset, x, lo, hi in pieces(path, channel, minutes):
         seconds = offset + len(x) / ear.SR
         w = ear.whitened(x)
@@ -76,10 +80,15 @@ def listen(net, front, path, channel, minutes, batch):
             if lo <= mid < hi:
                 feats.append(describe.features(e, env))
                 events.append(dict(start=offset + e["start"], end=offset + e["end"], low=e["low"], high=e["high"]))
+                if lines:
+                    frame.append(e["frame"] + round(offset * ear.SR / ear.HOP))
+                    freq.append(e["freq"])
         del w
         torch.cuda.empty_cache()
     feats = np.array(feats, np.float32).reshape(-1, len(describe.NAMES))
     out = {k: np.array([e[k] for e in events]) for k in ("start", "end", "low", "high")}
+    if lines:
+        out |= dict(at=np.cumsum([0, *map(len, frame)]), frame=np.concatenate([np.zeros(0, np.int64), *frame]), freq=np.concatenate([np.zeros(0, np.float32), *freq]))
     return dict(out, x=feats, near=T.setting(events, feats), seconds=seconds)
 
 

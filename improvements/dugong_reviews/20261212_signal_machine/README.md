@@ -2,6 +2,16 @@
 
 **Recommendation: replace the box-proposal detectors with this one.** It learns to hear voices from synthetic calls mixed into unlabelled sea noise, so it needs no annotation to detect. A handful of existing marks then tells it which voices are dugongs. On April dates its naming step never saw, it finds 93% of annotated chirps and 94% of annotated trills at 28 detections per hour. The earlier detectors needed about 1,900 per hour for 90%.
 
+> **Update, 27 December 2026.** Use version 2, `find_calls2.py` ([manual](USAGE.md)). Abel has now judged both months by ear, and that replaces the AI reader's precision figures below:
+>
+> | A sound he was unsure about counts half | April | June |
+> |---|---:|---:|
+> | Real calls in the default list, version 1 | 84% (sure ones only: 78%) | 60% (47%) |
+> | Real calls in the default list, version 2 | 86% (82%) | 65% (51%) |
+> | Marked chirps and trills found, version 2 | 91% and 91% | 93% and 97% |
+>
+> The recall goal is met in both months, the precision goal only in April. [Review](../20261227_progress_review/REVIEW.md)
+
 **June, the independent exam.** Settings were frozen and committed before its labels were read, and the ear was trained on April noise only. The setting worth 24 detections per hour in April gave 923 detections (11 per hour) over 82 hours:
 
 | June, 123 chirps and 63 trills | Detections | Matched at IoU ≥ 0.30 | Found |
@@ -11,7 +21,7 @@
 | **This detector, frozen setting** | **923** | **108 + 49** | **115 + 61 (93% and 97%)** |
 | This detector, best 599 | 599 | 103 + 47 | 108 + 58 |
 
-The recall goal is met on independent data. The precision goal is not: a blind audit (one AI reader) rates 64% of the 923 clear calls (58–71%), or 75% with possible ones. Most of the shortfall is people talking while the recorder was deployed for ten minutes and later retrieved. Dropping those two stretches removes no annotated call and gives an estimated 80% clear (91% with possible ones) at 9.3 per hour. That fix was found after seeing June, so new recordings must confirm it. [Exam](results/june_exam.json), [frozen settings](results/june_frozen.json), [audit](results/blind_june/precision.json), [after the fact](results/june_posthoc.json)
+The recall goal is met on independent data. The precision goal is not. A blind audit by an AI reader, since replaced by Abel's own verdicts, rated 64% of the 923 clear calls (58–71%), or 75% with possible ones. Most of the shortfall is people talking while the recorder was deployed for ten minutes and later retrieved. Dropping those two stretches removes no annotated call and gives an estimated 80% clear (91% with possible ones) at 9.3 per hour. Abel's verdicts did not confirm that: 61% without those stretches. [Exam](results/june_exam.json), [frozen settings](results/june_frozen.json), [audit](results/blind_june/precision.json), [after the fact](results/june_posthoc.json)
 
 ![What the recorder heard and what the ear hears](results/figures/listening.png)
 
@@ -27,7 +37,7 @@ The goal is above 90% recall for each type and above 80% precision at one settin
 
 - **Found** means matched one-to-one at temporal IoU ≥ 0.30, or at least half traversed by a heard contour inside the annotated band. The second clause is new. It matters for trills, because the annotator often boxed only the loud stretches of one continuous call. By IoU alone, everything the ear hears covers 770 of 834 chirps and 193 of 240 trills.
 - **Clear calls** comes from a blind audit of 200 spectrogram close-ups with hidden controls. The reader was an AI, not a dugong expert. It called 23 of 25 annotated controls and 2 of 35 scrambled-noise controls clear. Detections touching an annotation count as calls.
-- **A person has since vetted one recording.** April 14 05:00 had no annotation. Of the 119 detections there at 28 per hour, Abel confirmed 114 as calls of the right type, was unsure about 5 and rejected none. The same calls show that the AI reader misses many faint ones, so the table understates precision. Corrected for that, it would be about 90% at 20 and 28 per hour (86–98% at 28). This rests on a single calling bout. [Verdicts](results/review/), [calibration](results/blind_calibration/calibration.json)
+- **A person has since vetted one recording.** April 14 05:00 had no annotation. Of the 119 detections there at 28 per hour, Abel confirmed 114 as calls of the right type, was unsure about 5 and rejected none. The same calls show that the AI reader misses many faint ones, so the table understates precision. Corrected for that, it seemed to be about 90% at 20 and 28 per hour. That rested on a single calling bout, and his later ratings of eight days do not support it (see the update above). [Verdicts](results/review/), [calibration](results/blind_calibration/calibration.json)
 - The settings were developed on April. Only the naming step was held out by date.
 
 ![Operating points](results/figures/operating_point.png)
@@ -81,13 +91,15 @@ Matched chirp filters plus dynamic programming, scored as a likelihood ratio, wi
 
 ## What I would do next
 
-1. **Have a person check about 60 unannotated detections drawn at random from many recordings.** One vetted bout cannot stand for all. That would settle precision and repair the benchmark for every future method.
+Written on 13 December. The current plan is [PLAN.md](../20261227_progress_review/PLAN.md).
+
+1. **Have a person check about 60 unannotated detections drawn at random from many recordings.** Done by Abel on 18 December (April) and 27 December (June). `find_calls2.py test` draws such a set for any deployment.
 2. **Qualify on new recordings.** Both months are now used. Annotate a few fresh, randomly chosen hours in full, without showing the detector's output.
 3. **Extend the dream** to pulsed and noisy calls, and to clicks, if the aim is every sound and not only tonal ones.
 
 ## Known weak spots
 
-- One call can be listed twice: as a harmonic at twice the frequency (5 pairs among the 119 vetted detections) or split by a click (2 pairs). To be merged.
+- One call can be listed twice: as a harmonic at twice the frequency (5 pairs among the 119 vetted detections) or split by a click (2 pairs). Joined in version 2.
 - A few calls in the vetted minutes were not detected.
 - Found at 28 per hour: 34 of 47 calls above 8 kHz, 85 of 106 marked faint, and 58 of 78 on April 9. [By group](results/strata_heard_june_b2_28.json)
 - Using neighbouring calls helps overall but costs isolated calls on short lists (42 against 58 of 88 at 10 per hour). At 28 per hour the cost is 78 against 82.
@@ -97,8 +109,8 @@ Matched chirp filters plus dynamic programming, scored as a likelihood ratio, wi
 
 ```bash
 pip install -r requirements.txt
-python find_calls.py check
-python find_calls.py run MY_RECORDINGS MY_RESULTS
+python find_calls2.py check
+python find_calls2.py run "MY_RECORDINGS" "MY_RESULTS"
 ```
 
 This writes one Raven table per recording and a list of all calls. [USAGE.md](USAGE.md) explains the settings, the results and what to do when something goes wrong. The weights are in [`weights/`](weights/), so nothing else is needed. Long steps should go through [`job.py`](job.py), which runs them outside the terminal with a memory cap and records failures in `docs/error.log`.
@@ -110,5 +122,7 @@ This writes one Raven table per recording and a list of all calls. [USAGE.md](US
 | Score April | `python evaluate.py heard/NAME`, `python strata.py heard/NAME 28` |
 | Audit by eye | `python audit.py draw heard/NAME results/blindN`, then `count` |
 | June exam | `python june.py freeze ...`, commit, `python june.py test` |
+| Version 2: naming model and acceptance | `scripts/teach.py` and `scripts/version2.py` in [20261227_progress_review](../20261227_progress_review/HANDOFF.md) |
+| The counting rules | `python test_one_call.py` |
 
 Scans and tables are in `artifacts/`, which is not tracked. The final weights are in `weights/`, which is. [DEVELOPMENT.md](DEVELOPMENT.md) tells how it was built, everything that was tried and how to train it again. Findings worth keeping are in [learnings.md](learnings.md).

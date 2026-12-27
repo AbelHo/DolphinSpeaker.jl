@@ -1,5 +1,10 @@
 # HydroMoth dugong chirp / trill tonal detector preset
 
+> **To find dugong calls, use the newer detector instead:** [USAGE.md](../improvements/dugong_reviews/20261212_signal_machine/USAGE.md)
+> of `find_calls2.py` (December 2026). In June it found 93% of the marked chirps and 97% of the trills in 737 entries. The
+> preset below is the first tone detector, from November, and finds far less. All dugong work is listed in the
+> [research map](dugong_research_map.md).
+
 `set_device__hydromoth_dugong` configures candidate tonal-frame detection
 for **chirps and trills** in HydroMoth audio. Whistles are **not a target**
 of this revision. Frequency filtering alone cannot exclude all whistles

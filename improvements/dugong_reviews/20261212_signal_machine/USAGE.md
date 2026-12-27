@@ -1,6 +1,8 @@
 # Find dugong calls in your recordings
 
-Give it a folder of recordings. It gives back one Raven table per recording with every chirp and trill it found. Nothing leaves your computer.
+Give it a folder of recordings. It gives back one Raven table per recording with the chirps and trills it found, and a chance in percent for each. Nothing leaves your computer.
+
+This is version 2, from 27 December 2026. Version 1 still works: replace `find_calls2.py` by `find_calls.py`. [What changed](#what-changed-in-version-2)
 
 ## Set up, once
 
@@ -8,18 +10,18 @@ You need Python 3.10 or newer. Open a terminal in this folder and run:
 
 ```bash
 pip install -r requirements.txt
-python find_calls.py check
+python find_calls2.py check
 ```
 
-`check` runs a 32-second example and should end with `OK. Everything works.` An NVIDIA graphics card is used if there is one. A 50-minute recording then takes about 5 seconds. Without one it takes about 8 minutes.
+`check` draws twenty calls with the computer, looks for them, and should end with `OK. Everything works.` An NVIDIA graphics card is used if there is one. A 50-minute recording then takes about 5 seconds. Without one it takes about 8 minutes.
 
 ## Find calls
 
 ```bash
-python find_calls.py run  MY_RECORDINGS  MY_RESULTS
+python find_calls2.py run "MY_RECORDINGS" "MY_RESULTS"
 ```
 
-`MY_RECORDINGS` is a folder, searched with its subfolders, or a single `.wav` or `.flac` file. Any sample rate works. The calls lie between about 0.6 and 14 kHz, so use recordings made at 32 kHz or more.
+`MY_RECORDINGS` is a folder, searched with its subfolders, or a single `.wav` or `.flac` file. Any sample rate works. The calls lie between about 0.6 and 14 kHz, so use recordings made at 32 kHz or more. Keep the quotes if a name contains spaces.
 
 `MY_RESULTS` then holds:
 
@@ -27,24 +29,42 @@ python find_calls.py run  MY_RECORDINGS  MY_RESULTS
 |---|---|
 | `NAME.Table.1.selections.txt` | Raven table for `NAME.wav` or `NAME.flac` |
 | `calls.csv` | all calls from all recordings in one list |
-| `summary.csv` | chirps, trills and calls per hour for each recording |
+| `summary.csv` | per recording: chirps, trills, how many of them are probably real, and seconds of calling |
 | `heard/` | what the detector heard. Keep it: it makes the next run fast |
 
-You can stop and start again at any time. Finished recordings are not repeated.
+You can stop and start again at any time. Finished recordings are not repeated. Use a new results folder for each set of recordings.
 
 ### Choose how careful it should be
 
 ```bash
-python find_calls.py run  MY_RECORDINGS  MY_RESULTS  --setting clean
+python find_calls2.py run "MY_RECORDINGS" "MY_RESULTS" --setting clean
 ```
 
-| Setting | When to use it | June test: calls found | Detections per hour |
-|---|---|---|---:|
-| `clean` | a short list that is almost all calls | 68% of chirps, 60% of trills | 3 |
-| `balanced` (default) | normal use | 93% of chirps, 97% of trills | 11 |
-| `complete` | missing a call is worse than checking extra ones | 95% of chirps, 98% of trills | 23 |
+| Setting | When to use it | Marked calls found in June | Listed per hour in June | Really calls: April / June |
+|---|---|---|---:|---|
+| `clean` | a short list to work with directly | 77% of chirps, 67% of trills | 3 | 97% / 84% |
+| `balanced` (default) | normal use | 93% of chirps, 97% of trills | 9 | 86% / 65% |
+| `complete` | missing a call is worse than checking extra ones | 94% of chirps, 98% of trills | 16 | not measured |
 
-June was recorded two months after the calls the detector learned its names from. Changing the setting on the same results takes seconds, because it does not listen again. The `Score` column ranks the calls: sort by it and check the lowest ones first.
+"Really calls" is by Abel's ear, and a sound he was unsure about counts half. `--chance 70` lists everything with a chance of at least 70% instead. Trying another setting on the same results takes seconds.
+
+### What the chance means
+
+It is the average of two months that Abel judged by ear. The same score meant more in April than in June: of the sounds with 80%, about 93% were real in April and about 67% in June. So use it to sort, and measure the true share for each new deployment.
+
+## Measure it on a new deployment, in about 20 minutes
+
+```bash
+python find_calls2.py test "MY_RECORDINGS" "MY_RESULTS"
+```
+
+This draws 52 random sounds from the list and 7 moments where nothing was heard. They come mixed in one sound file of about seven minutes with a Raven table, in `MY_RESULTS/listening_test/`. Write `chirp`, `trill`, `no` or `?` in the Notes column, save, and then:
+
+```bash
+python find_calls2.py count "MY_RESULTS"
+```
+
+It prints the share of real calls with its uncertainty. Do not open the key in that folder before you are done. If you saved the table under another name, add its path at the end.
 
 ## Look at the result in Raven
 
@@ -54,20 +74,29 @@ June was recorded two months after the calls the detector learned its names from
 
 The `Notes` column is empty for your own remarks.
 
+## How calls are counted
+
+- **One heard line is one call.** Harmonics belong to their call.
+- **A pause of up to half a second does not split a trill**, because snaps often mask part of it.
+- **Two lines at different pitches at the same time are two animals.**
+
+`seconds_of_calling` in `summary.csv` does not depend on these rules. Use it when you compare calling activity.
+
 ## What to expect
 
-- **People are voices too.** Talking and handling noise while the recorder goes in or comes out of the water gives false calls. Skip those minutes, or delete them in the table.
-- **One call can appear twice.** A strong harmonic at twice the frequency may be listed as its own call, and a chirp crossed by a loud click may be split in two. Merging them is planned.
-- **A few faint calls are missed**, mostly weak chirps and calls above 8 kHz.
+- **People are voices too.** Talking and handling noise while the recorder goes in or comes out of the water gives false calls. Leave those minutes out.
+- **Read the warning at the end of a run.** It names recordings in which almost everything was listed only because similar sounds are near it. That was typical of people talking, machine tones and grunting fish.
+- **Dolphins and other tonal animals** are heard too, and their whistles end up in the list, often with a high chance. Do not use the tool unchecked where dolphins whistle.
+- **Weak single calls are often left out**, even when they were heard. In a run of calls they are kept.
 - **Only tonal calls.** It does not find clicks, pulses, barks or grunts.
-- **Other tonal animals** such as dolphins are heard too, and their whistles can end up in the list. It has been tested on one site.
+- It has been tested on one site.
 
 ## Long runs
 
 For many hours of sound, use the runner. It keeps going after you close the terminal, limits memory, and writes errors to `docs/error.log`. It needs Linux with systemd.
 
 ```bash
-python job.py start my_run --memory 16 -- python find_calls.py run MY_RECORDINGS MY_RESULTS
+python job.py start my_run --memory 16 -- python find_calls2.py run "MY_RECORDINGS" "MY_RESULTS"
 python job.py list
 ```
 
@@ -82,14 +111,28 @@ python job.py list
 | `NOT OK` from `check` | install the package versions noted in `requirements.txt` |
 | results look odd on a stereo file | the first channel is used. Choose another with `--channel 2` |
 
+## What changed in version 2
+
+| | Version 1 | Version 2 |
+|---|---|---|
+| One call listed twice | about one entry in nine | joined into one entry |
+| Almost level machine tones | listed as trills | left out |
+| What is not a dugong | learned only from what nobody had marked | learned also from Langkawi, where there are none |
+| How sure is it | a raw score | a chance in percent |
+| June list | 923 entries, 60% real | 737 entries, 65% real. One marked chirp fewer, which version 1 had matched by accident |
+| Self-check | needs a recording that is not in git | draws its own calls |
+
+The hearing itself is the same. [How each step was measured](../20261227_progress_review/REVIEW.md)
+
 ## What is in `weights/`
 
 | File | What it is |
 |---|---|
 | `ear_april.pt` | **the detector.** Trained on synthetic calls mixed into April background sound. No annotation was used |
-| `names_april.npz` | **decides which voices are dugongs**, and chirp or trill. Learned from 1,041 annotated April calls |
-| `ear_june.pt` | the same detector trained on June background sound. It gave the April results and the dolphin test |
+| `names_v2.npz` | **decides which voices are dugongs** in version 2, chirp or trill, and the chance. Learned from 1,041 annotated April calls and from 12 recordings made at Langkawi |
+| `names_april.npz` | the same for version 1, learned from April only |
+| `ear_june.pt` | the detector trained on June background sound. It gave the April results and the dolphin test in README.md |
 | `contours_april.npz`, `contours_june.npz` | call shapes heard without labels, mixed into the synthetic calls. Needed only to train again |
 | `SHA256SUMS` | checksums, verified by `check` |
 
-How it works, how well, and where it is weak: [README.md](README.md). To train an ear on background sound from another place, see [`train.py`](train.py). No annotation is needed for that step.
+How it works and where it is weak: [README.md](README.md). To train an ear on background sound from another place, see [`train.py`](train.py). No annotation is needed for that step.
