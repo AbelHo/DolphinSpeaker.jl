@@ -83,6 +83,9 @@ after one of these changed (e.g. with `--sync-refit`), run without `--skip-done`
 - **Before 2023-10-06 no calibration is valid.** Those recordings fail unless `--force-calibration` is given; the directions
   can then be wrong, and the results record that it was forced.
 
+**No sound for a device.** A device folder with videos but no recorder files is not analysed: the runner shows a warning,
+writes it to `error.log` in the results folder and goes on with the other recordings. This does not count as a failure.
+
 GoPro recorder files follow each other without a gap, so there a damaged file between two good ones stops that recording:
 leaving it out would put all later sound on the wrong video frames.
 

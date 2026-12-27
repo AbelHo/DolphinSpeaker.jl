@@ -9,6 +9,7 @@
 
 const VIDEO_EXTENSIONS = (".mkv", ".mp4", ".mov", ".avi")
 const RECORDER_EXTENSIONS = (".mat", ".wav", ".flac", ".aif", ".aiff", ".ogg", ".mp3")
+const NO_RECORDER_FILES = "videos but no recorder files"
 const DEFAULT_SKIP_LIST = normpath(joinpath(@__DIR__, "..", "config", "skip_recordings.txt"))
 
 """The skip list in use; `SKIP_LIST[] = path` changes it for the session."""
@@ -95,7 +96,7 @@ end
     find_recordings(root; skip=load_skip_list()) -> (; recordings, left_out)
 
 Every recording in `root` and its subfolders, at any depth, and what was left out as `path => reason`: names in the skip
-list, and folders whose recorder files have no video next to them.
+list, folders whose recorder files have no video next to them, and device folders whose videos have no recorder files.
 """
 function find_recordings(root; skip=load_skip_list())
     recordings = Recording[]; left_out = Pair{String,String}[]
@@ -119,6 +120,8 @@ function find_recordings(root; skip=load_skip_list())
             setdiff!(subfolders, parts)
         elseif !isempty(sounds)
             push!(left_out, folder => "recorder files but no video")
+        elseif !isempty(videos) && device_of(folder, videos) !== :New      # not the folders of drones and other cameras
+            push!(left_out, folder => NO_RECORDER_FILES)
         end
         foreach(scan, subfolders)
     end

@@ -69,6 +69,9 @@ const GOPRO = ["GH012176.MP4", "GH022176.MP4", "261223_001_0001.WAV"]
         root = make_files(mktempdir(), "s/Old_device/" .* OLD[2:3]..., "s/Drone/DJI_0027.MP4")
         r = find_recordings(root)
         @test isempty(r.recordings) && r.left_out == [joinpath(root, "s/Old_device") => "recorder files but no video"]
+        root = make_files(mktempdir(), joinpath.("New_device/A", GOPRO)..., joinpath.("New_device/B", GOPRO[1:2])...)
+        @test found(root) == Dict("New_device/A" => :A)
+        @test find_recordings(root).left_out == [joinpath(root, "New_device/B") => "videos but no recorder files"]
     end
 
     @testset "results folders" begin
@@ -167,5 +170,16 @@ const GOPRO = ["GH012176.MP4", "GH022176.MP4", "261223_001_0001.WAV"]
         quiet(args) = redirect_stdio(() -> main(args); stdout=devnull, stderr=devnull)
         @test quiet([root, out, "--dry-run"]) == 0 && !ispath(out)                    # a dry run writes nothing
         @test quiet([root, out, "--dry-run", "--only=A"]) == 2 && quiet(["--help"]) == 0 && quiet([root]) == 2
+    end
+
+    @testset "a device without sound: warning and error log, no failure" begin
+        root = make_files(mktempdir(), joinpath.("New_device/B", GOPRO[1:2])...)
+        out = joinpath(mktempdir(), "results"); log = joinpath(out, "error.log")
+        run(args...) = redirect_stdout(() -> main([root, out, args...]), devnull)
+        withenv("CLICKER_ERROR_LOG" => nothing) do
+            @test run("--dry-run") == 0 && !ispath(out)
+            @test (@test_logs (:warn, r"no recorder files.*New_device/B") run()) == 0
+            @test occursin("no recorder files: " * joinpath(root, "New_device/B"), read(log, String))
+        end
     end
 end

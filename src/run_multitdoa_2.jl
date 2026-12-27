@@ -593,7 +593,8 @@ function _mt2_sync(vidlist, audlist, results_dir, rig; refit, sync_spec, allow_c
     delays = 0.0
     if get(info, "status", "") != "valid"
         msg = get(info, "message", "The recorder and the camera could not be lined up (sync status $(get(info, "status", "?")): $(get(info, "error", ""))). " *
-            "What to do: check that the video has sound and that the recorder ran while the camera was filming.")
+            "What to do: check that the video has sound, that the recorder ran while the camera was filming, and that the " *
+            "recorder files are this camera's own and not copied from the other rig.")
         allow_constant_fallback || error(msg)
         push!(warnings, "sync failed; the constant delay is used as requested: " * msg)
         delays = first(find_vid_vs_audio_syncdiff_timesegment(vidlist[1], audlist[1]; flag_verbose=false, flag_return_conf=true,

@@ -220,15 +220,25 @@ function print_result(result)
     end
 end
 
+"""Warn about each device folder that has videos but no sound, and note it in the error log. The other recordings run."""
+function warn_no_sound(left_out, log)
+    for (folder, reason) in left_out
+        reason == NO_RECORDER_FILES || continue
+        @warn "Not analysed, $reason: $folder"
+        mkpath(dirname(log))
+        open(io -> println(io, "[", Libc.strftime("%Y-%m-%dT%H:%M:%S", time()), "] WARNING not analysed, ", reason, ": ", folder), log, "a")
+    end
+end
+
 function main(args)
     any(in(("-h", "--help")), args) && (print(RUNNER_USAGE); return 0)
-    local recordings, results, left_out, options
+    local recordings, results, left_out, options, output
     try
         (input, output), options = parse_runner_args(args)
         haskey(options, "skip-list") && (SKIP_LIST[] = abspath(options["skip-list"]))
         devices = haskey(options, "only") ? parse_devices(options["only"]) : RUNNER_DEVICES
         recordings, results, left_out = plan_runs(input, output; devices, mirror=haskey(options, "mirror"))
-        isempty(recordings) && throw(ArgumentError("No recording was found in $input"))
+        isempty(recordings) && !any(==(NO_RECORDER_FILES) ∘ last, left_out) && throw(ArgumentError("No recording was found in $input"))
         get!(ENV, "CLICKER_ERROR_LOG", joinpath(plain_path(output), "error.log"))      # read when the code is loaded
     catch err
         err isa ArgumentError || rethrow()
@@ -251,6 +261,7 @@ function main(args)
         return 0
     end
 
+    warn_no_sound(left_out, joinpath(plain_path(output), "error.log"))
     failed = Pair{String,String}[]
     if !isempty(todo)
         load_pipeline()

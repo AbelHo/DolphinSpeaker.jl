@@ -349,7 +349,7 @@ Check each step:
 
 | Message or sign | Meaning | What to do |
 |---|---|---|
-| `insufficient_anchors` (A, B) | the camera sound could not be matched to the recorder | check that the camera has sound and that both files are from the same session |
+| `insufficient_anchors` (A, B) | the camera sound could not be matched to the recorder | check that the camera has sound, and that the recorder files are from this session and this rig, not copied from the other one |
 | `start sync burst was not found` (old device) | the tone is missing on one side | nothing if the camera did not record it; otherwise mark a clap ([calibrate_rig_sync.md](calibrate_rig_sync.md)) |
 | `not lined up with ...` in `file_errors` | one old-device recording was left out | the others are fine |
 | old-device video and sound do not belong together | file names without a date and time are paired in order | give correct names to **copies**, never rename the originals |
