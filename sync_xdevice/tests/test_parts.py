@@ -8,7 +8,9 @@ from conftest import F0, RATE, World, write_mat, write_wav
 from sync_xdevice import lighter, machine
 from sync_xdevice.curves import count, loudness
 from sync_xdevice.match import Curves, accepted, accepted_near_hint, link, rough_start
-from sync_xdevice.session import common_drift
+from sync_xdevice.measure import Measured
+from sync_xdevice.recordings import Recording
+from sync_xdevice.session import common_drift, place_gopro
 from sync_xdevice.sound import Sound, Unreadable
 
 
@@ -125,6 +127,17 @@ def test_pairs():
     assert not lighter.pairs(mine, [p(75, 17610, 13, 15)])                        # another length
     assert not lighter.pairs(mine, [p(75, 16100, 13, 14.2)])                      # another pitch
     assert lighter.alone(mine[1:], theirs[1:]) is None                            # too faint to decide alone
+
+
+def test_lighter_and_sound_disagree(pool):
+    """One of the two is wrong and nobody knows which: check, and the uncertainty is not known."""
+    a, b = curves_of(pool, 0, 200, seed=1), curves_of(pool, 30, 100, seed=2)
+    press = lambda t: lighter.Press("start", 70, 17600, t, t + 1.2, np.ones(2000))
+    place = lambda mine: place_gopro((Recording("B", "B", ["b.wav"]), Measured(None, None, [press(mine)]), b), [(a, 0.0, [press(50.0)])])[0]
+    agree, other = place(20.0), place(25.0)
+    assert (agree.verdict, agree.source, agree.uncertainty) == ("ok", "sound+lighter", 0.01)
+    assert (other.verdict, other.source, other.uncertainty) == ("check", "sound", None) and "DISAGREES" in other.evidence
+    assert other.start == pytest.approx(30, abs=0.003)
 
 
 def test_shifted_keeps_time_and_phase():

@@ -52,9 +52,11 @@ class Reference:
         self.squares = np.cumsum(np.pad(r * r, ((0, 0), (1, 0))), 1)
 
     def match(self, o):
-        """How well `o` fits at every position: a correlation between -1 and 1."""
+        """How well `o` fits at every position: a correlation between -1 and 1. All 0 when `o` is digital silence."""
         n, m = o.shape[1], self.r.shape[1]
         o = o - o.mean(1, keepdims=True)
+        if not np.sum(o * o) > 1e-9:
+            return np.zeros(m - n + 1)
         product = irfft((self.fft * np.conj(rfft(o, self.size, axis=1))).sum(0), self.size)[:m - n + 1]
         s = self.sums[:, n:] - self.sums[:, :-n]
         energy = (self.squares[:, n:] - self.squares[:, :-n] - s * s / n).sum(0)
@@ -130,6 +132,8 @@ def link(recording, references, guess, reach=20.0, window=20.0, step=20.0):
                 continue
             stretch = np.pad(r[:, max(0, lo):min(hi, r.shape[1])], ((0, 0), (before, after)))
             q = Reference(stretch, n).match(o[:, a:a + n])
+            if not q.any():                                             # silence has no vote
+                continue
             added += q / (np.std(q) or 1.0)
             lags.append((lo + _peak(q, int(np.argmax(q))) - a) / RATE + shift)
             times.append((a + n / 2) / RATE)

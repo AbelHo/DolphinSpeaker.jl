@@ -94,7 +94,9 @@ def place_gopro(item, known):
             note = f"{k}; lighter agrees ({len(same)} press{'es' if len(same) > 1 else ''}, {away:+.0f} ms)"
             return result(start, drift, "ok", "sound+lighter", note), [p[3] for p in same], True
         if alone:
-            return (result(start, drift, "check", "sound", f"{k}; lighter DISAGREES ({alone[0]:.3f} s)"), [alone[3]], False)
+            p = result(start, drift, "check", "sound", f"{k}; lighter DISAGREES ({alone[0]:.3f} s)")
+            p.uncertainty = None                            # one of the two is wrong, and nobody knows which
+            return p, [alone[3]], False
         return result(start, drift, "ok", "sound", f"{k}; lighter not used"), [], False
     if alone and k and abs(alone[0] - k.added) < 0.05:
         note = f"lighter and sound agree ({1000 * (k.added - alone[0]):+.0f} ms), each found on its own; {k}"

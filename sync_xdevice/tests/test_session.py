@@ -6,7 +6,7 @@ import os
 
 import numpy as np
 import pytest
-from conftest import OLD, START_B, World, listing, touch, write_wav
+from conftest import OLD, RATE, START_B, World, listing, touch, write_wav
 
 import sync_xdevice
 from sync_xdevice import OneRig, cli, measure, sync_session, table
@@ -104,6 +104,23 @@ def test_recording_that_does_not_belong_is_refused(solved, tmp_path, capsys):
     row = list(csv.DictReader(open(tmp_path / "out/session_sync.csv", encoding="utf-8")))[1]
     assert (row["rig"], row["start_s"], row["drift_ppm"], row["uncertainty_s"]) == ("B", "", "0.000", "")
     assert (row["verdict"], row["source"]) == ("failed", "none")
+
+
+def test_silence_has_no_vote(tmp_path):
+    """Half a minute of digital silence in a recording, or in the reference, must not spoil the match."""
+    world = World()
+    a = world.heard(0.0, 130, seed=1)
+    b = world.heard(3.0, 125, seed=2)
+    old = world.heard(-4.0, 130, channels=4, seed=3)
+    a[40 * RATE:70 * RATE] = 0
+    old[60 * RATE:92 * RATE] = 0
+    for path, x in (("A/261216_001_0001.WAV", a), ("B/261216_001_0001.WAV", b), ("Old_device/20261214_15.33.43_log.flac", old)):
+        write_wav(tmp_path / "data" / path, x)
+    for path in ("A/GH01.MP4", "B/GH02.MP4", "Old_device/20261214_15.33.43_log.mkv"):
+        touch(tmp_path / "data" / path)
+    _, in_b, in_old = sync_session(str(tmp_path / "data"), str(tmp_path / "results"))
+    assert (in_old["verdict"], in_b["verdict"]) == ("ok", "ok")
+    assert (in_old["start_s"], in_b["start_s"]) == (pytest.approx(-4.0, abs=0.003), pytest.approx(3.0, abs=0.003))
 
 
 def test_unreadable_file_is_left_out(tmp_path):
