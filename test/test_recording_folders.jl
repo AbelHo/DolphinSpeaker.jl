@@ -1,7 +1,7 @@
 # Tests of the recording search (src/recording_folders.jl) and the runner's arguments and plan (src/runners.jl), on
 # empty files in the folder layouts of the calf data. Only the JSON package, a few seconds:
 #   julia --project=. --startup-file=no test/test_recording_folders.jl
-using Test
+using Test, Logging
 include(joinpath(@__DIR__, "..", "src", "runners.jl"))
 
 function make_files(root, paths...)
@@ -182,4 +182,62 @@ const GOPRO = ["GH012176.MP4", "GH022176.MP4", "261223_001_0001.WAV"]
             @test occursin("no recorder files: " * joinpath(root, "New_device/B"), read(log, String))
         end
     end
+
+    @testset "sessions" begin
+        root = make_files(mktempdir(), joinpath.("TT/01. 16_12_2026/Acoustics/New_device/A", GOPRO)..., joinpath.("TT/01. 16_12_2026/Acoustics/New_device/B", GOPRO)...,
+            joinpath.("TT/01. 16_12_2026/Acoustics/Old_device", OLD)..., joinpath.("TT/02. 17_12_2026/New_device", GOPRO)..., joinpath.("TT/02. 17_12_2026/Acoustics", OLD)...,
+            joinpath.("TT/18_12_2026", OLD)..., joinpath.("clicks/A/2.Off", GOPRO)..., joinpath.("clicks/B/2.Off", GOPRO)...)
+        list(input; kw...) = Dict(relpath(s.folder, root) => (relpath(s.results, "/out"), length(s.recordings)) for s in plan_runs(input, "/out"; kw...)[4])
+        two = "TT-02. 17_12_2026"
+        @test list(root) == Dict("TT/01. 16_12_2026" => ("TT-01. 16_12_2026-Acoustics", 3), "TT/02. 17_12_2026" => (two, 2), "TT/18_12_2026" => ("TT", 1), "clicks" => ("clicks", 2))
+        @test list(root; mirror=true)["TT/01. 16_12_2026"] == ("TT/01. 16_12_2026", 3)
+        @test list(joinpath(root, "TT/02. 17_12_2026")) == Dict("TT/02. 17_12_2026" => (".", 2))
+        @test list(joinpath(root, "TT/01. 16_12_2026/Acoustics"); devices=[:Old]) == Dict("TT/01. 16_12_2026/Acoustics" => (".", 3))      # all rigs, also with --only
+    end
+end
+
+# Stand-ins for the analysis and for src/sync_rigs.jl, to test in which order the runner calls them.
+const CALLS = Tuple{String,String}[]; const BROKEN = String[]
+note_call(what, path) = (push!(CALLS, (what, path)); any(b -> endswith(path, "/" * b), BROKEN) && error("broken on purpose"); nothing)
+set_rig_calibration!(rig; force) = nothing
+clear_rig_calibration!() = nothing
+function run_contiguous_folders_multitdoa_2(folder; res_dir, methods=RUNNER_METHODS, kwargs...)
+    note_call("run", folder)
+    used = Dict("status" => "completed", "folder" => folder, "methods" => methods, "calibration_path" => "c", "setting_id" => "s",
+        "fit_status" => "f", "valid_from" => "2020-01-01", "valid_until" => nothing)
+    target = mkpath(joinpath(res_dir, basename(folder)))
+    write(joinpath(target, "calibration_used.json"), JSON.json(used))
+    return (; calibration_used=used, res_dir2=target)
+end
+module RigSync
+import ..JSON, ..note_call
+function sync_session(folder, output, recordings, left_out)
+    note_call("line up", folder)
+    write(joinpath(output, "session_sync.csv"), "rig\n"); write(joinpath(output, "session_sync.json"), JSON.json(Dict("session_folder" => folder)))
+    return ["ok"]
+end
+end
+
+@testset "--sync-rigs: after each session, before the next" begin
+    root = make_files(mktempdir(), (joinpath(s, d, f) for s in ("s1", "s2", "s3") for (d, files) in ("A" => GOPRO, "Old_device" => OLD) for f in files if (s, d) != ("s3", "A"))...)
+    out = joinpath(mktempdir(), "out"); short(path) = relpath(path, root)
+    empty!(CALLS); empty!(BROKEN)
+    go(args...) = (empty!(CALLS); redirect_stdio(() -> with_logger(() -> main([root, out, args...]), NullLogger()); stdout=devnull, stderr=devnull))
+    steps() = [(what, short(path)) for (what, path) in CALLS]
+    s1, s2, s3 = [("run", "s1/A"), ("run", "s1/Old_device")], [("run", "s2/A"), ("run", "s2/Old_device")], [("run", "s3/Old_device")]
+    lined(s) = ("line up", s)
+    @test go() == 0 && steps() == [s1; s2; s3]                                             # off by default
+    @test go("--sync-rigs") == 0 && steps() == [s1; lined("s1"); s2; lined("s2"); s3]      # s3 has one rig
+    @test go("--sync-rigs", "--only=Old") == 0 && steps() == [s1[2]; lined("s1"); s2[2]; lined("s2"); s3]
+    @test go("--sync-rigs", "--dry-run") == 0 && isempty(CALLS)
+    push!(BROKEN, "s1/A", "s2")                                                            # a rig fails; lining up fails
+    @test go("--sync-rigs") == 1 && steps() == [s1; lined("s1"); s2; lined("s2"); s3]
+    @test occursin("rigs of $(joinpath(root, "s2")) not lined up", read(joinpath(out, "s2", "error.log"), String))
+    empty!(BROKEN); go("--sync-rigs"); empty!(CALLS)
+    @test go("--sync-rigs", "--skip-done") == 0 && isempty(CALLS)                          # all finished
+    rm(joinpath(out, "s2", "session_sync.csv")); rm(joinpath(out, "s1", "Old_device"); recursive=true)
+    @test go("--sync-rigs", "--skip-done") == 0 && steps() == [s1[2]; lined("s1"); lined("s2")]
+    @test go("--skip-done") == 0 && isempty(CALLS)
+    recordings, results, left_out, _ = plan_runs(root, out)
+    @test_throws "sessions that plan_runs returns" run_recordings(recordings, results, left_out; sync_rigs=true)
 end

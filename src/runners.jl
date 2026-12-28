@@ -7,7 +7,7 @@
 #
 #   include("src/runners.jl")
 #   load_pipeline()
-#   run_recordings(plan_runs(input, output)...; render=true)
+#   run_recordings(plan_runs(input, output)...; render=true, sync_rigs=true)
 #
 # The input folder is only read. Everything is written below the output folder, the error log and temporary files too.
 
@@ -39,6 +39,9 @@ Options:
   --sync-refit          Fit the video/sound sync again instead of reusing the one in the results folder.
   --click-features      Also write the click feature table.
   --click-trains        Also write the click trains (includes --click-features).
+  --sync-rigs           After each session, put all its rigs on one clock, by the sound they share: session_sync.csv
+                        (docs/session_sync_format.md) next to the device folders. Rigs left out by --only or --skip-done
+                        are included. Sessions with one rig are passed over.
   -h, --help            Show this help.
 
 Exit status: 0 = every recording was processed, 1 = at least one failed (the others still run), 2 = wrong arguments or
@@ -46,7 +49,7 @@ nothing to run.
 """
 
 const RUNNER_FLAGS = ("dry-run", "mirror", "skip-done", "force-calibration", "render", "sync-refit", "click-features",
-    "click-trains")
+    "click-trains", "sync-rigs")
 const RUNNER_VALUES = ("only", "skip-list", "methods")
 const RUNNER_DEVICES = (:A, :B, :New, :Old)
 # all methods (MULTITDOA_VARIANTS in run_multitdoa.jl), repeated here so that --skip-done needs no analysis code
@@ -88,9 +91,10 @@ function parse_devices(text)
 end
 
 """
-    plan_runs(input, output; devices=RUNNER_DEVICES, mirror=false) -> (recordings, results, left_out)
+    plan_runs(input, output; devices=RUNNER_DEVICES, mirror=false) -> (recordings, results, left_out, sessions)
 
-The recordings below `input` and the results base folder of each. Nothing is written. Stops when `output` lies inside
+The recordings below `input`, the results base folder of each, and the sessions with all their recordings, also those
+not in `devices`. Nothing is written. Stops when `output` lies inside
 `input` or two recordings would write to the same results folder.
 """
 function plan_runs(input, output; devices=RUNNER_DEVICES, mirror=false)
@@ -107,7 +111,8 @@ function plan_runs(input, output; devices=RUNNER_DEVICES, mirror=false)
         i < j && targets[i] == targets[j] && throw(ArgumentError("Two recordings would write to $(targets[i]): " *
             "$(found.recordings[i].folder) and $(found.recordings[j].folder). Use --mirror."))
     end
-    return found.recordings[chosen], results[chosen], found.left_out
+    sessions = filter(s -> any(in(found.recordings[chosen]), s.recordings), group_sessions(found.recordings, results, input, output; mirror))
+    return found.recordings[chosen], results[chosen], found.left_out, sessions
 end
 
 """An absolute path without links or a final `/`; the part that does not exist yet is kept as it is."""
@@ -150,6 +155,22 @@ function why_not_done(folder, results_dir; methods=RUNNER_METHODS, render=false,
     return isempty(lacking) ? nothing : "the finished run lacks " * join(lacking, ", ")
 end
 
+"""`nothing` when the rigs of `session` are lined up already, else the reason to do it."""
+function why_not_synced(session)
+    isfile(joinpath(session.results, "session_sync.csv")) || return "no session_sync.csv yet"
+    info = try
+        JSON.parsefile(joinpath(session.results, "session_sync.json"))
+    catch err
+        err isa InterruptException && rethrow()
+        nothing
+    end
+    of = info isa AbstractDict ? get(info, "session_folder", nothing) : nothing
+    return of isa AbstractString && path_end(of) == path_end(session.folder) ? nothing : "the session_sync.csv there is of another session"
+end
+
+has_several_rigs(session) = length(unique(r.device for r in session.recordings)) > 1 || length(session.recordings) > 1 &&
+    length(unique(basename(named_folder(r, session.folder)) for r in session.recordings)) > 1
+
 """`notes` (with --skip-done): for each recording `why_not_done`'s answer."""
 function print_plan(io, recordings, results, left_out, notes=nothing)
     for (k, (r, folder)) in enumerate(zip(recordings, results))
@@ -160,6 +181,19 @@ function print_plan(io, recordings, results, left_out, notes=nothing)
     for (path, reason) in left_out
         println(io, "    ", path, " (", reason, ")")
     end
+end
+
+"""Load src/sync_rigs.jl as the module `RigSync`: the analysis code has functions of the same names."""
+function load_rig_sync()
+    isdefined(@__MODULE__, :RigSync) && return nothing
+    isdefined(@__MODULE__, :ClickerCalibration) || include(joinpath(@__DIR__, "clicker_calibration.jl"))
+    path = joinpath(@__DIR__, "sync_rigs.jl")
+    Core.eval(@__MODULE__, :(module RigSync
+        import ..JSON, ..ClickerCalibration, ..plan_runs, ..parse_runner_args, ..plain_path, ..SKIP_LIST, ..Recording,
+            ..recording_files, ..session_folder, ..named_folder, ..device_of, ..is_video, ..is_recorder_file, ..plain_name
+        include($path)
+    end))
+    return nothing
 end
 
 """Load the analysis code (about a minute the first time)."""
@@ -181,32 +215,79 @@ function rig_of(recording)
 end
 
 """
-    run_recordings(recordings, results, left_out=[]; force_calibration=false, kwargs...) -> Vector{Pair{String,String}}
+    run_recordings(recordings, results, left_out=[], sessions=[]; force_calibration=false, sync_rigs=false, done=[],
+                   kwargs...) -> Vector{Pair{String,String}}
 
-Runs the recordings one after the other, each with its rig and the calibration that fits it (`force_calibration`: the
+Runs the recordings session by session, one after the other, each with its rig and the calibration that fits it (`force_calibration`: the
 nearest one when none is valid); `kwargs` go to `run_contiguous_folders_multitdoa_2`. One that fails does not stop the
-others. Returns the failed ones, `folder => error`. `left_out` is only there to take the result of `plan_runs` as it is.
+others. Returns the failed ones, `folder => error`. The first four arguments are the result of `plan_runs`.
+
+`sync_rigs=true`: as soon as the last recording of a session is through, all rigs of that session are put on one clock
+(`session_sync.csv`), then the next session starts. It needs only the sound, so it also runs when a recording failed.
+`done`: recordings that are finished already and not run again; a session with nothing else is lined up only if it is
+not yet.
 """
-function run_recordings(recordings, results, left_out=Pair{String,String}[]; force_calibration=false, kwargs...)
+function run_recordings(recordings, results, left_out=Pair{String,String}[], sessions=Session[];
+    force_calibration=false, sync_rigs=false, done=Recording[], kwargs...)
+    sync_rigs && isempty(sessions) && !isempty(recordings) && throw(ArgumentError("sync_rigs needs the sessions that plan_runs returns"))
+    sync_rigs && load_rig_sync()
     failed = Pair{String,String}[]
-    for (k, (recording, res_dir)) in enumerate(zip(recordings, results))
-        @info "Recording $k of $(length(recordings)), device $(recording.device): $(recording.folder)"
-        try
-            mkpath(res_dir)
-            set_rig_calibration!(rig_of(recording); force=force_calibration)
-            result = cd(res_dir) do                 # savejld writes its file in the working folder first
-                run_contiguous_folders_multitdoa_2(recording.folder; res_dir, kwargs...)
-            end
-            print_result(result)
-        catch err
-            err isa InterruptException && rethrow()
-            @error "Failed: $(recording.folder)" exception=(err, catch_backtrace())
-            push!(failed, recording.folder => first(split(sprint(showerror, err), '\n')))
-        finally
-            clear_rig_calibration!()
+    todo = findall(!in(done), recordings); count = 0
+    # without sessions: all in one go, as given
+    groups = isempty(sessions) ? [nothing => todo] : [s => filter(k -> recordings[k] in s.recordings, todo) for s in sessions]
+    for (session, mine) in groups
+        for k in mine
+            count += 1
+            @info "Recording $count of $(length(todo)), device $(recordings[k].device): $(recordings[k].folder)"
+            problem = run_recording(recordings[k], results[k]; force_calibration, kwargs...)
+            problem === nothing || push!(failed, recordings[k].folder => problem)
         end
+        sync_rigs && has_several_rigs(session) && (!isempty(mine) || why_not_synced(session) !== nothing) || continue
+        problem = Base.invokelatest(sync_after, session, left_out)
+        problem === nothing || push!(failed, session.folder => "lining up its rigs: " * problem)
     end
     return failed
+end
+
+"""Put the rigs of a finished session on one clock. Returns the error, or `nothing`; the next session runs in any case."""
+function sync_after(session, left_out)
+    @info "Lining up the rigs of $(session.folder)"
+    try
+        inside = filter(((path, _),) -> startswith(path, joinpath(session.folder, "")), left_out)
+        verdicts = RigSync.sync_session(session.folder, session.results, [r.folder => r.device for r in session.recordings], inside)
+        verdicts === nothing && @info "Only one rig with sound: nothing to line up"
+        verdicts !== nothing && "failed" in verdicts && @warn "Not every recording could be lined up, see session_sync.csv"
+        return nothing
+    catch err
+        err isa InterruptException && rethrow()
+        @error "Rigs not lined up: $(session.folder)" exception=(err, catch_backtrace())
+        note_error(joinpath(session.results, "error.log"), "rigs of $(session.folder) not lined up: $(sprint(showerror, err))")
+        return first(split(sprint(showerror, err), '\n'))
+    end
+end
+
+function note_error(log, text)
+    mkpath(dirname(log))
+    open(io -> println(io, "[", Libc.strftime("%Y-%m-%dT%H:%M:%S", time()), "] ", text), log, "a")
+end
+
+"""Run one recording. Returns the error, or `nothing`."""
+function run_recording(recording, res_dir; force_calibration=false, kwargs...)
+    try
+        mkpath(res_dir)
+        set_rig_calibration!(rig_of(recording); force=force_calibration)
+        result = cd(res_dir) do                 # savejld writes its file in the working folder first
+            run_contiguous_folders_multitdoa_2(recording.folder; res_dir, kwargs...)
+        end
+        print_result(result)
+    catch err
+        err isa InterruptException && rethrow()
+        @error "Failed: $(recording.folder)" exception=(err, catch_backtrace())
+        return first(split(sprint(showerror, err), '\n'))
+    finally
+        clear_rig_calibration!()
+    end
+    return nothing
 end
 
 """The calibration a finished recording used, and the files that were left out."""
@@ -225,19 +306,18 @@ function warn_no_sound(left_out, log)
     for (folder, reason) in left_out
         reason == NO_RECORDER_FILES || continue
         @warn "Not analysed, $reason: $folder"
-        mkpath(dirname(log))
-        open(io -> println(io, "[", Libc.strftime("%Y-%m-%dT%H:%M:%S", time()), "] WARNING not analysed, ", reason, ": ", folder), log, "a")
+        note_error(log, "WARNING not analysed, $reason: $folder")
     end
 end
 
 function main(args)
     any(in(("-h", "--help")), args) && (print(RUNNER_USAGE); return 0)
-    local recordings, results, left_out, options, output
+    local recordings, results, left_out, sessions, options, output
     try
         (input, output), options = parse_runner_args(args)
         haskey(options, "skip-list") && (SKIP_LIST[] = abspath(options["skip-list"]))
         devices = haskey(options, "only") ? parse_devices(options["only"]) : RUNNER_DEVICES
-        recordings, results, left_out = plan_runs(input, output; devices, mirror=haskey(options, "mirror"))
+        recordings, results, left_out, sessions = plan_runs(input, output; devices, mirror=haskey(options, "mirror"))
         isempty(recordings) && !any(==(NO_RECORDER_FILES) ∘ last, left_out) && throw(ArgumentError("No recording was found in $input"))
         get!(ENV, "CLICKER_ERROR_LOG", joinpath(plain_path(output), "error.log"))      # read when the code is loaded
     catch err
@@ -254,7 +334,15 @@ function main(args)
     print_plan(stdout, recordings, results, left_out, notes)
     flush(stdout)                       # in a log file the plan stands before the run's messages
     todo = notes === nothing ? eachindex(recordings) : findall(!isnothing, notes)
-    skipped = length(recordings) - length(todo)
+    skipped = length(recordings) - length(todo); done = recordings[setdiff(eachindex(recordings), todo)]
+    sync_rigs = haskey(options, "sync-rigs")
+    # after a session with something to run, and with --skip-done also where it is lacking
+    to_sync = sync_rigs ? filter(s -> has_several_rigs(s) && (any(in(recordings[todo]), s.recordings) || why_not_synced(s) !== nothing), sessions) : Session[]
+    if sync_rigs
+        println("\nRigs to line up, each after its session:", isempty(to_sync) ? " none" : "")
+        foreach(s -> println("    ", s.folder, "\n      -> ", joinpath(s.results, "session_sync.csv")), to_sync)
+        flush(stdout)
+    end
     skipped_text = notes === nothing ? "" : ", $skipped skipped (already finished)"
     if haskey(options, "dry-run")
         notes === nothing || println("\n", length(todo), " of ", length(recordings), " recordings would run", skipped_text)
@@ -263,12 +351,13 @@ function main(args)
 
     warn_no_sound(left_out, joinpath(plain_path(output), "error.log"))
     failed = Pair{String,String}[]
-    if !isempty(todo)
-        load_pipeline()
-        failed = Base.invokelatest(run_recordings, recordings[todo], results[todo]; wanted...,
+    if !isempty(todo) || !isempty(to_sync)
+        isempty(todo) || load_pipeline()
+        failed = Base.invokelatest(run_recordings, recordings, results, left_out, sessions; wanted..., sync_rigs, done,
             force_calibration=haskey(options, "force-calibration"), sync_refit=haskey(options, "sync-refit"))
     end
-    println("\n", length(todo) - length(failed), " of ", length(todo), " recordings processed", skipped_text)
+    broken = count(((folder, _),) -> any(r -> r.folder == folder, recordings[todo]), failed)
+    println("\n", length(todo) - broken, " of ", length(todo), " recordings processed", skipped_text)
     for (folder, reason) in failed
         println("  failed: ", folder, ": ", reason)
     end

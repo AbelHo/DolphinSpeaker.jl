@@ -104,16 +104,6 @@ function old_takes(files)
     return [[path] for path in sort!(collect(values(chosen)); by=basename)]
 end
 
-"""The folder that names the rig: the recording's own, or the nearest one above it called A or B (A/2.Off is rig A)."""
-function named_folder(recording, root)
-    folder = recording.folder
-    while recording.device === :New && folder != root
-        device_of(folder, String[]) in (:A, :B) && return folder
-        folder = dirname(folder)
-    end
-    return recording.folder
-end
-
 """Every recording (`Take`) of the session in `root`, the GoPro rigs first. Stops when `root` is not a single session, by
 its folders or by the days in the GoPro recorders' file names (the old device's can be wrong by days)."""
 function session_takes(recordings, root)
@@ -1184,20 +1174,47 @@ function sync_main(args)
     Threads.nthreads() == 1 && Sys.CPU_THREADS > 1 && println("\nThis runs on one core. Start Julia with --threads=auto to use all of them.")
     println(); flush(stdout)                                               # in a log file the plan stands before the rest
     ClickerCalibration.CALIBRATION_ERROR_LOG[] = joinpath(output, "error.log")
-    result = line_up(takes; cache=joinpath(output, "sync_rigs_cache"))
-    if result.reference === nothing
-        foreach(((take, _, p),) -> println(stderr, take.rig, " ", basename(take.files[1]), ": ", p.evidence), result.rows)
-        println(stderr, "Error: no recording of a GoPro rig can be read, so there is nothing to line up.")
+    try
+        return "failed" in sync_takes(takes, input, output, left_out) ? 1 : 0
+    catch err
+        err isa ArgumentError || rethrow()
+        println(stderr, "Error: ", err.msg)
         return 2
     end
-    write_sync(output, input, result, left_out)
+end
+
+"""Line up `takes` (from at least two rigs), write the two files to `output`, print the table and return the verdicts."""
+function sync_takes(takes, session, output, left_out)
+    threads = FFTW.get_num_threads()
+    result = try
+        line_up(takes; cache=joinpath(output, "sync_rigs_cache"))
+    finally
+        FFTW.set_num_threads(threads)                                      # line_up changes it, other code may come after
+    end
+    if result.reference === nothing
+        reasons = ["$(take.rig) $(basename(take.files[1])): $(p.evidence)" for (take, _, p) in result.rows]
+        throw(ArgumentError("no recording of a GoPro rig can be read, so there is nothing to line up. " * join(reasons, "; ")))
+    end
+    write_sync(output, session, result, left_out)
     println("\nrig  rec file                               start (s)      ppm  verdict evidence")
     for (rig, number, file, _, _, start, drift, _, verdict, _, _, evidence) in (row for rec in result.rows for row in file_rows(rec...))
         println(rpad(rig, 5), rpad(number, 4), rpad(file, 32), lpad(start, 12), lpad(drift, 9), "  ", rpad(verdict, 8), strip(evidence, '"'))
     end
     foreach(warning -> println("\nWarning: ", warning), result.warnings)
     println("\nWritten: ", joinpath(output, "session_sync.csv"))
-    return any(((_, _, p),) -> p.verdict == "failed", result.rows) ? 1 : 0
+    return [p.verdict for (_, _, p) in result.rows]
+end
+
+"""
+    sync_session(folder, output, recordings, left_out=[]) -> verdicts, or `nothing` when only one rig has sound
+
+Line up the recordings (`folder => device`) of the session in `folder`; what the runner calls after each session.
+"""
+function sync_session(folder, output, recordings, left_out=Pair{String,String}[])
+    takes = session_takes([Recording(path, device) for (path, device) in recordings], folder)
+    length(unique(take.rig for take in takes)) < 2 && return nothing
+    GC.gc()                                                                # the work is sized to the memory that is free
+    return sync_takes(takes, folder, output, left_out)
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__

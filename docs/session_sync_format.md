@@ -155,6 +155,8 @@ or `file_name` is never `ok`. Tests behind these values: `improvements/sync_cros
 julia --project=. --threads=auto src/sync_rigs.jl "<session folder>" "<results folder>"          # default
 ```
 
+`src/runners.jl` does it after each session with `--sync-rigs` ([session_runner.md](session_runner.md)).
+
 The Python version, [`sync_xdevice/`](../sync_xdevice/README.md), takes the same two folders. For both:
 
 - **Exit status:** 0 = every recording is `ok` or `check`, or there is only one rig; 1 = at least one `failed`; 2 = wrong arguments or nothing

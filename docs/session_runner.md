@@ -20,6 +20,7 @@ Start with `--dry-run`: it lists what would run, where the results go and what i
 | `--force-calibration` | use the nearest calibration when none is valid for the recording date |
 | `--render` | also make the video with the detections drawn on it |
 | `--sync-refit` | fit the video/sound sync again |
+| `--sync-rigs` | after each session, put its rigs on one clock (below) |
 | `--click-features`, `--click-trains` | also write the click feature table / the click trains |
 
 From the Julia REPL:
@@ -27,7 +28,7 @@ From the Julia REPL:
 ```julia
 include("src/runners.jl")
 load_pipeline()
-run_recordings(plan_runs(input, output)...; render=true)
+run_recordings(plan_runs(input, output)...; render=true, sync_rigs=true)
 ```
 
 ## Which folders are processed
@@ -57,14 +58,20 @@ calibration, the sync, the warnings and, under `file_errors`, the files that wer
 
 ## Lining up the rigs of a session
 
-Each rig is processed on its own. To play A, B and the old device side by side, put them on one clock. It needs only the sound files, not the
-results of a run, and takes a few minutes:
+Each rig is processed on its own. To play A, B and the old device side by side, put them on one clock with `--sync-rigs` (`sync_rigs=true` in
+Julia; off by default). It writes `session_sync.csv` next to the rigs' result folders: [session_sync_format.md](session_sync_format.md).
+
+- With several sessions, each one is finished completely before the next starts: its rigs, then lining them up.
+- It needs only the sound, not the results of the rigs. So it also runs when a rig failed, and includes the rigs left out by `--only` or `--skip-done`.
+- Sessions with one rig are passed over. If lining up fails, the error goes to `error.log`, the next session starts, and the exit status is 1.
+  Recordings that could not be placed are `failed` in the table; that is a warning, not an error.
+- With `--skip-done`, a session with nothing left to run is lined up only if it has no `session_sync.csv` yet.
+
+For one session, without the detections:
 
 ```
 julia --project=. --threads=auto src/sync_rigs.jl "<session folder>" "<results folder>"
 ```
-
-It writes `session_sync.csv` next to the rigs' result folders: [session_sync_format.md](session_sync_format.md). Give it one session at a time.
 
 ## Resuming a stopped batch
 
