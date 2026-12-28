@@ -1,15 +1,19 @@
+# test-group: data
+# test-memory: 16
 # Data-dependent end-to-end equivalence (T23): the generic runtime on the D3 path (rig preset A, auto selection)
 # reproduces the D3 runner (run_contiguous_folders_calibrated, A auto) on the Tutti 2026-11-13 A folder:
 # same detections, same frames and pixels (≤ 1e-9 px), same T6 status, and a reason wherever T6 said "nonfinite".
 # Skips when the data or the reference outputs are absent. Heavy (~5-7 min, the whole detection pipeline).
 #   julia --project=. --startup-file=no --threads=auto test/calibrate_rig/runtime/test_tutti_equivalence.jl [--overlay]
-# Output: $CALF_ROOT/upload/results/calibrate_rig_dev/t23_tutti/A_2_1 (large: the combined chapter video).
+# Output: a temporary folder, or $DOLPHIN_TEST_OUTPUT/t23_tutti (large: the combined chapter video).
 using Test
 const REPO = normpath(joinpath(@__DIR__, "..", "..", ".."))
-const CALF = get(ENV, "CALF_ROOT", "/media/spin/anas2/data/calf")
+include(joinpath(REPO, "test", "helpers.jl"))
+const CALF = calf_root()
 const FOLDER = joinpath(CALF, "upload", "Single_dolphin_target", "13_11_2026_Tutti", "A")
 const REF = joinpath(CALF, "upload", "results", "calibrated_v2_rollout_20261128", "tutti_20261113", "A_auto", "A")
-const OUT = joinpath(CALF, "upload", "results", "calibrate_rig_dev", "t23_tutti", "A_2_1")
+# large (~3 GB); never beside the recordings
+const OUT = get(ENV, "DOLPHIN_TEST_OUTPUT", "") == "" ? mktempdir() : joinpath(ENV["DOLPHIN_TEST_OUTPUT"], "t23_tutti")
 # the tools the reference run used (the D3 runner defaults); FFmpeg versions can decode camera AAC differently
 isfile("/usr/bin/ffmpeg") && !haskey(ENV, "FFMPEG") && (ENV["FFMPEG"] = "/usr/bin/ffmpeg")
 isfile("/usr/bin/ffprobe") && !haskey(ENV, "FFPROBE") && (ENV["FFPROBE"] = "/usr/bin/ffprobe")

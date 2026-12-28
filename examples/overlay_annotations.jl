@@ -1,11 +1,11 @@
-# Run examples for overlay_annotations_on_video
-# Edit paths below to point to actual video files on your system before running.
+# Examples of overlay_annotations_on_video. Writes next to your video unless you give a folder.
+#   julia --project=. examples/overlay_annotations.jl VIDEO [OUTPUT_FOLDER]
 
 using CSV, DataFrames
 
-# Adjust these to real files on your machine
-video_input = "/media/spin/anas2/data/calf/upload/results/good_stuff/results5_20251031_6e__Single_dolphin_target/17_10_2025_Tutti/combined__17_10_2025_Tutti.mp4.mp4"
-output_dir = dirname(video_input)
+isempty(ARGS) && error("usage: julia --project=. examples/overlay_annotations.jl VIDEO [OUTPUT_FOLDER]")
+video_input = ARGS[1]
+output_dir = length(ARGS) >= 2 ? ARGS[2] : dirname(abspath(video_input))
 
 mkpath(output_dir)
 
@@ -56,4 +56,4 @@ catch err
     println("Array-of-sets example failed: $err")
 end
 
-println("\nDone. To actually create videos, set flag_dryrun=false and ensure ffmpeg/VideoIO are configured and video_input points to a real file.")
+println("\nDone. To actually create videos, set flag_dryrun=false.")

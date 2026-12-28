@@ -1,3 +1,5 @@
+# test-minutes: 4
+# test-memory: 4
 # Synthetic test of the rig setters (config.jl, rig_setter_2_1.jl) and run_contiguous_folders_multitdoa_2
 # (src/run_multitdoa_2.jl): a NON-GoPro video + FLAC/WAV recordings of click trains from known directions, with a
 # synthetic 2.1 profile in a private registry. Three-hydrophone planar rig (gated methods, blocks) and a

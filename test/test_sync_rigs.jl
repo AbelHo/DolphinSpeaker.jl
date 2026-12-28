@@ -1,3 +1,4 @@
+# test-memory: 8
 # Tests of lining up the rigs of a session (src/sync_rigs.jl) on synthetic recordings with known starts and drifts. The
 # real data is not needed; about a minute, most of it compiling:
 #   julia --project=. --startup-file=no --threads=auto test/test_sync_rigs.jl
