@@ -1,6 +1,8 @@
 # Handoff: where the dugong work stands
 
-State on 28 December 2026, 09:15. No job is running. Read [PROGRESS.md](PROGRESS.md) and [PLAN.md](PLAN.md) first, [REVIEW.md](REVIEW.md) for the evidence, and the [map](../../../docs/dugong_research_map.md) for files.
+**The next task is in [PLAN_training.md](PLAN_training.md): one command that trains the naming step without an LLM, tried on Irrawaddy dolphins.** Abel agreed to it on 28 December. Nothing of it is started.
+
+State on 28 December 2026, midday. No job is running. Read [PROGRESS.md](PROGRESS.md) and [PLAN.md](PLAN.md) first, [REVIEW.md](REVIEW.md) for the evidence, and the [map](../../../docs/dugong_research_map.md) for files.
 
 ## Done
 
@@ -11,7 +13,14 @@ State on 28 December 2026, 09:15. No job is running. Read [PROGRESS.md](PROGRESS
 - **All tables, figures and documents are made with version 3**, and Perlis-Kedah is done: its strict list is empty, the default list has 2.3 entries per hour, as places without dugongs do.
 - **The tool measures what sounds beside a line** (`../20261212_signal_machine/beside.py`): `comb` and `beside` of each line, `comb60` of the minute around it. Version 2 ignores them. Kept `heard/` files of version 2 lack them, so a model that needs them makes the tool listen again.
 
-Abel is away for some hours and wants the work to go on without questions, with a report in PROGRESS.md at each milestone. He pushes himself.
+**New since the morning**, all asked for by Abel:
+
+- `--device auto|cpu|cuda|mps`. `mps` is opt-in and was never run on a Mac, only imitated by forbidding 64-bit numbers on an NVIDIA card.
+- The Raven tables hold the type in `Label` instead of `Type` (`--label-column` changes it). Version 1 and the results on the drive still have `Type`. `calls.csv` keeps `type`.
+- `audio_annotatorv2.html` in `util_many` reads both. It writes new annotations into `Notes`.
+- A fresh clone in a new Python environment runs all three versions without network, graphics card, drive or home folder.
+
+Abel wants a report in PROGRESS.md at each milestone. He pushes himself.
 
 ## Step 6, version 3: what the trials showed
 
@@ -78,7 +87,7 @@ Done twice in a fresh clone without `data/` and `figures/`, with my results on t
 - **Version 3 taught again gives the same results, but is not the same file.** `beside` in `artifacts/more/` had been joined from a first pass that kept spectra in half precision, up to 0.005 dB off. April 770 and 220 marks found instead of 772 and 220, June 115 and 61 as before, 1,362 instead of 1,320 false dugongs in places never heard. 1 to 6% of the entries change sides, all of them borderline. So `versions.py make 3` says "DIFFERENT" after a rebuild, and that is expected. The model in git is the reference.
 - **`versions.py accept` now compares with the model that was made in the same folder**, and checks the tool's own tables with the tool's model. In this folder both are the same file.
 
-**Nothing is left to do without Abel.** What could follow is in [PLAN.md](PLAN.md#what-helps-next), and it starts with recordings that only he can make.
+**The first plan is finished.** What else could follow is in [PLAN.md](PLAN.md#what-helps-next), and it starts with recordings that only he can make.
 
 ## Waiting for Abel, nothing depends on it
 

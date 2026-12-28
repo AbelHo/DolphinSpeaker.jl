@@ -17,7 +17,7 @@ Four things are still in the way:
 
 1. **Faint sounds decide the precision.** You were unsure about 18 of the 52 June sounds, and those are the faint ones. If all of them are calls, 80% of the June list is real. If none is, 49%.
 2. **Some dugongs are missed when others make noise.** Of calls added during a fish chorus, 84% of the chirps are listed. While people talk next to the recorder it is about 60%.
-3. **Irrawaddy dolphins are partly taken for dugongs.** They whistle low, as dugongs do. On a trip the tool has never heard, that happens to a quarter of their sounds.
+3. **Irrawaddy dolphins are partly taken for dugongs.** They whistle low, as dugongs do. On a trip the tool has never heard, that happens to a quarter of their sounds, and to half of the whistles that were marked there (193 of 392).
 4. **Single low whistles look like trills**, to the tool and perhaps to the ear. At your site they are rare, about 1% of the list.
 
 Words used here. A **mark** is a box the annotator drew. An **entry** or **detection** is one line of the tool's list. A mark is **found** if a detection overlaps it by at least 0.30 in time, or runs through at least half of it. "You" is Abel. The sound files, the listening page and your answers are on the main machine only, not in git. The section [Files](#files) says how to make the rest again.
@@ -90,7 +90,7 @@ Nothing at Langkawi or Datai, on a boat trip or among dolphins far from your sit
 You will record where dolphins whistle, so the tool has to tell them apart. It lists them as a type of their own.
 
 - **On eight trips with humpback dolphins, 92% of what it lists is named dolphin**, 6% "dolphin or dugong?" and 1.5% dugong. It had never heard these trips. They were made between 2020 and 2024 with two kinds of recorder.
-- **Irrawaddy dolphins are harder.** Their whistles lie at 4 to 6 kHz, last about half a second, and look like trills. A quarter of their sounds are listed as dugongs, before 42%. The finished tool has heard both trips and should do better, but I cannot test that.
+- **Irrawaddy dolphins are harder.** Their whistles lie at 4 to 6 kHz, last about half a second, and look like trills. A quarter of their sounds are listed as dugongs, before 42%. Of the marked whistles alone it is half. The finished tool has heard both trips and should do better, but I cannot test that.
 - **How it learned that.** A stretch with at least ten sounds a minute, 40% of them above 7 kHz, is taught as dolphins. None of the 2,089 marked whistles was used.
 - **Company alone misleads.** An early attempt dropped runs of high dugong calls, because it went by the pitch of the sounds around. Now marked calls are also taught an octave higher and with dolphins around them, and whistles are also taught one at a time.
 - **Runs of high calls are listed.** I moved known dugong chirps up to 7 to 10 kHz and added them to quiet recordings. 94% are listed as dugongs. At 9 to 12 kHz it is about half, and most others are "dolphin or dugong?" ([table](data/high_runs.tsv)).
