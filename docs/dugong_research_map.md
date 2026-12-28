@@ -71,7 +71,7 @@ How a version of the naming step is taught and checked, all in [`20261227_progre
 | `answers.py` | the report about all 22 deployments and trips on the drive. Those without dugongs are judged by models that never heard them |
 | `copies.py` | whether a recording is a copy or a cut-out of another |
 | `own_ear.py` | whether training the hearing part on a place's own background helps. It does not |
-| `irrawaddy.py` | how marked Irrawaddy whistles are heard and named. The start of the [training command](../improvements/dugong_reviews/20261227_progress_review/PLAN_training.md) |
+| `irrawaddy.py` | how marked Irrawaddy whistles are heard and named. The start of the [training command](../improvements/marine_sound/PLAN.md) |
 | `rebuild.py` | makes every file that is not in git again |
 
 ## Research folders, oldest first

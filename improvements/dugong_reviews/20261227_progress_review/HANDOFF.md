@@ -1,6 +1,6 @@
 # Handoff: where the dugong work stands
 
-**The next task is in [PLAN_training.md](PLAN_training.md): one command that trains the naming step without an LLM, tried on Irrawaddy dolphins.** Abel agreed to it on 28 December. Nothing of it is started.
+**The next task is in [improvements/marine_sound](../../marine_sound/PLAN.md): one command that trains the naming step without an LLM, first with humpback and Irrawaddy dolphins.** This folder stays as it is. Abel agreed to it on 28 December. Nothing of it is started.
 
 State on 28 December 2026, midday. No job is running. Read [PROGRESS.md](PROGRESS.md) and [PLAN.md](PLAN.md) first, [REVIEW.md](REVIEW.md) for the evidence, and the [map](../../../docs/dugong_research_map.md) for files.
 
