@@ -269,6 +269,24 @@ t[(t.call == 5) & (t.harmonic == 0)].plot("time_s", "pitch_hz")
 - Loudness is measured against the noise. It says nothing about how loud the animal was or how far away.
 - Traces of sounds that were heard but not listed are not exported. They are in `RESULTS/heard`.
 
+**The files in `RESULTS/heard`** hold everything that was heard, listed or not, one file for each recording. In Python:
+
+```python
+import numpy as np
+z = np.load("RESULTS/heard/20270115_083000.ch1.npz")
+time, pitch = z["frame"] * 256 / 48000, z["freq"]          # seconds, Hz
+traces = [(time[a:b], pitch[a:b]) for a, b in zip(z["at"][:-1], z["at"][1:])]
+```
+
+| Entry | Meaning |
+|---|---|
+| `frame`, `freq`, `at` | the points of all lines, and where each line begins |
+| `start`, `end`, `low`, `high` | the box of each line, in seconds and Hz |
+| `x` | 32 measurements of each line, partly as logarithms |
+| `beside`, `near` | what sounds beside it, and similar sounds nearby |
+
+They do not hold the names, the score or which lines form one call, because those depend on the naming model and the setting. There are two scores in the tool: how surely there is a tone (part of `x`), and how much it is like a dugong (`score` in `calls.csv`).
+
 ## 9. Teaching a new place, trip or species
 
 **The important rule:** teaching needs, for **every source** listed in `sources.toml`, either its recordings or what was already heard of them in `local/training`, plus the marks (`local/marks`) and judgements (`local/ratings`). `local/` is private and is not on GitHub. If you only have the GitHub folder, `train` stops with `... Is the drive connected?`, or, if the drive is there, with `no Raven table fits marks`. In the second case it has first listened to a source for some minutes. You can still use `run`, `report`, `best` and `export`. To teach, ask the owner for the `local` folder (or the drive).

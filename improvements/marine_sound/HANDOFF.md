@@ -1,6 +1,6 @@
 # Handoff: where marine sound stands
 
-State on 28 December 2026, evening. Read [PLAN.md](docs/PLAN.md) first (decisions, steps, how the training command works, what step 4 showed), then [PROGRESS.md](docs/PROGRESS.md) (what was reported to the owner). This file holds the rest.
+State on 29 December 2026, 07:00. Read [PLAN.md](docs/PLAN.md) first (decisions, steps, how the training command works, what step 4 showed), then [PROGRESS.md](docs/PROGRESS.md) (what was reported to the owner). This file holds the rest.
 
 **Steps 1 to 5 are done and reported. Version 4, with both dolphins, is stored and is the default** (the owner's decision). No job is running. Everything is committed, nothing is pushed.
 
@@ -14,6 +14,35 @@ All five steps are done. The manual is [MANUAL.md](docs/MANUAL.md), its short fo
 
 **The model card** is made again by `uv run trials/model_card_all.py`: all numbers, figures and sounds, byte for byte the same (tried on 29 December 2026). Its text is written by hand.
 
+## Waiting for the owner
+
+- **Shall version 5 be built from proposals 1, 2, 3 and 7?** Asked on 29 December, not answered yet. Do not start without a yes.
+- **Two recorders at the next deployment (no. 4)**, because it depends on the next trip.
+- How many whistles of a known species may get another name when a third species is taught (`CONFUSED`, 5% for a new one).
+- What the owner makes of Perlis-Kedah, and of the high chirps of 13 April at 17h and 20h: dugongs or dolphins?
+- Pushing. Only the owner pushes.
+
+**Another session** (`dugong_vit`) tests whether a vision transformer names better, in [research/20261229_vit](research/20261229_vit/vit_trial.ipynb). It was still computing at 07:00. Leave its files alone, read its answer, and then update no. 13 of the proposals.
+
+## If version 5 is wanted: what to know before writing code
+
+Version 4 stays the default until a new model passes all checks. Take three or more draws and compare the means.
+
+- **No. 1, the stricter setting.** Score -2 of version 4 is a chance of 58%, and 20.8 heard lines per hour in April. So `lines_per_hour` would get a fourth number, 21. **Add it at the end:** the code takes cuts by their place (`cuts[1]` is the default in `gate.py`, `cuts[:2]` are strict and default in `report.py`), `sources.py` wants as many numbers as `find.SETTINGS`, `trials/version3.toml` has three, and stored models have three cuts. Old models need a way out, for example the cut for a chance of 58%. `export.py` tries the settings by name.
+- **No. 2, animals that cannot be there.** Set their columns of `p` to 0, divide by the sum, and take the score from the new `p[:, 1]`, as in `trials/next_moves/possible.py`. The best place is `find.whole`, before `N.who`. `report` and `export` have to do the same, and the tables have to say it.
+- **No. 3, the species by the whistle itself.** Only `teach.apart` changes: teach it with `teach.own(x)` (34 measurements: the 32 of `describe` and the 2 of `beside`), and use the same columns in `name.chances`. The whistles moved up and down should go in, too. The trial (`own_judge.py`) used three seeds of one forest each, and gave every species the same weight. It cannot change a dugong number. **On whole trips the names get no better,** so the gate needs a new check: whistles judged as if alone (`find.alone`).
+- **No. 7, tones of the recorder.** A level line (less than 150 Hz high) with at least 20 level lines within 60 Hz in the same folder of recordings, and five times as many as around (`tones.py`). It needs all recordings of a deployment, but `find.find` works on one after the other. So it is a second pass at the end of `run`.
+- **No. 17, April's verdicts,** can go along: `verdicts_recipe.py` shows the change in `teach.py`.
+- Afterwards: `trials/spread.py`, the numbers in the manual (section 1) and the README, a new model card (`VERSIONS` in `trials/model_card.py`), and a word in PROGRESS.md.
+
+## Things learned while computing
+
+- **Stopping a trial leaves its helpers behind.** `pkill` on the main program does not stop the processes that it started. They slowed everything down for a quarter of an hour once. Look with `ps` for `multiprocessing` in this folder, and stop only your own.
+- Set `OMP_NUM_THREADS=2` for trials that teach small trees side by side, otherwise they fight for the cores.
+- Reading single pieces of many recordings from the drive is slow (443 pieces: 7 minutes), more so if another session reads as well.
+- `local/card/predictions.pkl` holds what versions 1 to 4 make of every recording, always by a model that never heard it. Most questions can be answered from it in seconds.
+- **Check an explanation by a trial before writing it down.** Four of mine were wrong at first: steepness (it was loudness), "the species is easy" (it was the company), look-alikes taught as calls, and the verdicts of April as the best next step.
+
 ## What is in `local/` (ignored by git, never use `git clean -x`)
 
 | Folder | What | Can it be made again? |
@@ -25,6 +54,7 @@ All five steps are done. The manual is [MANUAL.md](docs/MANUAL.md), its short fo
 | `models/names_v4/` | **the model in use** and its 8 test models. The training command compares with them. `five_draws.txt`: the means of five draws against version 3 | yes, the command does it if they are missing |
 | `models/names_v4_again_1/` to `_7/` | the same recipe with other random draws, for `spread.tsv` | yes, `trials/spread.py` |
 | `models/names_v3/` | version 3 taught again with `trials/version3.toml`, and its 8 test models | yes, ten minutes |
+| `card/` | predictions of all versions, and all numbers of the model card | yes, `trials/model_card_all.py`, 15 to 25 minutes |
 | `models_480/` | version 3 and the new recipe with the upper limit at 23 kHz | yes, half an hour |
 
 ## Known, but not in the plan
@@ -63,4 +93,10 @@ uv run tests/compare.py A B        # do two results folders hold the same?
 - Commit only own files, by explicit path. Never push, the owner does that. End messages with the attribution lines of the session.
 - Another session works in `sync_xdevice/` and `src/sync_rigs.jl`. The owner allowed all cores on 28 December in the evening. All programs together stay below 70 GB of memory.
 - No recording with sounds of June or Perlis-Kedah may teach. No new annotation, no rating round.
+- `docs/MODEL_CARD_v4.md` and `docs/model_card/` are private: never commit them. Their text is only on this computer.
+- Published studies of whistles from the same coast are to be compared with, not relied on. Our own recordings may correct them (owner, 29 December). Write down the sources of everything that comes from outside.
 - Reports for the owner go into docs/PROGRESS.md, newest first, in plain words. No names of people in documents.
+
+## To go on in a new session
+
+> Go on with improvements/marine_sound. Read HANDOFF.md, proposals/20261229_next_moves.md and docs/PROGRESS.md there first, and docs/MODEL_CARD_v4.md if you need numbers. Then tell me whether the vision transformer trial has an answer. If I say yes to version 5, build it from proposals 1, 2, 3 and 7 as HANDOFF.md describes. Commit by explicit path, never push.

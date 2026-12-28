@@ -366,3 +366,24 @@ All with models that never heard the recording, on the predictions of the model 
 | `judged.py`, `verdicts.py`, `verdicts_recipe.py` | 17, and why June does not get better |
 | `steady.py` | 20 |
 | `draws.py` | 21 |
+
+## Sources
+
+**Read at the source on 29 December 2026** (abstract or full text):
+
+| Source | Used for | How far I trust it |
+|---|---|---|
+| Hoffman et al. 2017, [Description of whistles of Irrawaddy dolphins from the waters of Matang, Peninsular Malaysia](https://bioacoustics.info/article/description-whistles-irrawaddy-dolphins-orcaella-brevirostris-waters-matang-peninsular), Bioacoustics 26(1), 15-24 | no. 8, 9: 163 whistles, mean length 0.366 s (standard deviation 0.217), 3,040 to 17,123 Hz | only the abstract read. To compare with, not a reference: our recordings are newer, more, and from places nearby |
+| Hoffman et al. 2015, [Comparison of Indo-Pacific humpback dolphin whistles from two areas of western Peninsular Malaysia](https://doi.org/10.1121/1.4934254), J. Acoust. Soc. Am. 138(5), 2829-2835 | no. 8: 960 whistles from Matang and 823 from Langkawi, 1,231 to 27,120 Hz, 0.010 to 1.575 s. The two places differ | the same |
+| Ichikawa et al., [Spatial distribution of dugongs by acoustic and visual observation in Thailand](https://repository.kulib.kyoto-u.ac.jp/server/api/core/bitstreams/ace25916-6125-434e-aaf9-b6e0d1487f8d/content), Kyoto University | no. 4: a dugong call can be heard over about 251 m | calculated with a simple model of how sound spreads, not measured. Our site may differ |
+
+**Seen only in the summary of a search, not checked.** Read them before relying on them:
+
+| Source | What it is said to say | Could matter for |
+|---|---|---|
+| [DOSITS, dugong](https://dosits.org/rqht) | barks of 500 to 2,200 Hz, trills of 3 to 18 kHz and up to 2.2 s | no. 19 |
+| [Acoustics Australia 2021](https://link.springer.com/article/10.1007/s40857-021-00234-5), telling dugong calls from other tones by their contour and MFCC | 84.4% recall and 93.5% precision on its own test sounds. Not comparable with our numbers, which are from whole recordings | no. 13, 17 |
+| Kyoto University, [reports on ten recorders (AUSOMS-D) around Talibong Island, 2004](https://repository.kulib.kyoto-u.ac.jp/dspace/bitstream/2433/44106/1/5thSEASTAR_64.pdf) | calls located with separate recorders to within 20 m. 39.1% of the calls detected | no. 4, 14 |
+| A study of 2022 of humpback dolphins in northwestern Peninsular Malaysia, not found again yet | 4,971 whistles detected | no. 8: then ours is not the only large collection |
+
+A quick search, not a thorough one, found no public recordings of dugong calls or Irrawaddy whistles.
