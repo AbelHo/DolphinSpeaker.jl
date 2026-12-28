@@ -2,7 +2,7 @@
  "places without dugongs": {
   "hours": 82.19,
   "recordings": 101,
-  "counted": 84,
+  "counted": 83,
   "strict": 12,
   "default": 164,
   "strong": 0,
@@ -26,7 +26,7 @@
    "LGK2025": {
     "hours": 31.36,
     "recordings": 38,
-    "counted": 33,
+    "counted": 32,
     "strict": 8,
     "default": 108,
     "strong": 0
@@ -100,10 +100,10 @@
  "April 2026": {
   "hours": 123.32,
   "recordings": 149,
-  "counted": 147,
+  "counted": 148,
   "strict": 1181,
   "default": 2762,
-  "strong": 33
+  "strong": 34
  },
  "mistakes per hour": [
   0.4,

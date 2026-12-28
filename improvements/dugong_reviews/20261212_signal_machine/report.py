@@ -27,8 +27,8 @@ import selftest
 COMPARED = F.WEIGHTS / "compared.json"
 SHORT, LONG = 0.5, 1.5                                               # hours. The answer counts stretches of about an hour: shorter recordings are taken together, longer ones cut
 STRONG, SURE = 3, 3                                                  # strict entries that make a stretch speak for dugongs, and so many such stretches that make the answer yes
-SHARE = 0.05                                                         # they must also be this share of all. That none of 84 did at places without dugongs still allows 3.5% by chance
-WHISTLING = 10                                                       # dolphins in a stretch from which its strict list is not trusted
+SHARE = 0.05                                                         # they must also be this share of all. That none of 83 did at places without dugongs still allows 3.5% by chance
+WHISTLING, COMPANY = 10, 0.5                                         # dolphin-like sounds from which a stretch belongs to dolphins, or so many for each strict entry. See `whistled`
 FEWEST, ENOUGH = 5, 20                                               # hours. Stretches of 10 hours of the dugong site hold no sign in up to one case in five, of 17 hours or more in none
 SHOWN, EACH, APART = 12, 3, 60                                       # pictures, at most so many within an hour of a recording, and at least so many seconds apart
 BLUE, ORANGE, GRAY, INK, SOFT, GRID = "#257de0", "#f47230", "#b9b9b9", "#191919", "#666666", "#e7e7e7"
@@ -50,7 +50,7 @@ def when(name):
 
 
 def gather(files, base, heard, names):
-    """One row for each recording: hours, dugong calls of the strict and of the default list, dolphins and when they whistle, minutes with people or fish, remarks."""
+    """One row for each recording: hours, dugong calls of the strict and of the default list, dolphins, sounds that could be either, when these two are heard, minutes with people or fish, remarks."""
     out = []
     for p in files:
         h = heard(p)
@@ -58,7 +58,7 @@ def gather(files, base, heard, names):
         crowd, remarks = F2.remarks(h, default, lonely)
         dugong = lambda found: [dict(c, crowd=int((c["start"] + c["end"]) / 2 // 60) in crowd) for c in found if c["type"] in F2.DUGONG]
         out.append(dict(path=p, file=str(p.relative_to(base)), when=when(p.stem), hours=float(h["seconds"]) / 3600, strict=dugong(strict), default=dugong(default), crowd=crowd, remarks=remarks,
-                        whistles=[c["start"] for c in default if c["type"] == F2.DOLPHIN],
+                        whistles=[c["start"] for c in default if c["type"] in (F2.DOLPHIN, F2.EITHER)],
                         **{k: sum(c["type"] == t for c in default) for k, t in (("dolphins", F2.DOLPHIN), ("either", F2.EITHER))}))
     return out
 
@@ -69,8 +69,8 @@ def stretches(rows):
     for r in rows:
         parts = round(r["hours"]) if r["hours"] > LONG else 1
         part = lambda second: min(parts - 1, int(second / 3600 / r["hours"] * parts))
-        one = [dict(hours=r["hours"], strict=r["strict"], dolphins=r["dolphins"], crowd=len(r["crowd"]))] if parts == 1 else [
-            dict(hours=r["hours"] / parts, strict=[c for c in r["strict"] if part(c["start"]) == k], dolphins=sum(part(s) == k for s in r["whistles"]), crowd=sum(part(60 * m + 30) == k for m in r["crowd"])) for k in range(parts)]
+        one = [dict(hours=r["hours"], strict=r["strict"], whistles=len(r["whistles"]), crowd=len(r["crowd"]))] if parts == 1 else [
+            dict(hours=r["hours"] / parts, strict=[c for c in r["strict"] if part(c["start"]) == k], whistles=sum(part(s) == k for s in r["whistles"]), crowd=sum(part(60 * m + 30) == k for m in r["crowd"])) for k in range(parts)]
         if growing and r["hours"] < SHORT and out[-1]["hours"] + r["hours"] < 1.01:
             out[-1] = {k: out[-1][k] + one[0][k] for k in one[0]}
         else:
@@ -79,10 +79,16 @@ def stretches(rows):
     return out
 
 
+def whistled(strict, whistles):
+    """Does a stretch with so many strict entries and dolphin-like sounds belong to dolphins? Where dugongs call, hardly anything sounds like a dolphin: at the dugong site at most a third as
+    many sounds as there are strict entries, in 44 of 45 recordings with three or more of them. In all 20 such recordings of dolphins it is at least two thirds."""
+    return whistles >= COMPANY * strict and (whistles >= WHISTLING or strict >= STRONG)
+
+
 def counted(rows):
-    """What the answer rests on: stretches without many dolphins, and in them the minutes without people or fish. Also the strict entries there, one number per stretch."""
-    use = [s for s in stretches(rows) if s["dolphins"] < WHISTLING]
-    return use, sum(s["hours"] - s["crowd"] / 60 for s in use), [sum(not c["crowd"] for c in s["strict"]) for s in use]
+    """What the answer rests on: stretches that do not belong to dolphins, and in them the minutes without people or fish. Also the strict entries there, one number per stretch."""
+    use = [s for s in stretches(rows) if not whistled(sum(not c["crowd"] for c in s["strict"]), s["whistles"])]
+    return use, sum(max(0.0, s["hours"] - s["crowd"] / 60) for s in use), [sum(not c["crowd"] for c in s["strict"]) for s in use]
 
 
 def answer(rows, highest):
@@ -93,7 +99,7 @@ def answer(rows, highest):
         return "yes"
     if hours < 0.4 * sum(r["hours"] for r in rows):
         return "open"
-    if strong or sum(n) > 2 * highest * max(hours, 1):
+    if strong or sum(n) > 2 * highest * max(hours, 10):               # in a few hours a handful of sounds proves nothing
         return "perhaps"
     return "no" if hours >= ENOUGH else "short" if hours >= FEWEST else "open"
 
@@ -119,7 +125,7 @@ def picture(fig, what, kind="png", **more):
 
 
 def diary(rows):
-    """Listed calls by day and hour, without the minutes of people and fish. Outlined: hours with at least three strict entries and few dolphins. Also whether there are any."""
+    """Listed calls by day and hour, without the minutes of people and fish. Outlined: hours that speak for dugongs. Also whether there are any."""
     import matplotlib.pyplot as plt
     from matplotlib.colors import LinearSegmentedColormap
     ramp = LinearSegmentedColormap.from_list("blue", ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"])
@@ -131,7 +137,7 @@ def diary(rows):
         for count, many in ((cell, r["default"]), (strict, r["strict"])):
             count.update(hour(c["start"]) for c in many if not c["crowd"])
         whistles.update(map(hour, r["whistles"]))
-    strong = {k for k, n in strict.items() if n >= STRONG and whistles[k] < WHISTLING}
+    strong = {k for k, n in strict.items() if n >= STRONG and not whistled(n, whistles[k])}
     days = [day for day, _ in cell]
     days = [min(days).fromordinal(k) for k in range(min(days).toordinal(), max(days).toordinal() + 1)]
     wide = len(days) <= 40
@@ -292,7 +298,7 @@ def compose(title, rows, listed, noise, noise_hours, site, lost, channel):
                 f"{plural(sum(n), 'sound')} look almost certainly like dugong calls, {per(sum(n), usable)} per hour. That is more than at places without dugongs, but never three within an hour."]
     elif said in ("no", "short"):
         head = "No sign of dugongs, but the tool hears badly here." if hearing < 60 else "No sign of dugongs." if said == "no" else f"No sign of dugongs, but {usable:.0f} hours are too few to be sure."
-        text = [(f"In {usable:.0f} hours not one sound is almost certainly a dugong call. " if not sum(n) else f"In {usable:.0f} hours only {plural(sum(n), 'sound looks', 'sounds look')} almost certainly like a dugong call. Places without dugongs have as many. ")
+        text = [(f"In {usable:.0f} hours not one sound is almost certainly a dugong call. " if not sum(n) else f"In {usable:.0f} hours only {plural(sum(n), 'sound looks', 'sounds look')} almost certainly like a dugong call, never three within an hour. That happens at places without dugongs, too. ")
                 + f"With as many calls as at the dugong site in June 2026 there would be about {expected:.0f} such sounds."
                 + ("" if said == "no" else f" But calls come in bursts: even there, stretches of ten hours were sometimes without a sign, stretches of {ENOUGH} hours never.")]
     else:
@@ -306,7 +312,7 @@ def compose(title, rows, listed, noise, noise_hours, site, lost, channel):
     else:
         text.append(f"The tool hears {'as well as' if hearing >= there - 5 else 'less well than'} at the dugong site: of calls like those of June 2026 it lists {hearing:.0f}% here, {there:.0f}% there.")
     if left_out and usable >= 0.4 * hours:
-        text.append(f"{plural(left_out, unit + ' holds', unit + 's hold')} ten or more dolphin-like sounds and {'does' if left_out == 1 else 'do'} not count for this answer." + (" Their whistles can look like the sounds below." if said == "perhaps" else ""))
+        text.append(f"{plural(left_out, unit)} with dolphin-like sounds {'does' if left_out == 1 else 'do'} not count for this answer, because whistles can look like dugong calls.")
 
     out = [f"<h1>Dugong report: {escape(title)}</h1><p class=sub>{plural(len(rows), 'recording')}, {hours:,.1f} hours{span}. Made by version 3 of the tool on {datetime.now():%d %B %Y}. Nobody has listened for this page.</p>",
            f"<div class=answer><p><b>{head}</b></p>" + "".join(f"<p>{t}</p>" for t in text) + "</div>"]
@@ -327,7 +333,7 @@ def compose(title, rows, listed, noise, noise_hours, site, lost, channel):
     if all(whens) and len(every) >= 8:
         when_, framed = diary(rows)
         out.append("<h2>When</h2>" + when_ + f"<p>Number of sounds in the default list by the time in the file names" + (", without the minutes in which people or fish are heard" if inside else "") + ". Light gray: recorded, none listed. White: not recorded."
-                   + (" Orange frame: at least three sounds of the strict list." if framed else "") + "</p>")
+                   + (" Orange frame: at least three sounds of the strict list, and hardly any dolphin." if framed else "") + "</p>")
 
     # hearing
     out.append("<h2>Would the tool have heard dugongs here?</h2>" + fainter(listed["default"], june["listed"]["default"])
@@ -361,6 +367,7 @@ def compose(title, rows, listed, noise, noise_hours, site, lost, channel):
 
     out.append("""<h2>What this page cannot tell</h2><ul>
 <li>Whether a sound is from a dugong. It compares with the places known so far. A sound that none of them had can look like a dugong. The pictures help.</li>
+<li>Whether it was an Irrawaddy dolphin. They whistle as low as dugongs call, and in a test a quarter of their sounds were listed as dugongs. Where they live, look at the pictures before you believe a yes.</li>
 <li>How far away dugongs can be heard. That depends on how loud the background is, and on the recorder.</li>
 <li>Whether there were dugongs that did not call.</li></ul>""")
     return f"<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'><title>Dugong report: {escape(title)}</title><style>{STYLE}</style><body>{''.join(out)}</body></html>\n"

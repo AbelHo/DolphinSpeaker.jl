@@ -106,14 +106,16 @@ WHEN = [("H5_20250504_030000", datetime(2025, 5, 4, 3)), ("8338.240214201545", d
 
 
 def recordings(*groups, hours=1.0):
-    """Rows as from report.gather: (how many recordings, strict entries in each or the hours at which they come, dolphins in each, minutes with people or fish in each)."""
+    """Rows as from report.gather: (how many recordings, strict entries in each or the hours at which they come, dolphin-like sounds in each, minutes with people or fish in each)."""
     calls = lambda strict: [dict(crowd=False, start=3600 * h) for h in (strict if isinstance(strict, list) else [0] * strict)]
-    return [dict(hours=hours, strict=calls(strict), dolphins=dolphins, whistles=[0] * dolphins, crowd=list(range(crowd))) for many, strict, dolphins, crowd in groups for _ in range(many)]
+    return [dict(hours=hours, strict=calls(strict), whistles=[0] * dolphins, crowd=list(range(crowd))) for many, strict, dolphins, crowd in groups for _ in range(many)]
 
 
 # the worst place without dugongs has 0.26 strict entries per hour
 ANSWERS = [("ten busy recordings among 99", recordings((10, 20, 0, 0), (89, 0, 0, 0)), "yes"), ("nothing in 39 hours", recordings((39, 0, 0, 0)), "no"), ("as few as at a place without dugongs", recordings((8, 1, 0, 0), (30, 0, 0, 0)), "no"),
-           ("one busy recording", recordings((1, 7, 0, 0), (38, 0, 0, 0)), "perhaps"), ("busy recordings, but all full of dolphins", recordings((20, 30, 500, 0)), "open"), ("nothing in ten hours", recordings((10, 0, 0, 0)), "short"), ("nothing in two hours", recordings((2, 0, 0, 0)), "open"),
+           ("one busy recording", recordings((1, 7, 0, 0), (38, 0, 0, 0)), "perhaps"), ("busy recordings, but all full of dolphins", recordings((20, 30, 500, 0)), "open"),
+           ("busy recordings with a dolphin now and then", recordings((5, 60, 12, 0), (30, 0, 0, 0)), "yes"), ("busy recordings with nearly as many dolphin-like sounds", recordings((5, 70, 50, 0), (30, 0, 0, 0)), "no"), ("nothing in ten hours", recordings((10, 0, 0, 0)), "short"), ("two single sounds in three hours", recordings((2, 1, 0, 0), (1, 0, 0, 0)), "open"),
+           ("a sound in every hour", recordings((30, 1, 0, 0)), "perhaps"), ("nothing in two hours", recordings((2, 0, 0, 0)), "open"),
            # an hour counts, however long the recordings are
            ("a recording of 24 hours with three busy hours", recordings((1, [2, 2.1, 2.2, 9, 9.1, 9.3, 17, 17.1, 17.2], 0, 0), hours=24), "yes"), ("a recording of 24 hours with a sound now and then", recordings((1, [2, 6, 11, 17, 21], 0, 0), hours=24), "no"),
            ("recordings of five minutes, three busy hours", recordings((3, 1, 0, 0), (9, 0, 0, 0), (3, 1, 0, 0), (9, 0, 0, 0), (3, 1, 0, 0), (250, 0, 0, 0), hours=1 / 12), "yes"), ("recordings of five minutes, a sound now and then", recordings(*[(1, 1, 0, 0), (59, 0, 0, 0)] * 5, hours=1 / 12), "no"),
@@ -169,7 +171,7 @@ if __name__ == "__main__":
         got = report.answer(rows, 0.26)
         bad += got != want
         print("ok  " if got == want else "BAD ", f"dugongs? {what}: {got}")
-    rows, site = [dict(r, path=None, file="a.wav", when=None, default=[], remarks=[], either=0) for r in recordings((39, 0, 0, 0))], json.loads(report.COMPARED.read_text())
+    rows, site = [dict(r, path=None, file="a.wav", when=None, default=[], remarks=[], dolphins=0, either=0) for r in recordings((39, 0, 0, 0))], json.loads(report.COMPARED.read_text())
     for listed, want in ((95.0, "No sign of dugongs."), (40.0, "No sign of dugongs, but the tool hears badly here.")):
         page = report.compose("test", rows, {k: dict.fromkeys(("chirp", "trill", "all"), [listed] * 5) for k in ("strict", "default", "unheard")}, 0, 2.0, site, [], 1)
         bad += f"<b>{want}</b>" not in page
