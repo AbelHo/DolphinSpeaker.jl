@@ -1,6 +1,6 @@
 # Marine sound: one tool for several species, trained by one command
 
-28 December 2026. Agreed with Abel. Steps 1 and 2 are done, see [PROGRESS.md](PROGRESS.md). Step 3 is next. This file is all that is needed to go on. The dugong tool it grows from is described in its [handoff](../dugong_reviews/20261227_progress_review/HANDOFF.md) and [manual](../dugong_reviews/20261212_signal_machine/USAGE.md).
+28 December 2026. Agreed with Abel. Steps 1 to 3 are done, see [PROGRESS.md](PROGRESS.md). Step 4 is next. What else a new session has to know stands in [HANDOFF.md](HANDOFF.md). The dugong tool it grows from is described in its [handoff](../dugong_reviews/20261227_progress_review/HANDOFF.md) and [manual](../dugong_reviews/20261212_signal_machine/USAGE.md).
 
 ## Goal
 
@@ -21,33 +21,35 @@
 
 ## Steps
 
-1. **Set up the folder and reproduce version 3. Done.** Copy only the code and weights that are needed. `pyproject.toml`, `uv.lock`, pinned at first to the versions in use now (Python 3.12, torch 2.11.0, numpy 2.3.5, scipy 1.18.1, numba 0.65.0, scikit-learn 1.9.1). `uv run` must give version 3's tables on the same recordings, and work in a copy of the folder with the old folder and the drive hidden. **Report.**
-2. **The training data in `local/`. Done.** [copy_old_data.py](trials/copy_old_data.py) copies it to `local/old/` (about 70 MB) and lists it in `local/old/WHAT.md`: what was heard in April, in June (only for the exam) and in the 138 other recordings, the added calls, marks and ratings. No sound. So teaching again needs no recording. Nothing from Perlis-Kedah is in it.
-3. **The training command.** A sources file, marks from any Raven table, the recipe, held-out tests, the gate. First test: version 3 again from a sources file, as close as the last rebuild came.
-4. **Both dolphin species.** Then the same with the upper limit at 23 kHz, see below. **Report.**
+1. **Set up the folder and reproduce version 3. Done.** Report given.
+2. **The training data in `local/`. Done.** [copy_old_data.py](trials/copy_old_data.py) copied what version 3 was taught and tested with to `local/old/`, [old_data_as_sources.py](trials/old_data_as_sources.py) put it where the training command looks for it.
+3. **The training command. Done.** `uv run marine-sound train`, see below. It gives version 3 again, within chance.
+4. **Both dolphin species**, then the same with the upper limit at 23 kHz, see [Notes for step 4](#notes-for-step-4). **Report.**
 5. **The manual**, for a person who has never seen the code.
 
-## Notes for step 3
+## The training command
 
-- **Read what the tool itself keeps.** `local/old/tool/` (April and June) and `local/old/other_places/` have the format of `RESULTS/heard`, and so will every new source. The old `local/old/april/table.pkl` is needed only once: the ratings name a sound by its row there. Turn them into a plain table first: recording, start, end, verdict, weight.
-- **The recipe** is in the old `scripts/recipe.py` (`VERSION3`). Who is held out stands in `scripts/teach.py` (`GROUPS`, `NO_TRIPS`, `everywhere`).
-- **A new model also needs** new cuts, a new curve for the chance (`scripts/versions.py make`) and a new `compared.json` for the report (`scripts/compared.py`).
-- **Order:** version 3 again, compared with `tests/compare.py`. Then the limits of the gate. Only then new classes.
-- **All cores:** the models for the held-out tests can be taught side by side.
+**[sources.toml](sources.toml) says what the tool is taught with** and explains its entries. A new place, trip or species is a new entry, not new code. `uv run marine-sound train` then
 
-## The sources file
+1. listens to what is new and keeps it in `local/training/NAME`, so recordings are needed only once. It also adds June's known dugong calls to pieces of these recordings (the self-test of the report). So every new place and species gets the check "are dugongs still listed there?" by itself,
+2. reads the marks from Raven tables of any kind and prints how it understood every text,
+3. teaches a model with everything, and one more without each group of places or dates, side by side on all cores,
+4. runs all checks. Every place, trip and date is judged by a model that never heard it. That is no matter of labels: each model carries the fingerprints of the recordings it was taught with,
+5. compares each check with the model in use, and stores the new one as `weights/names_vN.npz` only if none is worse by more than chance. From then on it is the default. Nothing is ever replaced. `--trial` never stores.
 
-| Entry | Example |
+| File | What is in it |
 |---|---|
-| `recordings` | a folder |
-| `species` | what lives there and is marked. A new species is a new entry, not new code |
-| `group` | sources of the same trip or days are held out together |
-| `marks`, `column`, `labels` | Raven tables, and which text means which class |
-| `unmarked` | what the other sounds may be: `unknown`, or `not dugong` where none live |
+| `src/marine_sound/sources.py` | the sources file, what is heard, the marks |
+| `src/marine_sound/teach.py` | the recipe |
+| `src/marine_sound/gate.py` | cuts, the curve for the chance, the checks, the comparison |
+| `src/marine_sound/train.py` | the command that joins them, and the store |
+| `spread.tsv` | how much each check changes by chance, measured with [spread.py](trials/spread.py) |
+| `trials/version3.toml` | the sources of version 3, with which it is taught again as the one to compare with |
+| `local/models/names_v3/` | version 3 taught again, and its eight test models |
 
-**Every species needs at least two groups.** With one, the command says "not tested" instead of a number.
+**The recipe is version 3's**, for any number of species. From the same inputs it gives the same model bit for bit, as long as `DRAWS` is 1. New in it: marks of dolphins count (a species weighs as much as it has marks, but no more than the marked dugong calls), every species is laid over the dugong site equally often, and five times as many examples are drawn (`DRAWS`), because with fewer it was luck how a model does where people talk.
 
-In the old scripts, folders and groups stand in `more_places.py` and `teach.py`, April's marks in `common.py` and `data.py`. In the code here, `name.chances` can hold more classes. `name.who`, `calls`, `whole` and `remarks` in `find.py`, `report.whistled` and `selftest.judge` assume three: neither, dugong, dolphin.
+**The gate** checks the marked calls found in April and June and how many listed sounds are real, false dugongs at places never heard, added calls among dolphins, fish and people, high runs, faint calls, June's calls added to every place, scrambled sound, and for each species with marks: how many of its whistles are listed as dugongs, under their name, or as another dolphin. A check passes if it is worse than the model in use by at most three times the spread of a difference by chance. One of 700 equally good results fails. For a species that the model in use does not know, at most 5% of its marked whistles may get the name of another dolphin (`CONFUSED` in `gate.py`, set before the first model was taught).
 
 ## What the trials showed
 
@@ -76,11 +78,38 @@ So the limit becomes a setting. Take 23 kHz only if dugongs do not get worse. If
 
 **About the marks.** They lie as Raven tables beside the recordings. `Har 1` or `harmonics 2` means that the whistle has so many harmonics. The box is around the whistle itself: its pitch is the same as without that word. (The trial above took them for harmonics and left out a third of the humpback whistles.) The two pinger trips are marked as well, in the column `Note`: 24 May 2024 is a third trip with Irrawaddy dolphins, 20 March 2025 one more with humpback dolphins. `BP`, quacks, barks, clicks and buzzes are not whistles, and the tool cannot hear them. Some marks are on channel 2, while the tool heard channel 1. One humpback trip (9 February 2020) has no whistle marked. One of its recordings is a cut-out of another: leave it out.
 
-## The gate
+## Notes for step 4
 
-Not worse in any check of the old `scorecard.py`: April and June marks found, false dugongs at places never heard, calls added among dolphins, fish and people, high runs, faint calls, scrambled sound. **Fix the limits before the first new model is trained.** Teaching version 3 again from slightly rounded numbers gives the size of chance: up to 2 marks, 3% more false dugongs in all, up to about 7% in a single group of places, 1 to 6% of the entries different. That is no difference.
+**[sources.toml](sources.toml) is ready for it**: both species, the marks of all trips, the cut-out recording left out. The three trips with Irrawaddy dolphins are in three different groups, so each test leaves two to learn from.
 
-For the species, by models that never heard the trip: fewer than 193 of 392 Irrawaddy whistles listed as dugongs, humpback whistles not called dugong or Irrawaddy more often than now, and dugong calls added among either species still listed. For Irrawaddy that last check has to be made. A store never replaces an existing file.
+```bash
+uv run marine-sound train --trial --name both_species        # teaches and tests, stores nothing
+```
+
+**To beat**, version 3 on trips that it never heard, all marked whistles, also those that are not heard. Taught again it is the same within a few whistles (40 to 46% of the Irrawaddy whistles listed as dugongs, see `spread.tsv`):
+
+| Marked whistles in | Marked | Not heard | Listed as dugongs | as dolphins | as either |
+|---|---:|---:|---:|---:|---:|
+| Irrawaddy, 7 July 2023 | 73 | 13 | 7 | 16 | 13 |
+| Irrawaddy, 19 August 2023 | 319 | 23 | 186 | 7 | 29 |
+| Irrawaddy, 24 May 2024, pinger | 61 | 24 | 12 | 7 | 9 |
+| Humpback, eight trips | 6,586 | 2,200 | 19 | 4,095 | 252 |
+
+**What to look at** besides the gate: are dugong calls that were added on trips with Irrawaddy dolphins still listed? How many sounds of April and June are now called Irrawaddy dolphin, and what are the 26 lines that Abel marked as "Whistle" in April? Is a species named right on trips it never heard, or only "dolphin"?
+
+**If it does not pass**, the first things to try are the weight of the marks (`teach.py`: as much as their number, at most as much as the marked dugong calls), and how sure the tool must be to name a species (`MUCH` in `name.py`, five times as likely). Choose by the tests on trips never heard, and say in the report how many variants were tried.
+
+**A limit to tell Abel:** the tool knows only these two dolphins. A third species would get one of their names, or "dolphin".
+
+**Then 23 kHz.** `MARINE_SOUND_BINS=480` in front of a command makes the tool listen up to 23 kHz. What it hears then is kept in `local/training_480/`, its models in `local/models_480/`, so nothing mixes. **Everything is heard with both limits already**, self-tests included (only June's self-test up to 23 kHz is missing, the command makes it). [heard_marks.py](trials/heard_marks.py) shows what is gained:
+
+| Marked whistles heard | up to 14 kHz | up to 23 kHz |
+|---|---:|---:|
+| Humpback, 6,586 in eight trips | 67% | 84% |
+| the same, worst and best trip | 42 to 92% | 62 to 96% |
+| Irrawaddy, 453 in three trips | 86% | 87% |
+
+So it is worth trying for humpback dolphins, and Irrawaddy dolphins gain nothing. On these trips it then hears 20 to 60% more lines per hour in all. Train with both limits and lay the two `checks.tsv` side by side. The checks in `local/checks` exist only for 14 kHz and are left out by themselves. Take 23 kHz only if dugongs do not get worse. It would then become the constant in `sound.py`, and every results folder has to be heard again.
 
 ## What must not go wrong
 

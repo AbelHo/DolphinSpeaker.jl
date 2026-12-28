@@ -16,6 +16,7 @@ CHECKS = LOCAL / "checks"                                            # known cal
 AROUND = 0.25                                                        # seconds between a listed call and a mark that still belong together
 LOUD = -3                                                            # dB against June: of the calls in the self-tests, those that are not fainter are counted
 MORE, LESS = "more", "less"                                          # which is better
+CONFUSED = 5.0                                                       # % of the marked whistles of a new species that may get the name of another dolphin
 
 dugongs = lambda calls: [c for c in calls if c["type"] in N.KINDS]
 
@@ -233,15 +234,18 @@ def compared(models, recordings, tests, card):
     return {"places without dugongs": dict(total([r for v in places.values() for r in v]), by_place={k: total(v) for k, v in places.items()}), "dugong sites": sites, "mistakes per hour": [round(min(wrong), 1), round(max(wrong), 1)], "taken for dugongs": confused}
 
 
-def compare(new, old, spread):
+def compare(new, old, spread, known):
     """Is each check of a new card as good as that of the model in use, within chance? spread: how much each check changes when the same model is taught again, by check.
 
     Rows: check, in use, limit, new, passed, how the new number comes about. Two models that are equally good differ by more than the limit allows in one check of 700.
+    known: the species that the model in use can name. It cannot mix up the others, so for them there is a fixed limit, CONFUSED.
     """
     rows = []
     for check, (value, better, unit, how) in new.items():
         was = old[check][0]
         slack = 3 * 2 ** 0.5 * max(spread.get(check, 0.05 * was), unit / 2)
         limit = was + (slack if better == LESS else -slack)
+        if check.endswith(" whistles listed as another dolphin, %") and check.removeprefix("marked ").split(" whistles")[0] not in known:
+            limit = CONFUSED
         rows.append(dict(check=check, in_use=was, limit=round(limit, 2), new=value, passed=bool(value <= limit if better == LESS else value >= limit), how=how))         # nothing compares with nan, so it never passes
     return rows

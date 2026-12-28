@@ -74,14 +74,15 @@ def train(sources_file, name=None, storing=True, ear_file=find.EAR):
     text = Path(sources_file).read_text(encoding="utf-8") if Path(sources_file).is_file() else sys.exit(f"there is no file {sources_file}")
     s, words = sources.read(sources_file)
     print("Reading the sources, and listening to what is new:", flush=True)
-    recordings, tests = sources.material(s, words, ear_file), sources.selftests(s, ear_file)
+    say = lambda t: print(t, flush=True)                             # at once, also into a file
+    recordings, tests = sources.material(s, words, ear_file, say), sources.selftests(s, ear_file, say)
     old = in_use(find.NAMES, ear_file, progress)
     print(f"\nTeaching on {computer.cores()} cores: a model with everything, and one without each group, for the tests.", flush=True)
     models = gate.finish(teach.with_tests(recordings, say=progress)[0], recordings)
     print("\nTesting: each place, trip and date by a model that never heard it.", flush=True)
     (new, listed, whistles), (before, *_) = gate.card(models, recordings, tests), gate.card(gate.finish(old, recordings), recordings, tests)
     with SPREAD.open(encoding="utf-8") as f:
-        rows = gate.compare(new, before, {r["check"]: float(r["spread"]) for r in csv.DictReader(f, delimiter="\t")})
+        rows = gate.compare(new, before, {r["check"]: float(r["spread"]) for r in csv.DictReader(f, delimiter="\t")}, set(old[0]["species"]))
     models[0] |= dict(sources=np.array(text), compared=np.array(json.dumps(gate.compared(models, recordings, tests, new))))
     keep(out, models)
     (out / "sources.toml").write_text(text, encoding="utf-8")

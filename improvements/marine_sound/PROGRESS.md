@@ -2,6 +2,39 @@
 
 Newest entry first. The steps are those of [PLAN.md](PLAN.md).
 
+## 28 December 2026: step 3 is done, one command teaches the tool
+
+**`uv run marine-sound train` listens to new places and trips, teaches a model, tests it, and stores it only if it is as good as the one in use.** No LLM is needed. What it learns from stands in one file, [sources.toml](sources.toml): a new place, trip or species is a few lines there. It takes about ten minutes on 16 cores, plus the time to listen to what is new.
+
+### Does it give version 3 again?
+
+| | |
+|---|---|
+| The recipe, from the same numbers | the same model, bit for bit |
+| Naming, now for any number of species | the same tables for all 248 recordings of the dugong site |
+| The checks, with version 3's own models | the old numbers for all 18 places |
+| Version 3 taught again by the command | passes all 33 checks. Of the entries at the dugong site 2.6 to 2.9% are other ones, as when the old code taught it again |
+| The whole command in a small made-up world, without private data | 11 of 11 rules, in two minutes |
+
+### How a new model is judged
+
+Every place, trip and date is judged by a model that never heard it. A new model has to be as good as the one in use in every check. How much a check may differ by chance was measured before any new model was taught: version 3 was taught eight times.
+
+The checks are those of the plan, and one more that comes by itself with every new place and species: June's dugong calls are added to its recordings, and the tool has to find them there.
+
+**One limit I had to set myself:** version 3 cannot mix up two dolphins, because it does not know them apart. So of the marked whistles of a new species, at most 5% may get the name of another dolphin.
+
+### What I found
+
+- **Version 3 was a lucky draw.** The recipe picks some examples of voices and fish at random. Where people talk on the boat, that decided a lot: over 30 draws, a model listed 281 to 519 sounds of one trip as dugongs, and version 3 was the lowest of all. It also found the fewest of the dugong calls added there, 45%, while others found up to 72%. So its few false dugongs at places it never heard look better than they are: 1,362 on these recordings, while the recipe gives about 1,570 on average. The command now draws five times as many examples. That halves the luck.
+- **There are more dolphin marks than the plan knew.** Both pinger trips are marked, too: 24 May 2024 is a third trip with Irrawaddy dolphins, 20 March 2025 one more with humpback dolphins.
+- **"Har 2" in a mark means that the whistle has two harmonics.** I had read it as "this is the second harmonic" and left out a third of the humpback whistles in an earlier trial. The boxes show it: they lie at the same pitch as those without that word. If this is wrong, please tell me.
+- **The number to beat in step 4:** on trips it never heard, version 3 lists 205 of 453 marked Irrawaddy whistles as dugongs, and 19 of 6,586 humpback whistles.
+- **A higher limit helps with humpback dolphins.** Up to 23 kHz the tool hears 84% of their marked whistles, up to 14 kHz only 67%. For Irrawaddy dolphins it changes nothing. Whether dugongs get worse with it is part of step 4.
+- **All places without dugongs were heard again**, by the tool itself. Version 3 had been taught with pieces of ten minutes, while the tool takes an hour. That changes some measurements a little, not the results.
+
+**Next is step 4, both dolphin species.** Everything for it is ready.
+
 ## 28 December 2026: step 2 is done, the training data is here
 
 **Teaching again needs no recording and nothing from the old folders any more.** `local/old/` holds 70 MB: what was heard in April, June and 138 other recordings, the calls added for the checks, your marks and your ratings. June is only for the exam. Git ignores the folder. What each file is stands in `local/old/WHAT.md`, and [copy_old_data.py](trials/copy_old_data.py) made the copies. The originals are where they were.

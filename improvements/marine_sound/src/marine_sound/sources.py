@@ -102,8 +102,6 @@ def listen(s, ear_file, say=print):
         kept = {k: v for k, v in kept.items() if mine(s, k.with_name(k.name + ".wav")) or mine(s, k.with_name(k.name + ".flac"))}
         if odd := [k for k, v in kept.items() if not find.usable(v, tag)]:
             sys.exit(f"{s['name']}: {len(odd)} recordings were heard by another hearing model and have to be heard again, but {s['folder']} is not there. Is the drive connected?")
-        if kept:
-            say(f"  {s['name']}: {s['folder']} is not there. What was heard before is used, {len(kept)} recordings")
     if not kept:
         sys.exit(f"{s['name']}: no recordings in {s['folder']}, and nothing that was heard before in {out}. Is the drive connected?")
     return kept
@@ -201,9 +199,11 @@ def rated(s):
 def material(sources, words, ear_file, say=print):
     """Every recording of the sources: what was heard in it (h), one row of numbers for each sound (x, name.FEATURES), what each is marked as (word), and its marks.
 
-    id: a fingerprint of what was heard. use: which sounds count. While people handled the recorder none does, but they are company for the others, as when the tool runs.
+    id: a fingerprint of the recording, from the names of the source and the file and its length. So a model knows whether it was taught with it. use: which sounds count. While people handled the recorder none does, but they are company for the others, as when the tool runs.
     """
-    out = []
+    out, missing = [], [s["name"] for s in sources if not s["folder"].is_dir()]
+    if missing:
+        say(f"The recordings of these places are not there, so what was heard before is used: {', '.join(missing)}")
     for s in sources:
         kept = listen(s, ear_file, say)
         by, count, hours = marks(s, words, list(kept), say), Counter(), 0.0
@@ -214,7 +214,7 @@ def material(sources, words, ear_file, say=print):
             h = find.kept(p)
             lo, hi = handled.get(rel.name.lower(), (0, 0))
             rows = by.get(rel, [])
-            r = dict(id=sha256(h["start"].tobytes() + h["x"].tobytes()).hexdigest()[:12], source=s["name"], group=group(s, rel.with_name(rel.name + ".wav")), home=s["home"], exam=s["exam"], species="" if s["home"] else s["species"], name=rel.as_posix(), h=h, marks=rows, ratings=ratings.get(rel.as_posix(), []),
+            r = dict(id=sha256(f"{s['name']}/{rel.as_posix()} {float(h['seconds']):.0f}".lower().encode()).hexdigest()[:12], source=s["name"], group=group(s, rel.with_name(rel.name + ".wav")), home=s["home"], exam=s["exam"], species="" if s["home"] else s["species"], name=rel.as_posix(), h=h, marks=rows, ratings=ratings.get(rel.as_posix(), []),
                      x=find.described(h) if len(h["start"]) else np.zeros((0, len(N.FEATURES)), np.float32), word=marked(h, rows), use=~((h["start"] >= lo) & (h["start"] < hi)), seconds=float(h["seconds"]), marked_are=s["ratings"].get("marked"), lines_per_hour=s.get("lines_per_hour"))
             count.update(r["word"][r["use"]])
             hours += r["seconds"] / 3600

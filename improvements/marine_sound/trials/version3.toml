@@ -77,6 +77,7 @@ group = "2"
 [[source]]
 name = "Humpback 2020-02-09"
 recordings = "Aquafeeler - towed/Indo-Pacific humpback dolphin/09022020"
+without = "Sc2/burst pulse selections only/*"      # cut out of another one. Version 3 was taught with it twice
 species = "dolphin"
 unmarked = "not dugong"
 group = "4"

@@ -262,7 +262,12 @@ if __name__ == "__main__":
         bad += not fine
         print("ok  " if fine else "BAD ", f"sources with {what}: {'taken' if got is None else 'refused'}")
     for what, old, new, better, unit, spread, want in CHANGES:
-        got = gate.compare({"x": (new, better, unit, "")}, {"x": (old, better, unit, "")}, {"x": spread})[0]["passed"]
+        got = gate.compare({"x": (new, better, unit, "")}, {"x": (old, better, unit, "")}, {"x": spread}, ())[0]["passed"]
         bad += got != want
         print("ok  " if got == want else "BAD ", f"{what}, {old} and {new}: {'passes' if got else 'does not pass'}")
+    mixed = "marked minke whale whistles listed as another dolphin, %"
+    for known, share, want in (((), 3.0, True), ((), 8.0, False), (("minke whale",), 3.0, False)):
+        got = gate.compare({mixed: (share, "less", 0.1, "")}, {mixed: (0.0, "less", 0.1, "")}, {}, known)[0]["passed"]
+        bad += got != want
+        print("ok  " if got == want else "BAD ", f"{share:.0f}% of a species {'that is known already' if known else 'that is new'} get another name: {'passes' if got else 'does not pass'}")
     raise SystemExit(f"{bad} rules broken" if bad else 0)

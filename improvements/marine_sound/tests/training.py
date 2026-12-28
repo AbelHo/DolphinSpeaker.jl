@@ -94,6 +94,10 @@ if __name__ == "__main__":
             rule(f"{name}: {100 * (kind == want).mean():.0f}% of {len(kind)} marked sounds are taken for {want}", (kind == want).mean() > 0.9 and len(kind) > 25)
         with redirect_stdout(io.StringIO()) as again:
             sources.selftests(s, find.EAR), sources.material(s, words, find.EAR)
+        shutil.rmtree(d / "training" / "quiet")
+        with redirect_stdout(io.StringIO()):
+            anew = sources.material(s, words, find.EAR)
+        rule("a recording that is heard anew is still known to the models", [r["id"] for r in anew] == [r["id"] for r in recordings] and set(model["heard"]) == {r["id"] for r in recordings if not r["exam"]})
         rule("nothing is heard twice", "sounds heard" not in again.getvalue().replace("sounds heard, of them", "").replace("sounds heard\n", "") and "adding known" not in again.getvalue())
         folder, cards = d / "models" / new.stem, iter([({"found, %": (50.0, "more", 1, ""), "mistakes per hour": (3.0, "less", 0.1, "")}, [{}], []), ({"found, %": (90.0, "more", 1, ""), "mistakes per hour": (3.0, "less", 0.1, "")}, [{}], [])])
         teach.with_tests, gate.card = lambda *a, **k: [train.kept(folder)], lambda *a: next(cards)               # the same models, but the checks say that they find less
