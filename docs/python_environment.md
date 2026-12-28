@@ -14,7 +14,7 @@ export CLICKER_PYTHON="$PWD/.venv/bin/python"
 export CLICKER_PLOT_PYTHON="$PWD/.venv/bin/python"
 ```
 
-Tests: `uv run --group dev pytest test/clicker_calibration tools/test_gpmf_lens_info.py`.
+Tests: `julia --project=. test/runtests.jl python` (see [testing.md](testing.md)).
 
 Optional extras:
 - `uv sync --extra synth` adds `scaper`, `pyroomacoustics` and `soundfile` for `synth_bioacoustic.py`. It needs the system library `libsox-dev` first (`sudo apt install libsox-dev`).

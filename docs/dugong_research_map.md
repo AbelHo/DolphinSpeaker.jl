@@ -123,7 +123,7 @@ They still run, but find far less than the current detector.
 | `src/detector.jl:72` | `detect_impulseNtonal`. `tonal_method=:ridge` selects the November tracker |
 | `src/detector_tonal_ridge*.jl`, `src/tonal_ridge_profile.json` | the November tracker and its weights |
 | `src/run_hydromoth.jl` | script that runs the first detector over the dugong folders |
-| `test/test_hydromoth_dugong_preset.jl` | test of the settings. Not part of `runtests.jl`. The tracker has no test |
+| `test/test_hydromoth_dugong_preset.jl` | test of the settings. Run by `test/runtests.jl` ([testing.md](testing.md)). The tracker has no test |
 | [`docs/hydromoth_dugong_tonal.md`](hydromoth_dugong_tonal.md) | manual for both |
 
 ## Everything else
