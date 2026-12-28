@@ -4,7 +4,7 @@ State on 28 December 2026, 08:30. Read [PROGRESS.md](PROGRESS.md) and [PLAN.md](
 
 ## Done
 
-- **All steps of the plan.** Step 7, one page per deployment without listening, is built and tried on all 22 deployments and trips on the drive. Step 8, training the hearing on each new place, is dropped with reasons ([PLAN.md](PLAN.md#step-8-is-not-needed)). What is left is at the end of the section on step 7.
+- **All steps of the plan.** Step 7, one page per deployment without listening, is built and tried on all 22 deployments and trips on the drive. Step 8, training the hearing on each new place, is dropped with reasons ([PLAN.md](PLAN.md#step-8-is-not-needed)). Two small checks are left, see [below](#what-is-left).
 - **Version 3 of the tool is accepted** and is the default of `../20261212_signal_machine/find_calls2.py` (`weights/names_v3.npz`). Version 2 is still there with `--names weights/names_v2.npz`: taught again with today's code it is the same to the last digit, and its acceptance test passes. Only its "dolphin or dugong?" entries are fewer, because the rule for them became stricter.
 - **Everything on the drive without dugongs is heard**: 138 recordings, 110 hours, in `artifacts/more/` (`scripts/more_places.py`). One pinger recording is stored twice on the drive and counts once. One humpback recording is a cut-out of another and was taught twice in version 3. `scripts/copies.py` finds such copies. Leave it out next time.
 - **Most false dugongs are people talking, then fish** (pictures of random entries, `data/more_places.tsv`).
@@ -75,7 +75,13 @@ A fresh clone of commit 9e63381, without `data/` and `figures/`, my results on t
 - **Identical to the last digit**: what is heard, versions 1 and 2, the added calls, and the call lists of the tool's own runs.
 - **Version 3 taught again gives the same results, but is not the same file.** `beside` in `artifacts/more/` had been joined from a first pass that kept spectra in half precision, up to 0.005 dB off. April 770 and 220 marks found instead of 772 and 220, June 115 and 61 as before, 1,362 instead of 1,320 false dugongs in places never heard. 1 to 6% of the entries change sides, all of them borderline. So `versions.py make 3` says "DIFFERENT" after a rebuild, and that is expected. The model in git is the reference.
 - **`versions.py accept` now compares with the model that was made in the same folder**, and checks the tool's own tables with the tool's model. In this folder both are the same file.
-- **Still running at 08:30**: the last part of this test, job `rebuild_test2` (`python job.py list` in the tool's folder): teaching once more, then `versions.py make`, `accept 3` and the figures. The first attempt stopped there, because I had copied a newer `versions.py` into the clone without its helper in `common.py`. Nothing in `rebuild.py` was wrong.
+
+### What is left
+
+1. **The end of the rebuild test**, job `rebuild_test2` (`python job.py list` in the tool's folder, log in `artifacts/jobs/`). It runs in `/tmp/claude-1000/s/005935580512/scratchpad/clone`. The first attempt stopped at `versions.py make`, because I had copied a newer `versions.py` into the clone without its helper in `common.py`. Nothing in `rebuild.py` was wrong. When it has ended, read `versions_make_2`, `versions_make_3` and `versions_accept_3` in the clone's `artifacts/logs/`, compare the tables with `git diff --stat` there, and look at the figures. Expected: "the same file" for version 2, "DIFFERENT" for version 3, ACCEPTED. Then replace this point by the result.
+2. **Memory of the self-test on a small graphics card.** The manual says that `--minutes 10 --batch 1` needs under 2 GB. That is measured for `run`, not for `report`. `/tmp/claude-1000/s/005935580512/scratchpad/s7/small_card.py 1` (and `4`) prints it. Run it when the card is free, and correct the manual if needed.
+
+After that nothing is left to do without Abel. What could follow is in [PLAN.md](PLAN.md#what-helps-next), and it starts with recordings that only he can make.
 
 ## Waiting for Abel, nothing depends on it
 
