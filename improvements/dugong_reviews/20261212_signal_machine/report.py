@@ -231,15 +231,22 @@ rate = lambda v: "0" if not v else f"{v:.2f}" if v < 0.3 else f"{v:.1f}" if v < 
 clock = lambda t: f"{int(t // 60)}:{t % 60:04.1f}"
 
 
+def nothing_read(table):
+    """No summary.csv yet, or one of a run in which every recording failed, as when memory ran out. Only then may the report make the tables itself."""
+    return not table.exists() or all(r.endswith("could not be read") for r in table.read_text().splitlines()[1:])
+
+
 def write(recordings, results, channel=1, ear_file=F.EAR, names_file=F2.NAMES, batch=4, minutes=60):
     """Everything that is needed is heard if it has not been, then the page is written."""
     results, (files, base) = Path(results), F2.recordings(recordings)
-    if not (results / "summary.csv").exists():
+    listen = nothing_read(results / "summary.csv")
+    if listen:
         F2.find(recordings, results, ear_file=ear_file, names_file=names_file, channel=channel, minutes=minutes, batch=batch)
     kept, names, site = lambda p: results / "heard" / p.relative_to(base).with_suffix(f".ch{channel}.npz"), N.load(names_file), json.loads(COMPARED.read_text())
     lost, files = [p for p in files if not kept(p).exists()], [p for p in files if kept(p).exists()]
     if not files or not F2.wants(names):
-        raise SystemExit(f"nothing that was heard is kept in {results}. Use find_calls2.py run first." if not files else "the report needs version 3 of the naming model")
+        raise SystemExit("the report needs version 3 of the naming model" if files else "none of the recordings could be listened to, see the messages above" if listen
+                         else f"nothing that was heard is kept in {results}. Use find_calls2.py run first.")
 
     @lru_cache(4)
     def heard(p):
@@ -262,6 +269,8 @@ def write(recordings, results, channel=1, ear_file=F.EAR, names_file=F2.NAMES, b
     page = compose(Path(recordings).resolve().name, rows, listed, noise, float(z["noise_hours"]), site, lost, channel)
     (results / "report.html").write_text(page, encoding="utf-8")
     print(f"report: {results / 'report.html'}")
+    if lost:
+        print(f"{len(lost)} recording(s) could not be listened to and are missing there. If memory ran out, repeat find_calls2.py run with --minutes 5 --batch 1, and then this command.")
     return rows, listed, noise
 
 

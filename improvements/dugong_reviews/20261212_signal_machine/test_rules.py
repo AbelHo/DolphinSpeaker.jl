@@ -2,6 +2,8 @@
 and what the report about a deployment answers.    python test_rules.py"""
 from datetime import datetime
 import json
+from pathlib import Path
+import tempfile
 
 import numpy as np
 import torch
@@ -176,6 +178,14 @@ if __name__ == "__main__":
         page = report.compose("test", rows, {k: dict.fromkeys(("chirp", "trill", "all"), [listed] * 5) for k in ("strict", "default", "unheard")}, 0, 2.0, site, [], 1)
         bad += f"<b>{want}</b>" not in page
         print("ok  " if f"<b>{want}</b>" in page else "BAD ", f"an empty list where {listed:.0f}% of added calls are listed: {want}")
+    with tempfile.TemporaryDirectory() as d:
+        for what, rows, want in (("no table", None, True), ("a table of a run that failed everywhere", ["a.wav,0.000,0,could not be read"], True), ("a table with one good recording", ["a.wav,0.000,0,could not be read", "b.wav,0.900,0,"], False)):
+            table = Path(d) / "summary.csv"
+            if rows:
+                table.write_text("\n".join(["file,hours,chirps,check", *rows]) + "\n")
+            got = report.nothing_read(table)
+            bad += got != want
+            print("ok  " if got == want else "BAD ", f"{what}: the report {'listens and makes the tables' if got else 'leaves the tables alone'}")
     seconds = [3000, 0, 40, 3000, 600]
     pieces = selftest.spread(seconds)
     fine = len(pieces) == 6600 // selftest.SECONDS and all(0 <= a and a + n <= seconds[i] for i, a, n in pieces) and {i for i, *_ in pieces} == {0, 3, 4}

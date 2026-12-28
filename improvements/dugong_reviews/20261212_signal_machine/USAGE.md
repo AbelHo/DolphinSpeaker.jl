@@ -170,7 +170,7 @@ python job.py list
 
 | What you see | What to do |
 |---|---|
-| `CUDA out of memory` | add `--minutes 10 --batch 1`. This needs under 2 GB. A few borderline calls may differ |
+| `CUDA out of memory` | add `--minutes 5 --batch 1` to the same command. It then needs under 2 GB of graphics memory instead of 8 GB. It finds as many of the marked calls, and 1 to 2% of the entries are different ones |
 | the computer runs out of memory | add `--minutes 10` |
 | a recording says `FAILED` | it is skipped and the rest goes on. Usually the file is empty or damaged |
 | `weights/... is damaged` | run the `git checkout` command it prints |
