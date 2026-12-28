@@ -3,6 +3,7 @@
     uv run marine-sound check                              # does it work on this computer? about a minute
     uv run marine-sound run RECORDINGS RESULTS             # one Raven table per recording, plus calls.csv and summary.csv
     uv run marine-sound run RECORDINGS RESULTS --setting clean
+    uv run marine-sound run RECORDINGS RESULTS --export    # and the trace of every listed call, as the command export does
     uv run marine-sound report RECORDINGS RESULTS          # one page: were there dugongs, would they have been heard, what else is there
     uv run marine-sound best RECORDINGS RESULTS            # the most dugong-like sounds in one file, for a quick look at a new place
     uv run marine-sound export RESULTS                     # the trace of every listed call as a table, and measurements of its shape
@@ -76,6 +77,7 @@ def main():
     e.add_argument("--setting", choices=find.SETTINGS, help="the setting of the run. Without it the tool finds out by itself")
     e.add_argument("--chance", type=float, help="the same as for the run, if that was made with --chance")
     a.add_argument("--again", action="store_true", help="listen again even if RESULTS already holds this recording")
+    a.add_argument("--export", action="store_true", help="also write the trace of every listed call and measurements of its shape, as the command export does")
     b.add_argument("--without", nargs="*", default=(), metavar="NAME", help="leave out recordings with this in their name, for example the one in which people put the recorder into the water")
     args = ap.parse_args()
     if "device" in args:
@@ -94,5 +96,7 @@ def main():
         best.write(args.recordings, args.results, args.channel, args.without, args.label_column)
     else:
         _, failed = find.find(args.recordings, args.results, args.setting, args.chance, args.ear, args.names, args.channel, args.minutes, args.again, args.label_column)
+        if args.export:
+            export.write(args.results, args.setting, args.chance, args.names, args.channel)
         return 1 if failed else 0
     return 0

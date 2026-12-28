@@ -4,7 +4,7 @@ Newest entry first. The steps are those of [PLAN.md](PLAN.md).
 
 ## 29 December 2026: the traces of the calls can be exported
 
-**`uv run marine-sound export "RESULTS"`** writes the pitch of every listed call over time (`traces.csv`), and 12 measurements of its shape (`shapes.csv`). It needs only the results folder and takes seconds: June's 769 calls in 3 s. How to use it is in the [manual](MANUAL.md#8-export-the-trace-of-every-call).
+**`uv run marine-sound export "RESULTS"`** writes the pitch of every listed call over time (`traces.csv`), and 12 measurements of its shape (`shapes.csv`). `run ... --export` does it right after the run. It needs only the results folder and takes seconds: June's 769 calls in 3 s. How to use it is in the [manual](MANUAL.md#8-export-the-trace-of-every-call).
 
 It works the calls out again from what was heard and compares them with `calls.csv` row by row, so a trace cannot end up with the wrong call. **The measured lengths are about 30 ms too long**, because the windows smear the ends.
 

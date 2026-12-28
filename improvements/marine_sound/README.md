@@ -36,7 +36,7 @@ Finds dugong calls and dolphin whistles in underwater recordings, and writes tab
 |---|---|
 | Fewer mistakes, or fewer missed calls | add `--setting clean` or `--setting complete` to `run` |
 | The most dugong-like sounds in one file, for a quick listen | `uv run marine-sound best "RECORDINGS" "RESULTS"` |
-| The pitch of every call over time, and measurements of its shape, as tables for R or Excel | `uv run marine-sound export "RESULTS"`, see the [manual](docs/MANUAL.md#8-export-the-trace-of-every-call) |
+| The pitch of every call over time, and measurements of its shape, as tables for R or Excel | add `--export` to `run`, or afterwards `uv run marine-sound export "RESULTS"`, see the [manual](docs/MANUAL.md#8-export-the-trace-of-every-call) |
 | Teach it a new trip or species. Needs the private folder `local/` | `uv run marine-sound train --trial`, see the [manual](docs/MANUAL.md#9-teaching-a-new-place-trip-or-species) |
 
 ## Before you trust a result

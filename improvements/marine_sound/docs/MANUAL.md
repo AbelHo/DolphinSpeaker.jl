@@ -89,7 +89,7 @@ Then open `report.html` in the results folder with your web browser.
 | `heard/` | what was heard. Keep it |
 | `report.html`, `selftest.npz` | made by `report` |
 | `best_sounds/` | made by `best` |
-| `traces.csv`, `shapes.csv` | made by `export` |
+| `traces.csv`, `shapes.csv` | made by `export`, or by `run --export` |
 
 A new run overwrites the tables. To keep two settings side by side, use two results folders.
 
@@ -209,7 +209,13 @@ After `run`:
 uv run marine-sound export "RESULTS"
 ```
 
-It needs only the results folder, not the recordings. Nothing is listened to again, so it takes seconds. If you ran with `--chance`, `--names` or `--channel`, give the same here. The tool finds out by itself whether it was `clean`, `balanced` or `complete`. It checks that it gets the same calls as in `calls.csv`, and stops if not. `calls.csv` stays as it is. A new export replaces the last one, so export again after a new `run`.
+Or let `run` do it at the end:
+
+```
+uv run marine-sound run "RECORDINGS" "RESULTS" --export
+```
+
+`export` needs only the results folder, not the recordings. Nothing is listened to again, so it takes seconds. If you ran with `--chance`, `--names` or `--channel`, give the same here. The tool finds out by itself whether it was `clean`, `balanced` or `complete`. It checks that it gets the same calls as in `calls.csv`, and stops if not. `calls.csv` stays as it is. A new export replaces the last one, so export again after a new `run`.
 
 **`shapes.csv`: one row for each call.** Start here, for example to compare calls.
 
@@ -386,6 +392,7 @@ It measures how much the checks vary by chance. The next training needs these nu
 | `--setting clean\|balanced\|complete` | run, export | how strict |
 | `--chance N` | run, export | own limit in percent |
 | `--again` | run | listen again |
+| `--export` | run | also write `traces.csv` and `shapes.csv` |
 | `--channel N` | run, report, best, export | which channel, default 1 |
 | `--label-column NAME` | run, report, best | name of the `Label` column |
 | `--without NAME ...` | best | leave out recordings |
