@@ -21,7 +21,8 @@ def solve(d,name,save=True):
     t0=time.time(); rows=[]; A=ss.curves(d["A"][0]); PA=li.presses(d["A"][0]); refs=[(A,0.)]; good=[]
     rows.append(["A",1,0.,0.,"ok","reference"]); true=[p for p in PA if p["score"]>=40]
     if "B" in d:
-        B=ss.curves(d["B"][0]); PB=li.presses(d["B"][0]); k=ss.link(B,A,ss.blind(B,A)[0],step=30. if B.shape[1]>600000 else 10.); ok=ss.accepted(k); s,dr,why=k["start"],k["drift"],note(k); al=li.alone(PA,PB); c=li.confirms(PA,PB,s) if ok else []
+        # B's start is given at its first sample: the windows give it for the middle of the session, the drift does the rest
+        B=ss.curves(d["B"][0]); PB=li.presses(d["B"][0]); k=ss.link(B,A,ss.blind(B,A)[0],step=30. if B.shape[1]>600000 else 10.,parts=True); ok=ss.accepted(k); dr,why=k["drift"],note(k); s=k["start"]-(dr*1e-6*float(np.median(k["t"])) if len(k["t"]) and np.isfinite(dr) else 0.); al=li.alone(PA,PB); c=li.confirms(PA,PB,s) if ok else []
         if ok: v="ok" ; why+="; lighter "+(f"agrees ({len(c)} press{'es' if len(c)>1 else ''}, {1000*(np.median([q[0] for q in c])-s):+.0f} ms)" if c else "DISAGREES" if al else "not used"); v="check" if al and not c else "ok"
         elif al and abs(al[0]-k["added"])<.05: s,dr,v,why=al[0],np.nan,"ok",f"lighter and sound agree ({1000*(k['added']-al[0]):+.0f} ms), each found on its own; "+why
         elif al: s,dr,v,why=al[0],np.nan,"check","lighter only; "+why
