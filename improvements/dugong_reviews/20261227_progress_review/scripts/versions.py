@@ -63,12 +63,16 @@ def make(v, store=False):
 
 
 def accept(v, results=None):
-    """The tool's own run, judged like the measurements in fixes.py. Keeps one row per call for the diary."""
+    """The tool's own run, judged like the measurements in fixes.py. Keeps one row per call for the diary.
+
+    The measurements come from the model that `make` put together here. In the folder where the tool's model was taught that is the same file. Taught again from
+    an empty copy, version 3 is not: `beside` is off by up to 0.005 dB, because it was once kept in half precision, and one in thirty borderline sounds changes sides.
+    """
     import find_calls2 as F2
     arm, out = f"version{v}", WORK / f"version{v}"
     results = Path(results) if results else next(p for p in (RUNS[v], out / "runs") if (p / "D1_180626" / "calls.csv").exists())
     print("reading", results)
-    final, inv, ok, kept = N.load(weights(v)), __import__("data").inventory(), True, []
+    tools, final, inv, ok, kept = N.load(weights(v)), N.load(out / weights(v).name), __import__("data").inventory(), True, []
     held = {g: dict(N.load(WORK / "taught" / f"names_{arm}_{g}.npz"), cuts=final["cuts"], chance=final["chance"]) for g in "ABCD"}
     want = {(r["month"], r["list"]): r for r in csv.DictReader((DATA / "before_after.tsv").open(), delimiter="\t")}
     for month, folders in (("april", ("D1_080426", "D1_120426")), ("june", ("D1_180626",))):
@@ -83,7 +87,7 @@ def accept(v, results=None):
                 h = dict(np.load(p))
                 hours += float(h["seconds"]) / 3600
                 seen += len(h["start"])
-                again += [c["type"] for c in F2.whole(final, h, float(final["cuts"][1]))[0]]
+                again += [c["type"] for c in F2.whole(tools, h, float(tools["cuts"][1]))[0]]
                 for c in F2.whole(final if month == "june" else held[inv[key]["group"]], h, float(final["cuts"][1]))[0]:
                     if c["type"] not in F2.DUGONG or n == 0 and c["start"] < 180:          # people talk while the recorder goes in, left out in all measurements
                         continue

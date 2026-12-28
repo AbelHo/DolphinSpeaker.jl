@@ -25,6 +25,12 @@ HERE = Path(__file__).resolve().parents[1]
 ENV = dict(os.environ, OMP_NUM_THREADS="4", OPENBLAS_NUM_THREADS="4", PYTHONDONTWRITEBYTECODE="1")
 
 
+def only_empty(log):
+    """The tool ends with an error if it had to skip a recording. An empty one is no reason to stop here, one that was lost for another reason is."""
+    skipped = [q for q in log.read_text().splitlines() if ": FAILED" in q]
+    return bool(skipped) and all("no readable sound" in q for q in skipped)
+
+
 def together(*commands):
     """Run at the same time, stop if one fails. Output goes to artifacts/logs/."""
     logs = HERE / "artifacts" / "logs"
@@ -33,7 +39,7 @@ def together(*commands):
     for c in commands:
         log = logs / ("_".join(c).replace(".py", "").replace("/", "")[-80:] + ".txt")
         jobs.append((c, log, subprocess.Popen([sys.executable, *(["-c", c[1]] if c[0] == "-c" else [str(HERE / "scripts" / c[0]), *c[1:]])], cwd=HERE / "scripts", env=ENV, stdout=log.open("w"), stderr=subprocess.STDOUT)))
-    failed = [(c, log) for c, log, j in jobs if j.wait() and not (c[0] == str(TOOL) and Path(c[3], "summary.csv").exists())]          # the tool also complains about an empty recording
+    failed = [(c, log) for c, log, j in jobs if j.wait() and not (c[0] == str(TOOL) and only_empty(log))]
     if failed:
         sys.exit("\n".join(f"failed: {' '.join(c)}, see {log}" for c, log in failed))
     print("done:", ", ".join(" ".join(c) for c in commands), flush=True)
@@ -78,6 +84,13 @@ todo = [str(n) for n in range(14) if not (perlis / "how_loud" / f"{n}.npz").exis
 if todo:
     together(*[("how_loud.py", "hear", str(drc.parent / "June 2022 - Perlis-Kedah"), str(perlis), *todo[i::3]) for i in range(3) if todo[i::3]])
 together(("how_loud.py", "report", str(perlis), str(HERE / "data" / "how_loud_perlis.tsv")))
+from answers import NAMES                                              # noqa: E402  every deployment and trip on the drive
+
+todo = [n for n in NAMES if not (HERE / "artifacts" / "answers" / f"{n}.npz").exists()]
+if todo:
+    together(*[("answers.py", "hear", *todo[i::3]) for i in range(3) if todo[i::3]])
+together(("answers.py", "report"), ("own_ear.py", "hear"))
+together(("own_ear.py", "report"), ("copies.py",))
 if answered:
     if not (HERE / "vetting" / "june_second_look.flac").exists():
         together(("vetting.py", "again"))

@@ -33,7 +33,8 @@ def middle(p):
 
 
 def every(start=""):
-    """(kept file, recording) of every full recording, in a fixed order. One that was also copied into a second folder counts once."""
+    """(kept file, recording) of every full recording, in a fixed order. One that was also copied into a second folder counts once. A cut-out is not noticed
+    here, copies.py finds it. One of 32 minutes is still in version 3."""
     seen = defaultdict(list)
     for tag, folder in MORE.items():
         if tag.startswith(start):

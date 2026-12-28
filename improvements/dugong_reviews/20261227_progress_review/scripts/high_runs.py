@@ -2,7 +2,9 @@
 quiet June recordings, 14 to 18 dB above the background. No annotation needed.
 
     python scripts/high_runs.py hear 0 1 2     # any of the rounds 0-2, twelve recordings each. Needs the GPU, a minute each
-    python scripts/high_runs.py report         # writes data/high_runs.tsv
+    python scripts/high_runs.py report         # writes data/high_runs.tsv, and data/high_sounds.tsv: what April's own high sounds look like
+
+In high_sounds.tsv every date is judged by the model that never saw its marks, and so are the moved chirps next to it.
 """
 import sys
 
@@ -47,6 +49,26 @@ def report():
                          listed_by_version_3=round(dugong / n, 3), dolphin_or_dugong=round(either / n, 3), dolphin=round(dolphin / n, 3)))
     save("high_runs.tsv", rows)
     print((DATA / "high_runs.tsv").read_text())
+    at_the_site()
+
+
+def at_the_site(low=7000, high=10000, many=15):
+    """Recordings of April with so many listed sounds at this pitch, and how many of these look like dolphins. Next to it the same for the moved chirps."""
+    import find_calls2 as F2
+    from answers import SITE, deployment, like_the_tool, load
+    from teach import TAUGHT
+    group, rows = __import__("data").inventory(), []
+    held = {g: like_the_tool(N.load(TAUGHT / f"names_version3_{g}.npz")) for g in "ABCD"}
+    moved = {g: judge(sorted(OUT.glob("*.npz")), m, float(m["cuts"][1]))["2.1|40"] for g, m in held.items()}
+    for name in ("April2026_first", "April2026_second"):
+        for p, kept in deployment(name)[1].items():
+            g = group[f"{SITE[name]}/{p.name}"]["group"]
+            found = [c["type"] for c in F2.whole(held[g], load(kept), float(held[g]["cuts"][1]))[0] if low <= (c["low"] + c["high"]) / 2 < high]
+            if len(found) >= many:
+                like, (_, _, dugong, either, dolphin) = sum(t in (F2.DOLPHIN, F2.EITHER) for t in found), moved[g]
+                rows.append(dict(day=int(p.stem[6:8]), hour=int(p.stem[9:11]), sounds=len(found), look_like_dolphins=round(like / len(found), 2), moved_chirps_look_like_dolphins=round((either + dolphin) / (dugong + either + dolphin), 2)))
+    save("high_sounds.tsv", rows)
+    print((DATA / "high_sounds.tsv").read_text())
 
 
 if __name__ == "__main__":
