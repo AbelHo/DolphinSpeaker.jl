@@ -13,7 +13,7 @@ Newest entry first. The steps are those of [PLAN.md](PLAN.md).
 - **At the dugong site itself nothing has improved since version 2**: real calls against other sounds, AUC 0.86 in versions 2, 3 and 4. The progress was made at places without dugongs, from 80 false calls per hour to 1.3.
 - **Company also hurts with Irrawaddy whistles.** Judged by the sound alone, a small model recognises 66 instead of 45% of them, at the same price in dugong calls.
 - **299 of the 306 "humpback dolphins" of Langkawi 2021 are one level tone at 11.7 kHz**, probably the recorder.
-- **Very loud whistles are often not heard.** The hearing part was taught with calls up to 18 dB above the noise. Of the humpback whistles above 24 dB a third is missed, and 94% of the missed loud ones are heard once noise is added. A dugong close to the recorder could be missed in the same way. (I first blamed their steepness. That was wrong.)
+- **Very loud whistles are often not heard.** The hearing part was taught with calls up to 18 dB above the noise. Of the humpback whistles above 24 dB a third is missed, and 94% of the missed loud ones are heard once noise is added. A dugong close to the recorder could be missed in the same way. (I first blamed their steepness. That matters only for faint sounds, and a little for the loudest.)
 
 **What I would do next:** teach the names by the sound itself. It needs no new data and no annotation.
 
