@@ -132,7 +132,7 @@ When clocks are mixed up, the error grows with time. Test near the end of a sess
 | `.mat` | ffmpeg cannot read it: first write its samples to a sound file (`_mt2_ffmpeg_sound_2(mat, dir)` in `src/run_multitdoa_2.jl` does it with both halves), then as `.flac` |
 
 - `-g 30` puts a key frame every 30 frames, which makes jumping fast. 100 s of old-device video took 8 s on this computer. With an NVIDIA card
-  `h264_nvenc` should be faster (not tested).
+  `h264_nvenc` should be faster (not tested). `-enc_time_base:v demux` needs a recent ffmpeg; 9.0 was used here.
 - Never convert a video to a constant frame rate, never trim a copy or change its speed.
 - Use all cores for preparing, but limit the number of parallel jobs by free memory.
 
@@ -157,7 +157,7 @@ response or nginx do. GoPro files have 4 GB: stream them, never load them into m
 |---|---|
 | Session folder | `/media/spin/anas2/data/calf/upload/TT-shape/7males/03. 16_12_2026/Acoustics` |
 | Results | `/media/spin/anas2/data/calf/upload/results/new_20261223`: `A`, `B`, and `Old_device_temp` instead of `Old_device` |
-| `session_sync.csv` | make it with `src/sync_rigs.jl` or `sync_xdevice` |
+| `session_sync.csv` | already in that results folder |
 
 - `Old_device_temp` has only five of the six recordings: the last has no row in `sync_delay.csv`. A good test for an incomplete session.
 - Ignore the session's `od2` folder: the same old-device recordings as `.mat`, and a tap test.
@@ -166,7 +166,7 @@ response or nginx do. GoPro files have 4 GB: stream them, never load them into m
 
 ## 10. When it is done
 
-1. **The numbers:** the table in section 4 of the format page comes out within 1 ms.
+1. **The numbers:** the table in section 4 of the format page comes out within 5 ms (the file and the example come from two programs).
 2. **The lighter:** go to `T` = 60.72. All three videos show a hand with the lighter, and the blue LED comes on within 0.12 s of that moment in each.
    The recorders of A and B show a line at 35.2 kHz that starts at the cursor. Go to `T` = 1832.71: the same
    again on A and B; the old device's panel says that this recording has no picture link (see section 9).
