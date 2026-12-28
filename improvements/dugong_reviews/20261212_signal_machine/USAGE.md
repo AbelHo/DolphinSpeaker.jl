@@ -136,7 +136,9 @@ It prints the share of real calls with its uncertainty. Do not open the key in t
 
 The `Notes` column is empty for your own remarks.
 
-The column `Type` can have another name: add `--label-column Label` to `run`, `report` or `best`. With `--label-column Notes` the type goes into `Notes`, and there is no empty column. On a results folder that you already have, `run` writes the tables again in seconds, so save tables with remarks of your own somewhere else first.
+The column `Label` holds the type: `chirp`, `trill`, `dolphin` or `dolphin or dugong?`. Until 28 December 2026 it was called `Type`, and in version 1 it still is. Another name: add `--label-column Type` to `run`, `report` or `best`. With `--label-column Notes` the type goes into `Notes`, and there is no empty column. On a results folder that you already have, `run` writes the tables again in seconds, so save tables with remarks of your own somewhere else first.
+
+`audio_annotatorv2.html` (repository `util_many`) reads these tables, too. It writes your own new annotations into `Notes`, not into `Label`. So read `Notes` in what it exports, and `Label` in what comes straight from the tool.
 
 ## How calls are counted
 
@@ -152,7 +154,7 @@ The column `Type` can have another name: add `--label-column Label` to `run`, `r
 - **Fish choruses, too.** They sound like stacks of closely spaced lines, dugongs make single ones. Of dugong calls added to a chorus, 84% of the chirps and 93% of the trills are still listed.
 - **Read the warning at the end of a run.** It names recordings in which almost everything was listed only because similar sounds are near it. That was typical of people talking, machine tones and grunting fish.
 - **Humpback dolphins are recognised.** On eight trips that the tool had never heard, 1% of the sounds were taken for dugongs and 4% listed as `dolphin or dugong?`.
-- **Irrawaddy dolphins only partly.** They whistle low, as dugongs do. On a trip it had never heard, the tool takes about a quarter of their sounds for dugong calls.
+- **Irrawaddy dolphins only partly.** They whistle low, as dugongs do. On a trip it had never heard, the tool takes about a quarter of their sounds, and half of their clear whistles, for dugong calls.
 - **A steady machine tone can be listed as `dolphin`.** In June that happened on two mornings. Look at the pitch: whistles move, machines hardly do.
 - **High calls.** Runs of dugong chirps at 7 to 10 kHz are listed as dugongs, 94% of them in a test. Higher up, about four in ten become `dolphin or dugong?`. When a recording has many high calls within ten minutes and the tool takes them for dugongs, it writes "dolphins?" into `summary.csv`. Please look at those yourself.
 - **Single low whistles still get in.** Whistles at 2 to 3 kHz without company look like trills. At the dugong site they make up about 1% of the list.

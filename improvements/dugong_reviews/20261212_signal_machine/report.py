@@ -236,7 +236,7 @@ def nothing_read(table):
     return not table.exists() or all(r.endswith("could not be read") for r in table.read_text().splitlines()[1:])
 
 
-def write(recordings, results, channel=1, ear_file=F.EAR, names_file=F2.NAMES, batch=4, minutes=60, label="Type"):
+def write(recordings, results, channel=1, ear_file=F.EAR, names_file=F2.NAMES, batch=4, minutes=60, label="Label"):
     """Everything that is needed is heard if it has not been, then the page is written."""
     results, (files, base) = Path(results), F2.recordings(recordings)
     listen = nothing_read(results / "summary.csv")
@@ -376,7 +376,7 @@ def compose(title, rows, listed, noise, noise_hours, site, lost, channel):
 
     out.append("""<h2>What this page cannot tell</h2><ul>
 <li>Whether a sound is from a dugong. It compares with the places known so far. A sound that none of them had can look like a dugong. The pictures help.</li>
-<li>Whether it was an Irrawaddy dolphin. They whistle as low as dugongs call, and in a test a quarter of their sounds were listed as dugongs. Where they live, look at the pictures before you believe a yes.</li>
+<li>Whether it was an Irrawaddy dolphin. They whistle as low as dugongs call, and in a test half of their marked whistles were listed as dugongs. Where they live, look at the pictures before you believe a yes.</li>
 <li>How far away dugongs can be heard. That depends on how loud the background is, and on the recorder.</li>
 <li>Whether there were dugongs that did not call.</li></ul>""")
     return f"<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'><title>Dugong report: {escape(title)}</title><style>{STYLE}</style><body>{''.join(out)}</body></html>\n"

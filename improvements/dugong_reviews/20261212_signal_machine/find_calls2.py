@@ -42,7 +42,7 @@ from scan import log_error
 
 NAMES = F.WEIGHTS / "names_v3.npz"
 SETTINGS = ("clean", "balanced", "complete")
-COLUMNS = ["Selection", "View", "Channel", "Begin Time (s)", "End Time (s)", "Low Freq (Hz)", "High Freq (Hz)", "Begin File", "Type", "Chance (%)", "Notes"]
+COLUMNS = ["Selection", "View", "Channel", "Begin Time (s)", "End Time (s)", "Low Freq (Hz)", "High Freq (Hz)", "Begin File", "Label", "Chance (%)", "Notes"]
 CALLS = ["file", "start_s", "end_s", "low_hz", "high_hz", "type", "chance", "score", "lines"]
 SUMMARY = ["file", "hours", "chirps", "trills", "calls_per_hour", "real_calls_expected", "seconds_of_calling", "dolphins", "dolphin_or_dugong", "minutes_with_people_or_fish", "check"]
 DUGONG, DOLPHIN, EITHER = ("chirp", "trill"), "dolphin", "dolphin or dugong?"      # types. Only the first two count as dugong calls
@@ -141,12 +141,12 @@ def in_percent(c):
 
 def columns(label):
     """Head of a Raven table with the type under this name. If that is Notes, there is no empty Notes column."""
-    if label != "Notes" and label in COLUMNS and label != "Type" or not label.strip() or set(label) & set("\t\r\n"):
+    if label != "Notes" and label in COLUMNS and label != "Label" or not label.strip() or set(label) & set("\t\r\n"):
         sys.exit(f"--label-column {label!r}: choose a name that no other column has")
-    return [label if c == "Type" else c for c in COLUMNS if label != "Notes" or c != "Notes"]
+    return [label if c == "Label" else c for c in COLUMNS if label != "Notes" or c != "Notes"]
 
 
-def write_table(path, file, channel, calls, label="Type"):
+def write_table(path, file, channel, calls, label="Label"):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="") as f:
         w = csv.writer(f, delimiter="\t", lineterminator="\n")
@@ -165,7 +165,7 @@ def recordings(source):
     return files, source.parent if source.is_file() else source
 
 
-def find(source, out, setting="balanced", percent=None, ear_file=F.EAR, names_file=NAMES, channel=1, minutes=60, batch=4, again=False, label="Type"):
+def find(source, out, setting="balanced", percent=None, ear_file=F.EAR, names_file=NAMES, channel=1, minutes=60, batch=4, again=False, label="Label"):
     columns(label)
     files, base = recordings(source)
     out, names, tag = Path(out), N.load(names_file), sha256(Path(ear_file).read_bytes()).hexdigest()[:12]
@@ -291,7 +291,7 @@ def main():
     for p in (check_, a, r):
         p.add_argument("--device", choices=("auto", "cpu", "cuda", "mps"), default="auto", help="auto: an NVIDIA card if there is one, else the processor. mps: Apple graphics, not tested yet")
     for p in (a, r, named):
-        p.add_argument("--label-column", default="Type", metavar="NAME", help="name of the column of the Raven tables that holds chirp, trill or dolphin, for example Label or Notes. Default: Type")
+        p.add_argument("--label-column", default="Label", metavar="NAME", help="name of the column of the Raven tables that holds chirp, trill or dolphin, for example Type (as until 28 December 2026) or Notes. Default: Label")
     args = ap.parse_args()
     if args.what in ("check", "run", "report"):
         ear.use(args.device)

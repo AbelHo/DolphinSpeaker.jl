@@ -102,7 +102,7 @@ def write_table(path, head, table):
         w.writerows(table)
 
 
-def best(recordings, results, channel=1, without=(), label="Type"):
+def best(recordings, results, channel=1, without=(), label="Label"):
     """The sounds most like a dugong, best first, at most a few per recording so that one chorus cannot fill the file. Also those that could be a dolphin.
 
     without: parts of file names to leave out, for example of the recording in which people put the recorder into the water.
