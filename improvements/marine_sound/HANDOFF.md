@@ -1,18 +1,18 @@
 # Handoff: where marine sound stands
 
-State on 28 December 2026, evening. Read [PLAN.md](PLAN.md) first (decisions, steps, how the training command works, what step 4 showed), then [PROGRESS.md](PROGRESS.md) (what was reported to Abel). This file holds the rest.
+State on 28 December 2026, evening. Read [PLAN.md](PLAN.md) first (decisions, steps, how the training command works, what step 4 showed), then [PROGRESS.md](PROGRESS.md) (what was reported to the owner). This file holds the rest.
 
-**Steps 1 to 4 are done and reported. Version 4, with both dolphins, is stored and is the default** (Abel's decision). No job is running. Everything is committed, nothing is pushed.
+**Steps 1 to 4 are done and reported. Version 4, with both dolphins, is stored and is the default** (the owner's decision). No job is running. Everything is committed, nothing is pushed.
 
 ## What to do next
 
-**Step 5, the manual**, for a person who has never seen the code. Ask Abel before giving it to a cheaper agent. It has to cover Macs with Intel processors (cannot be installed), Windows (processor only), how to install uv, and that commands run inside this folder or with `--project`. Also: after a new model is stored, run `trials/spread.py`.
+**Step 5, the manual**, for a person who has never seen the code. A Sonnet agent writes it (agreed on 29 December), then it is followed word for word once as a test. It has to cover Macs with Intel processors (cannot be installed), Windows (processor only), how to install uv, and that commands run inside this folder or with `--project`. Also: after a new model is stored, run `trials/spread.py`.
 
 ## What is in `local/` (ignored by git, never use `git clean -x`)
 
 | Folder | What | Can it be made again? |
 |---|---|---|
-| `old/` | step 2: data of the old folders, with `WHAT.md` | no: Abel's June answers. The original is in the old folder |
+| `old/` | step 2: data of the old folders, with `WHAT.md` | no: the owner's June answers. The original is in the old folder |
 | `marks/`, `ratings/`, `checks/` | what [old_data_as_sources.py](trials/old_data_as_sources.py) made of it: Raven tables of all sources, his ratings as plain tables, added calls | yes, seconds, with the drive |
 | `training/NAME/heard/`, `selftest.npz` | what the tool heard in each source, and June's calls added to it | yes, about an hour with the drive |
 | `training_480/` | the same with the upper limit at 23 kHz | yes, the same |
@@ -35,7 +35,7 @@ State on 28 December 2026, evening. Read [PLAN.md](PLAN.md) first (decisions, st
 
 **Pieces of ten minutes or an hour.** What is measured beside a line (`comb`, `beside`) differs by up to 0.2 dB between them, because the noise level is taken from the piece. Version 3 was taught with places heard in pieces of ten minutes, the tool takes an hour. On most checks this changed nothing. **On trips with Irrawaddy dolphins it did**: version 3's recipe lists 72 instead of 87 dugongs per hour there and takes 39 instead of 44% of the marked whistles for dugongs. Now everything is heard by the tool itself, and `spread.tsv` was measured again with it. If the way of hearing changes, or the sources of the reference, run `trials/spread.py` again before judging any model. The same after a new model was stored: measured with version 3, the limits had turned down seven of seven models that are as good as version 4, because version 3 has no names of species.
 
-**A third species may fail at "listed as another dolphin".** Version 4 calls 0.05% of the humpback whistles Irrawaddy dolphins, always about the same, so the limit is close to that. A new species that takes a few more whistles would not pass, although `CONFUSED` allows a new species 5%. Decide with Abel what is acceptable before teaching it, not after.
+**A third species may fail at "listed as another dolphin".** Version 4 calls 0.05% of the humpback whistles Irrawaddy dolphins, always about the same, so the limit is close to that. A new species that takes a few more whistles would not pass, although `CONFUSED` allows a new species 5%. Decide with the owner what is acceptable before teaching it, not after.
 
 **One draw is not enough to judge a recipe.** The recipe of step 4 was chosen with seed 0 and passes with it, but fails narrowly with seeds 1 to 4. To compare recipes, teach several seeds (`teach.with_tests(recordings, seeds)`) and compare the means with `spread.tsv`.
 
@@ -54,7 +54,7 @@ uv run tests/compare.py A B        # do two results folders hold the same?
 
 ## Working rules that are easy to forget
 
-- Commit only own files, by explicit path. Never push, Abel does that. End messages with the attribution lines of the session.
-- Another session works in `sync_xdevice/` and `src/sync_rigs.jl`. Abel allowed all cores on 28 December in the evening. All programs together stay below 70 GB of memory.
+- Commit only own files, by explicit path. Never push, the owner does that. End messages with the attribution lines of the session.
+- Another session works in `sync_xdevice/` and `src/sync_rigs.jl`. The owner allowed all cores on 28 December in the evening. All programs together stay below 70 GB of memory.
 - No recording with sounds of June or Perlis-Kedah may teach. No new annotation, no rating round.
-- Reports for Abel go into PROGRESS.md, newest first, in plain words.
+- Reports for the owner go into PROGRESS.md, newest first, in plain words. No names of people in documents.

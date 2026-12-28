@@ -1,4 +1,4 @@
-"""The counting rules, as decided by Abel on 27 December 2026, what is called a dugong, a dolphin or either, when the tool writes "dolphins?", what sounds beside a line,
+"""The counting rules, as decided by the owner on 27 December 2026, what is called a dugong, a dolphin or either, when the tool writes "dolphins?", what sounds beside a line,
 what the report about a deployment answers, how the training command understands sources and marks, and when a new model passes.    uv run tests/rules.py"""
 from datetime import datetime
 from pathlib import Path

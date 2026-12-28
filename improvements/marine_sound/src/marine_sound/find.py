@@ -30,7 +30,7 @@ other = lambda kind: ~np.isin(kind, (N.NEITHER, N.DUGONG, *DUGONG)) & ~either(ki
 
 
 def chance(names, score):
-    """Chance in percent that a sound with this score is a call: mean of the curves fitted to Abel's ratings of April and of June."""
+    """Chance in percent that a sound with this score is a call: mean of the curves fitted to the owner's ratings of April and of June."""
     a = names["chance"]
     return 100 * (1 / (1 + np.exp(-(a[:, :1] + a[:, 1:] * np.atleast_1d(score))))).mean(0)
 

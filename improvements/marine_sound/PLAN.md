@@ -1,12 +1,12 @@
 # Marine sound: one tool for several species, trained by one command
 
-28 December 2026. Agreed with Abel. Steps 1 to 4 are done, see [PROGRESS.md](PROGRESS.md). The new model is version 4 and the default. Next comes step 5. What else a new session has to know stands in [HANDOFF.md](HANDOFF.md). The dugong tool it grows from is described in its [handoff](../dugong_reviews/20261227_progress_review/HANDOFF.md) and [manual](../dugong_reviews/20261212_signal_machine/USAGE.md).
+28 December 2026. Agreed with the owner. Steps 1 to 4 are done, see [PROGRESS.md](PROGRESS.md). The new model is version 4 and the default. Next comes step 5. What else a new session has to know stands in [HANDOFF.md](HANDOFF.md). The dugong tool it grows from is described in its [handoff](../dugong_reviews/20261227_progress_review/HANDOFF.md) and [manual](../dugong_reviews/20261212_signal_machine/USAGE.md).
 
 ## Goal
 
 **One command, run by a person, no LLM in the loop.** It takes recordings, and Raven tables where there are any. It trains the naming step, tests itself on trips it has not heard, and stores the new model only if it is not worse. The first run adds two dolphin species. No new annotation.
 
-## Decided by Abel
+## Decided by the owner
 
 | | |
 |---|---|
@@ -101,7 +101,7 @@ Nine recipes were tried at 14 kHz. The numbers are from trips and dates that the
 | **the same, and whistles higher and lower, then a second step for the species** | **0** | **34%** | **17%** | **1.3** | |
 
 - **Splitting the dolphins costs calls at the dugong site. The marks cost calls in company.** So species are told apart in a second step, and calls in company weigh more.
-- **The last one passes with seed 0, on which it was chosen, and fails 2 to 4 checks with seeds 1 to 4**, always the marked trills in April (89.9% on average with those seeds, the limit is 90.2%). So it was not stored at first. Abel then decided to take it, as version 4: a little is lost there, more is gained elsewhere. The means of five draws are in `local/models/names_v4/five_draws.txt`.
+- **The last one passes with seed 0, on which it was chosen, and fails 2 to 4 checks with seeds 1 to 4**, always the marked trills in April (89.9% on average with those seeds, the limit is 90.2%). So it was not stored at first. The owner then decided to take it, as version 4: a little is lost there, more is gained elsewhere. The means of five draws are in `local/models/names_v4/five_draws.txt`.
 - **The second step is easy.** Taught with the marks alone, it is sure and right for 98 to 100% of the marked and heard humpback whistles, trip by trip, and for 97, 99 and 75% of the Irrawaddy ones.
 - **Irrawaddy whistle or dugong call is hard.** A specialist taught only for this question, by the marks, recognised 44% of the whistles of 19 August 2023 at the price of 2% of the dugong calls, the main model 32%. Not worth a third step. That trip has 275 of the 367 heard whistles, so its test model learns from 92.
 
@@ -122,12 +122,12 @@ So the limit stays at 14 kHz. The hearing part was not trained again for the hig
 - **Heavier teaching with other places makes the model go by company**, and dugongs calling during a chorus are lost. Only the checks with added calls show it.
 - **Never teach with June** (the exam) **or Perlis-Kedah** (nobody knows whether dugongs live there).
 - **Unmarked is not "no".** At the dugong site unmarked sounds are partly calls. On a dolphin trip they are partly whistles, but never dugongs.
-- **The chance in percent** is fitted to Abel's ratings of dugong calls. Fit it again for a new model. Other types get none.
+- **The chance in percent** is fitted to the owner's ratings of dugong calls. Fit it again for a new model. Other types get none.
 - **No new annotation and no rating round.**
 - **No recording may be missing from the teaching without a word.** A full graphics card no longer costs one: the tool goes on with less at a time, then on the processor. But a file that cannot be read is still only named. The training command has to stop there, or say it in its result.
-- **`git clean -x` deletes `local/`.** Abel's verdicts cannot be made again. The old folder keeps the original.
+- **`git clean -x` deletes `local/`.** The owner's verdicts cannot be made again. The old folder keeps the original.
 - **Tests that fail on purpose** wrote into the tracked `docs/error.log`. The new tool writes its log into `local/`.
-- **Commit by explicit path, never push.** Abel pushes.
+- **Commit by explicit path, never push.** The owner pushes.
 
 ## Not now
 

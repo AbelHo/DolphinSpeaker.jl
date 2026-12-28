@@ -6,7 +6,7 @@
                                about an hour. What version 3 had heard there (local/old/other_places) is not used: it took pieces of ten minutes, the tool
                                takes a whole hour, and that changes what is measured beside a line by up to 0.2 dB
   local/marks/NAME/            the Raven tables of each source
-  local/ratings/               which heard sounds Abel called real, one row for each sound: april_2026.tsv, june_2026.tsv
+  local/ratings/               which heard sounds the owner called real, one row for each sound: april_2026.tsv, june_2026.tsv
   local/checks/                known calls that were added to recordings, and scrambled sound: what the old tool heard then
 
 A file that is there already is never overwritten. If it differs, the script says so. The names are those of trials/version3.toml.
@@ -82,7 +82,7 @@ def table(month):
 
 
 def verdict(note):
-    """How the old tool read Abel's notes: 1 a call, 0 not a call, 0.5 any kind of doubt."""
+    """How the old tool read the owner's notes: 1 a call, 0 not a call, 0.5 any kind of doubt."""
     t = note.strip().lower()
     return 0.0 if re.match(r"(no|not|none|n|x|-)(\b|$)", t) else 0.5 if "?" in t or re.search("unsure|uncertain|maybe|possib", t) else 1.0 if re.search("chirp|trill|call|yes|dugong", t) or t == "y" else 0.0
 
