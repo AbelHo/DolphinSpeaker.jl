@@ -93,8 +93,8 @@ def cards(js, notes=None, title=""):
     rows, out = everything()[0], []
     for n, j in enumerate(js):
         r, wav = rows[j], hear(j)
-        name, at = when(r)
-        text = f"<b>{html.escape(called(r))}</b><br>{html.escape(r['source'])}<br>{html.escape(name)}, {at}" if wav else f"<b>{html.escape(called(r))}</b>"
+        origin = "<br>".join(f"{t}{html.escape(rows[k]['source'])}, {html.escape(when(rows[k])[0])}, {when(rows[k])[1]}" for t, k in ((("sound: ", r["sound"]), ("water: ", r["water"])) if "water" in r else (("", j),)))
+        text = f"<b>{html.escape(called(r))}</b><br>{origin}"
         player = f'<audio controls preload="none" style="width:240px;height:30px" src="data:audio/wav;base64,{wav}"></audio>' if wav else ""
         out.append(f'<div style="width:252px;margin:0 10px 16px 0;font:12px sans-serif"><img src="data:image/png;base64,{look(j)}" style="width:250px"><br>{text}{"<br>" + html.escape(notes[n]) if notes else ""}<br>{player}</div>')
     return HTML((f'<p style="font:600 13px sans-serif">{html.escape(title)}</p>' if title else "") + f'<div style="display:flex;flex-wrap:wrap">{"".join(out)}</div>')
