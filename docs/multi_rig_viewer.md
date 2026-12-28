@@ -2,11 +2,16 @@
 
 For the agent who builds it. **Goal:** play the videos of all rigs of a session side by side, with the sound of one of them, and
 below them the waveform and spectrogram of every rig. Detections are drawn on the videos (where) and on the sound (when).
-Everything stays in sync while playing and after a jump.
+Everything stays in sync while playing and after a jump. With one rig it is the same viewer with one panel.
 
-Read in this order: this page, [session_sync_format.md](session_sync_format.md) (the common clock), then [sync_guide.md](sync_guide.md) sections 3, 6 and 7:
-file formats, playing the media in a browser, drawing detections, traps. Those sections hold for every single rig here too
-and are not repeated.
+This page is the task. The formats it builds on:
+
+| Page | Read it for |
+|---|---|
+| [session_sync_format.md](session_sync_format.md) | the clock that all rigs share, with a worked example to test against |
+| [sync_delay.md](sync_delay.md) | recorder file ↔ video file of one rig |
+| [sync_browser.md](sync_browser.md) | the ready player for one rig, `tools/web/sync_player.js`. **Build on it** |
+| [sync_guide.md](sync_guide.md), sections 2, 3, 6 and 8 | the rigs, the time axes, all columns of the detection files, how exact it is |
 
 ## 1. What the user sees
 
@@ -52,7 +57,7 @@ rig.detections(T0, T1)   -> rows                        from the server, sorted 
 Convert every detection to `T` once, when loading. Its time in the recorder file is `time_s - recorder_file_start_s` (from
 `sync_delay.csv`); then the formula of the format page. From then on no other time axis is needed for them.
 
-`parseSyncDelay`, `recorderAt` and `pictureAt` in `tools/web/sync_player.js` do the single-rig part and are tested. They add
+`parseSyncDelay`, `recorderAt` and `pictureAt` in [`tools/web/sync_player.js`](sync_browser.md) do the single-rig part and are tested. They add
 `video_lag_s`: set `row.lag` to the `picture_lag_s` of `session_sync.csv` after parsing. Do not parse `session_sync.csv` with that
 file's simple comma split; its fields can contain commas.
 
@@ -80,32 +85,73 @@ When clocks are mixed up, the error grows with time. Test near the end of a sess
 
 ## 5. Detections
 
-- **On the video:** show a detection when its `T` lies between the frame on screen and the next one, and let it fade over 100-300 ms. Going by `T`
-  instead of `frame_pts_s` keeps dots and picture consistent when `picture_lag_s` changes: `frame_pts_s` was calculated with the runner's
-  own lag, 0.207 s for the old device. Offer an adjustable lag per camera; 0 is the default.
-- **On the sound:** a mark at `T` in that rig's own waveform and spectrogram.
+**On the video**
+- Show a detection when its `T` lies between the frame on screen and the next one, and let it fade over 100-300 ms (adjustable, with an "exact
+  frame only" setting): one GoPro frame is 17 ms, and only about a quarter of the frames have a dot.
+- Go by `T`, not by `frame_pts_s`: that was calculated with the lag the run assumed, 0.207 s for the old device. Going by `T` keeps dots and
+  picture consistent. Offer an adjustable lag per camera; 0 is the default. Never use `frame / fps`: the old device's videos have missing
+  frames, so it is wrong for 31 % of its detections.
+- Only rows with `in_video = true` and a finite `px`, `py` inside the picture. Pixels are for the original size (2704×1520, 3840×2160): scale by
+  `shown width / original width` and allow for black borders.
+- Up to 72 dots fall on one frame: use a `<canvas>`, not one HTML element per dot.
+
+**On the sound**
+- A mark at `T` in that rig's own waveform and spectrogram, in the same colour. Rows that were not filmed belong here too.
+
+**In general**
+- Colours, opacity and shapes are in `detection_pixels__color255_webui__<method>.csv`: same rows, same order as `<method>_status.csv`. Show
+  `Impulse6_srpPhat` first; that is what the runner's own videos use.
+- Useful filters: method, clicks or whistles, `closure_ok`, minimum `snr_db`, maximum `uncertainty_px`.
 - Rigs detect separately. The same click can appear in all of them, up to about 10 ms apart, as separate rows without a link between
   them. Do not merge them.
-- Rows with `in_video = false`, or without a finite `px`, `py`, belong on the sound but not on the video.
-- Amounts: up to 210,000 rows per rig. Load them on the server, send time slices.
+- Up to 210,000 rows and 50 MB per rig, **not sorted by time**. Load them on the server, sort by `T`, send time slices with the needed columns.
 
-## 6. Making it fast
+## 6. Waveform and spectrogram
 
-Three videos at once are the bottleneck: two of 2704×1520 at 60 frames/s and one of 3840×2160 at 20.
+- Calculate them on the server from the **original** sound, for the visible window plus a margin, and cache the tiles. A file is 2 GB. A 48 kHz
+  playback copy only has sound up to 24 kHz, and most of a dolphin click is higher.
+- Reading a window: WAV by seeking; FLAC with `ffmpeg -ss`; `.mat` with `h5py.File(p)["data"][channel, a:b]` (channels × samples, channel from 0) or
+  `pg_read_mat(path, channels, from, to)` in Julia. For a `_1.mat`, the samples after its end are in the `_2.mat`; `pg_read_mat` handles this,
+  `h5py` does not. One second takes about 0.1 s.
+- Frequencies go up to 96 kHz (A, B) and 250 kHz (old device). A 1024-point FFT is 5 ms long on A and B. Whistles need a longer window than
+  clicks, so make the size a setting.
+- Hydrophones: channels 3, 4, 5 on A and B (1 and 2 are a mix of them), 1, 2, 3 on the old device (4 has the sync tones). `rig.json` lists them.
 
-- Make a smaller playback copy of each video, once, in a cache folder. Tested: every frame keeps exactly its time, missing frames stay missing.
+## 7. Media and server
 
-  ```
-  ffmpeg -i IN -map 0:v:0 -vf scale=1280:-2 -fps_mode passthrough -enc_time_base:v demux -c:v libx264 -preset veryfast -crf 23 -g 30 -movflags +faststart OUT.mp4
-  ```
+**Playable copies.** Browsers play neither the recorder files nor, reliably, `.mkv`. Three original videos at once (two 2704×1520 at 60 frames/s, one
+3840×2160 at 20) are also too much for many computers. So make copies once, in a cache folder. Tested: none of these shifts any time.
 
-  `-g 30` puts a key frame every 30 frames, which makes jumping fast. 100 s of old-device video took 8 s on this computer. With an NVIDIA card
+| From | Do |
+|---|---|
+| any video, smaller copy (recommended for several rigs) | `ffmpeg -i IN -map 0:v:0 -vf scale=1280:-2 -fps_mode passthrough -enc_time_base:v demux -c:v libx264 -preset veryfast -crf 23 -g 30 -movflags +faststart OUT.mp4` |
+| `.mkv` with H.264, full size | `ffmpeg -i rec.mkv -map 0:v:0 -c copy -movflags +faststart rec.mp4` |
+| `.mkv` with HEVC (many 2021-2025 files), full size | the same with `-tag:v hvc1`; whether it plays depends on browser and hardware (not tested) |
+| Zoom `.WAV` | `ffmpeg -i rec.WAV -af "pan=mono\|c0=c4" -ar 48000 -c:a flac rec.WAV.flac` |
+| `.flac` of the old device | the same with `c0=c2` |
+| `.mat` | ffmpeg cannot read it: first write its samples to a sound file (`_mt2_ffmpeg_sound_2(mat, dir)` in `src/run_multitdoa_2.jl` does it with both halves), then as `.flac` |
+
+- `-g 30` puts a key frame every 30 frames, which makes jumping fast. 100 s of old-device video took 8 s on this computer. With an NVIDIA card
   `h264_nvenc` should be faster (not tested).
-- Pixels of the detections are for the original size: scale by `shown width / original width`.
-- Waveform and spectrogram: calculate on the server from the original sound, for the visible window plus a margin, and cache the tiles.
+- Never convert a video to a constant frame rate, never trim a copy or change its speed.
 - Use all cores for preparing, but limit the number of parallel jobs by free memory.
 
-## 7. Test data on this computer
+**Server.** It must answer HTTP Range requests (status 206), or the browser cannot seek. Python's `http.server` does not; FastAPI/Starlette's file
+response or nginx do. GoPro files have 4 GB: stream them, never load them into memory.
+
+## 8. Traps
+
+- File names can contain spaces, commas and dots (`20261214_15.33.43_log..mat`).
+- `sync_delay.csv` is **not** quoted, `session_sync.csv` is. A comma in the device folder's own name would shift the columns of the first; no
+  such folder is known.
+- A moment can have no recorder sound or no picture: before a rig starts, after it stops, about 10 ms between GoPro files, 0.75 s between
+  old-device recordings.
+- On A and B the recorder file changes in the middle of a video file. On the old device both change together.
+- `video_file` is `*` when a run was forced to use a constant delay: not usable.
+- Results made on the other computer contain paths like `/Users/Beluga/...`: match by file name.
+- Clicks come first, then whistles in the status files; quality columns are empty for whistles.
+
+## 9. Test data on this computer
 
 | | 16 Dec 2026, three rigs |
 |---|---|
@@ -118,12 +164,12 @@ Three videos at once are the bottleneck: two of 2704×1520 at 60 frames/s and on
 - More three-rig sessions, sound and video but no runner results yet: `/media/spin/anas2/data/calf/upload/TT-shape/TDA_06022026`.
 - The external drive is slow (about 150 MB/s) and shared. Copy what you test with, or use playback copies on the internal disk.
 
-## 8. When it is done
+## 10. When it is done
 
 1. **The numbers:** the table in section 4 of the format page comes out within 1 ms.
 2. **The lighter:** go to `T` = 60.72. All three videos show a hand with the lighter, and the blue LED comes on within 0.12 s of that moment in each.
    The recorders of A and B show a line at 35.2 kHz that starts at the cursor. Go to `T` = 1832.71: the same
-   again on A and B; the old device's panel says that this recording has no picture link (see section 7).
+   again on A and B; the old device's panel says that this recording has no picture link (see section 9).
 3. **The clicker:** two clicks at `T` = 64.77 and 65.15 in the sound of all rigs, with a thumb on a blue clicker in the pictures.
 4. After 10 minutes of playing without a jump, and after 20 random jumps: each visible video is within one of its own frames of `pictureAt(T)`,
    and the sound within 20 ms.
@@ -132,10 +178,10 @@ Three videos at once are the bottleneck: two of 2704×1520 at 60 frames/s and on
 6. Changing the master rig does not move `T`.
 7. With `session_sync.csv` missing, or a rig's results missing, the rest still works and the viewer says what is missing.
 
-Suggested order: load and show one rig (section 7 of the sync guide) → second rig's video following → all three with pause and jump exact →
+Suggested order: load and show one rig ([sync_browser.md](sync_browser.md)) → second rig's video following → all three with pause and jump exact →
 waveforms and spectrograms on the common axis → detections → preparing playback copies from the interface.
 
-## 9. Not part of this
+## 11. Not part of this
 
 - Correcting the picture lag. The user decided to assume zero for now (2026-12-28).
 - Combining the directions of several rigs into one position.
