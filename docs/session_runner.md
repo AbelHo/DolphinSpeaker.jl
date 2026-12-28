@@ -55,6 +55,17 @@ Give each single session its own results folder: two sessions written to the sam
 `error.log` in the results folder has the technical errors. `calibration_used.json` in each device folder records the
 calibration, the sync, the warnings and, under `file_errors`, the files that were not analysed and why.
 
+## Lining up the rigs of a session
+
+Each rig is processed on its own. To play A, B and the old device side by side, put them on one clock. It needs only the sound files, not the
+results of a run, and takes a few minutes:
+
+```
+julia --project=. --threads=auto src/sync_rigs.jl "<session folder>" "<results folder>"
+```
+
+It writes `session_sync.csv` next to the rigs' result folders: [session_sync_format.md](session_sync_format.md). Give it one session at a time.
+
 ## Resuming a stopped batch
 
 Give the same command again with `--skip-done`; `--dry-run --skip-done` lists what would be skipped and why the rest
