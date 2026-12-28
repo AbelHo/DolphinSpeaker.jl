@@ -68,6 +68,9 @@ How a version of the naming step is taught and checked, all in [`20261227_progre
 | `scorecard.py` | all checks of two versions side by side, at the same share of April's marks found |
 | `how_loud.py`, `among_dolphins.py`, `high_runs.py`, `scrambled.py` | the checks with known calls added, and with every tone destroyed |
 | `known_calls.py`, `compared.py` | what the report needs: June's calls as shapes, and what version 3 lists at the dugong site and at places without dugongs |
+| `answers.py` | the report about all 22 deployments and trips on the drive. Those without dugongs are judged by models that never heard them |
+| `copies.py` | whether a recording is a copy or a cut-out of another |
+| `own_ear.py` | whether training the hearing part on a place's own background helps. It does not |
 | `rebuild.py` | makes every file that is not in git again |
 
 ## Research folders, oldest first

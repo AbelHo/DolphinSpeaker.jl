@@ -73,14 +73,26 @@ Then open `MY_RESULTS/report.html` in a browser. Nobody has to listen. The page 
 | Question | How the tool finds out |
 |---|---|
 | Did dugongs call here? | It counts the recordings with at least three sounds of the `clean` list. At places without dugongs there was none, at the dugong site one in ten in June and one in five in April |
-| Would it have heard them? | It adds the marked calls of June 2026 to 24 pieces of your recordings, as loud above the background as then, and fainter, and counts how many it lists |
+| Would it have heard them? | It adds the marked calls of June 2026 to two hours of your recordings, spread over the whole deployment, as loud above the background as then, and fainter. Then it counts how many it lists |
 | What does noise alone give? | It destroys every tone in the same pieces and listens again |
 | What else is there? | Minutes in which people talk or fish sing in chorus, dolphins, and which recordings to look at first |
 | What do the best sounds look like? | Pictures of the twelve most dugong-like ones |
 
 It takes about two minutes with a graphics card and half an hour without. If the recordings have not been listened to yet, that is done first. What the test heard is kept in `selftest.npz`, so the page can be made again in seconds.
 
-The answer compares your place with [places known so far](#what-to-expect). A sound that none of them had can look like a dugong. So look at the pictures before you believe a yes.
+Its first line is one of these answers:
+
+| The page says | When |
+|---|---|
+| Dugongs very likely called here | at least three recordings, and at least one in twenty, hold three or more sounds of the `clean` list each |
+| Perhaps | there are fewer, but still more than at places without dugongs. Look at the pictures |
+| No sign of dugongs | no more than at places without dugongs, in at least 20 hours that count |
+| No sign of dugongs, but too few hours to be sure | the same, in 5 to 20 hours |
+| Cannot answer | dolphins in most recordings, or less than 5 hours |
+
+A recording means about an hour here. Longer files are cut into hours, short ones in a row are taken together. So it does not matter how long your files are.
+
+I tried it on 22 deployments and trips. It says "very likely" for all three at the dugong site and for no place without dugongs ([results](../20261227_progress_review/REVIEW.md#a-page-about-each-deployment-without-listening)). A sound that none of these places had can still look like a dugong, and so can the low whistles of Irrawaddy dolphins. So look at the pictures before you believe a yes.
 
 **Record at least 20 hours, better 30.** Calls come in bursts. At the dugong site no stretch of 20 hours was without a sign of dugongs, but about one in six stretches of 10 hours was. With fewer than 20 hours the page says that a no is not certain. Hours with many dolphins, and minutes with people or fish, do not count.
 

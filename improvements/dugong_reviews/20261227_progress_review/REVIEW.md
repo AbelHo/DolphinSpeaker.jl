@@ -9,6 +9,7 @@ This is version 3 of the tool, from 28 December. You listened to version 1, and 
 - **It names dolphins** instead of listing them as dugongs, and lists sounds that could be either as "dolphin or dugong?".
 - **It recognises people talking and grunting fish.** At Langkawi and Datai, where there are no dugongs, it lists 2 sounds per hour. Version 1 listed 114.
 - **It learned that [without any annotation](#what-is-not-a-dugong-learned-without-annotation).**
+- **It judges a new deployment by itself.** [One page](#a-page-about-each-deployment-without-listening) says whether dugongs called and whether the tool would have heard them. It was right or said that it cannot tell in all 21 cases where the answer is known.
 
 At [Perlis-Kedah](#perlis-kedah-all-39-recordings) its strict list is empty: in 32 hours, no sound is clearly a dugong.
 
@@ -74,7 +75,7 @@ Nothing at Langkawi or Datai, on a boat trip or among dolphins far from your sit
 | Humpback dolphins, eight trips | 15 | 48,307 | 45,448 | 702 | **479** |
 | Irrawaddy dolphins, two trips | 1.3 | 791 | 425 | 336 | **199** |
 
-[Place by place](data/more_places.tsv). At the same share of April's marks found, the totals are 4,965 for version 2 and 1,320 for version 3 ([all checks side by side](data/scorecard.tsv)).
+[Place by place](data/more_places.tsv). At the same share of April's marks found, the totals are 4,965 for version 2 and 1,320 for version 3 ([all checks side by side](data/scorecard.tsv)). One humpback recording is a cut-out of another, 32 minutes long, and counts twice. Without it, version 3 has 444 entries there instead of 479. No other recording is a copy of one elsewhere, so the tests are fair.
 
 ### People and fish
 
@@ -95,7 +96,7 @@ You will record where dolphins whistle, so the tool has to tell them apart. It l
 - **Runs of high calls are listed.** I moved known dugong chirps up to 7 to 10 kHz and added them to quiet recordings. 94% are listed as dugongs. At 9 to 12 kHz it is about half, and most others are "dolphin or dugong?" ([table](data/high_runs.tsv)).
 - **Dugongs among whistling dolphins are mostly kept.** Of added calls as loud as a typical marked one, 64 to 84% of the chirps and 80 to 88% of the trills are listed as dugongs, and 80 to 93% and 88 to 95% together with "dolphin or dugong?". At most 5% are called dolphins ([table](data/among_dolphins.tsv)).
 - **"Dolphin or dugong?" is short at your site:** 96 entries in April and 2 in June. A sound is listed there only if it is more likely than not one of the two animals.
-- **13 April, 17h, at your site:** the tool lists about 105 sounds as dugongs, most of them at 7 to 10 kHz, and writes "dolphins?" next to the recording. They come every 0.4 to 0.45 seconds as dugong chirps do, and you once rated one of them a clear chirp. The annotator wrote only "possible whistle". Your ear decides.
+- **13 April, 17h, at your site:** the tool lists about 105 sounds as dugongs, most of them at 7 to 10 kHz, and writes "dolphins?" next to the recording. They come every 0.4 to 0.45 seconds as dugong chirps do, and you once rated one of them a clear chirp. The annotator wrote only "possible whistle". One more hint: to a model that never saw that date, 30% of these high sounds look like dolphins, and 28% of those at 20h the same evening. Of known dugong chirps moved up to that pitch it is 4%. At 20h you rated 28 of 31 sounds as clear calls. So either the same dugongs called high at 17h, or dolphins were there both times. Your ear decides.
 - **Single low whistles still get in.** You say that the sounds marked "Whistle" at your site are dolphins. The tool hears 26 of them and lists 23 as dugongs. Most lie at 2 to 3 kHz with little around them, just like trills. In December you rated two of them as clear dugong calls, so the ear may not settle it either.
 
 ### Your answer about trills
@@ -119,6 +120,40 @@ Your questions of 27 December, tested.
 The light blue lines are from version 1. Versions 2 and 3 hear the same lines.
 
 Listen: [clear chirps](examples/01_chirp.flac) · [run of chirps](examples/02_chirp_run.flac) · [long trill](examples/03_trill.flac) · [trill with harmonics](examples/04_trill_harmonics.flac) · [chirps nobody had marked](examples/05_unmarked_chirp.flac) · [audible, hardly visible](examples/08_faint.flac) · [snap taken for a chirp](examples/09_old_snap.flac) · [one trill, 89 entries](examples/10_old_pieces.flac) · [dolphins](examples/13_dolphins.flac) · [grunts](examples/14_grunts.flac) · [missed trill](examples/16_missed.flac)
+
+## A page about each deployment, without listening
+
+`find_calls2.py report` says whether dugongs called at a place and whether the tool would have heard them ([manual](../20261212_signal_machine/USAGE.md#one-page-about-the-whole-deployment)). I tried it on all 22 deployments and trips on the drive. Those without dugongs were judged by models that had never heard them.
+
+| | Hours | What the page says | Recordings with three or more strict entries | Added dugong calls that it lists |
+|---|---:|---|---:|---:|
+| Your site, June | 82 | **Dugongs very likely called here** | 10 of 98 | 96% |
+| Your site, April, two deployments. The tool was taught with them | 61, 63 | **Dugongs very likely called here**, both | 22 of 73, 17 of 76 | 96%, 97% |
+| Langkawi 2021 and 2025 | 31, 31 | No sign of dugongs, both | 0 of 26, 0 of 32 | 93%, 94% |
+| Perlis-Kedah | 32 | No sign of dugongs | 0 of 39 | 91% |
+| Langkawi 2023, Datai 2024 | 10, 10 | No sign, but too few hours to be sure, both | 0 of 12, 0 of 13 | 90%, 97% |
+| Porpoise trips, "no animals" | 1.4, 1.1 | Cannot answer, too short, both | 0 of 1, 0 of 2 | 95%, 94% |
+| Ten trips after dolphins | 17 in all | Cannot answer, all ten: dolphins in most recordings | 0 of 3 | 82 to 97% |
+| Two trips with net alarms near dolphins | 5.6, 3.2 | Cannot answer, both | 0 of 4, 0 of 1 | 77%, 90% |
+
+[Table](data/answers.tsv)
+
+- **It says yes at your site, and nowhere else.**
+- **The strict list makes the difference.** It holds 12 entries in 82 hours at Langkawi and Datai, 218 in the 82 hours of June and 1,181 in the 123 hours of April. A recording speaks for dugongs if it holds three of them outside the minutes with people or fish. Three such recordings make a yes, if they are also one in twenty of all. Other thresholds give the same picture ([table](data/answer_rule.tsv)).
+- **Dolphins give themselves away by what else is heard.** Their whistles get into the strict list, too. But then many other sounds in the recording look like dolphins: at least two for every three strict entries, in all 20 recordings of dolphins with three or more. At your site it is at most one for three, mostly none, in 44 of 45. The 45th is 13 April, 17h, where [nobody knows](#dolphins). So recordings with one or more for every two do not count.
+- **The length of the files does not matter.** A recording means about an hour here: longer files are cut, short ones in a row joined. I also cut every deployment anew into files of 5 minutes to 24 hours, and all 22 got the same answer each time.
+- **It would have found dugongs.** To test that, it adds the marked calls of June to each place, as loud above the background as they were. It lists 90 to 97% of them at places without dugongs, at your site 96%. The lowest is one of the trips with net alarms, 77%. It heard most of the others there too, but people talk next to them.
+- **Noise alone gives almost nothing.** Of 36 hours in which every tone had been destroyed, it lists five sounds, all on trips after dolphins. They are remnants of very loud whistles.
+- **A firm "no" takes 20 hours, a sure "yes" about 30.** At your site no stretch of 20 hours is without a sign of dugongs, not even if I drop a quarter of the strict list. Of the stretches of 10 hours, about one in six is ([table](data/how_long.tsv)).
+- **What it cannot do.** I chose the rule with these places in view, so only a new deployment can confirm it. A sound that none of them had can look like a dugong. Where Irrawaddy dolphins live, a yes could come from them, so look at the pictures first. Dugongs that were silent leave no trace.
+
+### The hearing does not have to learn each new place
+
+That would have been the last step of the plan. The same test shows that it is not needed.
+
+- **The tool hears as well elsewhere as at your site**, although its hearing was trained on the background of April only. Of June's calls, added as loud as they were, it does not hear 3% at your site and 1 to 7% elsewhere. Half of them are still heard when they are 9 dB fainter, elsewhere 7 to 11 dB.
+- **Training on the place's own background gains nothing.** I could test that at your site, because two versions of the hearing part exist, one trained on April's background and one on June's. Each hears the other month as well as its own: half of the calls are lost at the same loudness, within 0.2 dB ([table](data/own_ear.tsv)).
+- **Where calls are lost, they were heard and then sorted out,** because people talk or dolphins whistle around them. Better hearing would not bring them back.
 
 ## What worked, and why
 
@@ -180,7 +215,7 @@ Ten of the 16 recordings gave 0 to 6 detections, which is excellent. The others 
 
 ### Perlis-Kedah, all 39 recordings
 
-**The strict list is empty.** In 32 hours no sound reaches the setting `clean`. At your site that list has 10 entries per hour in April and 3 in June. If dugongs had called at Perlis-Kedah as they did in June, it would hold about 85.
+**The strict list is empty.** In 32 hours no sound reaches the setting `clean`. At your site that list has 10 entries per hour in April and 3 in June. If dugongs had called at Perlis-Kedah as they did in June, it would hold about 70.
 
 - **The tool is not deaf there.** I added known calls, as loud as June's marked ones, to the 14 quietest recordings from there. Of these the strict list holds about half of the chirps in a run and two thirds of the trills, as many as at your site.
 - **The default list has 103 entries**, version 2 had 609. 30 are from the first five minutes, when people talk. The other 73 make 2.3 per hour, as in places without dugongs.
@@ -209,6 +244,7 @@ They stalled for three reasons. Every idea was judged on the same eight April da
 
 - **April chose everything**, and June has now been looked at too: its marks when I tested the repairs, your verdicts when I widened the rule for machine tones. Only a new deployment can confirm version 3.
 - **The places without dugongs chose the recipe of version 3.** Each was judged by a model that had never heard it, but I picked the recipe by their total. A place that took no part is the better witness. Perlis-Kedah took none, and there it lists about as little as at Langkawi.
+- **Taught again, version 3 gives the same results, but not the same list.** I rebuilt everything from an empty copy. What is heard, and versions 1 and 2, came out identical. Version 3 differs a little, because one measurement had been stored with fewer decimals when it was taught, up to 0.005 dB off. It finds 770 and 220 of April's marks instead of 772 and 220, the same 115 and 61 in June, and has 1,362 instead of 1,320 false dugongs in places it never heard. But 1 to 6% of the entries are others, all of them borderline. So a difference of a few percent between two versions means nothing. The model in git is the one that all numbers here come from.
 - **The June verdicts are few.** 52 sounds give a range of about 7 points either way, and your doubts leave a wider one.
 - **I looked at pictures and did not listen.** "Dolphin", "voice" and "grunt" are my reading of the shapes. Your ear may say otherwise.
 - **Other dolphins have not been tested.** The checks cover humpback and Irrawaddy dolphins.
@@ -223,7 +259,7 @@ They stalled for three reasons. Every idea was judged on the same eight April da
 | Tables behind every number | `data/`. Tables that name recordings are on the main machine only |
 | Scripts, one per question | `scripts/`. Run with `/home/spin/miniconda3/bin/python` |
 
-Everything that is not in git can be made again with one command, except your answers in `vetting/june_reel.Table.1.selections_ABEL.txt`. Please keep a copy of that file. It needs the drive with the recordings, the GPU, and the local results of three earlier folders, which are named at the top of the script:
+Everything that is not in git can be made again with one command, except your answers in `vetting/june_reel.Table.1.selections_ABEL.txt`. Please keep a copy of that file. Numbers of version 3 then differ [slightly](#how-far-to-trust-this). It needs the drive with the recordings, the GPU, and the local results of three earlier folders, which are named at the top of the script:
 
 ```bash
 /home/spin/miniconda3/bin/python scripts/rebuild.py

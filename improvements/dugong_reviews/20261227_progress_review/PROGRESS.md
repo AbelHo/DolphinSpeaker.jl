@@ -2,6 +2,40 @@
 
 Newest entry first. The steps are those of [PLAN.md](PLAN.md), the evidence is in [REVIEW.md](REVIEW.md).
 
+## 28 December, 08:30: the page passes all tests, and the plan is finished
+
+**All steps of the plan are done.** For any new deployment, `python find_calls2.py report "MY_RECORDINGS" "MY_RESULTS"` writes one page that says whether dugongs called, without anybody listening.
+
+I tried it on all 22 deployments and trips on the drive. Those without dugongs were judged by models that had never heard them:
+
+| Where | What the page says |
+|---|---|
+| Your site, all three deployments | Dugongs very likely called here |
+| Langkawi 2021 and 2025, Perlis-Kedah | No sign of dugongs |
+| Langkawi 2023, Datai 2024 | No sign, but ten hours are too few to be sure |
+| 14 boat trips, most of them after dolphins | Cannot answer: dolphins in most recordings, or too short |
+
+- **It says yes only at your site**, and never "perhaps" anywhere else.
+- **It would have found dugongs elsewhere.** Of June's calls, added to the recordings, it lists 90 to 97% at places without dugongs and 96% at your site.
+- **Twenty hours make a firm "no"**, even if a quarter of the calls is lost. For a sure "yes" plan 30.
+
+**There is no step 8.** It would have trained the hearing on the background of each new place. That gains nothing. The tool hears June's calls as well elsewhere as at your site. And of two versions of the hearing part, one trained on April's background and one on June's, each hears the other month as well as its own.
+
+**Two faults of the page found and mended**
+
+- **Long deployments and other file lengths.** All your recordings last about an hour, so no test could show this: in a deployment of two months, a few busy hours could have made a false "yes" by chance. Now it also needs one busy hour in twenty, and it counts hours, whether your files last a minute or a day.
+- **Dolphins.** It used to ignore every recording with ten or more dolphin sounds. That lost your busiest bout of April. Now it looks at the share: where dugongs call, hardly anything else sounds like a dolphin. That separates your site from dolphin trips in 64 of 65 recordings. The odd one is 13 April, 17h.
+
+**A hint about 13 April, 17h.** To a model that never saw that date, 30% of its high sounds look like dolphins, but so do 28% of those at 20h the same evening. There you rated 28 of 31 sounds as clear calls. Elsewhere it is 0 to 3%. So the two hours belong together: either the same dugongs called high, or dolphins were there both times.
+
+**Rebuilt from an empty copy.** Everything that is heard, versions 1 and 2, and all call lists come out identical to the last digit. Version 3, taught again, finds the same marks within two and is right as often, but one borderline entry in thirty is another one. The model in git stays the reference.
+
+**One recording counts twice.** Of the 138 recordings without dugongs, one is a cut-out of another, 32 minutes of a humpback trip. It changes no conclusion, and version 3 stays as it is. There is no other copy among all 425 recordings.
+
+**The four pages on the drive are made again**, with the same answers and clearer sentences.
+
+**What would help most now is recordings, not annotation:** the next deployment with at least 20 hours, and more trips with Irrawaddy dolphins. A quarter of their sounds are still taken for dugongs, and there are only 1.3 hours of them. See the [plan](PLAN.md#what-helps-next).
+
 ## 28 December, 07:00: one page tells whether dugongs called, without anybody listening
 
 **Please open these four pages in a browser**, on the drive under `data_res/dolphin/marecet/`:
