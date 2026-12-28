@@ -52,7 +52,7 @@ In `05_sound_sync/` (Python with numpy, scipy, soundfile, h5py). `CALF_DATA` = d
 ## Status (2026-12-28)
 - Step 1 (sound) done. 11 local sessions: B 6 of 6, old device 37 of 38 files ok, one 21 s leftover marked "check". Where the lighter can be
   timed exactly it agrees with the sound within 2 ms on the old device and 8 ms on B. Two of the sessions are from before the lighter.
-- Wrong pairs accepted: 0 of 259 (whole sessions), 0 of 42 (first 150 s), 0 of 448 (short pieces).
+- Wrong pairs accepted: 0 of 683 (whole sessions), 0 of 42 (first 150 s), 0 of 448 (short pieces).
 - Unseen sessions, first 150 s only: version 1 solved 1 of 3 completely, the others were marked "check" or refused, none wrong. After adding the
   rule "lighter and sound agree" the untouched 4th session (24 Nov) was solved completely. 23 Dec: old device refused, its hydrophones do not
   hear the lighter; the camera sees it. Later in all four sessions (13-31 min) everything still lines up within 9 ms.
