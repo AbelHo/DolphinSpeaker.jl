@@ -16,6 +16,7 @@ Start with `--dry-run`: it lists what would run, where the results go and what i
 | `--mirror` | repeat the data folders below the results folder |
 | `--skip-list=FILE` | another list of names to leave out, instead of `config/skip_recordings.txt` |
 | `--methods=M1,M2` | only these methods, e.g. `Impulse1_minmax,Impulse6_srpPhat` |
+| `--chunk-s=600` | block length for long sound files, in seconds; `Inf` = no blocks (below) |
 | `--skip-done` | skip the recordings that are already finished, e.g. to resume a stopped batch (below) |
 | `--force-calibration` | use the nearest calibration when none is valid for the recording date |
 | `--render` | also make the video with the detections drawn on it |
@@ -73,6 +74,22 @@ For one session, without the detections:
 julia --project=. --threads=auto src/sync_rigs.jl "<session folder>" "<results folder>"
 ```
 
+## Blocks (chunking)
+
+Long sound files are worked through in blocks to save memory, and the detections are merged again. Set the block length with
+`--chunk-s`, with `chunk_s` in `config/runner_settings.json`, or with `run_recordings(...; chunk_s=600)` in Julia. The option
+wins over the file. The plan (`--dry-run`) shows the value in use.
+
+| `chunk_s` | Effect |
+|---|---|
+| `auto` (default) | a fixed rule, not adapted to memory or content: files longer than 3 min 45 s in blocks of 3 min |
+| a number, e.g. `600` | blocks of that many seconds (more than 10), for files longer than 1.25 times that |
+| `Inf` (in the file `"Inf"` or `null`) | no blocks |
+
+- Without blocks a 12-minute GoPro file or a 6-minute old-device file needs about 19 GB. The old detector could also crash at the very end of a whole file.
+- Clicks practically do not depend on the blocks (16 Dec 2026: none of 75,512 on rig A, about 15 of 21,650 on the old device). Tones and `snr_db` do: each block has its own noise level. A tone that crosses a block border can be cut or listed twice there.
+- `--skip-done` does not compare the block length.
+
 ## Resuming a stopped batch
 
 Give the same command again with `--skip-done`; `--dry-run --skip-done` lists what would be skipped and why the rest
@@ -85,7 +102,7 @@ runs. A recording counts as finished when `calibration_used.json` in its results
 - the results there are of another recording (the last five folder names differ, so another mount point is fine). They
   are overwritten, as without the option.
 
-The calibration, the sync, the code version and the files listed under `file_errors` are not looked at. To redo results
+The calibration, the sync, the block length, the code version and the files listed under `file_errors` are not looked at. To redo results
 after one of these changed (e.g. with `--sync-refit`), run without `--skip-done`.
 
 ## Old device

@@ -533,8 +533,13 @@ function _mt2_process_chunked(aufname, vidfname; res_dir, chunk_s, overlap_s, me
         impulse_status=imp_status, tonal_status=ton_status, blocks=length(blocks))
 end
 
-"""Block length for one recorder file: `chunk_s` seconds, `nothing` = whole file, `:auto` (2026-12-08) = blocks of
-180 s for any plain WAV or `.mat` recording longer than 225 s, else the file as ONE block. Blocks keep the memory near
+"""Block length for one recorder file, or `nothing` to process it whole. `chunk_s`:
+- `:auto` (the default, 2026-12-08) is NOT automatic, despite its name: it looks at neither the free memory nor the
+  recording. It is a fixed rule: a plain WAV or `.mat` recording longer than 225 s (3 min 45 s = 1.25 x 180 s) is cut into
+  blocks of 180 s (3 min); a shorter one is ONE block;
+- a number: blocks of that many seconds for recordings longer than 1.25 x that, shorter ones whole;
+- `nothing` or `Inf`: never cut.
+The runner takes it from `--chunk-s` or `config/runner_settings.json`. Blocks keep the memory near
 8 GB, and every block is trimmed so the old detector never reads past the end of the file (whole-file runs could crash
 there: a BoundsError in its tonal clip). Files that cannot be cut (RF64, unreadable layout) run whole."""
 function _mt2_chunk_for(aufname, duration, chunk_s, margin_bytes)
@@ -545,6 +550,7 @@ function _mt2_chunk_for(aufname, duration, chunk_s, margin_bytes)
         return nothing
     end
     if chunk_s === :auto
+        # a fixed rule, nothing automatic: longer than 225 s (3 min 45 s) -> blocks of 180 s (3 min)
         return duration > 1.25 * 180 ? 180.0 : duration + 1.0     # one block = the whole file, trimmed at the end
     end
     return duration > 1.25 * chunk_s ? Float64(chunk_s) : nothing

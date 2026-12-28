@@ -30,9 +30,12 @@ Options:
   --mirror              Repeat the folders of the input below the output folder.
   --skip-list=FILE      Names of folders and files to leave out (default: config/skip_recordings.txt).
   --methods=M1,M2       Only these methods, e.g. Impulse1_minmax,Impulse6_srpPhat (default: all).
+  --chunk-s=SECONDS     Work through long sound files in blocks of this length, to save memory (more than 10 s; for files
+                        longer than 1.25 x that). Inf: no blocks, whole files. auto: a fixed rule, blocks of 180 s for
+                        files longer than 225 s. Default: chunk_s in config/runner_settings.json.
   --skip-done           Skip the recordings whose results folder already holds a finished run with what is asked for now
                         (the methods, and --render, --click-features, --click-trains), e.g. to resume a stopped batch.
-                        The calibration, sync and code used for it are not compared.
+                        The calibration, sync, block length and code used for it are not compared.
   --force-calibration   Use the nearest calibration for recordings that no calibration is valid for, e.g. the old device
                         before 2023-10-06. The directions can then be wrong; the results record that it was forced.
   --render              Also make the video with the detections drawn on it.
@@ -50,7 +53,7 @@ nothing to run.
 
 const RUNNER_FLAGS = ("dry-run", "mirror", "skip-done", "force-calibration", "render", "sync-refit", "click-features",
     "click-trains", "sync-rigs")
-const RUNNER_VALUES = ("only", "skip-list", "methods")
+const RUNNER_VALUES = ("only", "skip-list", "methods", "chunk-s")
 const RUNNER_DEVICES = (:A, :B, :New, :Old)
 # all methods (MULTITDOA_VARIANTS in run_multitdoa.jl), repeated here so that --skip-done needs no analysis code
 const RUNNER_METHODS = ["Impulse1_minmax", "Impulse2_xcorrMaxEnergy", "Impulse3_envelopeFiltered", "Impulse4_xcorrMaxPeak",
@@ -89,6 +92,42 @@ function parse_devices(text)
         throw(ArgumentError("--only takes devices from $(join(RUNNER_DEVICES, ", ")), not \"$text\""))
     return [RUNNER_DEVICES[i] for i in devices]
 end
+
+"""The runner's settings file; `RUNNER_SETTINGS[] = path` changes it for the session."""
+const RUNNER_SETTINGS = Ref(normpath(joinpath(@__DIR__, "..", "config", "runner_settings.json")))
+
+"""
+A block length as `run_contiguous_folders_multitdoa_2` takes it, from `--chunk-s` or the settings file (`from` names it in
+the error). Despite its name `:auto` adapts to nothing: it always means blocks of 180 s (3 min) for files longer than
+225 s (3 min 45 s). `Inf` or `nothing` (null in the file): no blocks.
+"""
+function parse_chunk_s(value, from)
+    (value === nothing || value === :auto) && return value
+    value isa AbstractString && lowercase(strip(value)) == "auto" && return :auto
+    seconds = value isa Bool ? nothing : value isa Real ? Float64(value) : value isa AbstractString ? tryparse(Float64, value) : nothing
+    # 10 s: twice the overlap of the blocks
+    seconds !== nothing && seconds > 10 || throw(ArgumentError("$from must be auto, Inf (no blocks) or a number of seconds above 10, not $(repr(value))"))
+    return seconds
+end
+
+"""`chunk_s` of the settings file; `:auto` when there is no file or it does not set it."""
+function configured_chunk_s(path=RUNNER_SETTINGS[])
+    isfile(path) || return :auto
+    settings = try
+        JSON.parsefile(path)
+    catch err
+        err isa InterruptException && rethrow()
+        throw(ArgumentError("$path is not valid JSON: $(first(split(sprint(showerror, err), '\n')))"))
+    end
+    settings isa AbstractDict || throw(ArgumentError("$path must hold { ... }"))
+    unknown = filter(name -> name != "chunk_s" && !startswith(name, "_"), collect(keys(settings)))
+    isempty(unknown) || throw(ArgumentError("Unknown setting in $path: $(join(unknown, ", "))"))
+    return haskey(settings, "chunk_s") ? parse_chunk_s(settings["chunk_s"], "chunk_s in $path") : :auto
+end
+
+describe_chunk_s(chunk_s) = chunk_s === :auto ? "auto: blocks of 180 s for sound files longer than 225 s" :
+    chunk_s === nothing || isinf(chunk_s) ? "none, whole sound files" :
+    "blocks of $chunk_s s for sound files longer than $(1.25chunk_s) s"
 
 """
     plan_runs(input, output; devices=RUNNER_DEVICES, mirror=false) -> (recordings, results, left_out, sessions)
@@ -216,7 +255,7 @@ end
 
 """
     run_recordings(recordings, results, left_out=[], sessions=[]; force_calibration=false, sync_rigs=false, done=[],
-                   kwargs...) -> Vector{Pair{String,String}}
+                   chunk_s=configured_chunk_s(), kwargs...) -> Vector{Pair{String,String}}
 
 Runs the recordings session by session, one after the other, each with its rig and the calibration that fits it (`force_calibration`: the
 nearest one when none is valid); `kwargs` go to `run_contiguous_folders_multitdoa_2`. One that fails does not stop the
@@ -226,9 +265,11 @@ others. Returns the failed ones, `folder => error`. The first four arguments are
 (`session_sync.csv`), then the next session starts. It needs only the sound, so it also runs when a recording failed.
 `done`: recordings that are finished already and not run again; a session with nothing else is lined up only if it is
 not yet.
+`chunk_s`: block length for long sound files (`parse_chunk_s`), as in `config/runner_settings.json` when not given.
 """
 function run_recordings(recordings, results, left_out=Pair{String,String}[], sessions=Session[];
-    force_calibration=false, sync_rigs=false, done=Recording[], kwargs...)
+    force_calibration=false, sync_rigs=false, done=Recording[], chunk_s=configured_chunk_s(), kwargs...)
+    chunk_s = parse_chunk_s(chunk_s, "chunk_s")
     sync_rigs && isempty(sessions) && !isempty(recordings) && throw(ArgumentError("sync_rigs needs the sessions that plan_runs returns"))
     sync_rigs && load_rig_sync()
     failed = Pair{String,String}[]
@@ -239,7 +280,7 @@ function run_recordings(recordings, results, left_out=Pair{String,String}[], ses
         for k in mine
             count += 1
             @info "Recording $count of $(length(todo)), device $(recordings[k].device): $(recordings[k].folder)"
-            problem = run_recording(recordings[k], results[k]; force_calibration, kwargs...)
+            problem = run_recording(recordings[k], results[k]; force_calibration, chunk_s, kwargs...)
             problem === nothing || push!(failed, recordings[k].folder => problem)
         end
         sync_rigs && has_several_rigs(session) && (!isempty(mine) || why_not_synced(session) !== nothing) || continue
@@ -312,10 +353,11 @@ end
 
 function main(args)
     any(in(("-h", "--help")), args) && (print(RUNNER_USAGE); return 0)
-    local recordings, results, left_out, sessions, options, output
+    local recordings, results, left_out, sessions, options, output, chunk_s
     try
         (input, output), options = parse_runner_args(args)
         haskey(options, "skip-list") && (SKIP_LIST[] = abspath(options["skip-list"]))
+        chunk_s = haskey(options, "chunk-s") ? parse_chunk_s(options["chunk-s"], "--chunk-s") : configured_chunk_s()
         devices = haskey(options, "only") ? parse_devices(options["only"]) : RUNNER_DEVICES
         recordings, results, left_out, sessions = plan_runs(input, output; devices, mirror=haskey(options, "mirror"))
         isempty(recordings) && !any(==(NO_RECORDER_FILES) ∘ last, left_out) && throw(ArgumentError("No recording was found in $input"))
@@ -332,6 +374,7 @@ function main(args)
         [why_not_done(r.folder, joinpath(folder, basename(r.folder)); wanted...) for (r, folder) in zip(recordings, results)] :
         nothing
     print_plan(stdout, recordings, results, left_out, notes)
+    println("\nBlocks (chunk_s): ", describe_chunk_s(chunk_s))
     flush(stdout)                       # in a log file the plan stands before the run's messages
     todo = notes === nothing ? eachindex(recordings) : findall(!isnothing, notes)
     skipped = length(recordings) - length(todo); done = recordings[setdiff(eachindex(recordings), todo)]
@@ -353,7 +396,7 @@ function main(args)
     failed = Pair{String,String}[]
     if !isempty(todo) || !isempty(to_sync)
         isempty(todo) || load_pipeline()
-        failed = Base.invokelatest(run_recordings, recordings, results, left_out, sessions; wanted..., sync_rigs, done,
+        failed = Base.invokelatest(run_recordings, recordings, results, left_out, sessions; wanted..., sync_rigs, done, chunk_s,
             force_calibration=haskey(options, "force-calibration"), sync_refit=haskey(options, "sync-refit"))
     end
     broken = count(((folder, _),) -> any(r -> r.folder == folder, recordings[todo]), failed)

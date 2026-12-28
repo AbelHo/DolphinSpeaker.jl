@@ -172,6 +172,20 @@ const GOPRO = ["GH012176.MP4", "GH022176.MP4", "261223_001_0001.WAV"]
         @test quiet([root, out, "--dry-run", "--only=A"]) == 2 && quiet(["--help"]) == 0 && quiet([root]) == 2
     end
 
+    @testset "block length" begin
+        @test [parse_chunk_s(v, "x") for v in ("auto", "Auto", "600", "Inf", 90, nothing, Inf)] == [:auto, :auto, 600.0, Inf, 90.0, nothing, Inf]
+        for bad in ("10", "0", "-5", "NaN", "long", "", true, [1])
+            @test_throws "x must be auto, Inf" parse_chunk_s(bad, "x")
+        end
+        @test configured_chunk_s() === :auto                                          # the file in config/ as shipped
+        file(text) = (path = tempname(); write(path, text); path)
+        @test configured_chunk_s("/no/such/file") === :auto === configured_chunk_s(file("{}"))
+        @test configured_chunk_s(file("""{"_note": 1, "chunk_s": "Inf"}""")) == Inf && configured_chunk_s(file("""{"chunk_s": null}""")) === nothing
+        @test_throws "Unknown setting" configured_chunk_s(file("""{"chunks": 5}"""))
+        @test_throws "not valid JSON" configured_chunk_s(file("{chunk_s: 5"))
+        @test_throws "chunk_s in" configured_chunk_s(file("""{"chunk_s": 5}"""))
+    end
+
     @testset "a device without sound: warning and error log, no failure" begin
         root = make_files(mktempdir(), joinpath.("New_device/B", GOPRO[1:2])...)
         out = joinpath(mktempdir(), "results"); log = joinpath(out, "error.log")
@@ -197,12 +211,12 @@ const GOPRO = ["GH012176.MP4", "GH022176.MP4", "261223_001_0001.WAV"]
 end
 
 # Stand-ins for the analysis and for src/sync_rigs.jl, to test in which order the runner calls them.
-const CALLS = Tuple{String,String}[]; const BROKEN = String[]
+const CHUNKS = Any[]; const CALLS = Tuple{String,String}[]; const BROKEN = String[]
 note_call(what, path) = (push!(CALLS, (what, path)); any(b -> endswith(path, "/" * b), BROKEN) && error("broken on purpose"); nothing)
 set_rig_calibration!(rig; force) = nothing
 clear_rig_calibration!() = nothing
-function run_contiguous_folders_multitdoa_2(folder; res_dir, methods=RUNNER_METHODS, kwargs...)
-    note_call("run", folder)
+function run_contiguous_folders_multitdoa_2(folder; res_dir, methods=RUNNER_METHODS, chunk_s=:missing, kwargs...)
+    push!(CHUNKS, chunk_s); note_call("run", folder)
     used = Dict("status" => "completed", "folder" => folder, "methods" => methods, "calibration_path" => "c", "setting_id" => "s",
         "fit_status" => "f", "valid_from" => "2020-01-01", "valid_until" => nothing)
     target = mkpath(joinpath(res_dir, basename(folder)))
@@ -240,4 +254,21 @@ end
     @test go("--skip-done") == 0 && isempty(CALLS)
     recordings, results, left_out, _ = plan_runs(root, out)
     @test_throws "sessions that plan_runs returns" run_recordings(recordings, results, left_out; sync_rigs=true)
+end
+
+@testset "--chunk-s wins over the settings file, which wins over the default" begin
+    root = make_files(mktempdir(), joinpath.("s/Old_device", OLD)...); out = joinpath(mktempdir(), "out"); shipped = RUNNER_SETTINGS[]
+    go(args...) = (empty!(CHUNKS); redirect_stdio(() -> with_logger(() -> main([root, out, args...]), NullLogger()); stdout=devnull, stderr=devnull))
+    @test go() == 0 && CHUNKS == [:auto]
+    try
+        RUNNER_SETTINGS[] = tempname(); write(RUNNER_SETTINGS[], """{"chunk_s": 600}""")
+        @test go() == 0 && CHUNKS == [600.0]
+        @test go("--chunk-s=Inf") == 0 && CHUNKS == [Inf]
+        @test go("--chunk-s", "auto") == 0 && CHUNKS == [:auto]
+        @test go("--chunk-s=5") == 2 && isempty(CHUNKS)
+        empty!(CHUNKS); with_logger(() -> redirect_stdout(() -> run_recordings(plan_runs(root, out)...), devnull), NullLogger()); @test CHUNKS == [600.0]
+        write(RUNNER_SETTINGS[], "{"); @test go() == 2 && isempty(CHUNKS)
+    finally
+        RUNNER_SETTINGS[] = shipped
+    end
 end
