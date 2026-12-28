@@ -76,6 +76,23 @@ end
     @test CC.pg_video_info(plain; repeated_times=true)["pts"] == CC.pg_video_info(plain)["pts"]
 end
 
+@testset "a video that was cut off has no duration in its header" begin
+    d = mktempdir(); whole = joinpath(d, "whole.mkv"); cut = joinpath(d, "cut.mkv"); silent = joinpath(d, "silent.mkv")
+    source = `ffmpeg -v error -f lavfi -i testsrc=size=160x120:rate=20:duration=6 -f lavfi -i sine=1000:sample_rate=8000:duration=6`
+    run(`$source -bf 0 -c:a pcm_mulaw $whole`)
+    live = read(`$source -bf 0 -c:a pcm_mulaw -f matroska pipe:1`)      # written to a pipe: no duration
+    write(cut, live[1:length(live)*2÷3])
+    run(pipeline(`ffmpeg -v error -i $cut -an -c copy -f matroska pipe:1`; stdout=silent, stderr=devnull))
+    @test CC.pg_video_info(whole)["duration_s"] ≈ 6 atol=0.1            # a header with a duration is used as before
+    @test CC.pg_video_info(whole)["timeline_duration_source"] == "camera audio track duration"
+    v = @test_logs (:warn, r"no duration in its header") CC.pg_video_info(cut)
+    @test 2 < v["duration_s"] < 5.5 && v["duration_s"] == last(v["pts"])
+    @test v["audio_duration_s"] ≈ v["duration_s"] atol=0.6
+    @test length(CC._prep_decode_audio(cut, 8000)) >= round(Int, 8000v["audio_duration_s"])   # not longer than what is there
+    s = @test_logs (:warn, r"no duration in its header") CC.pg_video_info(silent)
+    @test !s["has_audio"] && s["audio_duration_s"] == s["duration_s"] > 2
+end
+
 @testset "a recording without the sync tone is left out, the others keep their sync" begin
     d = mktempdir(); vids = String[]; auds = String[]
     burst(t, f) = "0.3*sin(2*PI*$f*(t-$t))*between(t,$t,$(t + 0.25))*pow(sin(PI*(t-$t)/0.25),2)"

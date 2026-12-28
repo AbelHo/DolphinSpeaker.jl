@@ -562,10 +562,20 @@ function pg_decoded_frame_times(path, pts; ffprobe=pg_ffprobe(), before_s=10.0, 
     return sort!(out)
 end
 
+"""Start of the last packet of a stream in seconds (0.0 if it has none): the length of a file whose recording was
+cut off, so that its header holds no duration. The last packet itself may be incomplete and is not counted."""
+function _pg_last_packet_s(path, stream; ffprobe=pg_ffprobe())
+    raw = _prep_run(`$ffprobe -v error -select_streams $stream -show_entries packet=pts_time -of csv=p=0 $path`;
+        operation="length of $(basename(path))", capture=true)
+    times = [tryparse(Float64, strip(first(split(line, ',')))) for line in split(String(raw), '\n')]
+    return maximum(filter(!isnothing, times); init=0.0)
+end
+
 """Chapter metadata with packet PTS (no decode). Unlike p2_video_info there is no fixed size
 and the camera audio track is optional (`has_audio`). Without audio the chapter's timeline
 length is its video duration. Packets with the same time are an error, or with `repeated_times=true` are counted
-as the decoder shows them (`pg_decoded_frame_times`)."""
+as the decoder shows them (`pg_decoded_frame_times`). A file without a duration in its header (recording cut off) gets
+its length from its last packets."""
 function pg_video_info(path; ffprobe=pg_ffprobe(), repeated_times=false)
     p = _prep_probe(path; ffprobe=ffprobe)
     vs = filter(s->get(s,"codec_type","")=="video" && get(get(s,"disposition",Dict()),"attached_pic",0)==0, p["streams"])
@@ -590,15 +600,22 @@ function pg_video_info(path; ffprobe=pg_ffprobe(), repeated_times=false)
     vstart = parse(Float64, string(get(v,"start_time","0")))
     has_audio = !isempty(as)
     a = has_audio ? as[1] : nothing
+    adur = has_audio ? parse(Float64, string(something(get(a,"duration",nothing), vdur))) : vdur
+    cut_off = vdur <= 0
+    if cut_off
+        vdur = last(pts)
+        adur <= 0 && (adur = has_audio ? _pg_last_packet_s(path, "a:0"; ffprobe) : vdur)
+        @warn "$(basename(path)) has no duration in its header (recording cut off?): using its $(round(vdur; digits=2)) s of pictures"
+    end
     Dict{String,Any}("path"=>abspath(path),"width"=>v["width"],"height"=>v["height"],"pts"=>pts,"duration_s"=>vdur,
         "has_audio"=>has_audio,
-        "audio_duration_s"=>has_audio ? parse(Float64, string(something(get(a,"duration",nothing), vdur))) : vdur,
+        "audio_duration_s"=>adur,
         "audio_start_s"=>has_audio ? parse(Float64,string(get(a,"start_time","0"))) : vstart,
         "audio_sample_rate_hz"=>has_audio ? parse(Int, a["sample_rate"]) : nothing,
         "video_start_s"=>vstart,"codec"=>get(v,"codec_name",nothing),"avg_frame_rate"=>get(v,"avg_frame_rate",nothing),
         "fps"=>(r = split(string(get(v,"avg_frame_rate","0/1")),'/'); length(r)==2 && parse(Float64,r[2]) > 0 ? parse(Float64,r[1])/parse(Float64,r[2]) : nothing),
         "nb_frames"=>tryparse(Int, string(get(v,"nb_frames",""))),"creation_time"=>_pg_first_tag(get(tags,"creation_time",get(get(v,"tags",Dict()),"creation_time",nothing))),
-        "timeline_duration_source"=>has_audio ? "camera audio track duration" : "video stream duration (no camera audio)",
+        "timeline_duration_source"=>cut_off ? "last packets (no duration in the header)" : has_audio ? "camera audio track duration" : "video stream duration (no camera audio)",
         "pts_source"=>"container packet pts_time, sorted; no picture decode")
 end
 
