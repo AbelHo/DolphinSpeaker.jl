@@ -1,4 +1,4 @@
-# Everything private or large lives in local/: marks, what was heard, sources files that name recordings, models on trial, results.
+# Everything private or large lives in local/: marks, ratings, what was heard, models on trial, results.
 /local/
 .venv/
 __pycache__/

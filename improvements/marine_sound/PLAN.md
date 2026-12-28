@@ -74,7 +74,7 @@ It is an easier test than real use. No unmarked sounds took part, and dugongs an
 
 So the limit becomes a setting. Take 23 kHz only if dugongs do not get worse. If the false lines are too many, train the hearing part for the whole band. That needs no annotation and about an hour. All sounds must be heard again then.
 
-**About the marks.** They lie as Raven tables beside the recordings. `Har 1`, `harmonics 2` are harmonics. `BP`, quacks, barks, clicks and buzzes are not whistles, and the tool cannot hear them. Some marks are on channel 2, while the tool heard channel 1. One humpback trip (9 February 2020) has no whistle marked. One of its recordings is a cut-out of another: leave it out.
+**About the marks.** They lie as Raven tables beside the recordings. `Har 1` or `harmonics 2` means that the whistle has so many harmonics. The box is around the whistle itself: its pitch is the same as without that word. (The trial above took them for harmonics and left out a third of the humpback whistles.) The two pinger trips are marked as well, in the column `Note`: 24 May 2024 is a third trip with Irrawaddy dolphins, 20 March 2025 one more with humpback dolphins. `BP`, quacks, barks, clicks and buzzes are not whistles, and the tool cannot hear them. Some marks are on channel 2, while the tool heard channel 1. One humpback trip (9 February 2020) has no whistle marked. One of its recordings is a cut-out of another: leave it out.
 
 ## The gate
 

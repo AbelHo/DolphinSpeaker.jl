@@ -5,6 +5,7 @@
     uv run marine-sound run RECORDINGS RESULTS --setting clean
     uv run marine-sound report RECORDINGS RESULTS          # one page: were there dugongs, would they have been heard, what else is there
     uv run marine-sound best RECORDINGS RESULTS            # the most dugong-like sounds in one file, for a quick look at a new place
+    uv run marine-sound train                              # teach it with more places, trips or species, see sources.toml
 
 RECORDINGS is a folder (searched with its subfolders) or one .wav or .flac file.
 What was heard is kept in RESULTS/heard, so another setting takes seconds, and an
@@ -19,7 +20,7 @@ import tempfile
 
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")             # before torch: what Apple's chips cannot do is done by the processor
 
-from . import WEIGHTS, best, ear, example, find, report
+from . import HOME, WEIGHTS, best, ear, example, find, report, train
 
 
 def check():
@@ -49,16 +50,21 @@ def main():
     a = sub.add_parser("run", help="find calls in a folder or a file")
     r = sub.add_parser("report", help="write one page about the deployment: were there dugongs, would they have been heard, what else is there")
     b = sub.add_parser("best", help="put the most dugong-like sounds of the results into one file, best first")
+    t = sub.add_parser("train", help="teach a new naming model from the places and trips in sources.toml, test it, and store it if it is as good as the one in use")
+    t.add_argument("--sources", default=HOME / "sources.toml", metavar="FILE", help="another file with sources. Default: sources.toml in the folder of the tool")
+    t.add_argument("--name", help="name of the folder in local/models. Default: date and time")
+    t.add_argument("--trial", action="store_true", help="teach and test only, do not store the model even if it passes")
     for p in (a, r, b):
         p.add_argument("recordings")
         p.add_argument("results")
         p.add_argument("--channel", type=int, default=1)
         p.add_argument("--label-column", default="Label", metavar="NAME", help="name of the column of the Raven tables that holds chirp, trill or dolphin. Default: Label")
+    for p in (a, r, t):
+        p.add_argument("--ear", default=find.EAR, metavar="FILE", help="another hearing model")
     for p in (a, r):
         p.add_argument("--minutes", type=float, help="minutes of sound to work on at once. Without it the tool looks at the free memory: an hour, or as much as there is room for")
-        p.add_argument("--ear", default=find.EAR, metavar="FILE", help="another hearing model")
         p.add_argument("--names", default=find.NAMES, metavar="FILE", help="another naming model")
-    for p in (ch, a, r):
+    for p in (ch, a, r, t):
         p.add_argument("--device", choices=("auto", "cpu", "cuda", "mps"), default="auto", help="auto: an NVIDIA card if there is one, else the processor. mps: Apple graphics, not tested yet")
     a.add_argument("--setting", choices=find.SETTINGS, default="balanced", help="clean: few mistakes. complete: few misses. Default: balanced")
     a.add_argument("--chance", type=float, help="list everything with at least this chance in percent, instead of a named setting")
@@ -73,6 +79,8 @@ def main():
         check()
     elif args.what == "report":
         report.write(args.recordings, args.results, args.channel, args.ear, args.names, args.minutes, args.label_column)
+    elif args.what == "train":
+        return 0 if train.train(args.sources, args.name, not args.trial, args.ear) else 1
     elif args.what == "best":
         best.write(args.recordings, args.results, args.channel, args.without, args.label_column)
     else:
