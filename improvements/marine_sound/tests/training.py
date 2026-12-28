@@ -71,7 +71,8 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
         toml, weights = world(d), d / "weights"
-        shutil.copytree(find.WEIGHTS, weights)
+        shutil.copytree(find.WEIGHTS, weights, ignore=lambda _, names: [n for n in names if n.startswith("names_v") and n != "names_v3.npz"])
+        find.NAMES = weights / "names_v3.npz"                            # later models bring their own sources, the real recordings. Version 3 can be taught again with this world
         sources.TRAINING, train.MODELS, train.WEIGHTS, find.WEIGHTS, gate.CHECKS, train.VERSION_3, train.SPREAD = d / "training", d / "models", weights, weights, d / "checks", toml, d / "spread.tsv"
         train.SPREAD.write_text("check\tspread\n")
         was = {p.name: p.read_bytes() for p in weights.iterdir()}

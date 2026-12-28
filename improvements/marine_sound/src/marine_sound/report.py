@@ -2,7 +2,7 @@
 
     uv run marine-sound report RECORDINGS RESULTS            # writes RESULTS/report.html
 
-The page compares what the tool lists here with places of which it is known whether dugongs live there (weights/compared.json), tests how well
+The page compares what the tool lists here with places of which it is known whether dugongs live there (kept in the naming model), tests how well
 dugongs would have been heard here (selftest.py), says when people, fish or dolphins are heard, and shows the most dugong-like sounds.
 """
 import base64
