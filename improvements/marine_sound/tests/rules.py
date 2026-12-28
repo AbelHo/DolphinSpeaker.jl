@@ -7,7 +7,7 @@ import tempfile
 import numpy as np
 import torch
 
-from marine_sound import HOME, around, beside, describe, find, gate, name as N, one_call as O, report, selftest, sources
+from marine_sound import HOME, around, beside, describe, find, gate, name as N, one_call as O, report, selftest, sources, teach
 from marine_sound.sound import FRAME, SR, instantaneous_level
 
 
@@ -38,6 +38,24 @@ RULES = [
     ("a line cut by a click is one call", [line(1, 0.5, 3000), line(1.51, 0.5, 3020)], [1, 1], 1),
     ("three pieces make one call", [line(1, 1, 3000), line(2.3, 1, 3050), line(3.5, 0.5, 3000)], [1, 1, 1], 1),
 ]
+
+
+def two_steps():
+    """The second step, taught with made-up sounds: a humpback dolphin has 0 in the first measurement, an Irrawaddy dolphin 4."""
+    rng, some = np.random.default_rng(0), lambda n, at: np.concatenate((np.full((n, 1), at), np.zeros((n, len(N.FEATURES) - 1))), 1) + rng.normal(size=(n, len(N.FEATURES)))
+    sure = [(some(150, 0), np.full(150, "humpback dolphin")), (some(150, 4), np.full(150, "Irrawaddy dolphin")), (some(60, 9), np.full(60, "minke whale")), (some(60, 2), np.full(60, "dolphin"))]
+    names, x = ["Irrawaddy dolphin", "humpback dolphin", "minke whale"], np.concatenate((some(40, 0), some(40, 4)))
+    step = teach.apart(sure, names)
+    yield "the second step tells apart only species of the same family", list(step["which"]) == names[:2]
+    yield "one species of a kind needs no second step", teach.apart(sure, names[1:]) == {}
+    # a first step of one leaf for each family, always as sure
+    leaf = dict(tree_start=np.arange(5), tree_bag=np.arange(4, dtype=np.int16), feature=np.zeros(4, np.int16), threshold=np.zeros(4), left=np.zeros(4, np.int32), right=np.zeros(4, np.int32), leaf=np.ones(4, bool), value=np.log([0.2, 0.3, 0.4, 0.1]), base=np.zeros(4), classes=4)
+    first = dict(leaf, families=np.array(["neither", "dugong", "dolphin", "whale"]), species=np.array(["neither", "dugong", *names]))
+    p = N.chances(dict(first, **step), x)
+    yield "it changes nothing about dugongs or other families", np.allclose(p[:, [0, 1, 4]], [0.2, 0.3, 0.1]) and np.allclose(p[:, 2] + p[:, 3], 0.4)
+    yield "it names the species", (p[:40, 3] > p[:40, 2]).mean() > 0.9 and (p[40:, 2] > p[40:, 3]).mean() > 0.9
+
+
 TONES = [("a level hum at 3 kHz", 3000, 3060, 0.5, True), ("a slowly drifting hum at 7.7 kHz", 7600, 7850, 3.0, True), ("a trill", 2600, 3300, 1.5, False),
          ("a short level chirp", 3000, 3090, 0.1, False), ("a gently rising call at 7.7 kHz", 7600, 7850, 0.4, False)]
 
@@ -187,6 +205,9 @@ if __name__ == "__main__":
         got = list(find.others(species))
         bad += got != want
         print("ok  " if got == want else "BAD ", "columns of summary.csv:", ", ".join(got))
+    for text, got in two_steps():
+        bad += not got
+        print("ok  " if got else "BAD ", text)
     for what, lines, kind, trill, want in NAMED:
         got = named(lines, kind, trill)
         bad += got != want

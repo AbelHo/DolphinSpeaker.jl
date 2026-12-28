@@ -3,6 +3,9 @@
 A model is a file of plain arrays: decision trees that give each class a chance, a rule for chirp or trill, the cuts of the three settings,
 and the curves that turn a score into a chance in percent. A sound is one row of numbers, FEATURES.
 
+It decides in two steps. The first one knows families only: neither, dugong, dolphin. The second one says which dolphin it is, so it can never change what is
+listed as a dugong. (One step for everything lost dugong calls.)
+
 The classes are: neither, dugong, and one or more other animals. Animals whose names end with the same word are a family, such as humpback dolphin and
 Irrawaddy dolphin. If it cannot tell which one it is, the tool writes the last word alone: dolphin.
 """
@@ -29,13 +32,32 @@ def _walk(x, start, bag, feature, threshold, left, right, leaf, value, out):
             out[i, bag[k]] += value[j]
 
 
-def chances(model, x):
-    """Chance of each class for every sound, one column per class, in the order of model["species"]."""
-    raw = np.tile(model["base"], (len(x), 1))
-    _walk(x.astype(np.float64), *(model[k] for k in ("tree_start", "tree_bag", "feature", "threshold", "left", "right", "leaf", "value")), raw)
-    raw = raw.reshape(len(x), -1, int(model["classes"]))
+def forest(model, x, step=""):
+    """Chance of each class for every sound, one column per class, by the trees of one step."""
+    raw = np.tile(model[step + "base"], (len(x), 1))
+    _walk(x.astype(np.float64), *(model[step + k] for k in ("tree_start", "tree_bag", "feature", "threshold", "left", "right", "leaf", "value")), raw)
+    raw = raw.reshape(len(x), -1, int(model[step + "classes"]))
+    if raw.shape[2] == 1:                                             # for two classes there is one tree for both
+        raw = np.concatenate((np.zeros_like(raw), raw), 2)
     e = np.exp(raw - raw.max(2, keepdims=True))
     return (e / e.sum(2, keepdims=True)).mean(1)
+
+
+def chances(model, x):
+    """Chance of each class for every sound, one column per class, in the order of model["species"]."""
+    p = forest(model, x)
+    if "families" not in model:                                       # version 3 knows one kind of dolphin
+        return p
+    species, families = list(model["species"]), list(model["families"])
+    p = p[:, [families.index(family(n)) for n in species]]
+    if "which" in model:
+        which = list(model["which"])
+        q = forest(model, x, "which_")
+        for f in {family(n) for n in which}:
+            own = [n for n in which if family(n) == f]
+            share = q[:, [which.index(n) for n in own]]
+            p[:, [species.index(n) for n in own]] *= share / np.maximum(share.sum(1, keepdims=True), 1e-12)
+    return p
 
 
 def odds(p):

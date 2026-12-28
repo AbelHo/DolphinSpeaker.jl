@@ -1,6 +1,6 @@
 # Marine sound: one tool for several species, trained by one command
 
-28 December 2026. Agreed with Abel. Steps 1 to 3 are done, see [PROGRESS.md](PROGRESS.md). Step 4 is next. What else a new session has to know stands in [HANDOFF.md](HANDOFF.md). The dugong tool it grows from is described in its [handoff](../dugong_reviews/20261227_progress_review/HANDOFF.md) and [manual](../dugong_reviews/20261212_signal_machine/USAGE.md).
+28 December 2026. Agreed with Abel. Steps 1 to 4 are done, see [PROGRESS.md](PROGRESS.md). Abel decides whether the new model is stored. Then comes step 5. What else a new session has to know stands in [HANDOFF.md](HANDOFF.md). The dugong tool it grows from is described in its [handoff](../dugong_reviews/20261227_progress_review/HANDOFF.md) and [manual](../dugong_reviews/20261212_signal_machine/USAGE.md).
 
 ## Goal
 
@@ -24,7 +24,7 @@
 1. **Set up the folder and reproduce version 3. Done.** Report given.
 2. **The training data in `local/`. Done.** [copy_old_data.py](trials/copy_old_data.py) copied what version 3 was taught and tested with to `local/old/`, [old_data_as_sources.py](trials/old_data_as_sources.py) put it where the training command looks for it.
 3. **The training command. Done.** `uv run marine-sound train`, see below. It gives version 3 again, within chance.
-4. **Both dolphin species**, then the same with the upper limit at 23 kHz, see [Notes for step 4](#notes-for-step-4). **Report.**
+4. **Both dolphin species**, then the same with the upper limit at 23 kHz, see [What step 4 showed](#what-step-4-showed). **Done, report given.** The limit stays at 14 kHz.
 5. **The manual**, for a person who has never seen the code.
 
 ## The training command
@@ -47,7 +47,12 @@
 | `trials/version3.toml` | the sources of version 3, with which it is taught again as the one to compare with |
 | `local/models/names_v3/` | version 3 taught again, and its eight test models |
 
-**The recipe is version 3's**, for any number of species. From the same inputs it gives the same model bit for bit, as long as `DRAWS` is 1. New in it: marks of dolphins count (a species weighs as much as it has marks, but no more than the marked dugong calls), every species is laid over the dugong site equally often, and five times as many examples are drawn (`DRAWS`), because with fewer it was luck how a model does where people talk.
+**The recipe is version 3's**, with a second step for any number of species. Without marks of dolphins, and with `DRAWS` at 1, it gives version 3's model bit for bit. New in it:
+
+- Five times as many examples are drawn (`DRAWS`), because with fewer it was luck how a model does where people talk.
+- The first step knows families only: neither, dugong, dolphin. The second step (`apart`) says which dolphin. It cannot change what is listed as a dugong.
+- Marks of dolphins count, all together as much as their number, but no more than the marked dugong calls. Each is also taught up to a third of an octave higher and lower (`up_and_down`).
+- The more the dolphin marks weigh, the more the copies of dugong calls among dolphins, fish and people do, up to twice as much.
 
 **The gate** checks the marked calls found in April and June and how many listed sounds are real, false dugongs at places never heard, added calls among dolphins, fish and people, high runs, faint calls, June's calls added to every place, scrambled sound, and for each species with marks: how many of its whistles are listed as dugongs, under their name, or as another dolphin. A check passes if it is worse than the model in use by at most three times the spread of a difference by chance. One of 700 equally good results fails. For a species that the model in use does not know, at most 5% of its marked whistles may get the name of another dolphin (`CONFUSED` in `gate.py`, set before the first model was taught).
 
@@ -78,38 +83,39 @@ So the limit becomes a setting. Take 23 kHz only if dugongs do not get worse. If
 
 **About the marks.** They lie as Raven tables beside the recordings. `Har 1` or `harmonics 2` means that the whistle has so many harmonics. The box is around the whistle itself: its pitch is the same as without that word. (The trial above took them for harmonics and left out a third of the humpback whistles.) The two pinger trips are marked as well, in the column `Note`: 24 May 2024 is a third trip with Irrawaddy dolphins, 20 March 2025 one more with humpback dolphins. `BP`, quacks, barks, clicks and buzzes are not whistles, and the tool cannot hear them. Some marks are on channel 2, while the tool heard channel 1. One humpback trip (9 February 2020) has no whistle marked. One of its recordings is a cut-out of another: leave it out.
 
-## Notes for step 4
+## What step 4 showed
 
-**[sources.toml](sources.toml) is ready for it**: both species, the marks of all trips, the cut-out recording left out. The three trips with Irrawaddy dolphins are in three different groups, so each test leaves two to learn from.
+Nine recipes were tried at 14 kHz. The numbers are from trips and dates that the models never heard, with the same random draw (seed 0). "In company" means dugong calls that were added among dolphins and fish.
 
-```bash
-uv run marine-sound train --trial --name both_species        # teaches and tests, stores nothing
-```
+| Recipe | Checks failed, of 42 | Irrawaddy whistles as dugongs | with the right name | False dugongs per hour, places | What was lost |
+|---|---:|---:|---:|---:|---|
+| Version 3, mean of eight draws | | 39% | | 2.1 | |
+| One step for all species, as planned | 8 | 44% | 13% | 1.7 | marked trills in April, faint trills, in company |
+| the same, each species at least half as heavy as the dugong calls | not run | 38% | 18% | | |
+| the same, as heavy | not run | 39% | 21% | | |
+| the same, and whistles higher and lower | 14 | 33% | 28% | 1.0 | trills everywhere |
+| the same, with less weight | 12 | 38% | 24% | 1.3 | trills everywhere |
+| All dolphins one class | 4 | 37% | | 1.1 | in company |
+| the same, and whistles higher and lower | 6 | 32% | | 0.9 | in company |
+| One class, twice the weight for calls in company | 2 | 38% | | 1.5 | high runs. More listed as dugongs on Irrawaddy trips |
+| **the same, and whistles higher and lower, then a second step for the species** | **0** | **34%** | **17%** | **1.3** | |
 
-**To beat**, version 3 on trips that it never heard, all marked whistles, also those that are not heard. Taught again it is the same within a few whistles (40 to 46% of the Irrawaddy whistles listed as dugongs, see `spread.tsv`):
+- **Splitting the dolphins costs calls at the dugong site. The marks cost calls in company.** So species are told apart in a second step, and calls in company weigh more.
+- **The last one passes with seed 0, on which it was chosen, and fails 2 to 4 checks with seeds 1 to 4**, always the marked trills in April (89.9% on average with those seeds, the limit is 90.2%). It was not stored for that reason. The means of five draws are in `local/models/both_species/five_draws.txt`.
+- **The second step is easy.** Taught with the marks alone, it is sure and right for 98 to 100% of the marked and heard humpback whistles, trip by trip, and for 97, 99 and 75% of the Irrawaddy ones.
+- **Irrawaddy whistle or dugong call is hard.** A specialist taught only for this question, by the marks, recognised 44% of the whistles of 19 August 2023 at the price of 2% of the dugong calls, the main model 32%. Not worth a third step. That trip has 275 of the 367 heard whistles, so its test model learns from 92.
 
-| Marked whistles in | Marked | Not heard | Listed as dugongs | as dolphins | as either |
-|---|---:|---:|---:|---:|---:|
-| Irrawaddy, 7 July 2023 | 73 | 13 | 7 | 16 | 13 |
-| Irrawaddy, 19 August 2023 | 319 | 23 | 186 | 7 | 29 |
-| Irrawaddy, 24 May 2024, pinger | 61 | 24 | 12 | 7 | 9 |
-| Humpback, eight trips | 6,586 | 2,200 | 19 | 4,095 | 252 |
+**23 kHz** (`MARINE_SOUND_BINS=480`), the last recipe, with version 3 taught again at the same limit. It passes its 24 checks:
 
-**What to look at** besides the gate: are dugong calls that were added on trips with Irrawaddy dolphins still listed? How many sounds of April and June are now called Irrawaddy dolphin, and what are the 26 lines that Abel marked as "Whistle" in April? Is a species named right on trips it never heard, or only "dolphin"?
+| | Version 3, 14 kHz | Version 3, 23 kHz | New, 14 kHz | New, 23 kHz |
+|---|---:|---:|---:|---:|
+| Marked humpback whistles with the right name | | | 63% | 80% |
+| Irrawaddy whistles as dugongs | 39% | 51% | 34% | 45% |
+| Listed as dugongs per hour, Irrawaddy trips | 72 | 92 | 68 | 96 |
+| the same, places without dugongs | 2.0 | 1.5 | 1.3 | 1.6 |
+| Marked chirps and trills found in April | 92, 92% | 92, 92% | 92, 91% | 92, 91% |
 
-**If it does not pass**, the first things to try are the weight of the marks (`teach.py`: as much as their number, at most as much as the marked dugong calls), and how sure the tool must be to name a species (`MUCH` in `name.py`, five times as likely). Choose by the tests on trips never heard, and say in the report how many variants were tried.
-
-**A limit to tell Abel:** the tool knows only these two dolphins. A third species would get one of their names, or "dolphin".
-
-**Then 23 kHz.** `MARINE_SOUND_BINS=480` in front of a command makes the tool listen up to 23 kHz. What it hears then is kept in `local/training_480/`, its models in `local/models_480/`, so nothing mixes. **Everything is heard with both limits already**, self-tests included (only June's self-test up to 23 kHz is missing, the command makes it). [heard_marks.py](trials/heard_marks.py) shows what is gained:
-
-| Marked whistles heard | up to 14 kHz | up to 23 kHz |
-|---|---:|---:|
-| Humpback, 6,586 in eight trips | 67% | 84% |
-| the same, worst and best trip | 42 to 92% | 62 to 96% |
-| Irrawaddy, 453 in three trips | 86% | 87% |
-
-So it is worth trying for humpback dolphins, and Irrawaddy dolphins gain nothing. On these trips it then hears 20 to 60% more lines per hour in all. Train with both limits and lay the two `checks.tsv` side by side. The checks in `local/checks` exist only for 14 kHz and are left out by themselves. Take 23 kHz only if dugongs do not get worse. It would then become the constant in `sound.py`, and every results folder has to be heard again.
+So the limit stays at 14 kHz. The hearing part was not trained again for the higher band, which might change this.
 
 ## What must not go wrong
 

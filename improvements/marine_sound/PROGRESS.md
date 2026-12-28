@@ -2,6 +2,75 @@
 
 Newest entry first. The steps are those of [PLAN.md](PLAN.md).
 
+## 28 December 2026: step 4 is done, a model that knows both dolphins. You decide whether it becomes the default
+
+**The tool can now name humpback and Irrawaddy dolphins. It is good at humpback dolphins. Irrawaddy whistles are still often taken for dugongs, 34% instead of 39%.** The new model is not stored: version 3 stays the default until you decide, see below.
+
+### On trips it never heard
+
+| Marked whistles | Marked | Not heard | Right name | As dugong | Dolphin or dugong? | Heard, not listed |
+|---|---:|---:|---:|---:|---:|---:|
+| Humpback, eight trips | 6,586 | 2,200 | 4,169 | 14 | 115 | 14 |
+| Irrawaddy, 7 July 2023 | 73 | 14 | 47 | 1 | 5 | 6 |
+| Irrawaddy, 19 August 2023 | 319 | 25 | 16 | 144 | 65 | 69 |
+| Irrawaddy, 24 May 2024, pinger | 61 | 24 | 14 | 8 | 11 | 4 |
+
+The other 74 humpback whistles are listed as "dolphin" (71) or as Irrawaddy dolphins (3). No Irrawaddy whistle is listed as a humpback dolphin.
+
+**Why Irrawaddy is hard:** three of four marked Irrawaddy whistles are from 19 August 2023. When that trip is held out, only 92 whistles are left to learn from, and they are higher (around 6 kHz) than those of August (around 5 kHz, down to 4). There they look like dugong trills. The final model has learned from all three trips, so it should do better on a trip like that of August. That cannot be tested without another trip. **One or two more trips with marked Irrawaddy whistles would help more than any change of the recipe.**
+
+### Compared with version 3
+
+Both recipes were taught several times with other random draws, version 3 eight times, the new one five times. These are the averages:
+
+| | Version 3 | New |
+|---|---:|---:|
+| False dugongs per hour at places without dugongs | 2.1 | **1.5** |
+| Listed as dugongs per hour, humpback trips | 42 | **37** |
+| the same, Irrawaddy trips | 72 | 74 |
+| Irrawaddy whistles listed as dugongs | 39% | **34%** |
+| Added dugong trills found among people | 79% | **85%** |
+| Marked chirps found in April | **92.2%** | 91.9% |
+| Marked trills found in April | **91.4%** | 90.1% |
+| Marked calls found in June: chirps, trills | 93.5%, 96.8% | 93.5%, 96.5% |
+
+### Your decision
+
+The model that the command teaches passes all 42 checks. **But I do not trust that pass enough to store it:** I chose this recipe out of nine with the same random draw, and with four other draws it fails, each time narrowly, always at April's trills. So it really loses a little there, about 3 of 239 marked trills, and gains more than a quarter fewer false dugongs at places without dugongs, and the names of the dolphins.
+
+I would take it. If you want it, too, this stores it as version 4 and makes it the default, in about ten minutes:
+
+```bash
+uv run marine-sound train
+```
+
+To try it first, without changing the default: `uv run marine-sound run "MY_RECORDINGS" "MY_RESULTS" --names local/models/both_species/names.npz`
+
+### What changed in the recipe
+
+- **Two steps instead of one.** The first step decides between dugong, dolphin and neither. The second one says which dolphin, and cannot change what is listed as a dugong. With everything in one step, dugong calls were lost.
+- **Whistles are also taught a little higher and lower.** This is what helped with Irrawaddy dolphins.
+- **Dugong calls among dolphins and fish weigh more**, now that the dolphin marks count, too. Otherwise those were lost.
+
+Without marks of dolphins it is still version 3's recipe, bit for bit.
+
+### The upper limit stays at 14 kHz
+
+With 23 kHz, 80% instead of 63% of the marked humpback whistles get the right name, and at the dugong site nothing gets worse. But 45% instead of 34% of the Irrawaddy whistles are taken for dugongs. Version 3's recipe shows the same (51 instead of 39%). For work with humpback dolphins only, 23 kHz would be the better choice.
+
+### Good to know
+
+- **It knows only these two dolphins.** A third species would get one of their names, or "dolphin". So 40 sounds of Langkawi 2021 are now called Irrawaddy dolphins and 306 humpback dolphins, and nobody has checked that.
+- **What you marked as "Whistle" at the dugong site** is still listed as dugong calls: 25 of the 28 heard lines, as in version 3. Most are around 2 to 3 kHz.
+- **The dugong site hardly changes:** 97% of version 3's dugong calls in April and 98% in June are still there. June has 34 sounds called humpback dolphin, 28 of them on 22 June at 7h.
+
+### Two corrections of my report on step 3
+
+- **The number to beat was not 205 of 453** Irrawaddy whistles. That is the stored version 3. Taught again with today's data its recipe gives about 178 on average, because places are now heard in whole hours. I had written that this changes nothing visible. For Irrawaddy trips it does.
+- **The limits of the checks were measured with the old data.** I measured them again, and the reference model was taught again, too, because its sources had one recording twice.
+
+**Next is step 5, the manual**, after your decision.
+
 ## 28 December 2026: step 3 is done, one command teaches the tool
 
 **`uv run marine-sound train` listens to new places and trips, teaches a model, tests it, and stores it only if it is as good as the one in use.** No LLM is needed. What it learns from stands in one file, [sources.toml](sources.toml): a new place, trip or species is a few lines there. It takes about ten minutes on 16 cores, plus the time to listen to what is new.

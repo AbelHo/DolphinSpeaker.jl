@@ -1,26 +1,13 @@
 # Handoff: where marine sound stands
 
-State on 28 December 2026, 17:00. Read [PLAN.md](PLAN.md) first (decisions, steps, how the training command works, notes for step 4), then [PROGRESS.md](PROGRESS.md) (what was reported to Abel). This file holds the rest.
+State on 28 December 2026, evening. Read [PLAN.md](PLAN.md) first (decisions, steps, how the training command works, what step 4 showed), then [PROGRESS.md](PROGRESS.md) (what was reported to Abel). This file holds the rest.
 
-**Steps 1 to 3 are done, step 4 has not begun.** No job is running. Everything is committed, nothing is pushed. Abel wants the next report after step 4.
+**Steps 1 to 4 are done and reported. No job is running.** Everything is committed, nothing is pushed.
 
 ## What to do next
 
-**Step 4, the first model that knows both dolphins.** Everything for it is prepared, no recording has to be heard.
-
-```bash
-cd improvements/marine_sound
-taskset -c 14-27 uv run marine-sound train --trial --name both_species       # about a quarter of an hour on 14 cores. Start it in the background
-```
-
-1. Read its tables, they stay in `local/models/both_species/*.tsv`. What to look at and what to beat stands in [PLAN.md, Notes for step 4](PLAN.md#notes-for-step-4).
-2. If it passes and is good: the same with the upper limit at 23 kHz. This first teaches version 3 with the sounds up to 23 kHz, to have something to compare with, so it takes twice as long. The drive has to be connected once, for June's self-test.
-   ```bash
-   MARINE_SOUND_BINS=480 taskset -c 14-27 uv run marine-sound train --trial --name both_species
-   ```
-3. Decide on the limit, then run the command without `--trial`. The same sources give the same model again, and it is stored as `weights/names_v4.npz` and becomes the default.
-4. Try the stored model as a person would: `run` and `report` on one deployment and one trip, `check`, all tests. Compare April and June with version 3's tables (`tests/compare.py`).
-5. Report in PROGRESS.md, then stop: the plan says so. Step 5 is the manual. Ask Abel before giving it to a cheaper agent.
+1. **Wait for Abel's decision whether the new model becomes the default.** If yes: `taskset -c 14-27 uv run marine-sound train` (about ten minutes, drive connected). It teaches the same model again, passes and stores it as `weights/names_v4.npz`. Then run all tests, commit the weights and `weights/SHA256SUMS`, and say in PROGRESS.md that it is the default. Do not choose another seed to make a model pass.
+2. **Step 5, the manual**, for a person who has never seen the code. Ask Abel before giving it to a cheaper agent. It has to cover Macs with Intel processors (cannot be installed), Windows (processor only), how to install uv, and that commands run inside this folder or with `--project`.
 
 ## What is in `local/` (ignored by git, never use `git clean -x`)
 
@@ -30,13 +17,15 @@ taskset -c 14-27 uv run marine-sound train --trial --name both_species       # a
 | `marks/`, `ratings/`, `checks/` | what [old_data_as_sources.py](trials/old_data_as_sources.py) made of it: Raven tables of all sources, his ratings as plain tables, added calls | yes, seconds, with the drive |
 | `training/NAME/heard/`, `selftest.npz` | what the tool heard in each source, and June's calls added to it | yes, about an hour with the drive |
 | `training_480/` | the same with the upper limit at 23 kHz | yes, the same |
-| `models/names_v3/` | version 3 taught again with today's code, and its 8 test models. The training command compares with them | yes, the command does it if they are missing |
+| `models/names_v3/` | version 3 taught again with `trials/version3.toml`, and its 8 test models. The training command compares with them | yes, the command does it if they are missing |
+| `models/both_species/` | **the new model of step 4**, its test models and tables. `five_draws.txt`: the means of five draws against version 3 | yes, ten minutes |
+| `models_480/` | version 3 and the new recipe with the upper limit at 23 kHz | yes, half an hour |
 
 ## Known, but not in the plan
 
 **The naming step works on any number of species.** `name.who` gives words instead of numbers: `neither`, `dugong`, an animal, a family, or `dolphin or dugong?`. A model without the entry `species` is version 3's kind: neither, dugong, dolphin. Version 3's tables stayed the same for all 248 recordings, its report page too, apart from the sentence about Irrawaddy dolphins.
 
-**The recipe is exact.** With `DRAWS = 1`, seed 0 and the inputs of the old folder it gives the old code's models bit for bit (tried with the final one, and one without a group of places). The number of threads does not matter. One model takes 5 to 9 minutes on one core, depending on what else the computer does. More threads per model hardly help, so the command teaches the models side by side.
+**The recipe is exact.** Without marks of dolphins, with `DRAWS = 1`, seed 0 and the inputs of the old folder it gives the old code's models bit for bit (tried with the final one, and one without a group of places). The number of threads does not matter. One model takes 5 to 9 minutes on one core, depending on what else the computer does. More threads per model hardly help, so the command teaches the models side by side.
 
 **The checks are exact, too.** With the original models of version 3 (old folder, `artifacts/taught/names_version3_*.npz`) `gate.card` gives the old numbers for all 18 places.
 
@@ -44,7 +33,9 @@ taskset -c 14-27 uv run marine-sound train --trial --name both_species       # a
 
 **Luck in version 3's recipe.** Which voices and fish are drawn as examples decides how a model does where people talk. Over 30 draws, the model without the pinger trip of 24 May 2024 listed 281 to 519 of its sounds as dugongs and 45 to 72% of the dugong calls added there. The original version 3 was the lowest of all, 281 and 45%. So its false dugongs at places never heard (1,362 at the default setting, on today's recordings) are not what the recipe gives on average (about 1,570). It was not the inputs, their order, or the groups: all were tried crosswise. With `DRAWS = 5` the spread is half as large at the same average, for 50% more time.
 
-**Pieces of ten minutes or an hour.** What is measured beside a line (`comb`, `beside`) differs by up to 0.2 dB between them, because the noise level is taken from the piece. Version 3 was taught with places heard in pieces of ten minutes, the tool takes an hour. It did not change the results visibly. Now everything is heard by the tool itself.
+**Pieces of ten minutes or an hour.** What is measured beside a line (`comb`, `beside`) differs by up to 0.2 dB between them, because the noise level is taken from the piece. Version 3 was taught with places heard in pieces of ten minutes, the tool takes an hour. On most checks this changed nothing. **On trips with Irrawaddy dolphins it did**: version 3's recipe lists 72 instead of 87 dugongs per hour there and takes 39 instead of 44% of the marked whistles for dugongs. Now everything is heard by the tool itself, and `spread.tsv` was measured again with it. If the way of hearing changes, or the sources of the reference, run `trials/spread.py` again before judging any model.
+
+**One draw is not enough to judge a recipe.** The recipe of step 4 was chosen with seed 0 and passes with it, but fails narrowly with seeds 1 to 4. To compare recipes, teach several seeds (`teach.with_tests(recordings, seeds)`) and compare the means with `spread.tsv`.
 
 **The cuts** come from April's list: 10, 28 and 40 heard lines per hour, by models that never heard the date. Of the marked calls 65%, 98% and 99.7% reach them, in April as in June (70%, 98%, 100%), while the lines per hour are very different (28 and 11 at the default). So the rates only make sense for April, and `lines_per_hour` stays with that source.
 
