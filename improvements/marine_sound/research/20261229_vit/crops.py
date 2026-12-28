@@ -1,10 +1,13 @@
 """Crops of spectrograms around heard sounds, the same input that our own hearing part gets.    uv run crops.py    # with the drive. Writes artifacts/crops.npy and rows.pkl
 
 Taken are all marked dugong calls and Irrawaddy whistles, every sound at the dugong site that the owner has judged, 100 marked whistles of each trip with humpback
-dolphins, and 60 sounds of each recording from places without dugongs. A crop is 288 points high and wide: 0.56 to 14 kHz and 1.54 s, with the middle of the sound in
-its middle. Its three channels are those of the ear with windows of 21, 11 and 43 ms.
+dolphins, 60 sounds of each recording from places without dugongs, and 20 unmarked sounds of each April recording of the dugong site. A crop is 288 points high and
+wide: 0.56 to 14 kHz and 1.54 s, with the middle of the sound in its middle. Its three channels are those of the ear with windows of 21, 11 and 43 ms.
 
-To see whether a model knows the call or only the place, there are also crops of the background: 2 to 9 s away from a sound, where nothing was heard.
+Does a model know the call, or only the place? For that there are two more kinds of crops:
+
+  background    2 to 9 s away from a sound, where nothing was heard
+  moved         a dugong call or an Irrawaddy whistle, laid over such a background: once from the same kind of water, once from the other one
 """
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -17,11 +20,12 @@ import torch.nn.functional as F
 
 from marine_sound import HOME, LOCAL, computer, ear, hear, name as N, selftest, sources, teach
 from marine_sound.sound import B0, DF, FRAME, HOP, SR
-from pictures import ARTIFACTS, HUMPBACK, IRRAWADDY, SIZE
+from pictures import ARTIFACTS, HUMPBACK, IRRAWADDY, SIZE, folds, on_line, power, value
 
 PREDICTIONS = LOCAL / "card" / "predictions.pkl"                     # from trials/model_card.py: all sounds that were heard, their marks, and what version 4 says of them without having heard the place
 HALF, EXTRA, SHOW = SIZE // 2, 8, (2, 5, 6)                          # points, points more on each side while the spectrograms are made, channels of the ear
-PER_TRIP, PER_RECORDING, NEAR, HUGE = 100, 60, (2.0, 9.0), 5e8       # whistles, sounds, seconds from a sound to its background, bytes from which only the needed seconds of a file are read
+PER_TRIP, PER_RECORDING, UNMARKED, MOVED = 100, 60, 20, 600          # whistles, sounds of a recording from elsewhere, of one from the dugong site, dugong calls that are moved
+NEAR, HUGE = (2.0, 9.0), 5e8                                         # seconds from a sound to its background, bytes from which only the needed seconds of a file are read
 
 
 def chosen(rec, rng):
@@ -36,6 +40,9 @@ def chosen(rec, rng):
         if r["home"]:
             for k in np.flatnonzero(np.isin(r["word"], N.KINDS) & r["use"]):
                 take(i, k, "call")
+            if not r["exam"]:
+                for k in rng.permutation(np.flatnonzero((r["word"] == "") & r["use"]))[:UNMARKED]:
+                    take(i, k, "unmarked")
         elif not r["species"]:
             for k in rng.permutation(len(r["word"]))[:PER_RECORDING]:
                 take(i, k, "place")
@@ -66,11 +73,36 @@ def table(rec, said, rng):
         first = int(round(middle / FRAME)) - HALF
         line = dict(col=np.asarray(frame) - first, row=np.asarray(freq, float) / DF - B0)
         rows.append(dict(m, **place, **line, line=k, first=first, own=teach.own(r["x"][k:k + 1])[0], x=r["x"][k], p4=said[i]["p"][k]))
+        if not m["roles"] & {"call", "irrawaddy", "place"}:
+            continue
         for t in middle + rng.uniform(*NEAR, 40) * rng.choice((-1, 1), 40):                             # the first try where nothing was heard
             if 1 < t < float(h["seconds"]) - 1 and not ((h["start"] < t + 0.85) & (h["end"] > t - 0.85)).any():
                 rows.append(dict(roles={"background"}, of=m["roles"], **place, **line, line=-1, first=int(round(t / FRAME)) - HALF))
                 break
     return rows
+
+
+def moved(rows, rng):
+    """More rows: dugong calls and Irrawaddy whistles that will be laid over a background. sound, water: the rows that both are from. Neither is known to the model that will judge them, as far as there is such a background."""
+    fold, out = folds(rows), []
+    of = lambda kind: [j for j, r in enumerate(rows) if kind in r["roles"]]
+    water = {k: [j for j in of("background") if k in rows[j]["of"]] for k in ("call", "irrawaddy")}
+    for kind, other, js in (("call", "irrawaddy", sorted(rng.permutation(of("call"))[:MOVED])), ("irrawaddy", "call", of("irrawaddy"))):
+        for j in js:
+            for role, some in (("moved within its water", water[kind]), ("moved into other water", water[other])):
+                fit = [k for k in some if fold[k] == fold[j]] or some
+                keep = {k: rows[j][k] for k in ("rec", "source", "group", "home", "col", "row")}
+                out.append(dict(keep, roles={role}, of={kind}, line=-1, sound=int(j), water=int(rng.choice(fit))))
+    return out
+
+
+def lay(rows, out):
+    """Make the crops of these sounds: what is well above the noise within 6 points of the line comes on top of the background."""
+    js = [j for j, r in enumerate(rows) if "water" in r]
+    for part in (js[a:a + 64] for a in range(0, len(js), 64)):
+        sound, water = (power(torch.as_tensor(out[[rows[j][k] for j in part]], device="cuda").float() / 255) for k in ("sound", "water"))
+        call = torch.where(sound > 3, sound - 1, 0.0) * on_line([rows[j] for j in part], 6)
+        out[part] = (value(water + call) * 255).clamp(0, 255).byte().cpu().numpy()
 
 
 def cut(front, w, at, rows, js, out):
@@ -93,11 +125,13 @@ def main():
         d = pickle.load(f)
     rec, front = d["recordings"], ear.Front(ear.DEVICE)
     rows = table(rec, d["predictions"][4][0], rng)
+    rows += moved(rows, rng)
     known, _ = sources.read(HOME / "sources.toml")
     where = {(s["name"], p.relative_to(s["folder"]).with_suffix("").as_posix()): (p, s["channel"]) for s in known for p in sources.there(s)}
     todo = {}
     for j, r in enumerate(rows):
-        todo.setdefault(where[r["source"], rec[r["rec"]]["name"]], []).append(j)
+        if "water" not in r:
+            todo.setdefault(where[r["source"], rec[r["rec"]]["name"]], []).append(j)
     ARTIFACTS.mkdir(exist_ok=True)
     out = np.lib.format.open_memmap(ARTIFACTS / "crops.npy", "w+", np.uint8, (len(rows), len(SHOW), SIZE, SIZE))
     done, some = 0, {k for k in todo if k[0].stat().st_size > HUGE}
@@ -128,6 +162,7 @@ def main():
             for j, (x, at) in zip(js, pool.map(clip, [(k, rows[j]["first"] + HALF) for j in js])):
                 cut(front, ear.whitened(x, ear.DEVICE), at, rows, [j], out)
             print(f"  {k[0].name}, {time.time() - t:.0f} s", flush=True)
+    lay(rows, out)
     out.flush()
     with (ARTIFACTS / "rows.pkl").open("wb") as f:
         pickle.dump(rows, f)

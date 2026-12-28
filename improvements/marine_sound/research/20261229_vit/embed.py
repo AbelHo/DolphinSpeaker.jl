@@ -1,8 +1,10 @@
-"""What ready-made vision transformers see in each crop, without having been taught with our sounds.    uv run embed.py    # some minutes on a graphics card. Writes artifacts/frozen_*.npy
+"""What ready-made networks see in each crop, without having been taught with our sounds.    uv run embed.py    # some minutes on a graphics card. Writes artifacts/frozen_*.npy
 
-DINOv3 was taught with photos: S has 22 million weights, L 303 million. It gets three views: the whole crop, only the line of the sound with plain noise instead of
-everything else, and a close-up. Bird-MAE (B, 85 million) was taught with bird sounds. It gets the crop as recorded and slowed down. Kept is what five layers of each
-say, so that evaluate.py can take the one that suits our questions best.
+Vision transformers: DINOv3 was taught with photos, S has 22 million weights and L 303 million. Bird-MAE (B, 85 million) was taught with bird sounds. No transformer
+but a convolutional network, for comparison: DINOv3 ConvNeXt (C, 28 million), which had the same teacher and the same photos as S.
+
+Those for photos get three views: the whole crop, only the line of the sound with plain noise instead of everything else, and a close-up. Bird-MAE gets the crop as
+recorded and slowed down. Kept is what several layers say, so that evaluate.py can take the one that suits our questions best.
 """
 import time
 
@@ -11,10 +13,10 @@ import torch
 from transformers import AutoModel
 
 from bird import SLOWER, Bird, sound
-from pictures import ARTIFACTS, NOISE, VITS, close_up, data, on_line, only_line, picture, read, summary
+from pictures import ARTIFACTS, NOISE, PHOTO, close_up, data, on_line, only_line, picture, read, summary
 
-LAYERS = {"S": (4, 6, 8, 10, 12), "L": (8, 12, 16, 20, 24), "B": (4, 6, 8, 10, 12)}
-VIEWS = {"S": ("whole crop", "only the line", "close-up"), "L": ("whole crop", "only the line", "close-up"), "B": tuple(SLOWER)}
+LAYERS = {"S": (4, 6, 8, 10, 12), "L": (8, 12, 16, 20, 24), "C": (3, 4), "B": (4, 6, 8, 10, 12)}
+VIEWS = dict.fromkeys("SLC", ("whole crop", "only the line", "close-up")) | {"B": tuple(SLOWER)}
 BATCH = 32                                                           # crops at a time. The large one takes 5 GB for it
 file = lambda size, view: ARTIFACTS / f"frozen_{size}_{view.replace(' ', '_')}.npy"
 
@@ -35,7 +37,7 @@ def see(net, size, view, some, x):
 def main():
     (rows, crops), t = data(), time.time()
     for size, views in VIEWS.items():
-        net = (Bird() if size == "B" else AutoModel.from_pretrained(VITS[size][0], revision=VITS[size][1])).cuda().eval()
+        net = (Bird() if size == "B" else AutoModel.from_pretrained(PHOTO[size][0], revision=PHOTO[size][1])).cuda().eval()
         for view in views:
             out = []
             for a in range(0, len(rows), BATCH):

@@ -12,7 +12,11 @@ HERE = Path(__file__).resolve().parent
 ARTIFACTS, RESULTS = HERE / "artifacts", HERE / "results"
 HUMPBACK, IRRAWADDY = "humpback dolphin", "Irrawaddy dolphin"
 SIZE, NOISE = 288, 0.125                                             # points of a crop in height and width, and the value of plain noise in it (0 to 1)
-VITS = {"S": ("facebook/dinov3-vits16-pretrain-lvd1689m", "114c1379950215c8b35dfcd4e90a5c251dde0d32"), "L": ("facebook/dinov3-vitl16-pretrain-lvd1689m", "ea8dc2863c51be0a264bab82070e3e8836b02d51")}
+PHOTO = {"S": ("facebook/dinov3-vits16-pretrain-lvd1689m", "114c1379950215c8b35dfcd4e90a5c251dde0d32"),            # small vision transformer
+         "L": ("facebook/dinov3-vitl16-pretrain-lvd1689m", "ea8dc2863c51be0a264bab82070e3e8836b02d51"),            # large one
+         "C": ("facebook/dinov3-convnext-tiny-pretrain-lvd1689m", "10d30274b4d445111e2d5bf75ac93bbd94db274b")}     # no transformer: a convolutional network of the small one's size, taught by the same teacher with the same photos
+power = lambda x: (x * 6 - 1).exp() - 0.05                           # from the value in a crop (0 to 1) to power, where noise has 1 on average, and back
+value = lambda p: ((p.clamp_min(0) + 0.05).log() + 1) / 6
 COLOURS = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)               # mean and spread of the pictures that DINOv3 was taught with
 
 
@@ -78,7 +82,14 @@ def summary(z, w, skip):
 
 
 def read(net, x, w, layers=None):
-    """`summary` of a DINOv3 for each of these layers, or for the last."""
+    """`summary` of a DINOv3 for each of these layers, or for the last. The layers of the convolutional one are its four stages, whose points get larger and larger."""
     out = net(pixel_values=x, output_hidden_states=layers is not None)
+    if not hasattr(net.config, "num_register_tokens"):
+        half = F.avg_pool2d(w.view(-1, 1, 36, 36), 2).flatten(1) * 4                                      # points of its last stage are twice as large as patches
+        if layers is None:
+            return summary(out.last_hidden_state, half, 1)
+        maps = [out.hidden_states[k] for k in layers]
+        said = [summary(torch.cat((m.mean((2, 3))[:, None], m.flatten(2).transpose(1, 2)), 1), w if m.shape[-1] == 36 else half, 1) for m in maps]
+        return torch.stack([F.pad(s, (0, said[-1].shape[1] - s.shape[1])) for s in said], 1)
     skip, last = 1 + net.config.num_register_tokens, net.config.num_hidden_layers
     return summary(out.last_hidden_state, w, skip) if layers is None else torch.stack([summary(out.last_hidden_state if k == last else net.norm(out.hidden_states[k]), w, skip) for k in layers], 1)

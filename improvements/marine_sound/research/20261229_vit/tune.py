@@ -1,8 +1,10 @@
-"""The small DINOv3 (S) and Bird-MAE (B) taught end to end with our sounds.    uv run tune.py    # some minutes on a graphics card. Writes artifacts/tuned_S.npy and tuned_B.npy
+"""Three networks taught end to end with our sounds.    uv run tune.py    # an hour on a graphics card. Writes artifacts/tuned_S.npz, tuned_C.npz and tuned_B.npz
 
-Four models of each, each without one group of April dates and one group of trips and places. June teaches nothing. Every model says of every crop: nothing, dugong call,
-Irrawaddy dolphin or humpback dolphin. So that it does not learn the places by their background, the background of other places is mixed into most crops. They are also
-moved a little in time and pitch.
+The vision transformers DINOv3 S and Bird-MAE (B), and for comparison the convolutional DINOv3 ConvNeXt (C). See embed.py.
+
+Four models of each, each without one group of April dates and one group of trips and places. June teaches nothing. Every model says of every crop: a sound from elsewhere,
+a dugong call, an Irrawaddy dolphin, a humpback dolphin, or an unmarked sound of the dugong site. So that it does not learn the places by their background, the
+background of other places is mixed into most crops. They are also moved a little in time and pitch. The scores are taken at several stages, to see whether longer teaching would help.
 """
 import time
 
@@ -12,23 +14,24 @@ from torch import nn
 from transformers import AutoModel
 
 from bird import WIDE, Bird, sound
-from pictures import ARTIFACTS, VITS, data, folds, numbers, on_line, picture, read, summary
+from pictures import ARTIFACTS, PHOTO, data, folds, numbers, on_line, picture, power, read, summary, value
 
-KINDS = ("place", "call", "irrawaddy", "humpback")                   # classes, in this order
-STEPS, BATCH, SHARES = 1000, 48, (0.4, 0.3, 0.15, 0.15)              # of each class in a batch
+KINDS = ("call", "irrawaddy", "humpback", "unmarked", "place")       # classes, in this order
+STEPS, BATCH, SHARES = 1000, 48, (0.25, 0.15, 0.15, 0.2, 0.25)       # steps, crops in each, share of each class
+STAGES = (250, 500, 1000)                                            # steps after which all crops are judged
 RATE, NEW, SLOWER, DECAY = 5e-5, 1e-3, 0.8, 0.05                     # learning rates of the ViT and of the last layer, how much slower each deeper layer learns, weight decay
 TIME, PITCH, MIXED = 24, 8, 0.6                                      # points by which a batch is moved at most, share of the crops with a second background
 SPEED = "slowed down"                                                 # of the sounds for Bird-MAE, see bird.py
-power = lambda x: (x * 6 - 1).exp() - 0.05                           # from the value in a crop (0 to 1) to power above the noise, and back
-value = lambda p: ((p.clamp_min(0) + 0.05).log() + 1) / 6
 
 
 class Judge(nn.Module):
     def __init__(self, size):
         super().__init__()
         self.bird = size == "B"
-        self.vit = Bird() if self.bird else AutoModel.from_pretrained(VITS[size][0], revision=VITS[size][1])
-        self.depth, wide = (self.vit.layers, 3 * WIDE) if self.bird else (self.vit.config.num_hidden_layers, 3 * self.vit.config.hidden_size)
+        self.vit = Bird() if self.bird else AutoModel.from_pretrained(PHOTO[size][0], revision=PHOTO[size][1])
+        c = None if self.bird else self.vit.config
+        self.stages = 4 if size == "C" else 0
+        self.depth, wide = 12, 3 * (WIDE if self.bird else c.hidden_sizes[-1] if self.stages else c.hidden_size)
         self.even, self.last = nn.LayerNorm(wide), nn.Sequential(nn.Linear(wide + 2, 256), nn.GELU(), nn.Dropout(0.2), nn.Linear(256, len(KINDS)))
 
     def forward(self, crops, line, n):
@@ -39,20 +42,35 @@ class Judge(nn.Module):
         return self.last(torch.cat((self.even(z), 5 * n), 1))
 
     def rates(self):
-        """The deeper a layer, the less it changes."""
+        """The nearer to the input, the less a layer changes."""
         for name, p in self.vit.named_parameters():
-            depth = next((int(s) for s in name.split(".") if s.isdigit()), self.depth - 1 if name.startswith("norm") else -1)
+            depth = next((int(s) for s in name.split(".") if s.isdigit()), self.depth - 1 if "norm" in name.split(".")[0] else -1)
+            if self.stages and depth < self.stages:                  # a stage counts as three layers
+                depth = 3 * depth + 2
             yield dict(params=[p], lr=RATE * SLOWER ** (self.depth - 1 - depth))
         yield dict(params=[*self.even.parameters(), *self.last.parameters()], lr=NEW)
 
 
+def judge(net, rows, crops):
+    """[crops, classes]: what the network says of every crop."""
+    out, net = [], net.eval()
+    with torch.no_grad(), torch.autocast("cuda", torch.bfloat16):
+        for a in range(0, len(rows), 128):
+            some = rows[a:a + 128]
+            out.append(net(crops[a:a + 128].cuda().float() / 255, on_line(some, 1), torch.as_tensor(numbers(some), device="cuda")).float().cpu().numpy())
+    net.train()
+    return np.concatenate(out)
+
+
 def teach(size, fold, rows, crops, kind, folds_of, t):
+    """(scores at every stage, loss of every step) of the model that never hears this group."""
     torch.manual_seed(fold)
     rng, net = np.random.default_rng(fold), Judge(size).cuda().train()
     may = (folds_of >= 0) & (folds_of != fold)
     by, others = [np.flatnonzero(may & (kind == k)) for k in range(len(KINDS))], np.flatnonzero(may & (kind == -1))
     learn = torch.optim.AdamW(net.rates(), weight_decay=DECAY)
     plan = torch.optim.lr_scheduler.LambdaLR(learn, lambda s: min(1, (s + 1) / 100) * 0.5 * (1 + np.cos(np.pi * s / STEPS)))
+    said, losses = [], []
     for step in range(STEPS):
         js = np.concatenate([rng.choice(by[k], round(BATCH * s)) for k, s in enumerate(SHARES)])
         some, move = [rows[j] for j in js], (int(rng.integers(-PITCH, PITCH + 1)), int(rng.integers(-TIME, TIME + 1)))
@@ -68,25 +86,23 @@ def teach(size, fold, rows, crops, kind, folds_of, t):
         nn.utils.clip_grad_norm_(net.parameters(), 1.0)
         learn.step()
         plan.step()
+        losses.append(loss.item())
+        if step + 1 in STAGES:
+            said.append(judge(net, rows, crops))
         if step % 250 == 0:
             print(f"  {size}, model {fold + 1} of 4, step {step} of {STEPS}, loss {loss.item():.2f}, {time.time() - t:.0f} s", flush=True)
-    return net.eval()
+    return np.stack(said), np.array(losses, np.float32)
 
 
 def main():
     (rows, crops), t = data(), time.time()
     crops, kind = torch.as_tensor(np.array(crops)), np.array([next((k for k, name in enumerate(KINDS) if name in r["roles"]), -1 if "background" in r["roles"] else -2) for r in rows])
-    for size in "SB":
-        out = np.zeros((4, len(rows), len(KINDS)), np.float32)
+    for size in "SCB":
+        got = []
         for fold in range(4):
-            net = teach(size, fold, rows, crops, kind, folds(rows), t)
-            with torch.no_grad(), torch.autocast("cuda", torch.bfloat16):
-                for a in range(0, len(rows), 128):
-                    some = rows[a:a + 128]
-                    out[fold, a:a + 128] = net(crops[a:a + 128].cuda().float() / 255, on_line(some, 1), torch.as_tensor(numbers(some), device="cuda")).float().cpu().numpy()
-            del net
+            got.append(teach(size, fold, rows, crops, kind, folds(rows), t))
             torch.cuda.empty_cache()
-        np.save(ARTIFACTS / f"tuned_{size}.npy", out)
+        np.savez_compressed(ARTIFACTS / f"tuned_{size}.npz", scores=np.stack([s for s, _ in got], 1), loss=np.stack([n for _, n in got]), stages=STAGES, minutes=(time.time() - t) / 60)          # scores: [stages, models, crops, classes]
         print(f"{size} done, {time.time() - t:.0f} s", flush=True)
 
 

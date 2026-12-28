@@ -1,66 +1,171 @@
-"""The figures.    uv run figures.py    # seconds. Writes results/answers.png, and artifacts/views.png with a few real sounds as the ViT gets them, which is not in git"""
+"""The figures of the notebook. Each function gives one.    uv run figures.py    # seconds. Writes results/*.png, and artifacts/views.png with real sounds, which is not for git
+
+Pictures made from recordings do not go into git. So the notebook shows artificial sounds, made and cut out in the same way.
+"""
 import json
 
 import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
 import numpy as np
 import torch
 
-from pictures import ARTIFACTS, NOISE, RESULTS, close_up, data, on_line, only_line, picture
+from bird import SLOWER, sound
+from marine_sound import ear
+from marine_sound.example import tone
+from marine_sound.sound import B0, DF, FRAME, HOP, SR
+from pictures import ARTIFACTS, NOISE, RESULTS, SIZE, close_up, data, on_line, only_line, picture
 
-BLUE, ORANGE, AQUA, INK, SOFT = "#257de0", "#f47230", "#00b894", "#191919", "#666666"
-plt.rcParams.update({"figure.dpi": 130, "savefig.bbox": "tight", "font.size": 10, "axes.spines.top": False, "axes.spines.right": False, "axes.spines.left": False, "axes.edgecolor": "#cccccc", "axes.labelcolor": SOFT, "xtick.color": SOFT, "ytick.color": INK, "axes.titlesize": 10.5, "axes.titlelocation": "left", "text.color": INK})
+BLUE, ORANGE, AQUA, GREY, INK, SOFT = "#257de0", "#f47230", "#00b894", "#a9a9a9", "#191919", "#666666"
+RAMP = LinearSegmentedColormap.from_list("blue", ["#ffffff", "#cfe2f9", "#7fb2ee", "#257de0", "#123f73"])
+STYLE = {"figure.dpi": 110, "savefig.bbox": "tight", "font.size": 10, "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#cccccc", "axes.labelcolor": SOFT, "xtick.color": SOFT, "ytick.color": INK, "axes.titlesize": 10.5, "axes.titlelocation": "left", "text.color": INK, "legend.frameon": False}
+VERSION_4, OURS, WITH_COMPANY = "version 4 as it is", "our 34 measurements of the sound itself", "our 34 measurements and 17 of its company"
+SHORT = {"Dugong call or Irrawaddy whistle?": "Dugong call or\nIrrawaddy whistle?", "Humpback or Irrawaddy dolphin?": "Humpback or\nIrrawaddy dolphin?", "Dugong call or a sound from a place without dugongs?": "Dugong call or sound\nfrom elsewhere?",
+         "At the dugong site in April: real or wrong?": "Dugong site, April:\nreal or wrong?", "At the dugong site in June: real or wrong?": "Dugong site, June:\nreal or wrong?",
+         "April, taught with the owner's verdicts": "April, taught with\nthe verdicts", "June, taught with April's verdicts": "June, taught with\nApril's verdicts"}
+answers = lambda: json.loads((RESULTS / "answers.json").read_text())
+plt.rcParams.update(STYLE)
 
 
-def answers():
-    """One panel for each question, one line for each way of naming."""
-    d = json.loads((RESULTS / "answers.json").read_text())
-    m, asked = d["methods"], [q for q in d["methods"]["version 4 as it is"] if q != "in use"]
-    mean = lambda k: np.mean([m[k][q]["auc"] for q in asked])
-    best = lambda which: max((k for k in m if k.startswith(which) and "frozen" in k), key=mean)
-    shown = [("version 4 as it is", "Version 4", BLUE), ("our 34 measurements of the sound itself", "Our 34 measurements, taught here", BLUE), (best("DINOv3"), "Photo ViT, frozen", ORANGE), ("DINOv3 ViT-S, taught end to end", "Photo ViT, taught end to end", ORANGE),
-             (best("Bird"), "Bird-sound ViT, frozen", ORANGE), ("Bird-MAE ViT-B, taught end to end", "Bird-sound ViT, taught end to end", ORANGE)]
-    both = max((k for k in m if k.startswith("ours and ")), key=mean)
-    shown.append((both, "Our 34 and the best ViT", AQUA))
-    f, ax = plt.subplots(1, len(asked), figsize=(3.1 * len(asked), 3.4), sharey=True)
+def artificial():
+    """{name: (row as in crops.py, crop from 0 to 1)} of four sounds drawn by the computer in even noise with some snaps."""
+    rng, out = np.random.default_rng(3), {}
+    t = lambda seconds: np.linspace(0, 1, int(seconds * SR))
+    shapes = {"chirp": 4200 - 1500 * (2 * t(0.11) - 1) ** 2, "trill": 3000 + 250 * np.sin(2 * np.pi * 5 * t(1.1)) + 400 * t(1.1), "level whistle": 5800 + 500 * t(0.6) ** 0.4, "steep whistle": 6500 * 2 ** (0.95 * t(0.35) ** 1.5)}
+    front = ear.Front("cuda")
+    for name, pitch in shapes.items():
+        x = rng.standard_normal(6 * SR)
+        for at in rng.uniform(0, 6, 60):                             # snaps
+            n = int(at * SR)
+            x[n:n + 60] += rng.standard_normal(len(x[n:n + 60])) * 12 * np.exp(-np.arange(len(x[n:n + 60])) / 15)
+        first = 3 * SR - len(pitch) // 2
+        x[first:first + len(pitch)] += tone(pitch, 0.5)
+        w = ear.whitened(x.astype(np.float32), "cuda")
+        with torch.no_grad():
+            z = front(w[None])[:, (2, 5, 6)]
+        k = round(3 / FRAME) - SIZE // 2
+        frames = np.arange(first // HOP, (first + len(pitch)) // HOP)
+        out[name] = dict(col=frames - k, row=np.interp(frames * HOP, first + np.arange(len(pitch)), pitch) / DF - B0), ((z[..., k:k + SIZE] + 1) / 6).clamp(0, 1)[0]
+    return out
+
+
+def views(real=False):
+    """What the vision transformers get to see. real: sounds of the trial instead of artificial ones, not for git."""
+    if real:
+        rows, crops = data()
+        pick = {n: next(j for j, r in enumerate(rows) if k in r["roles"] and len(r["col"]) > m) for n, k, m in (("dugong call", "call", 18), ("Irrawaddy whistle", "irrawaddy", 60), ("humpback whistle", "humpback", 40))}
+        some = {n: (rows[j], torch.as_tensor(np.array(crops[j]), device="cuda").float() / 255) for n, j in pick.items()}
+    else:
+        some = artificial()
+    rows, x = [r for r, _ in some.values()], torch.stack([c for _, c in some.values()])
+    line = on_line(rows, 1)
+    f, ax = plt.subplots(len(some), 5, figsize=(14, 2.75 * len(some)), gridspec_kw=dict(width_ratios=(1, 1, 1, 0.62, 1.05)))
+    for a, z, name in zip(ax.T, (x, only_line(x, on_line(rows, 6)), close_up(x, rows, NOISE)), ("DINOv3: whole crop", "DINOv3: only the line", "DINOv3: close-up")):
+        p, _ = picture(z, line)
+        for b, q, n in zip(a, p, some):
+            q = (q - p.amin()) / (p.amax() - p.amin())
+            b.imshow(q.permute(1, 2, 0).cpu().numpy())
+            b.set_title(name, fontsize=9)
+            if name == "DINOv3: whole crop":
+                b.set_ylabel(n, fontsize=10)
+    for a, speed in zip(ax.T[3:], SLOWER):
+        z, _ = sound(x, line, speed)
+        for b, q in zip(a, z):
+            q = q[0].T.cpu().numpy()
+            used = np.flatnonzero(np.ptp(q, 0) > 0)
+            b.imshow(q[:, used[0]:used[-1] + 1], origin="lower", cmap="gray_r", vmin=-0.3, vmax=0.3, aspect="auto")
+            b.set_title(f"Bird-MAE: {speed}", fontsize=9)
+    for a in ax.flat:
+        a.set_xticks([]), a.set_yticks([])
+    f.tight_layout()
+    return f
+
+
+def settings(which):
+    """Every setting that was tried with the models whose name begins with `which`: mean AUC over the questions, one panel for each view."""
+    tried = {m: v for m, v in answers()["tried"].items() if m.startswith(which) and "frozen" in m}
+    f, ax = plt.subplots(1, len(tried), figsize=(3 * len(tried) + 0.6, 2.5), sharey=False)
+    ours = answers()["methods"][OURS]
+    for a, (m, v) in zip(np.atleast_1d(ax), tried.items()):
+        layers, strengths = (list(dict.fromkeys(k.split(", ")[n] for k in v)) for n in (0, 1))
+        z = np.array([[np.mean(list(v[f"{l}, {s}"].values())) for s in strengths] for l in layers])
+        a.imshow(z, cmap=RAMP, vmin=0.72, vmax=0.95, aspect="auto")
+        for i in range(len(layers)):
+            for j in range(len(strengths)):
+                a.text(j, i, f"{z[i, j]:.3f}", ha="center", va="center", fontsize=9, color="white" if z[i, j] > 0.84 else INK, fontweight="bold" if z[i, j] == z.max() else None)
+        a.set_xticks(range(len(strengths)), [s.replace("strength ", "") for s in strengths])
+        a.set_yticks(range(len(layers)), layers)
+        a.set_title(m.split(" ")[1].replace(",", "") + ": " + m.split(", ")[-1], fontsize=9.5)
+        a.set_xlabel("strength of the regression")
+        a.tick_params(length=0)
+        for s in a.spines.values():
+            s.set_visible(False)
+    f.suptitle(f"Mean AUC over all questions. Our 34 measurements have {np.mean([e['auc'] for q, e in ours.items() if q != 'in use']):.3f}", x=0.01, ha="left", fontsize=10.5, y=1.04)
+    f.tight_layout()
+    return f
+
+
+def learning():
+    """How the two that were taught end to end got on: the loss of every step, and the answers at three stages."""
+    d, f, ax = answers()["tried"], *plt.subplots(1, 3, figsize=(14, 3.4), gridspec_kw=dict(width_ratios=(1, 1.1, 1.1)))
+    for size, name, c in (("S", "DINOv3 ViT-S", ORANGE), ("B", "Bird-MAE ViT-B", AQUA)):
+        with np.load(ARTIFACTS / f"tuned_{size}.npz") as z:
+            loss = z["loss"].mean(0)
+        k = np.convolve(loss, np.ones(25) / 25, "valid")
+        ax[0].plot(np.arange(len(k)) + 25, k, color=c, lw=2, label=name)
+    ax[0].set(title="Loss, mean of the four models", xlabel="steps", ylim=(0, None))
+    ax[0].legend()
+    for a, name in zip(ax[1:], ("DINOv3 ViT-S", "Bird-MAE ViT-B")):
+        v = d[f"{name}, taught end to end"]
+        for n, q in enumerate(next(iter(v.values()))):
+            a.plot([int(k.split()[0]) for k in v], [e[q] for e in v.values()], "o-", ms=6, mec="white", color=(BLUE, GREY, AQUA, ORANGE, "#ec4647")[n], label=SHORT[q].replace("\n", " "))
+        a.set(title=f"{name}: AUC on sounds it never heard", xlabel="steps", ylim=(0.5, 1.01))
+        a.grid(axis="y", color="#eeeeee")
+    ax[2].legend(fontsize=8, loc="lower right")
+    f.tight_layout()
+    return f
+
+
+def shown():
+    """The methods for the comparison: [(name in answers.json, short name, colour)]. Of the frozen ones the best view of each kind."""
+    m = answers()["methods"]
+    mean = lambda k: np.mean([e["auc"] for q, e in m[k].items() if q in SHORT])
+    best = lambda kind, start: max((k for k in m if k.startswith(start) and kind in k), key=mean)
+    return [(VERSION_4, "Version 4", BLUE), (OURS, "Our 34 measurements", BLUE), (best("frozen", "DINOv3"), "Photo ViT, frozen", ORANGE), ("DINOv3 ViT-S, taught end to end", "Photo ViT, taught end to end", ORANGE),
+            (best("frozen", "Bird"), "Bird-sound ViT, frozen", ORANGE), ("Bird-MAE ViT-B, taught end to end", "Bird-sound ViT, taught end to end", ORANGE), (best("", "ours and "), "Our 34 and the best ViT", AQUA)]
+
+
+def comparison(lead=False):
+    """One panel for each question, one line for each method. lead: by how much each is better than our 34 measurements, instead of the AUC."""
+    m, some = answers()["methods"], shown()
+    asked = [q for q in SHORT if q in m[OURS]]
+    f, ax = plt.subplots(1, len(asked), figsize=(2.35 * len(asked), 3.6), sharey=True)
     for a, q in zip(ax, asked):
-        ours = m[shown[1][0]][q]["auc"]
-        a.axvline(ours, color=BLUE, lw=1, ls=":", zorder=0)
-        for y, (k, _, c) in enumerate(reversed(shown)):
+        if lead:
+            a.axvline(0, color=BLUE, lw=1, ls=":", zorder=0)
+        for y, (k, _, c) in enumerate(reversed(some)):
+            if q not in m[k] or lead and k == OURS:
+                continue
             e = m[k][q]
-            a.plot(e["between"], [y, y], color=c, lw=2, solid_capstyle="round", alpha=0.45)
-            a.plot(e["auc"], y, "o", color=c, ms=8, mec="white", mew=1.2)
-            a.text(e["auc"], y + 0.24, f"{e['auc']:.2f}" if e["auc"] < 0.985 else f"{e['auc']:.3f}", ha="center", fontsize=8.5)
-        a.set(title=q.replace("Dugong call or a sound from a place without dugongs?", "Dugong call or a sound from\na place without dugongs?").replace("At the dugong site in ", "At the dugong site,\n").replace("Irrawaddy whistle?", "\nIrrawaddy whistle?").replace("Humpback or ", "Humpback or\n"), ylim=(-0.5, len(shown) - 0.3), xlabel="AUC")
-        a.set_xlim(0.4 if ours < 0.9 else 0.75 if ours < 0.98 else 0.93, 1.005)
+            v, lo, hi = e["better than ours by"] if lead else (e["auc"], *e["between"])
+            a.plot([lo, hi], [y, y], color=c, lw=2.5, solid_capstyle="round", alpha=0.4)
+            a.plot(v, y, "o", color=c, ms=7.5, mec="white", mew=1.2)
+            a.text(v, y + 0.25, f"{v:+.3f}" if lead else f"{v:.3f}", ha="center", fontsize=8)
+        a.set(title=SHORT[q], ylim=(-0.5, len(some) - 0.25), xlabel="lead in AUC" if lead else "AUC")
         a.tick_params(axis="y", length=0)
+        a.spines["left"].set_visible(False)
         a.grid(axis="x", color="#eeeeee")
         a.set_axisbelow(True)
-    ax[0].set_yticks(range(len(shown)), [n for _, n, _ in reversed(shown)])
+        a.locator_params(axis="x", nbins=4)
+        a.title.set_fontsize(9.5)
+    ax[0].set_yticks(range(len(some)), [n for _, n, _ in reversed(some)])
     f.tight_layout()
-    f.savefig(RESULTS / "answers.png", facecolor="white")
-    plt.close(f)
-
-
-def views():
-    """A chirp, an Irrawaddy whistle and a humpback whistle, in the three views."""
-    rows, crops = data()
-    pick = [next(j for j, r in enumerate(rows) if k in r["roles"] and len(r["col"]) > n) for k, n in (("call", 18), ("irrawaddy", 60), ("humpback", 40))]
-    some, x = [rows[j] for j in pick], torch.as_tensor(np.array(crops[pick]), device="cuda").float() / 255
-    f, ax = plt.subplots(3, 3, figsize=(9, 9))
-    for a, z, t in zip(ax.T, (x, only_line(x, on_line(some, 6)), close_up(x, some, NOISE)), ("whole crop", "only the line", "close-up")):
-        p, _ = picture(z, on_line(some, 1))
-        p = (p - p.amin((1, 2, 3), True)) / (p.amax((1, 2, 3), True) - p.amin((1, 2, 3), True))
-        for b, q, k in zip(a, p, ("dugong chirp", "Irrawaddy whistle", "humpback whistle")):
-            b.imshow(q.permute(1, 2, 0).cpu().numpy())
-            b.set_title(f"{k}, {t}", fontsize=9)
-            b.axis("off")
-    f.tight_layout()
-    f.savefig(ARTIFACTS / "views.png", facecolor="white")
-    plt.close(f)
+    return f
 
 
 if __name__ == "__main__":
-    views()
-    answers()
+    matplotlib.use("Agg")
+    RESULTS.mkdir(exist_ok=True)
+    for name, f in dict(views=views, answers=comparison, leads=lambda: comparison(True), learning=learning, photo_settings=lambda: settings("DINOv3"), bird_settings=lambda: settings("Bird")).items():
+        f().savefig(RESULTS / f"{name}.png", facecolor="white")
+    views(True).savefig(ARTIFACTS / "views.png", facecolor="white")

@@ -13,7 +13,7 @@ import time
 from marine_sound import HOME, LOCAL
 from pictures import ARTIFACTS, HERE, RESULTS
 
-STEPS = (("crops.py", ARTIFACTS / "rows.pkl"), ("embed.py", ARTIFACTS / "frozen_B_slowed_down.npy"), ("tune.py", ARTIFACTS / "tuned_B.npy"), ("evaluate.py", RESULTS / "answers.json"), ("figures.py", RESULTS / "answers.png"))
+STEPS = (("crops.py", ARTIFACTS / "rows.pkl"), ("embed.py", ARTIFACTS / "frozen_B_slowed_down.npy"), ("tune.py", ARTIFACTS / "tuned_B.npz"), ("evaluate.py", RESULTS / "answers.json"), ("figures.py", RESULTS / "answers.png"))
 
 
 def main():
