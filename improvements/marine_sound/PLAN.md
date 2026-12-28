@@ -1,6 +1,6 @@
 # Marine sound: one tool for several species, trained by one command
 
-28 December 2026. Agreed with Abel, not started. This file is all that is needed to begin. The dugong tool it grows from is described in its [handoff](../dugong_reviews/20261227_progress_review/HANDOFF.md) and [manual](../dugong_reviews/20261212_signal_machine/USAGE.md).
+28 December 2026. Agreed with Abel. Steps 1 and 2 are done, see [PROGRESS.md](PROGRESS.md). Step 3 is next. This file is all that is needed to go on. The dugong tool it grows from is described in its [handoff](../dugong_reviews/20261227_progress_review/HANDOFF.md) and [manual](../dugong_reviews/20261212_signal_machine/USAGE.md).
 
 ## Goal
 
@@ -16,15 +16,24 @@
 | Raven tables | the column is `Label`. Marks are read from `Notes`, `Label` or `Types of sound`. `audio_annotatorv2.html` writes `Notes` and stays as it is |
 | Types in the first run | `chirp`, `trill`, `humpback dolphin`, `Irrawaddy dolphin`, and `dolphin` when it cannot tell which |
 | Other species | later, one by one |
+| Speed | **the whole computer by default, on any computer, without crashing it.** How much runs side by side follows from the cores and the memory that are free when the work starts. No limits that only suit one computer or one day. Helpers for this are in `computer.py` |
 | Reports | in `PROGRESS.md` here. **Stop and report after step 1 and after step 4** |
 
 ## Steps
 
-1. **Set up the folder and reproduce version 3.** Copy only the code and weights that are needed. `pyproject.toml`, `uv.lock`, pinned at first to the versions in use now (Python 3.12, torch 2.11.0, numpy 2.3.5, scipy 1.18.1, numba 0.65.0, scikit-learn 1.9.1). `uv run` must give version 3's tables on the same recordings, and work in a copy of the folder with the old folder and the drive hidden. **Report.**
-2. **The training data in `local/`.** What was heard, as measurements: April (26 MB), June (32 MB, only for the exam), the 138 other recordings (18 MB), the added calls (6 MB). Then teaching again needs no recording. Marks and ratings go there, too.
+1. **Set up the folder and reproduce version 3. Done.** Copy only the code and weights that are needed. `pyproject.toml`, `uv.lock`, pinned at first to the versions in use now (Python 3.12, torch 2.11.0, numpy 2.3.5, scipy 1.18.1, numba 0.65.0, scikit-learn 1.9.1). `uv run` must give version 3's tables on the same recordings, and work in a copy of the folder with the old folder and the drive hidden. **Report.**
+2. **The training data in `local/`. Done.** [copy_old_data.py](trials/copy_old_data.py) copies it to `local/old/` (about 70 MB) and lists it in `local/old/WHAT.md`: what was heard in April, in June (only for the exam) and in the 138 other recordings, the added calls, marks and ratings. No sound. So teaching again needs no recording. Nothing from Perlis-Kedah is in it.
 3. **The training command.** A sources file, marks from any Raven table, the recipe, held-out tests, the gate. First test: version 3 again from a sources file, as close as the last rebuild came.
 4. **Both dolphin species.** Then the same with the upper limit at 23 kHz, see below. **Report.**
 5. **The manual**, for a person who has never seen the code.
+
+## Notes for step 3
+
+- **Read what the tool itself keeps.** `local/old/tool/` (April and June) and `local/old/other_places/` have the format of `RESULTS/heard`, and so will every new source. The old `local/old/april/table.pkl` is needed only once: the ratings name a sound by its row there. Turn them into a plain table first: recording, start, end, verdict, weight.
+- **The recipe** is in the old `scripts/recipe.py` (`VERSION3`). Who is held out stands in `scripts/teach.py` (`GROUPS`, `NO_TRIPS`, `everywhere`).
+- **A new model also needs** new cuts, a new curve for the chance (`scripts/versions.py make`) and a new `compared.json` for the report (`scripts/compared.py`).
+- **Order:** version 3 again, compared with `tests/compare.py`. Then the limits of the gate. Only then new classes.
+- **All cores:** the models for the held-out tests can be taught side by side.
 
 ## The sources file
 
@@ -38,7 +47,7 @@
 
 **Every species needs at least two groups.** With one, the command says "not tested" instead of a number.
 
-In the old code, folders and groups stand in `more_places.py` and `teach.py`, April's marks in `common.py` and `data.py`. `name.chances` can hold more classes. `name.who`, `find_calls2.calls`, `whole` and `remarks`, `report.whistled` and `selftest.judge` assume three, with dolphin as the last column.
+In the old scripts, folders and groups stand in `more_places.py` and `teach.py`, April's marks in `common.py` and `data.py`. In the code here, `name.chances` can hold more classes. `name.who`, `calls`, `whole` and `remarks` in `find.py`, `report.whistled` and `selftest.judge` assume three: neither, dugong, dolphin.
 
 ## What the trials showed
 
@@ -55,7 +64,7 @@ In the old code, folders and groups stand in `more_places.py` and `teach.py`, Ap
 
 It is an easier test than real use. No unmarked sounds took part, and dugongs and dolphins come from different recorders. Leaving out loudness changes nothing. August is weak because only the 48 sounds of July teach the species then.
 
-**The upper limit** ([higher.py](trials/higher.py)). The sound goes to 24 kHz, but the hearing part looks only at 0.56 to 14 kHz (`BINS` in `dream.py`, chosen for dugongs). Irrawaddy whistles fit in. Of the humpback whistles 14 to 42% fit in whole, and 90 to 100% begin there. The same hearing part, not trained again, with the limit at 23 kHz:
+**The upper limit** ([higher.py](trials/higher.py)). The sound goes to 24 kHz, but the hearing part looks only at 0.56 to 14 kHz (`BINS` in `sound.py`, chosen for dugongs). Irrawaddy whistles fit in. Of the humpback whistles 14 to 42% fit in whole, and 90 to 100% begin there. The same hearing part, not trained again, with the limit at 23 kHz:
 
 | Humpback recording | Marked whistles heard | Pitch range followed, median | False lines per hour in scrambled sound |
 |---|---:|---:|---:|
@@ -80,6 +89,7 @@ For the species, by models that never heard the trip: fewer than 193 of 392 Irra
 - **Unmarked is not "no".** At the dugong site unmarked sounds are partly calls. On a dolphin trip they are partly whistles, but never dugongs.
 - **The chance in percent** is fitted to Abel's ratings of dugong calls. Fit it again for a new model. Other types get none.
 - **No new annotation and no rating round.**
+- **No recording may be missing from the teaching without a word.** A full graphics card no longer costs one: the tool goes on with less at a time, then on the processor. But a file that cannot be read is still only named. The training command has to stop there, or say it in its result.
 - **`git clean -x` deletes `local/`.** Abel's verdicts cannot be made again. The old folder keeps the original.
 - **Tests that fail on purpose** wrote into the tracked `docs/error.log`. The new tool writes its log into `local/`.
 - **Commit by explicit path, never push.** Abel pushes.
