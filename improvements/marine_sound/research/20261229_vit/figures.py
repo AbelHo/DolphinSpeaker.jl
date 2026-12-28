@@ -107,21 +107,21 @@ def settings(which):
 
 def learning():
     """How the two that were taught end to end got on: the loss of every step, and the answers at three stages."""
-    d, f, ax = answers()["tried"], *plt.subplots(1, 3, figsize=(14, 3.4), gridspec_kw=dict(width_ratios=(1, 1.1, 1.1)))
-    for size, name, c in (("S", "DINOv3 ViT-S", ORANGE), ("B", "Bird-MAE ViT-B", AQUA)):
+    d, f, ax = answers()["tried"], *plt.subplots(1, 4, figsize=(17, 3.4))
+    for size, name, c in (("S", "DINOv3 ViT-S", ORANGE), ("B", "Bird-MAE ViT-B", AQUA), ("C", "DINOv3 ConvNeXt", GREY)):
         with np.load(ARTIFACTS / f"tuned_{size}.npz") as z:
             loss = z["loss"].mean(0)
         k = np.convolve(loss, np.ones(25) / 25, "valid")
         ax[0].plot(np.arange(len(k)) + 25, k, color=c, lw=2, label=name)
     ax[0].set(title="Loss, mean of the four models", xlabel="steps", ylim=(0, None))
     ax[0].legend()
-    for a, name in zip(ax[1:], ("DINOv3 ViT-S", "Bird-MAE ViT-B")):
+    for a, name in zip(ax[1:], ("DINOv3 ViT-S", "Bird-MAE ViT-B", "DINOv3 ConvNeXt")):
         v = d[f"{name}, taught end to end"]
         for n, q in enumerate(next(iter(v.values()))):
             a.plot([int(k.split()[0]) for k in v], [e[q] for e in v.values()], "o-", ms=6, mec="white", color=(BLUE, GREY, AQUA, ORANGE, "#ec4647")[n], label=SHORT[q].replace("\n", " "))
-        a.set(title=f"{name}: AUC on sounds it never heard", xlabel="steps", ylim=(0.5, 1.01))
+        a.set(title=f"{name}: AUC on new sounds", xlabel="steps", ylim=(0.5, 1.01))
         a.grid(axis="y", color="#eeeeee")
-    ax[2].legend(fontsize=8, loc="lower right")
+    ax[3].legend(fontsize=8.5, loc="center left", bbox_to_anchor=(1, 0.5))
     f.tight_layout()
     return f
 
@@ -131,15 +131,16 @@ def shown():
     m = answers()["methods"]
     mean = lambda k: np.mean([e["auc"] for q, e in m[k].items() if q in SHORT])
     best = lambda kind, start: max((k for k in m if k.startswith(start) and kind in k), key=mean)
-    return [(VERSION_4, "Version 4", BLUE), (OURS, "Our 34 measurements", BLUE), (best("frozen", "DINOv3"), "Photo ViT, frozen", ORANGE), ("DINOv3 ViT-S, taught end to end", "Photo ViT, taught end to end", ORANGE),
-            (best("frozen", "Bird"), "Bird-sound ViT, frozen", ORANGE), ("Bird-MAE ViT-B, taught end to end", "Bird-sound ViT, taught end to end", ORANGE), (best("", "ours and "), "Our 34 and the best ViT", AQUA)]
+    return [(VERSION_4, "Version 4", BLUE), (OURS, "Our 34 measurements", BLUE), (best("frozen", "DINOv3 ViT"), "Photo ViT, frozen", ORANGE), ("DINOv3 ViT-S, taught end to end", "Photo ViT, taught end to end", ORANGE),
+            (best("frozen", "Bird"), "Bird-sound ViT, frozen", ORANGE), ("Bird-MAE ViT-B, taught end to end", "Bird-sound ViT, taught end to end", ORANGE),
+            (best("frozen", "DINOv3 ConvNeXt"), "No transformer, frozen", GREY), ("DINOv3 ConvNeXt, taught end to end", "No transformer, taught end to end", GREY), (best("ViT", "ours and "), "Our 34 and the best ViT", AQUA)]
 
 
 def comparison(lead=False):
     """One panel for each question, one line for each method. lead: by how much each is better than our 34 measurements, instead of the AUC."""
     m, some = answers()["methods"], shown()
     asked = [q for q in SHORT if q in m[OURS]]
-    f, ax = plt.subplots(1, len(asked), figsize=(2.35 * len(asked), 3.6), sharey=True)
+    f, ax = plt.subplots(1, len(asked), figsize=(2.35 * len(asked), 4.4), sharey=True)
     for a, q in zip(ax, asked):
         if lead:
             a.axvline(0, color=BLUE, lw=1, ls=":", zorder=0)
@@ -163,9 +164,49 @@ def comparison(lead=False):
     return f
 
 
+CHECKS = {"Only background: is it the dugong site or another place?": "Only background:\ndugong site or\nelsewhere?", "Only background: is it the dugong site or an Irrawaddy trip?": "Only background:\ndugong site or\nIrrawaddy trip?",
+          "Dugong call or Irrawaddy whistle?": "Call or whistle,\nas recorded", "Dugong call or Irrawaddy whistle, both moved within their water?": "Call or whistle,\nboth moved within\ntheir water", "Dugong call or Irrawaddy whistle, each moved into the other's water?": "Call or whistle,\neach moved into the\nother's water"}
+
+
+def table(names, questions=SHORT):
+    """AUC and interval of these methods for these questions, for the notebook."""
+    import pandas as pd
+    m = answers()["methods"]
+    cell = lambda e: f"{e['auc']:.3f} ({e['between'][0]:.2f} to {e['between'][1]:.2f})"
+    return pd.DataFrame({k: {q.replace("\n", " "): cell(m[k][n]) if n in m[k] else "" for n, q in questions.items()} for k in names}).T
+
+
+def in_use(names):
+    """What the numbers mean when the tool is used, for the notebook."""
+    import pandas as pd
+    m = answers()["methods"]
+    return pd.DataFrame({k: {q: round(v, 1) for q, v in m[k]["in use"].items()} for k in names}).T
+
+
+def cheating():
+    """Do the networks know the sound or the place?"""
+    m = answers()["methods"]
+    some = [k for k in m if "Only background: is it the dugong site or another place?" in m[k]]
+    f, a = plt.subplots(figsize=(9.5, 0.38 * len(some) + 1.1))
+    z = np.array([[m[k][q]["auc"] for q in CHECKS] for k in some])
+    good = np.c_[2 * np.abs(z[:, :2] - 0.5), 2 * (1 - z[:, 2:])].clip(0, 1)                           # 0: as it should be. Background should tell nothing, sounds everything
+    a.imshow(good, cmap=LinearSegmentedColormap.from_list("bad", ["#ffffff", "#f8c9a9", "#f47230", "#a63d06"]), vmin=0, vmax=1, aspect="auto")
+    for i in range(len(some)):
+        for j in range(z.shape[1]):
+            a.text(j, i, f"{z[i, j]:.2f}", ha="center", va="center", fontsize=9.5, color="white" if good[i, j] > 0.6 else INK)
+    a.set_yticks(range(len(some)), some)
+    a.set_xticks(range(z.shape[1]), CHECKS.values(), fontsize=9)
+    a.xaxis.tick_top()
+    a.axvline(1.5, color="white", lw=6)
+    a.tick_params(length=0)
+    for s in a.spines.values():
+        s.set_visible(False)
+    return f
+
+
 if __name__ == "__main__":
     matplotlib.use("Agg")
     RESULTS.mkdir(exist_ok=True)
-    for name, f in dict(views=views, answers=comparison, leads=lambda: comparison(True), learning=learning, photo_settings=lambda: settings("DINOv3"), bird_settings=lambda: settings("Bird")).items():
+    for name, f in dict(views=views, answers=comparison, leads=lambda: comparison(True), learning=learning, cheating=cheating, settings_photo=lambda: settings("DINOv3 ViT"), settings_no_transformer=lambda: settings("DINOv3 ConvNeXt"), settings_birds=lambda: settings("Bird")).items():
         f().savefig(RESULTS / f"{name}.png", facecolor="white")
     views(True).savefig(ARTIFACTS / "views.png", facecolor="white")

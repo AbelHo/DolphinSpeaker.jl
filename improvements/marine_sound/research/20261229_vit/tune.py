@@ -19,6 +19,7 @@ from pictures import ARTIFACTS, PHOTO, data, folds, numbers, on_line, picture, p
 KINDS = ("call", "irrawaddy", "humpback", "unmarked", "place")       # classes, in this order
 STEPS, BATCH, SHARES = 1000, 48, (0.25, 0.15, 0.15, 0.2, 0.25)       # steps, crops in each, share of each class
 STAGES = (250, 500, 1000)                                            # steps after which all crops are judged
+PARTS = 2                                                            # in which a batch goes through, one after the other. The result is the same, the memory is half: 12 GB for the convolutional one
 RATE, NEW, SLOWER, DECAY = 5e-5, 1e-3, 0.8, 0.05                     # learning rates of the ViT and of the last layer, how much slower each deeper layer learns, weight decay
 TIME, PITCH, MIXED = 24, 8, 0.6                                      # points by which a batch is moved at most, share of the crops with a second background
 SPEED = "slowed down"                                                 # of the sounds for Bird-MAE, see bird.py
@@ -78,19 +79,22 @@ def teach(size, fold, rows, crops, kind, folds_of, t):
         x, line = torch.roll(x, move, (2, 3)), torch.roll(line, move, (2, 3))
         much = torch.as_tensor(rng.uniform(0.2, 1, len(js)) * (rng.random(len(js)) < MIXED), device="cuda", dtype=torch.float32).view(-1, 1, 1, 1)
         x = value((power(x) + much * power(crops[rng.choice(others, len(js))].cuda().float() / 255)) / (1 + much)).clamp(0, 1)
-        with torch.autocast("cuda", torch.bfloat16):
-            y = net(x, line, n)
-        loss = nn.functional.cross_entropy(y.float(), torch.as_tensor(kind[js], device="cuda"), label_smoothing=0.05)
         learn.zero_grad(set_to_none=True)
-        loss.backward()
+        loss = 0.0
+        for a, b, c, y in zip(*(torch.chunk(v, PARTS) for v in (x, line, n, torch.as_tensor(kind[js], device="cuda")))):
+            with torch.autocast("cuda", torch.bfloat16):
+                said_now = net(a, b, c)
+            some = nn.functional.cross_entropy(said_now.float(), y, label_smoothing=0.05, reduction="sum") / len(js)
+            some.backward()
+            loss += some.item()
         nn.utils.clip_grad_norm_(net.parameters(), 1.0)
         learn.step()
         plan.step()
-        losses.append(loss.item())
+        losses.append(loss)
         if step + 1 in STAGES:
             said.append(judge(net, rows, crops))
         if step % 250 == 0:
-            print(f"  {size}, model {fold + 1} of 4, step {step} of {STEPS}, loss {loss.item():.2f}, {time.time() - t:.0f} s", flush=True)
+            print(f"  {size}, model {fold + 1} of 4, step {step} of {STEPS}, loss {loss:.2f}, {time.time() - t:.0f} s", flush=True)
     return np.stack(said), np.array(losses, np.float32)
 
 
