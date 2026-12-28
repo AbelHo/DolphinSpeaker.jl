@@ -54,5 +54,6 @@ Finds dugong calls and dolphin whistles in underwater recordings, and writes tab
 | [docs/MANUAL.md](docs/MANUAL.md) | everything in detail: installing, results, settings, teaching, error messages |
 | [docs/PROGRESS.md](docs/PROGRESS.md) | what was done and found, newest first |
 | [docs/PLAN.md](docs/PLAN.md) | decisions, how the training works, what the trials showed |
+| [proposals](proposals/20261229_next_moves.md) | what could come next, in order |
 | [HANDOFF.md](HANDOFF.md) | for whoever goes on with the development |
 | [sources.toml](sources.toml) | what the tool is taught with |

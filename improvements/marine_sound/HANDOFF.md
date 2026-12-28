@@ -8,9 +8,9 @@ State on 28 December 2026, evening. Read [PLAN.md](docs/PLAN.md) first (decision
 
 All five steps are done. The manual is [MANUAL.md](docs/MANUAL.md), its short form [README.md](README.md): keep both right when a command, a column or a message changes. After a new model is stored, run `trials/spread.py`, and change the numbers in section 1 of the manual and in the README.
 
-**The best next step** is in the model card, `docs/MODEL_CARD_v4.md` (private, only on the owner's computer, section 10): teach the species, and dugong against dolphin, by the sound itself and not by its company. Not started, the owner decides.
+**What could come next** is in [proposals/20261229_next_moves.md](proposals/20261229_next_moves.md): 21 ideas in order, twelve of them tried in a quick form ([scripts](trials/next_moves)). Nothing is started, the owner decides. The model card is `docs/MODEL_CARD_v4.md`, private and only on the owner's computer.
 
-Other ideas that wait for the owner: one or two more trips with marked Irrawaddy whistles (would help most), other species, one by one.
+**Three traps found on the way.** A judge that knows only the sound itself must not decide dugong or dolphin alone: false dugongs elsewhere rise from 1.5 to 11 to 98 per hour. June's exam has 44 verdicts, so a gain of less than about 10 points can hardly be shown. And areas under the curve of several held-out models must be taken within each group of dates, because pooling their scores makes every trained model look worse.
 
 **The model card** is made again by `uv run trials/model_card_all.py`: all numbers, figures and sounds, byte for byte the same (tried on 29 December 2026). Its text is written by hand.
 

@@ -2,6 +2,15 @@
 
 Newest entry first. The steps are those of [PLAN.md](PLAN.md).
 
+## 29 December 2026: what could come next, 21 proposals in order
+
+**[proposals/20261229_next_moves.md](../proposals/20261229_next_moves.md)** explains every idea and ranks them by how promising they are. Twelve were tried in a quick form today, with models that never heard the recordings. Nothing in the tool has changed.
+
+- **Nearly sure, without new recordings:** a stricter list as a fourth setting, telling the tool which animals cannot be there, the name of the dolphin by the whistle itself, and leaving out the tones of the recorder. Together they could become version 5.
+- **June's precision will not get better by more teaching with what we have.** Three attempts brought nothing. The mistakes per hour are the same as in April, but there are fewer calls, and a third of the judged sounds were unsure. Two recorders at the next deployment would give the truth that is missing.
+
+**Two corrections.** I had recommended to teach with the April verdicts first. In the real recipe that changes June's precision from 63.8 to 64.4%, so nothing that can be measured. And I had written that sounds which look like calls are partly taught as calls, and that this may keep the precision low. A rejected sound in the list counted as 17% of a call, and setting that to 0 did not help.
+
 ## 29 December 2026: the traces of the calls can be exported
 
 **`uv run marine-sound export "RESULTS"`** writes the pitch of every listed call over time (`traces.csv`), and 12 measurements of its shape (`shapes.csv`). `run ... --export` does it right after the run. It needs only the results folder and takes seconds: June's 769 calls in 3 s. How to use it is in the [manual](MANUAL.md#8-export-the-trace-of-every-call).
@@ -23,7 +32,7 @@ It works the calls out again from what was heard and compares them with `calls.c
 
 - **The limit of 14 kHz is a setting and was not learned.** The same hearing part, not taught again, hears artificial sweeps up to 22 kHz on a wider grid, and 60% of the high humpback whistles that are missed now (80% with a second try with more noise). What stands in the way is the naming.
 
-**What I would do next:** teach the names by the sound itself. It needs no new data and no annotation.
+What I would do next is in the [proposals](../proposals/20261229_next_moves.md).
 
 ## 29 December 2026: step 5 is done, the manual
 
