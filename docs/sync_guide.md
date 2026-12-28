@@ -119,8 +119,9 @@ use those: run the folder again with `src/runners.jl`.
 
 ### Lining up different rigs with each other
 
-Not covered here yet. A run treats every rig on its own; nothing in its output links the clocks of A, B and the old device.
-Work in progress: `improvements/sync_cross-device_elighter/PLAN.md`.
+A run treats every rig on its own. `src/sync_rigs.jl` puts A, B and the old device of a session on one clock, by the sound they
+share, and writes `session_sync.csv`: [session_sync_format.md](session_sync_format.md). How well it was tested:
+`improvements/sync_cross-device_elighter/PLAN.md`.
 
 ## 5. Running it
 
@@ -210,7 +211,7 @@ Tab-separated `start, end, label`, without a header. Clicks have start = end.
 
 **Goal, step one:** for one rig, play the original video with the detections drawn on it, together with the recorder sound,
 its waveform and its spectrogram, with the same detections marked there. All in sync, also after a seek.
-**Later:** several rigs at once. Keep everything that belongs to one rig (its files, `sync_delay.csv`, detections, frame
+**Later:** several rigs at once, see [multi_rig_viewer.md](multi_rig_viewer.md). Keep everything that belongs to one rig (its files, `sync_delay.csv`, detections, frame
 lookup) in one object, with "show this moment" as its interface; then more rigs can be added beside it.
 
 ### 7.1 What already exists
