@@ -89,6 +89,7 @@ Then open `report.html` in the results folder with your web browser.
 | `heard/` | what was heard. Keep it |
 | `report.html`, `selftest.npz` | made by `report` |
 | `best_sounds/` | made by `best` |
+| `traces.csv`, `shapes.csv` | made by `export` |
 
 A new run overwrites the tables. To keep two settings side by side, use two results folders.
 
@@ -198,9 +199,73 @@ Leave out recordings with words in their name, for example the one in which the 
 uv run marine-sound best "RECORDINGS" "RESULTS" --without 20270115_0800
 ```
 
-## 8. Teaching a new place, trip or species
+## 8. `export`: the trace of every call
 
-**The important rule:** teaching needs, for **every source** listed in `sources.toml`, either its recordings or what was already heard of them in `local/training`, plus the marks (`local/marks`) and judgements (`local/ratings`). `local/` is private and is not on GitHub. If you only have the GitHub folder, `train` stops with `... Is the drive connected?`, or, if the drive is there, with `no Raven table fits marks`. In the second case it has first listened to a source for some minutes. You can still use `run`, `report` and `best`. To teach, ask the owner for the `local` folder (or the drive).
+The tables of `run` hold a box for each call. But the tool follows each sound as a line and knows its pitch every 5 ms. `export` writes these lines into tables that R, Excel or Python can open.
+
+After `run`:
+
+```
+uv run marine-sound export "RESULTS"
+```
+
+It needs only the results folder, not the recordings. Nothing is listened to again, so it takes seconds. If you ran with `--chance`, `--names` or `--channel`, give the same here. The tool finds out by itself whether it was `clean`, `balanced` or `complete`. It checks that it gets the same calls as in `calls.csv`, and stops if not. `calls.csv` stays as it is. A new export replaces the last one, so export again after a new `run`.
+
+**`shapes.csv`: one row for each call.** Start here, for example to compare calls.
+
+| Column | Meaning |
+|---|---|
+| `call` | number of the call, the same as the row in `calls.csv` (the first call is 1) |
+| `file`, `selection` | recording, and the number of the call in its Raven table |
+| `type`, `chance`, `score`, `start_s`, `end_s` | as in `calls.csv` |
+| `length_s` | length in seconds |
+| `start_hz`, `end_hz` | pitch at the start and at the end |
+| `lowest_hz`, `highest_hz`, `middle_hz` | lowest, highest and median pitch |
+| `highest_at` | where the highest pitch is: 0 at the start, 0.5 in the middle, 1 at the end |
+| `bends` | how often the pitch turns from up to down or back, by at least 100 Hz. An arch has 1 |
+| `steepest_rise_khz_s`, `steepest_fall_khz_s` | fastest rise and fall over 27 ms, in kHz per second |
+| `loudness_db` | mean loudness along the line, in dB above the noise at that pitch |
+| `second_harmonic_db` | loudness of the second harmonic against the call. Below about -20 there is hardly one |
+| `lines` | how many lines were joined into this call |
+
+**`traces.csv`: one row for each point of a line.** This is a long file: 82 hours of the dugong site gave 94,000 rows.
+
+| Column | Meaning |
+|---|---|
+| `call`, `file`, `type` | as above |
+| `line` | number of the line within the call. Most calls have one |
+| `harmonic` | 1 if the line is a harmonic of the call, else 0 |
+| `time_s` | time in seconds from the start of the recording |
+| `pitch_hz` | pitch in Hz, in steps of 47 Hz |
+
+To draw one call in R:
+
+```r
+t <- read.csv("RESULTS/traces.csv")
+one <- subset(t, call == 5 & harmonic == 0)
+plot(one$time_s, one$pitch_hz, type = "l", xlab = "s", ylab = "Hz")
+```
+
+The same in Python (needs pandas and matplotlib):
+
+```python
+import pandas as pd
+t = pd.read_csv("RESULTS/traces.csv")
+t[(t.call == 5) & (t.harmonic == 0)].plot("time_s", "pitch_hz")
+```
+
+**Before you measure with it**
+
+- **Lengths are too long by about 30 ms, at most 60.** That was measured with 20 calls drawn by the computer. For a chirp of 0.1 s this is a lot. Compare calls with each other rather than with other tools.
+- Ends of faint calls can be missing, and a line can jump at a loud snap. Look at a few calls in Raven first.
+- In `shapes.csv` the lines are slightly smoothed. So the lowest and highest pitch can differ a little from `calls.csv`.
+- A trill with gaps can be listed as several calls.
+- Loudness is measured against the noise. It says nothing about how loud the animal was or how far away.
+- Traces of sounds that were heard but not listed are not exported. They are in `RESULTS/heard`.
+
+## 9. Teaching a new place, trip or species
+
+**The important rule:** teaching needs, for **every source** listed in `sources.toml`, either its recordings or what was already heard of them in `local/training`, plus the marks (`local/marks`) and judgements (`local/ratings`). `local/` is private and is not on GitHub. If you only have the GitHub folder, `train` stops with `... Is the drive connected?`, or, if the drive is there, with `no Raven table fits marks`. In the second case it has first listened to a source for some minutes. You can still use `run`, `report`, `best` and `export`. To teach, ask the owner for the `local` folder (or the drive).
 
 ### Make marks
 
@@ -278,7 +343,7 @@ uv run trials/spread.py
 
 It measures how much the checks vary by chance. The next training needs these numbers.
 
-## 9. When something goes wrong
+## 10. When something goes wrong
 
 | Message | What to do |
 |---|---|
@@ -289,11 +354,12 @@ It measures how much the checks vary by chance. The next training needs these nu
 | `there is no calls.csv` / `nothing that was heard is kept` | run `run` first, with the same `--channel` |
 | `all recordings are shorter than a minute` | too short for `report`. The tables of `run` are fine |
 | `nothing is listed in ...` | `best` found nothing to copy |
+| `... was not made with ...` | `export` needs the same `--names`, `--setting` or `--chance` as the run |
 | `--device cuda: PyTorch finds no such device` | leave out `--device` |
 | `not possible on the graphics card ...` | nothing to do. It goes on using the processor |
 | `weights/... is damaged` | copy that file again |
 | `NOT OK` from `check` | run it with `uv run`, inside the unchanged folder |
-| `... Is the drive connected?` | `train` cannot find a source's recordings, see section 8 |
+| `... Is the drive connected?` | `train` cannot find a source's recordings, see section 9 |
 | `no Raven table fits marks` / `is no Raven table` / `has no column` | check the `marks` path and save the table as text with its headers |
 | `say in unmarked ...` / `group is missing` / `belongs to 0 groups` | fix the entry in `sources.toml` |
 | `... is there already. Choose another --name` | pick a new `--name` |
@@ -302,7 +368,7 @@ It measures how much the checks vary by chance. The next training needs these nu
 - **Error log:** `local/error.log` in the tool's folder records files that could not be listened to. Send it with your question.
 - **Never run `git clean -x` in this folder.** It deletes `local/`, and not all of it can be made again.
 
-## 10. All commands and options
+## 11. All commands and options
 
 `uv run marine-sound --help` and `uv run marine-sound run --help` show this too.
 
@@ -312,17 +378,18 @@ It measures how much the checks vary by chance. The next training needs these nu
 | `run RECORDINGS RESULTS` | tables of calls |
 | `report RECORDINGS RESULTS` | the report page |
 | `best RECORDINGS RESULTS` | most dugong-like sounds in one file |
+| `export RESULTS` | the trace of every call, and measurements of its shape |
 | `train` | teaches a new model |
 
 | Option | For | Meaning |
 |---|---|---|
-| `--setting clean\|balanced\|complete` | run | how strict |
-| `--chance N` | run | own limit in percent |
+| `--setting clean\|balanced\|complete` | run, export | how strict |
+| `--chance N` | run, export | own limit in percent |
 | `--again` | run | listen again |
-| `--channel N` | run, report, best | which channel, default 1 |
+| `--channel N` | run, report, best, export | which channel, default 1 |
 | `--label-column NAME` | run, report, best | name of the `Label` column |
 | `--without NAME ...` | best | leave out recordings |
-| `--names FILE` | run, report | another naming model |
+| `--names FILE` | run, report, export | another naming model |
 | `--ear FILE` | run, report, train | another hearing model (the part that finds sounds) |
 | `--minutes N` | run, report | how many minutes to work on at once. Normally not needed |
 | `--device auto\|cpu\|cuda\|mps` | check, run, report, train | where to compute |

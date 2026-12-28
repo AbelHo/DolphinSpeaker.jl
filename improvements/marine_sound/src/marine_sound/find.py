@@ -113,6 +113,11 @@ def in_percent(c):
     return "" if c["chance"] is None else f"{c['chance']:.0f}"
 
 
+def in_calls(rel, c):
+    """A call as a row of calls.csv."""
+    return [str(rel), f"{c['start']:.3f}", f"{c['end']:.3f}", f"{c['low']:.0f}", f"{c['high']:.0f}", c["type"], in_percent(c), f"{c['score']:.2f}", len(c["lines"])]
+
+
 def columns(label):
     """Head of a Raven table with the type under this name. If that is Notes, there is no empty Notes column."""
     if label not in ("Label", "Notes") and label in COLUMNS or not label.strip() or set(label) & set("\t\r\n"):
@@ -204,7 +209,7 @@ def find(source, out, setting="balanced", percent=None, ear_file=EAR, names_file
             continue
         found, lonely = whole(names, h, cut)
         write_table(out / rel.with_suffix(".Table.1.selections.txt"), p.name, channel, found, label)
-        every += [[str(rel), f"{c['start']:.3f}", f"{c['end']:.3f}", f"{c['low']:.0f}", f"{c['high']:.0f}", c["type"], in_percent(c), f"{c['score']:.2f}", len(c["lines"])] for c in found]
+        every += [in_calls(rel, c) for c in found]
         dugong, hours, n_of = [c for c in found if c["type"] in DUGONG], float(h["seconds"]) / 3600, Counter(c["type"] for c in found)
         crowd, remark = remarks(h, found, lonely)
         summary.append([str(rel), f"{hours:.3f}", n_of["chirp"], n_of["trill"], f"{len(dugong) / hours:.1f}" if hours else "", f"{sum(c['chance'] for c in dugong) / 100:.1f}", f"{covered(dugong):.1f}",

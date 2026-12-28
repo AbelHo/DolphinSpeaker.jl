@@ -2,12 +2,15 @@
 what the report about a deployment answers, how the training command understands sources and marks, and when a new model passes.    uv run tests/rules.py"""
 from datetime import datetime
 from pathlib import Path
+import csv
+from contextlib import redirect_stdout
+import io
 import tempfile
 
 import numpy as np
 import torch
 
-from marine_sound import HOME, around, beside, describe, find, gate, name as N, one_call as O, report, selftest, sources, teach
+from marine_sound import HOME, around, beside, describe, example, export, find, gate, name as N, one_call as O, report, selftest, sources, teach
 from marine_sound.sound import FRAME, SR, instantaneous_level
 
 
@@ -187,6 +190,38 @@ def refused(text):
             return str(e)
 
 
+# what is measured, (pitch over time in kHz, pieces of it that were heard), and what has to come out. A step of the trace is 5.33 ms
+SHAPES = [("an arch", lambda t: 3 + 1.2 * np.sin(np.pi * t / t[-1]), 0.15, dict(bends=1, highest_at=(0.4, 0.6), start_hz=(2950, 3200), highest_hz=(4100, 4210))),
+          ("a sweep of 20 kHz per second up", lambda t: 3 + 20 * t, 0.1, dict(bends=0, steepest_rise_khz_s=(18, 22), steepest_fall_khz_s=(0, 1), highest_at=(0.95, 1))),
+          ("a level tone that jumps by one row", lambda t: 3 + 0.047 * (np.arange(len(t)) // 7 % 2), 0.5, dict(bends=0)),
+          ("a trill of four waves", lambda t: 3 + 0.3 * np.sin(8 * np.pi * t / t[-1]), 1.0, dict(bends=8, middle_hz=(2950, 3050))),
+          ("a call of two steps", lambda t: 3 + 0 * t, 0.011, dict(bends=0, length_s=(0.009, 0.012)))]
+
+
+def exported():
+    """Drawn calls, the whole way: (what is right, is it?)"""
+    out = []
+    with tempfile.TemporaryDirectory() as d, redirect_stdout(io.StringIO()):
+        d = Path(d)
+        truth = example.write(d / "drawn.wav")
+        read = lambda name: list(csv.DictReader((d / "out" / name).open()))
+        for setting in ("clean", "balanced"):
+            find.find(d / "drawn.wav", d / "out", setting)
+            export.write(d / "out")
+            listed, shapes, traces = read("calls.csv"), read("shapes.csv"), read("traces.csv")
+            out.append((f"export finds the setting {setting} by itself, one shape for each of {len(listed)} calls", [(r["start_s"], r["type"]) for r in listed] == [(r["start_s"], r["type"]) for r in shapes]))
+        inside = all(float(c["start_s"]) - 0.006 <= float(r["time_s"]) <= float(c["end_s"]) + 0.006 for r in traces for c in [listed[int(r["call"]) - 1]])
+        out.append(("every point of a trace is in its call", inside and {int(r["call"]) for r in traces} == set(range(1, len(listed) + 1))))
+        out.append(("the measured lengths are those that were drawn, up to 70 ms more", sum(any(abs(float(r["start_s"]) - a) < 0.06 and -0.01 < float(r["length_s"]) - (b - a) < 0.07 for r in shapes) for a, b, _ in truth) >= 0.9 * len(truth)))
+        try:
+            export.write(d / "out", names_file=HOME / "weights" / "names_v3.npz")
+            stopped = False
+        except SystemExit:
+            stopped = True
+        out.append(("another model than that of the run is refused", stopped))
+    return out
+
+
 if __name__ == "__main__":
     bad = 0
     for what, lines, trill, want in RULES:
@@ -291,4 +326,13 @@ if __name__ == "__main__":
         got = gate.compare({mixed: (share, "less", 0.1, "")}, {mixed: (0.0, "less", 0.1, "")}, {}, known)[0]["passed"]
         bad += got != want
         print("ok  " if got == want else "BAD ", f"{share:.0f}% of a species {'that is known already' if known else 'that is new'} get another name: {'passes' if got else 'does not pass'}")
+    for what, pitch, seconds, want in SHAPES:
+        t = np.arange(round(seconds / FRAME)) * FRAME
+        got = export.shape([(np.arange(len(t)), 1000 * pitch(t))], np.zeros(len(N.FEATURES)))
+        fine = all(w[0] <= float(got[k]) <= w[1] if isinstance(w, tuple) else got[k] == w for k, w in want.items())
+        bad += not fine
+        print("ok  " if fine else "BAD ", f"the shape of {what}: {got['bends']} bends, {got['start_hz']} to {got['end_hz']} Hz, up to {got['highest_hz']}")
+    for what, fine in exported():
+        bad += not fine
+        print("ok  " if fine else "BAD ", what)
     raise SystemExit(f"{bad} rules broken" if bad else 0)
