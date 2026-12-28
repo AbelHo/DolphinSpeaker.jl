@@ -2,12 +2,11 @@
 
 State on 28 December 2026, evening. Read [PLAN.md](PLAN.md) first (decisions, steps, how the training command works, what step 4 showed), then [PROGRESS.md](PROGRESS.md) (what was reported to Abel). This file holds the rest.
 
-**Steps 1 to 4 are done and reported. No job is running.** Everything is committed, nothing is pushed.
+**Steps 1 to 4 are done and reported. Version 4, with both dolphins, is stored and is the default** (Abel's decision). No job is running. Everything is committed, nothing is pushed.
 
 ## What to do next
 
-1. **Wait for Abel's decision whether the new model becomes the default.** If yes: `taskset -c 14-27 uv run marine-sound train` (about ten minutes, drive connected). It teaches the same model again, passes and stores it as `weights/names_v4.npz`. Then run all tests, commit the weights and `weights/SHA256SUMS`, and say in PROGRESS.md that it is the default. Do not choose another seed to make a model pass.
-2. **Step 5, the manual**, for a person who has never seen the code. Ask Abel before giving it to a cheaper agent. It has to cover Macs with Intel processors (cannot be installed), Windows (processor only), how to install uv, and that commands run inside this folder or with `--project`.
+**Step 5, the manual**, for a person who has never seen the code. Ask Abel before giving it to a cheaper agent. It has to cover Macs with Intel processors (cannot be installed), Windows (processor only), how to install uv, and that commands run inside this folder or with `--project`. Also: after a new model is stored, run `trials/spread.py`.
 
 ## What is in `local/` (ignored by git, never use `git clean -x`)
 
@@ -17,8 +16,9 @@ State on 28 December 2026, evening. Read [PLAN.md](PLAN.md) first (decisions, st
 | `marks/`, `ratings/`, `checks/` | what [old_data_as_sources.py](trials/old_data_as_sources.py) made of it: Raven tables of all sources, his ratings as plain tables, added calls | yes, seconds, with the drive |
 | `training/NAME/heard/`, `selftest.npz` | what the tool heard in each source, and June's calls added to it | yes, about an hour with the drive |
 | `training_480/` | the same with the upper limit at 23 kHz | yes, the same |
-| `models/names_v3/` | version 3 taught again with `trials/version3.toml`, and its 8 test models. The training command compares with them | yes, the command does it if they are missing |
-| `models/both_species/` | **the new model of step 4**, its test models and tables. `five_draws.txt`: the means of five draws against version 3 | yes, ten minutes |
+| `models/names_v4/` | **the model in use** and its 8 test models. The training command compares with them. `five_draws.txt`: the means of five draws against version 3 | yes, the command does it if they are missing |
+| `models/names_v4_again_1/` to `_7/` | the same recipe with other random draws, for `spread.tsv` | yes, `trials/spread.py` |
+| `models/names_v3/` | version 3 taught again with `trials/version3.toml`, and its 8 test models | yes, ten minutes |
 | `models_480/` | version 3 and the new recipe with the upper limit at 23 kHz | yes, half an hour |
 
 ## Known, but not in the plan
@@ -33,7 +33,9 @@ State on 28 December 2026, evening. Read [PLAN.md](PLAN.md) first (decisions, st
 
 **Luck in version 3's recipe.** Which voices and fish are drawn as examples decides how a model does where people talk. Over 30 draws, the model without the pinger trip of 24 May 2024 listed 281 to 519 of its sounds as dugongs and 45 to 72% of the dugong calls added there. The original version 3 was the lowest of all, 281 and 45%. So its false dugongs at places never heard (1,362 at the default setting, on today's recordings) are not what the recipe gives on average (about 1,570). It was not the inputs, their order, or the groups: all were tried crosswise. With `DRAWS = 5` the spread is half as large at the same average, for 50% more time.
 
-**Pieces of ten minutes or an hour.** What is measured beside a line (`comb`, `beside`) differs by up to 0.2 dB between them, because the noise level is taken from the piece. Version 3 was taught with places heard in pieces of ten minutes, the tool takes an hour. On most checks this changed nothing. **On trips with Irrawaddy dolphins it did**: version 3's recipe lists 72 instead of 87 dugongs per hour there and takes 39 instead of 44% of the marked whistles for dugongs. Now everything is heard by the tool itself, and `spread.tsv` was measured again with it. If the way of hearing changes, or the sources of the reference, run `trials/spread.py` again before judging any model.
+**Pieces of ten minutes or an hour.** What is measured beside a line (`comb`, `beside`) differs by up to 0.2 dB between them, because the noise level is taken from the piece. Version 3 was taught with places heard in pieces of ten minutes, the tool takes an hour. On most checks this changed nothing. **On trips with Irrawaddy dolphins it did**: version 3's recipe lists 72 instead of 87 dugongs per hour there and takes 39 instead of 44% of the marked whistles for dugongs. Now everything is heard by the tool itself, and `spread.tsv` was measured again with it. If the way of hearing changes, or the sources of the reference, run `trials/spread.py` again before judging any model. The same after a new model was stored: measured with version 3, the limits had turned down seven of seven models that are as good as version 4, because version 3 has no names of species.
+
+**A third species may fail at "listed as another dolphin".** Version 4 calls 0.05% of the humpback whistles Irrawaddy dolphins, always about the same, so the limit is close to that. A new species that takes a few more whistles would not pass, although `CONFUSED` allows a new species 5%. Decide with Abel what is acceptable before teaching it, not after.
 
 **One draw is not enough to judge a recipe.** The recipe of step 4 was chosen with seed 0 and passes with it, but fails narrowly with seeds 1 to 4. To compare recipes, teach several seeds (`teach.with_tests(recordings, seeds)`) and compare the means with `spread.tsv`.
 
@@ -53,6 +55,6 @@ uv run tests/compare.py A B        # do two results folders hold the same?
 ## Working rules that are easy to forget
 
 - Commit only own files, by explicit path. Never push, Abel does that. End messages with the attribution lines of the session.
-- Another session works in `sync_xdevice/` and `src/sync_rigs.jl`. It asked that each of us stays at about 14 cores and 30 GB while the other is busy: `taskset -c 14-27` on the command line of test runs, never in the code.
+- Another session works in `sync_xdevice/` and `src/sync_rigs.jl`. Abel allowed all cores on 28 December in the evening. All programs together stay below 70 GB of memory.
 - No recording with sounds of June or Perlis-Kedah may teach. No new annotation, no rating round.
 - Reports for Abel go into PROGRESS.md, newest first, in plain words.

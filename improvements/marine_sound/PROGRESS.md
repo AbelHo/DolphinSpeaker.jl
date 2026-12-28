@@ -2,6 +2,18 @@
 
 Newest entry first. The steps are those of [PLAN.md](PLAN.md).
 
+## 28 December 2026, night: version 4 is stored and is the default
+
+You said yes, so the model with both dolphins is now `weights/names_v4.npz`, and all commands use it by themselves. It is exactly the model of the report below. Version 3 is still there: add `--names weights/names_v3.npz` to use it.
+
+- **Tests:** all pass (139 rules, 22 for the use of the whole computer, 11 for the training command), and June's deployment gives the same tables and report as with the trial model.
+- **One test failed at first, and the mistake was in the test.** It plays the training through in a small made-up world, and compared that with version 4, which was taught with the real recordings. It now always starts from version 3.
+- **The limits of the checks were measured again, with version 4** taught eight times. Version 3 cannot name species, so the old limits left no room for chance there: seven models that are as good as version 4 would all have been turned down. With the new limits all seven pass. This has to be done after every new model, half an hour: `uv run trials/spread.py`.
+
+Eight draws instead of five do not change what the report below says about the new recipe. The largest difference is at April's chirps, 91.7 instead of 91.9% (version 3: 92.2%).
+
+**Next is step 5, the manual.**
+
 ## 28 December 2026: step 4 is done, a model that knows both dolphins. You decide whether it becomes the default
 
 **The tool can now name humpback and Irrawaddy dolphins. It is good at humpback dolphins. Irrawaddy whistles are still often taken for dugongs, 34% instead of 39%.** The new model is not stored: version 3 stays the default until you decide, see below.

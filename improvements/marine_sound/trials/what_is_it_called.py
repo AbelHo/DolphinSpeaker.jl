@@ -1,6 +1,6 @@
 """What does a model call the sounds of each place? For what the checks of the training command do not show. A minute, no recording is needed.
 
-    uv run trials/what_is_it_called.py local/models/both_species local/models/names_v3
+    uv run trials/what_is_it_called.py local/models/names_v4 local/models/names_v3
 
 Every recording is judged by a model that never heard it. The first folder is the model in question, the second one what it is compared with.
 """

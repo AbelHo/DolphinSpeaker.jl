@@ -1,6 +1,6 @@
 # Marine sound: one tool for several species, trained by one command
 
-28 December 2026. Agreed with Abel. Steps 1 to 4 are done, see [PROGRESS.md](PROGRESS.md). Abel decides whether the new model is stored. Then comes step 5. What else a new session has to know stands in [HANDOFF.md](HANDOFF.md). The dugong tool it grows from is described in its [handoff](../dugong_reviews/20261227_progress_review/HANDOFF.md) and [manual](../dugong_reviews/20261212_signal_machine/USAGE.md).
+28 December 2026. Agreed with Abel. Steps 1 to 4 are done, see [PROGRESS.md](PROGRESS.md). The new model is version 4 and the default. Next comes step 5. What else a new session has to know stands in [HANDOFF.md](HANDOFF.md). The dugong tool it grows from is described in its [handoff](../dugong_reviews/20261227_progress_review/HANDOFF.md) and [manual](../dugong_reviews/20261212_signal_machine/USAGE.md).
 
 ## Goal
 
@@ -24,7 +24,7 @@
 1. **Set up the folder and reproduce version 3. Done.** Report given.
 2. **The training data in `local/`. Done.** [copy_old_data.py](trials/copy_old_data.py) copied what version 3 was taught and tested with to `local/old/`, [old_data_as_sources.py](trials/old_data_as_sources.py) put it where the training command looks for it.
 3. **The training command. Done.** `uv run marine-sound train`, see below. It gives version 3 again, within chance.
-4. **Both dolphin species**, then the same with the upper limit at 23 kHz, see [What step 4 showed](#what-step-4-showed). **Done, report given.** The limit stays at 14 kHz.
+4. **Both dolphin species**, then the same with the upper limit at 23 kHz, see [What step 4 showed](#what-step-4-showed). **Done, report given, stored as version 4.** The limit stays at 14 kHz.
 5. **The manual**, for a person who has never seen the code.
 
 ## The training command
@@ -43,9 +43,9 @@
 | `src/marine_sound/teach.py` | the recipe |
 | `src/marine_sound/gate.py` | cuts, the curve for the chance, the checks, the comparison |
 | `src/marine_sound/train.py` | the command that joins them, and the store |
-| `spread.tsv` | how much each check changes by chance, measured with [spread.py](trials/spread.py) |
+| `spread.tsv` | how much each check changes by chance, measured with [spread.py](trials/spread.py) on the model in use. Measure again when a new one is stored |
 | `trials/version3.toml` | the sources of version 3, with which it is taught again as the one to compare with |
-| `local/models/names_v3/` | version 3 taught again, and its eight test models |
+| `local/models/names_v4/` | version 4 and its eight test models. The next model is compared with them |
 
 **The recipe is version 3's**, with a second step for any number of species. Without marks of dolphins, and with `DRAWS` at 1, it gives version 3's model bit for bit. New in it:
 
@@ -101,7 +101,7 @@ Nine recipes were tried at 14 kHz. The numbers are from trips and dates that the
 | **the same, and whistles higher and lower, then a second step for the species** | **0** | **34%** | **17%** | **1.3** | |
 
 - **Splitting the dolphins costs calls at the dugong site. The marks cost calls in company.** So species are told apart in a second step, and calls in company weigh more.
-- **The last one passes with seed 0, on which it was chosen, and fails 2 to 4 checks with seeds 1 to 4**, always the marked trills in April (89.9% on average with those seeds, the limit is 90.2%). It was not stored for that reason. The means of five draws are in `local/models/both_species/five_draws.txt`.
+- **The last one passes with seed 0, on which it was chosen, and fails 2 to 4 checks with seeds 1 to 4**, always the marked trills in April (89.9% on average with those seeds, the limit is 90.2%). So it was not stored at first. Abel then decided to take it, as version 4: a little is lost there, more is gained elsewhere. The means of five draws are in `local/models/names_v4/five_draws.txt`.
 - **The second step is easy.** Taught with the marks alone, it is sure and right for 98 to 100% of the marked and heard humpback whistles, trip by trip, and for 97, 99 and 75% of the Irrawaddy ones.
 - **Irrawaddy whistle or dugong call is hard.** A specialist taught only for this question, by the marks, recognised 44% of the whistles of 19 August 2023 at the price of 2% of the dugong calls, the main model 32%. Not worth a third step. That trip has 275 of the 367 heard whistles, so its test model learns from 92.
 
