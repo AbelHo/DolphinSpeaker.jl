@@ -34,7 +34,7 @@ the `_1.mat` stands for both, as in `sync_delay.csv`.
 | Column | Meaning |
 |---|---|
 | `rig` | `A`, `B`, `New` (a GoPro rig that is not marked as A or B) or `Old` |
-| `recording` | number of the recording within its rig folder, from 1, in time order. Files of one recording follow each other without a gap |
+| `recording` | number of the recording within its `rig_folder`, from 1, in time order. Files of one recording follow each other without a gap |
 | `recorder_file` | file name without folder; the same name as in the runner's `sync_delay.csv` and detections |
 | `rig_folder` | the rig's data folder, relative to the session folder given to the program, with `/` (`.` = that folder itself). Its last part is the name of the rig's result folder |
 | `duration_s` | length of the file (both halves for `.mat`) |
@@ -154,7 +154,13 @@ A file with `source` `lighter` or `file_name` is never `ok`. Tests behind these 
 julia --project=. --threads=auto src/sync_rigs.jl "<session folder>" "<results folder>"          # default
 ```
 
-The Python version, `sync_xdevice/`, takes the same two folders and has its own README. Exit status of both: 0 = every
-recording is `ok` or `check`, or there is only one rig; 1 = at least one `failed`; 2 = wrong arguments or nothing to line up.
+The Python version, [`sync_xdevice/`](../sync_xdevice/README.md), takes the same two folders. For both:
+
+- **Exit status:** 0 = every recording is `ok` or `check`, or there is only one rig; 1 = at least one `failed`; 2 = wrong arguments or nothing
+  to line up.
+- **One rig only:** they say so and write no files.
+- **Not a single session:** they stop with status 2, before reading any sound, when the GoPro recorder files are from different days (by the
+  dates in their names). The old device's dates do not count; they can be wrong by days.
+- **A recording that shares no time with the reference** cannot be placed on its clock and is `failed`, even if it fits another one.
 
 For the same session both must give the same rows, the same `verdict`, and `start_s` within 5 ms.
