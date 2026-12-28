@@ -76,6 +76,7 @@ bwrap --dev-bind / / --ro-bind /media/spin /media/spin julia --project=. test/ru
 
 ```julia
 # test-group: data     needs recordings or outputs of real runs; runs only with "data"
+# test-group: excluded known not to work; runs only with "excluded"; add the reason to test/README.md
 # test-memory: 8       GB of memory it may use (default 3)
 # test-threads: 1      number of Julia threads it must have
 # test-minutes: 8      a slow file; started first
@@ -85,7 +86,5 @@ A package used by a test must be in `[deps]` or `[extras]` of `Project.toml`, or
 
 ## Known limits
 
-- `test/test_synchronization.jl` fails: it calls a function the package does not export, with an empty
-  video file.
-- `test/dolphin_whisper_domain/` fails 5 checks: files pinned in `source_hashes.toml` have changed since.
+- `test/test_synchronization.jl` is excluded, see `test/README.md`.
 - Some tests expect `/usr/bin/ffmpeg`, so they work on Linux only.

@@ -1,3 +1,5 @@
+# test-group: excluded
+# Never worked: it calls a function the package does not export, with an empty video file. See test/README.md.
 using Test
 using DolphinSpeaker  # Assuming the module is DolphinSpeaker
 

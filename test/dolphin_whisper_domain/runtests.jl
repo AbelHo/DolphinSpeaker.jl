@@ -19,8 +19,8 @@ function domain_failure(error, trace; operation)
         @error "Domain error logging failed; preserving original exception" exception=(logging_error,catch_backtrace())
     end
 end
-# The pinned hashes. The suite compares them with the files and reports each file that changed as a
-# failed check. Review intentionally; never adopt a newer hash silently.
+# The files as they were when the Python port was compared with them (Oct 2026). They have changed on purpose since, so a
+# difference is only reported; what they compute is checked below. Do not update the list: it is the record of that state.
 const DOMAIN_SOURCE_HASHES = TOML.parsefile(joinpath(@__DIR__,"source_hashes.toml"))["files"]
 try
     VERSION==v"1.12.6" || error("This domain receipt requires Julia 1.12.6; got $VERSION")

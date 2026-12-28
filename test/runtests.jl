@@ -7,6 +7,7 @@
 # Every test file runs in its own process, because the files load different parts of src/ under the same
 # names. A file says what it needs in comment lines near its top:
 #   # test-group: data     needs recordings or outputs of real runs; runs only with "data"
+#   # test-group: excluded known not to work; runs only with "excluded" (test/README.md)
 #   # test-memory: 8       GB of memory it may use (default 3)
 #   # test-threads: 1      number of Julia threads it must have
 #   # test-minutes: 8      a slow file: started first, so the whole run ends sooner
@@ -18,6 +19,7 @@ struct TestFile
     path::String              # relative to ROOT, always with "/"
     python::Bool
     data::Bool
+    excluded::Bool
     memory::Float64
     threads::Union{Nothing,Int}
     minutes::Float64
@@ -37,6 +39,7 @@ function TestFile(path::AbstractString)
     memory = marker(lines, "memory")
     minutes = marker(lines, "minutes")
     TestFile(replace(relpath(path, ROOT), '\\' => '/'), endswith(path, ".py"), marker(lines, "group") == "data",
+             marker(lines, "group") == "excluded",
              memory === nothing ? DEFAULT_MEMORY_GB : parse(Float64, memory),
              threads === nothing ? nothing : parse(Int, threads),
              minutes === nothing ? 0.0 : parse(Float64, minutes))
@@ -55,14 +58,14 @@ function discover()
 end
 
 function select(files, args)
-    names = filter(a -> !(a in ("data", "python")), args)
+    names = filter(a -> !(a in ("data", "python", "excluded")), args)
     pool = "python" in args ? filter(f -> f.python, files) : files
     matches(f) = isempty(names) || any(n -> occursin(n, f.path), names)
-    chosen = filter(f -> matches(f) && ("data" in args || !f.data), pool)
+    chosen = filter(f -> matches(f) && ("data" in args || !f.data) && ("excluded" in args || !f.excluded), pool)
     if isempty(chosen)
         hidden = filter(matches, pool)
         isempty(hidden) && error("no test file matches $(join(names, ", "))")
-        error("$(join(names, ", ")) matches only tests on recordings; add \"data\": " * join((f.path for f in hidden), ", "))
+        error("$(join(names, ", ")) matches only tests that do not run by default; add \"data\" or \"excluded\": " * join((f.path for f in hidden), ", "))
     end
     chosen
 end
@@ -209,7 +212,8 @@ function run_files(files, dir)
 end
 
 function main(args)
-    files = select(discover(), args)
+    found = discover()
+    files = select(found, args)
     dir = mktempdir(; prefix = "dolphin_tests_", cleanup = false)
     started = time()
     outcomes = run_files(files, dir)
@@ -218,6 +222,7 @@ function main(args)
     println("Files:  $(length(of(:passed))) passed, $(length(of(:failed))) failed, $(length(of(:skipped))) skipped, of $(length(outcomes))")
     println("Checks: $(sum(o -> o.passed, outcomes)) passed, $(sum(o -> o.failed, outcomes)) failed, $(sum(o -> o.skipped, outcomes)) skipped")
     println("Time:   $(round(Int, time() - started)) s")
+    "excluded" in args || foreach(f -> println("Excluded: ", f.path, "  (test/README.md)"), filter(f -> f.excluded, found))
     for o in sort(of(:skipped); by = o -> o.file.path)
         println("Skipped: ", o.file.path, isempty(o.note) ? "" : "  " * o.note)
     end
