@@ -20,7 +20,7 @@ import torch.nn.functional as F
 
 from marine_sound import HOME, LOCAL, computer, ear, hear, name as N, selftest, sources, teach
 from marine_sound.sound import B0, DF, FRAME, HOP, SR
-from pictures import ARTIFACTS, HUMPBACK, IRRAWADDY, SIZE, folds, on_line, power, value
+from pictures import ARTIFACTS, HUMPBACK, IRRAWADDY, SIZE, folds, laid, on_line
 
 PREDICTIONS = LOCAL / "card" / "predictions.pkl"                     # from trials/model_card.py: all sounds that were heard, their marks, and what version 4 says of them without having heard the place
 HALF, EXTRA, SHOW = SIZE // 2, 8, (2, 5, 6)                          # points, points more on each side while the spectrograms are made, channels of the ear
@@ -100,9 +100,8 @@ def lay(rows, out):
     """Make the crops of these sounds: what is well above the noise within 6 points of the line comes on top of the background."""
     js = [j for j, r in enumerate(rows) if "water" in r]
     for part in (js[a:a + 64] for a in range(0, len(js), 64)):
-        sound, water = (power(torch.as_tensor(out[[rows[j][k] for j in part]], device="cuda").float() / 255) for k in ("sound", "water"))
-        call = torch.where(sound > 3, sound - 1, 0.0) * on_line([rows[j] for j in part], 6)
-        out[part] = (value(water + call) * 255).clamp(0, 255).byte().cpu().numpy()
+        sound, water = (torch.as_tensor(out[[rows[j][k] for j in part]], device="cuda").float() / 255 for k in ("sound", "water"))
+        out[part] = (laid(sound, water, on_line([rows[j] for j in part], 6)) * 255).byte().cpu().numpy()
 
 
 def cut(front, w, at, rows, js, out):

@@ -1,11 +1,19 @@
-"""Three networks taught end to end with our sounds.    uv run tune.py    # an hour on a graphics card. Writes artifacts/tuned_S.npz, tuned_C.npz and tuned_B.npz
+"""Networks taught end to end with our sounds.    uv run tune.py            # an hour and a half on a graphics card. Writes artifacts/tuned_*.npz. What is there is kept
+                                                uv run tune.py --again    # everything anew
 
 The vision transformers DINOv3 S and Bird-MAE (B), and for comparison the convolutional DINOv3 ConvNeXt (C). See embed.py.
 
 Four models of each, each without one group of April dates and one group of trips and places. June teaches nothing. Every model says of every crop: a sound from elsewhere,
-a dugong call, an Irrawaddy dolphin, a humpback dolphin, or an unmarked sound of the dugong site. So that it does not learn the places by their background, the
-background of other places is mixed into most crops. They are also moved a little in time and pitch. The scores are taken at several stages, to see whether longer teaching would help.
+a dugong call, an Irrawaddy dolphin, a humpback dolphin, or an unmarked sound of the dugong site. Crops are moved a little in time and pitch. The scores are taken at
+several stages, to see whether longer teaching would help.
+
+A network must not learn the places instead of the sounds. Two ways to teach:
+
+  mixed      the background of other places is mixed into most crops. The own background stays, weaker
+  swapped    only the line of the sound and its harmonics are taken, and laid over the background of any place, for every kind of sound. So the background says nothing
+             at all. These are judged twice: with the crops as recorded, and with every sound laid over neutral water in the same way
 """
+import sys
 import time
 
 import numpy as np
@@ -14,7 +22,7 @@ from torch import nn
 from transformers import AutoModel
 
 from bird import WIDE, Bird, sound
-from pictures import ARTIFACTS, PHOTO, data, folds, numbers, on_line, picture, power, read, summary, value
+from pictures import ARTIFACTS, PHOTO, data, folds, laid, numbers, on_line, picture, power, read, summary, value
 
 KINDS = ("call", "irrawaddy", "humpback", "unmarked", "place")       # classes, in this order
 STEPS, BATCH, SHARES = 1000, 48, (0.25, 0.15, 0.15, 0.2, 0.25)       # steps, crops in each, share of each class
@@ -22,6 +30,9 @@ STAGES = (250, 500, 1000)                                            # steps aft
 PARTS = 2                                                            # in which a batch goes through, one after the other. The result is the same, the memory is half: 12 GB for the convolutional one
 RATE, NEW, SLOWER, DECAY = 5e-5, 1e-3, 0.8, 0.05                     # learning rates of the ViT and of the last layer, how much slower each deeper layer learns, weight decay
 TIME, PITCH, MIXED = 24, 8, 0.6                                      # points by which a batch is moved at most, share of the crops with a second background
+HARMONICS = (0.5, 1, 2, 3)                                            # times the pitch of a line: what is taken with it if the water is swapped
+JOBS = (("S", "mixed"), ("C", "mixed"), ("B", "mixed"), ("S", "swapped"), ("B", "swapped"))
+file = lambda size, way: ARTIFACTS / f"tuned_{size}_{way}.npz"
 SPEED = "slowed down"                                                 # of the sounds for Bird-MAE, see bird.py
 
 
@@ -52,19 +63,21 @@ class Judge(nn.Module):
         yield dict(params=[*self.even.parameters(), *self.last.parameters()], lr=NEW)
 
 
-def judge(net, rows, crops):
-    """[crops, classes]: what the network says of every crop."""
-    out, net = [], net.eval()
+def judge(net, rows, crops, water=None):
+    """[crops, classes]: what the network says of every crop. water: numbers of background crops. Then every sound is laid over one of them first."""
+    out, net, rng = [], net.eval(), np.random.default_rng(0)
     with torch.no_grad(), torch.autocast("cuda", torch.bfloat16):
         for a in range(0, len(rows), 128):
-            some = rows[a:a + 128]
-            out.append(net(crops[a:a + 128].cuda().float() / 255, on_line(some, 1), torch.as_tensor(numbers(some), device="cuda")).float().cpu().numpy())
+            some, x = rows[a:a + 128], crops[a:a + 128].cuda().float() / 255
+            if water is not None:
+                x = laid(x, crops[rng.choice(water, len(some))].cuda().float() / 255, on_line(some, 6, HARMONICS))
+            out.append(net(x, on_line(some, 1), torch.as_tensor(numbers(some), device="cuda")).float().cpu().numpy())
     net.train()
     return np.concatenate(out)
 
 
-def teach(size, fold, rows, crops, kind, folds_of, t):
-    """(scores at every stage, loss of every step) of the model that never hears this group."""
+def teach(size, way, fold, rows, crops, kind, folds_of, t):
+    """(scores at every stage, scores in neutral water, loss of every step) of the model that never hears this group."""
     torch.manual_seed(fold)
     rng, net = np.random.default_rng(fold), Judge(size).cuda().train()
     may = (folds_of >= 0) & (folds_of != fold)
@@ -76,9 +89,13 @@ def teach(size, fold, rows, crops, kind, folds_of, t):
         js = np.concatenate([rng.choice(by[k], round(BATCH * s)) for k, s in enumerate(SHARES)])
         some, move = [rows[j] for j in js], (int(rng.integers(-PITCH, PITCH + 1)), int(rng.integers(-TIME, TIME + 1)))
         x, line, n = crops[js].cuda().float() / 255, on_line(some, 1), torch.as_tensor(numbers(some, move[0]), device="cuda")
-        x, line = torch.roll(x, move, (2, 3)), torch.roll(line, move, (2, 3))
-        much = torch.as_tensor(rng.uniform(0.2, 1, len(js)) * (rng.random(len(js)) < MIXED), device="cuda", dtype=torch.float32).view(-1, 1, 1, 1)
-        x = value((power(x) + much * power(crops[rng.choice(others, len(js))].cuda().float() / 255)) / (1 + much)).clamp(0, 1)
+        water = crops[rng.choice(others, len(js))].cuda().float() / 255
+        if way == "swapped":
+            x = laid(torch.roll(x, move, (2, 3)), water, torch.roll(on_line(some, 6, HARMONICS), move, (2, 3)))
+        else:
+            much = torch.as_tensor(rng.uniform(0.2, 1, len(js)) * (rng.random(len(js)) < MIXED), device="cuda", dtype=torch.float32).view(-1, 1, 1, 1)
+            x = value((power(torch.roll(x, move, (2, 3))) + much * power(water)) / (1 + much)).clamp(0, 1)
+        line = torch.roll(line, move, (2, 3))
         learn.zero_grad(set_to_none=True)
         loss = 0.0
         for a, b, c, y in zip(*(torch.chunk(v, PARTS) for v in (x, line, n, torch.as_tensor(kind[js], device="cuda")))):
@@ -94,20 +111,24 @@ def teach(size, fold, rows, crops, kind, folds_of, t):
         if step + 1 in STAGES:
             said.append(judge(net, rows, crops))
         if step % 250 == 0:
-            print(f"  {size}, model {fold + 1} of 4, step {step} of {STEPS}, loss {loss:.2f}, {time.time() - t:.0f} s", flush=True)
-    return np.stack(said), np.array(losses, np.float32)
+            print(f"  {size}, {way}, model {fold + 1} of 4, step {step} of {STEPS}, loss {loss:.2f}, {time.time() - t:.0f} s", flush=True)
+    return np.stack(said), judge(net, rows, crops, others) if way == "swapped" else np.zeros(0), np.array(losses, np.float32)
 
 
 def main():
     (rows, crops), t = data(), time.time()
     crops, kind = torch.as_tensor(np.array(crops)), np.array([next((k for k, name in enumerate(KINDS) if name in r["roles"]), -1 if "background" in r["roles"] else -2) for r in rows])
-    for size in "SCB":
-        got = []
+    for size, way in JOBS:
+        if file(size, way).exists() and "--again" not in sys.argv:
+            print(f"{size}, {way}: is there already")
+            continue
+        began, got = time.time(), []
         for fold in range(4):
-            got.append(teach(size, fold, rows, crops, kind, folds(rows), t))
+            got.append(teach(size, way, fold, rows, crops, kind, folds(rows), t))
             torch.cuda.empty_cache()
-        np.savez_compressed(ARTIFACTS / f"tuned_{size}.npz", scores=np.stack([s for s, _ in got], 1), loss=np.stack([n for _, n in got]), stages=STAGES, minutes=(time.time() - t) / 60)          # scores: [stages, models, crops, classes]
-        print(f"{size} done, {time.time() - t:.0f} s", flush=True)
+        scores, neutral, loss = zip(*got)                            # scores: [stages, models, crops, classes], neutral: [models, crops, classes]
+        np.savez_compressed(file(size, way), scores=np.stack(scores, 1), neutral=np.stack(neutral), loss=np.stack(loss), stages=STAGES, minutes=(time.time() - began) / 60)
+        print(f"{size}, {way} done, {time.time() - t:.0f} s", flush=True)
 
 
 if __name__ == "__main__":

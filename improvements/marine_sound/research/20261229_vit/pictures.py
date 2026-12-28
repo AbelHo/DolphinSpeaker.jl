@@ -32,14 +32,16 @@ def data():
     return rows, np.load(ARTIFACTS / "crops.npy", mmap_mode="r")
 
 
-def on_line(rows, wide):
-    """[crops, 1, SIZE, SIZE]: 1 up to `wide` points from the line of the sound, else 0."""
+def on_line(rows, wide, times=(1,)):
+    """[crops, 1, SIZE, SIZE]: 1 up to `wide` points from the line of the sound, else 0. times: also around lines at so many times its pitch, where harmonics are."""
     m = np.zeros((len(rows), 1, SIZE, SIZE), np.float32)
     for n, r in enumerate(rows):
         c = np.arange(r["col"][0], r["col"][-1] + 1)
-        y = np.round(np.interp(c, r["col"], r["row"])).astype(int)
-        q = (c >= 0) & (c < SIZE) & (y >= 0) & (y < SIZE)
-        m[n, 0, y[q], c[q]] = 1
+        pitch = np.interp(c, r["col"], r["row"]) + B0
+        for k in times:
+            y = np.round(k * pitch - B0).astype(int)
+            q = (c >= 0) & (c < SIZE) & (y >= 0) & (y < SIZE)
+            m[n, 0, y[q], c[q]] = 1
     return F.max_pool2d(torch.as_tensor(m, device="cuda"), 2 * wide + 1, 1, wide)
 
 
@@ -54,6 +56,12 @@ def picture(crops, line):
 def only_line(crops, line):
     """Everything that is not on the line becomes plain noise."""
     return crops * line + NOISE * (1 - line)
+
+
+def laid(sound, water, line):
+    """What is well above the noise on the line of a sound, laid over the background of another crop. All from 0 to 1, line from `on_line`."""
+    p = power(sound)
+    return value(power(water) + torch.where(p > 3, p - 1, 0.0) * line).clamp(0, 1)
 
 
 def close_up(x, rows, fill):

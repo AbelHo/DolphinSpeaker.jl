@@ -1,6 +1,6 @@
 """The whole trial with one command.
 
-    uv run run.py            # about an hour and a half, with the drive and an NVIDIA card. Steps whose results are there already are left out
+    uv run run.py            # about two hours, with the drive and an NVIDIA card. Steps whose results are there already are left out
     uv run run.py --again    # everything anew
 
 At the end it runs the notebook. vit_trial.ipynb holds the text and the code, without any output, and is in git. vit_trial_real.ipynb is the same with all results, and with
@@ -19,7 +19,7 @@ import nbformat
 from marine_sound import HOME, LOCAL
 from pictures import ARTIFACTS, HERE, RESULTS
 
-STEPS = (("crops.py", ARTIFACTS / "rows.pkl"), ("embed.py", ARTIFACTS / "frozen_B_slowed_down.npy"), ("tune.py", ARTIFACTS / "tuned_B.npz"), ("evaluate.py", RESULTS / "answers.json"), ("figures.py", RESULTS / "answers.png"))
+STEPS = (("crops.py", ARTIFACTS / "rows.pkl"), ("embed.py", ARTIFACTS / "frozen_B_slowed_down.npy"), ("tune.py", ARTIFACTS / "tuned_B_swapped.npz"), ("evaluate.py", RESULTS / "answers.json"), ("figures.py", RESULTS / "answers.png"))
 
 
 def notebook():
@@ -38,10 +38,10 @@ def main():
         if result.exists() and not anew:
             print(f"{script}: is there already")
             continue
-        anew = True                                                  # what comes after a new step has to be made again, too
         print(f"\n{script}", flush=True)
-        if subprocess.run([sys.executable, script], cwd=HERE).returncode:
+        if subprocess.run([sys.executable, script, *["--again"] * anew], cwd=HERE).returncode:
             sys.exit(f"{script} failed")
+        anew = True                                                  # what comes after a new step has to be made again, too
     notebook()
     print(f"\n{(time.time() - t) / 60:.0f} minutes. The answers are in {RESULTS}")
 

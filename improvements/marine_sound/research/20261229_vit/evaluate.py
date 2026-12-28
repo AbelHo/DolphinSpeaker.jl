@@ -14,9 +14,9 @@ import torch
 import torch.nn.functional as F
 
 from embed import LAYERS, VIEWS, file
-from marine_sound import teach
+from marine_sound import LOCAL, name as N, teach
 from pictures import ARTIFACTS, RESULTS, data, folds, numbers
-from tune import KINDS
+from tune import JOBS, KINDS, file as tuned_file
 
 STRENGTHS, DRAWS, SEEDS = (1e-4, 1e-3, 1e-2), 400, 3                 # of the logistic regression (the larger, the freer), draws for the intervals, tree models whose mean is taken
 VERSION_4, OURS, WITH_COMPANY = "version 4 as it is", "our 34 measurements of the sound itself", "our 34 measurements and 17 of its company"
@@ -80,14 +80,22 @@ def held_out(fit):
     return out
 
 
-def trees(name, wide):
-    """Our own way of naming: boosted trees on the measurements that crops.py kept under this name."""
-    x = np.stack([r.get(name, np.zeros(wide, np.float32)) for r in rows])
+def measured(name, wide):
+    """The measurements that crops.py kept under this name, one row for each crop. Nothing for crops that are only pictures."""
+    return np.stack([r.get(name, np.zeros(wide, np.float32)) for r in rows])
 
+
+def grown(x, idx, y, w):
+    """Our own way of naming, boosted trees: a function that scores rows of measurements."""
+    q = w > 0
+    some = [teach.trees(s).fit(x[idx[q]], y[q], sample_weight=w[q] / w[q].mean()) for s in range(SEEDS)]
+    return lambda z: np.mean([t.decision_function(z) for t in some], 0)
+
+
+def trees(x):
     def fit(idx, y, w):
-        q = w > 0
         out = np.zeros(len(rows))
-        out[real] = np.mean([teach.trees(s).fit(x[idx[q]], y[q], sample_weight=w[q] / w[q].mean()).decision_function(x[real]) for s in range(SEEDS)], 0)
+        out[real] = grown(x, idx, y, w)(x[real])
         return out
     return fit
 
@@ -115,15 +123,16 @@ def straight(x, strength):
     return fit
 
 
-def tuned(size):
-    """{steps of teaching: scores} of a network that was taught end to end, from what it says of the kinds."""
-    out, k = {}, {name: n for n, name in enumerate(KINDS)}
-    with np.load(ARTIFACTS / f"tuned_{size}.npz") as f:
-        for steps, s in zip(f["stages"], f["scores"].astype(float)):
-            s = np.where((fold >= 0)[:, None], s[fold.clip(0), np.arange(len(rows))], s.mean(0))
-            out[int(steps)] = {"irrawaddy": s[:, k["call"]] - s[:, k["irrawaddy"]], "species": s[:, k["humpback"]] - s[:, k["irrawaddy"]], "site": s[:, k["call"]] - s[:, k["unmarked"]],
-                               "elsewhere": s[:, k["call"]] - np.logaddexp.reduce(s[:, [k["place"], k["irrawaddy"], k["humpback"]]], 1)}
-    return out
+def tuned(size, way):
+    """({steps of teaching: scores}, scores in neutral water) of a network that was taught end to end, from what it says of the kinds."""
+    k = {name: n for n, name in enumerate(KINDS)}
+
+    def answers(s):
+        s = np.where((fold >= 0)[:, None], s[fold.clip(0), np.arange(len(rows))], s.mean(0))
+        return {"irrawaddy": s[:, k["call"]] - s[:, k["irrawaddy"]], "species": s[:, k["humpback"]] - s[:, k["irrawaddy"]], "site": s[:, k["call"]] - s[:, k["unmarked"]],
+                "elsewhere": s[:, k["call"]] - np.logaddexp.reduce(s[:, [k["place"], k["irrawaddy"], k["humpback"]]], 1)}
+    with np.load(tuned_file(size, way)) as f:
+        return {f"{n} steps": answers(s) for n, s in zip(f["stages"], f["scores"].astype(float))}, answers(f["neutral"].astype(float)) if way == "swapped" else None
 
 
 def version_4():
@@ -160,6 +169,55 @@ def report(scores):
     return out
 
 
+def new_water(scores):
+    """What the swap test means in use. Of the dugong calls that were laid over other water, how many are still taken for one, if the border keeps 95% of the calls as recorded?
+    And how many Irrawaddy whistles in the water of the dugong site are taken for dugongs, if the border keeps 98% of the calls?
+
+    For our measurements the same with real sound: June's calls, as loud as they were, mixed into recordings by marine_sound.selftest. Only those that were heard count."""
+    out = {}
+    for m, s in scores.items():
+        if m.startswith(tuple(NAMES.values())):
+            e, i = s["elsewhere"], s["irrawaddy"]
+            a, b = np.quantile(e[call], 0.05), np.quantile(i[call], 0.02)
+            out[m] = {"calls recognised, moved within their water, %": 100 * float((e[within & of("call")] >= a).mean()), "calls recognised, in the water of Irrawaddy trips, %": 100 * float((e[into & of("call")] >= a).mean()),
+                      "whistles taken for dugongs, as recorded, %": 100 * float((i[irrawaddy] >= b).mean()), "whistles taken for dugongs, in the water of the dugong site, %": 100 * float((i[into & of("irrawaddy")] >= b).mean())}
+    idx, y, w = LESSONS["elsewhere"]
+    own = measured("own", 34)
+    grove = [grown(own, idx[q], y[q], w[q]) for q in (fold[idx] != k for k in range(4))]
+    stored = {g: N.load(LOCAL / "models" / "names_v4" / (f"without_{g}.npz" if g else "names.npz")) for g in ("", "1", "2", "4")}
+    for where, sources in (("calls recognised, moved within their water, %", ["June 2026"]), ("calls recognised, in the water of Irrawaddy trips, %", sorted(set(source[irrawaddy])))):
+        got = {OURS: [], VERSION_4: []}
+        for name in sources:
+            with np.load(LOCAL / "training" / name / "selftest.npz") as f:
+                z = {k: f[k] for k in f.files}
+            use = (z["call"] >= 0) & (z["fainter"][z["call"]] >= -3)
+            x, which, g = z["rows"][use], z["call"][use], next(r["group"] for r in rows if r["source"] == name)
+            p = N.chances(stored[g], x)[:, 1].clip(1e-7, 1 - 1e-7)
+            mine = np.mean([t(teach.own(x)) for t in (grove if not g else [grove[int(g) - 1]])], 0)
+            for m, s in ((OURS, mine), (VERSION_4, np.log(p) - np.log(1 - p))):
+                border = np.quantile(scores[m]["elsewhere"][call], 0.05)
+                got[m] += [s[which == c].max() >= border for c in np.unique(which)]                       # the best of its lines counts
+        for m, v in got.items():
+            out.setdefault(m, {})[where] = 100 * float(np.mean(v))
+    return out
+
+
+def second_opinion(scores):
+    """The dugong site again: version 4 together with one more method, and how much that is better than version 4 alone."""
+    rng, out = np.random.default_rng(0), {}
+    names, where = np.unique(rec, return_inverse=True)
+    draws = [np.bincount(rng.integers(len(names), size=len(names)), minlength=len(names))[where] for _ in range(DRAWS)]
+    for question in ("At the dugong site in April: real or wrong?", "At the dugong site in June: real or wrong?"):
+        _, first, second = QUESTIONS[question]
+        look = lambda s: np.array([auc(s, first * n, second * n) for n in (ones, *draws)])
+        alone = look(scores[VERSION_4]["site"])
+        for m, s in scores.items():
+            if m != VERSION_4 and not m.startswith("ours and"):
+                v = look(together(scores[VERSION_4], s)["site"])
+                out.setdefault(m, {})[question] = dict(auc=v[0], lead=[v[0] - alone[0], *np.nanpercentile(v[1:] - alone[1:], (2.5, 97.5)).tolist()])
+    return out
+
+
 def main():
     t, scores, tried, chosen = time.time(), {}, {}, {}
 
@@ -171,8 +229,8 @@ def main():
         print(f"{name}: {best}, {time.time() - t:.0f} s", flush=True)
 
     scores[VERSION_4] = version_4()
-    scores[OURS] = held_out(trees("own", 34))
-    scores[WITH_COMPANY] = held_out(trees("x", 51))
+    scores[OURS] = held_out(trees(measured("own", 34)))
+    scores[WITH_COMPANY] = held_out(trees(measured("x", 51)))
     print(f"our own, {time.time() - t:.0f} s", flush=True)
     for size, views in VIEWS.items():
         for view in views:
@@ -181,15 +239,18 @@ def main():
                 z = torch.as_tensor(x[:, k], device="cuda").float()
                 tries |= {f"layer {layer}, strength {c:g}": held_out(straight(z, c)) for c in STRENGTHS}
             take(f"{NAMES[size]}, frozen, {view}", tries)
-    for size in "SCB":
-        take(f"{NAMES[size]}, taught end to end", {f"{k} steps": s for k, s in tuned(size).items()})
+    for size, way in JOBS:
+        stages, neutral = tuned(size, way)
+        take(f"{NAMES[size]}, taught end to end" if way == "mixed" else f"{NAMES[size]}, taught with swapped water", stages)
+        if neutral:
+            take(f"{NAMES[size]}, taught with swapped water, judged in neutral water", {"1000 steps": neutral})
     for m in list(scores):
         if m.startswith(tuple(NAMES.values())):
             scores[f"ours and {m}"] = together(scores[OURS], scores[m])
     np.savez_compressed(ARTIFACTS / "scores.npz", **{f"{m}|{lesson}": v.astype(np.float32) for m, s in scores.items() for lesson, v in s.items()})             # of every sound, for the examples in the notebook
     count = lambda q: int(q.sum())
     out = dict(sounds=dict(call=count(call), irrawaddy=count(irrawaddy), humpback=count(humpback), place=count(place), unmarked=count(unmarked), judged_april=count(judged & april), judged_june=count(judged & june), background=count(background), moved=count(within | into)),
-               recordings=len(np.unique(rec)), methods=report(scores), chosen=chosen, tried=tried)
+               recordings=len(np.unique(rec)), methods=report(scores), chosen=chosen, tried=tried, new_water=new_water(scores), second_opinion=second_opinion(scores))
     RESULTS.mkdir(exist_ok=True)
     (RESULTS / "answers.json").write_text(json.dumps(out, indent=1, default=float) + "\n")
     for question in (*QUESTIONS, *CHECKS):
@@ -198,10 +259,16 @@ def main():
             if question in v:
                 e = v[question]
                 d = e.get("better than ours by")
-                print(f"  {m:58} {e['auc']:.3f}  {e['between'][0]:.2f} to {e['between'][1]:.2f}" + (f"   against ours {d[0]:+.3f} ({d[1]:+.2f} to {d[2]:+.2f})" if d else ""))
+                print(f"  {m:75} {e['auc']:.3f}  {e['between'][0]:.2f} to {e['between'][1]:.2f}" + (f"   against ours {d[0]:+.3f} ({d[1]:+.2f} to {d[2]:+.2f})" if d else ""))
     print("\nin use")
     for m, v in out["methods"].items():
-        print(f"  {m:58}", *(f"{n:6.1f}" for n in v["in use"].values()))
+        print(f"  {m:75}", *(f"{n:6.1f}" for n in v["in use"].values()))
+    print("\nin new water")
+    for m, v in out["new_water"].items():
+        print(f"  {m:75}", *(f"{n:6.1f}" for n in v.values()))
+    print("\na second opinion for version 4, April and June")
+    for m, v in out["second_opinion"].items():
+        print(f"  {m:75}", *(f"{e['auc']:.3f} {e['lead'][0]:+.3f} ({e['lead'][1]:+.2f} to {e['lead'][2]:+.2f})  " for e in v.values()))
     print(f"{time.time() - t:.0f} s")
 
 
