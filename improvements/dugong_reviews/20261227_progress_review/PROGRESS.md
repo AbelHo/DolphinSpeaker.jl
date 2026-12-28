@@ -4,7 +4,7 @@ Newest entry first. The steps are those of [PLAN.md](PLAN.md), the evidence is i
 
 ## 28 December, midday: answers to your questions, and the next task
 
-- **`Label` is the default column** in the tables of `find_calls2.py`. `--label-column Type` gives the old one. Your annotator reads both.
+- **The tables here keep the column `Type`**, as all results so far. The next tool will use `Label`. `--label-column` changes the name, and your annotator reads both.
 - **`--device`** chooses the processor or the graphics card. Apple's graphics (`mps`) still need a test on a Mac.
 - **A correction: half of the marked Irrawaddy whistles are taken for dugongs** on a trip the tool has never heard, 193 of 392. My "quarter" counted all their sounds. The hearing part hears 91% of them, so only the naming has to learn.
 - **Next: one training command without an LLM**, tried on these whistles. The plan is in [PLAN_training.md](PLAN_training.md). Its last table holds four questions with my defaults.

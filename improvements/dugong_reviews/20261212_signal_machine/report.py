@@ -236,7 +236,7 @@ def nothing_read(table):
     return not table.exists() or all(r.endswith("could not be read") for r in table.read_text().splitlines()[1:])
 
 
-def write(recordings, results, channel=1, ear_file=F.EAR, names_file=F2.NAMES, batch=4, minutes=60, label="Label"):
+def write(recordings, results, channel=1, ear_file=F.EAR, names_file=F2.NAMES, batch=4, minutes=60, label="Type"):
     """Everything that is needed is heard if it has not been, then the page is written."""
     results, (files, base) = Path(results), F2.recordings(recordings)
     listen = nothing_read(results / "summary.csv")

@@ -136,9 +136,9 @@ It prints the share of real calls with its uncertainty. Do not open the key in t
 
 The `Notes` column is empty for your own remarks.
 
-The column `Label` holds the type: `chirp`, `trill`, `dolphin` or `dolphin or dugong?`. Until 28 December 2026 it was called `Type`, and in version 1 it still is. Another name: add `--label-column Type` to `run`, `report` or `best`. With `--label-column Notes` the type goes into `Notes`, and there is no empty column. On a results folder that you already have, `run` writes the tables again in seconds, so save tables with remarks of your own somewhere else first.
+The column `Type` holds `chirp`, `trill`, `dolphin` or `dolphin or dugong?`. Another name: add `--label-column Label` to `run`, `report` or `best`. With `--label-column Notes` the type goes into `Notes`, and there is no empty column. On a results folder that you already have, `run` writes the tables again in seconds, so save tables with remarks of your own somewhere else first.
 
-`audio_annotatorv2.html` (repository `util_many`) reads these tables, too. It writes your own new annotations into `Notes`, not into `Label`. So read `Notes` in what it exports, and `Label` in what comes straight from the tool.
+`audio_annotatorv2.html` (repository `util_many`) reads these tables, too. It writes your own new annotations into `Notes`, not into `Type`. So read `Notes` in what it exports, and `Type` in what comes straight from the tool.
 
 ## How calls are counted
 

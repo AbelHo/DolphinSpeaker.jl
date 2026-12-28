@@ -16,7 +16,7 @@ State on 28 December 2026, midday. No job is running. Read [PROGRESS.md](PROGRES
 **New since the morning**, all asked for by Abel:
 
 - `--device auto|cpu|cuda|mps`. `mps` is opt-in and was never run on a Mac, only imitated by forbidding 64-bit numbers on an NVIDIA card.
-- The Raven tables hold the type in `Label` instead of `Type` (`--label-column` changes it). Version 1 and the results on the drive still have `Type`. `calls.csv` keeps `type`.
+- The Raven tables keep the column `Type` here, so that everything in this folder agrees. `--label-column` changes it. The next tool, in its own folder, uses `Label` (decided by Abel).
 - `audio_annotatorv2.html` in `util_many` reads both. It writes new annotations into `Notes`.
 - A fresh clone in a new Python environment runs all three versions without network, graphics card, drive or home folder.
 

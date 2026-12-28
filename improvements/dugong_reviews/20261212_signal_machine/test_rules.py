@@ -186,7 +186,7 @@ if __name__ == "__main__":
             got = report.nothing_read(table)
             bad += got != want
             print("ok  " if got == want else "BAD ", f"{what}: the report {'listens and makes the tables' if got else 'leaves the tables alone'}")
-    for name, want in (("Label", F2.COLUMNS), ("Type", [*F2.COLUMNS[:8], "Type", "Chance (%)", "Notes"]), ("Notes", [*F2.COLUMNS[:8], "Notes", "Chance (%)"]), ("Begin File", None), ("", None)):
+    for name, want in (("Type", F2.COLUMNS), ("Label", [*F2.COLUMNS[:8], "Label", "Chance (%)", "Notes"]), ("Notes", [*F2.COLUMNS[:8], "Notes", "Chance (%)"]), ("Begin File", None), ("", None)):
         try:
             got = F2.columns(name)
         except SystemExit:
