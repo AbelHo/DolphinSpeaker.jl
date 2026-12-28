@@ -15,3 +15,6 @@
 !05_sound_sync/short_start.py
 !05_sound_sync/unseen.py
 !05_sound_sync/unseen_later.py
+!06_led_finder/
+!06_led_finder/led_finder.py
+!06_led_finder/run_all.py

@@ -48,6 +48,7 @@ In `05_sound_sync/` (Python with numpy, scipy, soundfile, h5py). `CALF_DATA` = d
 | Wrong pairs, whole sessions / first 150 s / short pieces | `controls.py` / `short_start.py 150 wrong` / `N=18 controls_short.py` |
 | Known sessions, first 150 s only | `short_start.py 150` |
 | Unseen sessions: start, later stretches | `unseen.py`, then `unseen_later.py` |
+| Picture lag of every camera | `../06_led_finder/run_all.py` (also needs opencv and ffmpeg) |
 
 ## Status (2026-12-28)
 - Step 1 (sound) done. 11 local sessions: B 6 of 6, old device 37 of 38 files ok, one 21 s leftover marked "check". Where the lighter can be
@@ -56,4 +57,6 @@ In `05_sound_sync/` (Python with numpy, scipy, soundfile, h5py). `CALF_DATA` = d
 - Unseen sessions, first 150 s only: version 1 solved 1 of 3 completely, the others were marked "check" or refused, none wrong. After adding the
   rule "lighter and sound agree" the untouched 4th session (24 Nov) was solved completely. 23 Dec: old device refused, its hydrophones do not
   hear the lighter; the camera sees it. Later in all four sessions (13-31 min) everything still lines up within 9 ms.
-- Step 2 (LED finder) and step 4 (Julia) in progress.
+- Step 2 (LED finder) done: measures the picture lag where the LEDs are clearly visible (24 of 33 presses), never wrong where it answered, but only
+  2 of 9 on unseen sessions (sun, weak battery, lighter hidden). Lining up the rigs does not need it, so it stays a separate tool.
+- Step 4 (Julia) in progress.
