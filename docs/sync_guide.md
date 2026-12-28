@@ -349,18 +349,21 @@ Check each step:
 ### Picture lag: known, not corrected yet
 
 A camera's picture and its own sound track are not exactly in step, and the difference changes between sessions. Measured
-in two sessions with the lighter's LEDs (light against tone), and on 16 Dec also with the clicker (thumb against click).
-Negative = the picture shows a moment before the sound:
+with the lighter's LEDs (light against tone) in nine sessions from October 2025 to December 2026, and on 16 Dec 2026
+also with the clicker (thumb against click). Negative = the picture shows a moment before the sound:
 
-| Camera | 16 Dec 2026 | 6 Feb 2026 (TDA) | What a run assumes |
+| Camera | Sessions | Lag | What a run assumes |
 |---|---|---|---|
-| GoPro A | -0.04 s | -0.08 s | 0 |
-| GoPro B | -0.11 s | -0.095 s | 0 |
-| Old device | +0.04 s | about -0.04 s | +0.207 s |
+| GoPro A | 9 | -0.04 to -0.10 s | 0 |
+| GoPro B | 4 | -0.08 to -0.12 s | 0 |
+| Old device | 5 | -0.04 to +0.04 s | +0.207 s |
 
-- Uncertainty: about one frame (17 ms GoPro, 50 ms old device). The values include about 10 ms of travel of the sound through air.
+- Uncertainty per value: 0.01-0.03 s. The values include about 10 ms of travel of the sound through air. Within one session
+  A and B stay the same; the old device's lag changes a little from file to file.
 - Effect: a dot is drawn on a frame that is too late, by about 0.1 s for B and 0.17-0.25 s for the old device. Sound
   positions and directions themselves are not affected.
+- To measure it: `improvements/sync_cross-device_elighter/06_led_finder/run_all.py`. It needs the LEDs clearly in view and says
+  "not found" otherwise, which is often: 2 of 9 on sessions it had never seen.
 - **Decision for now (2026-12-28): runs are unchanged, and the work on lining up different rigs assumes a lag of zero.**
 
 ## 9. When the sync fails
