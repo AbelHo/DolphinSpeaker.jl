@@ -120,6 +120,7 @@ use those: run the folder again with `src/runners.jl`.
 ### Lining up different rigs with each other
 
 Not covered here yet. A run treats every rig on its own; nothing in its output links the clocks of A, B and the old device.
+Work in progress: `improvements/sync_cross-device_elighter/PLAN.md`.
 
 ## 5. Running it
 
@@ -337,13 +338,30 @@ Check each step:
 | A and B, recorder ↔ camera sound | 0.1–0.2 ms | residual of the fit |
 | Old device, two tones | 2.5 ms (worst 14 ms) | per recording |
 | Old device, end tone only | 7 ms, or 15 ms without a measured drift (worst 32 ms) | largest at the start of the file |
-| Old device, picture lag of 0.207 s | ± 27 ms | measured on an older camera of this type, not on this one |
+| Old device, picture lag of 0.207 s | ± 27 ms | measured on an older camera of this type; does not fit this one, see [below](#picture-lag-known-not-corrected-yet) |
 | One video frame | 17 ms (GoPro), 50 ms (old device) | the limit of what can be seen |
 | Browser playback | a few ms | depends on the browser |
 
 - Sound needs 0.7 ms per metre of water. A dolphin 10 m away is heard 7 ms after the picture shows it. This is not corrected.
 - Good sync does not mean good direction. The calibrations of the old device and of some GoPro settings are provisional;
   `calibration_used.json` `warnings` says so. The viewer should show these warnings.
+
+### Picture lag: known, not corrected yet
+
+A camera's picture and its own sound track are not exactly in step, and the difference changes between sessions. Measured
+in two sessions with the lighter's LEDs (light against tone), and on 16 Dec also with the clicker (thumb against click).
+Negative = the picture shows a moment before the sound:
+
+| Camera | 16 Dec 2026 | 6 Feb 2026 (TDA) | What a run assumes |
+|---|---|---|---|
+| GoPro A | -0.04 s | -0.08 s | 0 |
+| GoPro B | -0.11 s | -0.095 s | 0 |
+| Old device | +0.04 s | about -0.04 s | +0.207 s |
+
+- Uncertainty: about one frame (17 ms GoPro, 50 ms old device). The values include about 10 ms of travel of the sound through air.
+- Effect: a dot is drawn on a frame that is too late, by about 0.1 s for B and 0.17-0.25 s for the old device. Sound
+  positions and directions themselves are not affected.
+- **Decision for now (2026-12-28): runs are unchanged, and the work on lining up different rigs assumes a lag of zero.**
 
 ## 9. When the sync fails
 
