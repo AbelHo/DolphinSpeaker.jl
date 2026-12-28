@@ -15,6 +15,8 @@ Newest entry first. The steps are those of [PLAN.md](PLAN.md).
 - **299 of the 306 "humpback dolphins" of Langkawi 2021 are one level tone at 11.7 kHz**, probably the recorder.
 - **Very loud whistles are often not heard.** The hearing part was taught with calls up to 18 dB above the noise. Of the humpback whistles above 24 dB a third is missed, and 94% of the missed loud ones are heard once noise is added. A dugong close to the recorder could be missed in the same way. (I first blamed their steepness. That matters only for faint sounds, and a little for the loudest.)
 
+- **The limit of 14 kHz is a setting and was not learned.** The same hearing part, not taught again, hears artificial sweeps up to 22 kHz on a wider grid, and 60% of the high humpback whistles that are missed now (80% with a second try with more noise). What stands in the way is the naming.
+
 **What I would do next:** teach the names by the sound itself. It needs no new data and no annotation.
 
 ## 29 December 2026: step 5 is done, the manual
