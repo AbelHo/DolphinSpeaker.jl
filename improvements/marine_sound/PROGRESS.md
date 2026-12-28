@@ -2,6 +2,16 @@
 
 Newest entry first. The steps are those of [PLAN.md](PLAN.md).
 
+## 29 December 2026: step 5 is done, the manual
+
+**The manual is [README.md](README.md)**, for a person who has never seen the code: installing, the first run, what the tables and the report mean, teaching a new trip or species, and what to do when something goes wrong.
+
+It was followed in a fresh copy that holds only what git holds, on Linux, with one recording of the dugong site and one of an Irrawaddy trip. Installing, `check`, `run` with all settings, `report`, `best` and going back to version 3 work as written. Teaching stops with a clear message if the marks in `local/` are missing.
+
+**Not tested: Windows and Mac.** The manual says what the packages allow there, but nobody has run the tool on either.
+
+**The settings with version 4**, June's deployment: `clean` lists 226 dugong calls, `balanced` 718, `complete` 845 (version 3: 218, 730, 863).
+
 ## 28 December 2026, night: version 4 is stored and is the default
 
 You said yes, so the model with both dolphins is now `weights/names_v4.npz`, and all commands use it by themselves. It is exactly the model of the report below. Version 3 is still there: add `--names weights/names_v3.npz` to use it.

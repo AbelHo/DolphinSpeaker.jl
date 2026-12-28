@@ -2,11 +2,13 @@
 
 State on 28 December 2026, evening. Read [PLAN.md](PLAN.md) first (decisions, steps, how the training command works, what step 4 showed), then [PROGRESS.md](PROGRESS.md) (what was reported to the owner). This file holds the rest.
 
-**Steps 1 to 4 are done and reported. Version 4, with both dolphins, is stored and is the default** (the owner's decision). No job is running. Everything is committed, nothing is pushed.
+**Steps 1 to 5 are done and reported. Version 4, with both dolphins, is stored and is the default** (the owner's decision). No job is running. Everything is committed, nothing is pushed.
 
 ## What to do next
 
-**Step 5, the manual**, for a person who has never seen the code. A Sonnet agent writes it (agreed on 29 December), then it is followed word for word once as a test. It has to cover Macs with Intel processors (cannot be installed), Windows (processor only), how to install uv, and that commands run inside this folder or with `--project`. Also: after a new model is stored, run `trials/spread.py`.
+All five steps are done. The manual is [README.md](README.md): keep it right when a command, a column or a message changes. After a new model is stored, run `trials/spread.py`, and change the numbers in section 1 of the manual.
+
+Ideas that wait for the owner: one or two more trips with marked Irrawaddy whistles (would help most), other species, one by one.
 
 ## What is in `local/` (ignored by git, never use `git clean -x`)
 

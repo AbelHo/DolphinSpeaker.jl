@@ -1,6 +1,6 @@
 # Marine sound: one tool for several species, trained by one command
 
-28 December 2026. Agreed with the owner. Steps 1 to 4 are done, see [PROGRESS.md](PROGRESS.md). The new model is version 4 and the default. Next comes step 5. What else a new session has to know stands in [HANDOFF.md](HANDOFF.md). The dugong tool it grows from is described in its [handoff](../dugong_reviews/20261227_progress_review/HANDOFF.md) and [manual](../dugong_reviews/20261212_signal_machine/USAGE.md).
+28 December 2026. Agreed with the owner. Steps 1 to 4 are done, see [PROGRESS.md](PROGRESS.md). The new model is version 4 and the default. Step 5, the manual, is [README.md](README.md). What else a new session has to know stands in [HANDOFF.md](HANDOFF.md). The dugong tool it grows from is described in its [handoff](../dugong_reviews/20261227_progress_review/HANDOFF.md) and [manual](../dugong_reviews/20261212_signal_machine/USAGE.md).
 
 ## Goal
 
@@ -25,7 +25,7 @@
 2. **The training data in `local/`. Done.** [copy_old_data.py](trials/copy_old_data.py) copied what version 3 was taught and tested with to `local/old/`, [old_data_as_sources.py](trials/old_data_as_sources.py) put it where the training command looks for it.
 3. **The training command. Done.** `uv run marine-sound train`, see below. It gives version 3 again, within chance.
 4. **Both dolphin species**, then the same with the upper limit at 23 kHz, see [What step 4 showed](#what-step-4-showed). **Done, report given, stored as version 4.** The limit stays at 14 kHz.
-5. **The manual**, for a person who has never seen the code.
+5. **The manual**, for a person who has never seen the code: [README.md](README.md). **Done**, and followed once in a fresh copy.
 
 ## The training command
 
