@@ -1,12 +1,12 @@
 # Handoff: where marine sound stands
 
-State on 28 December 2026, evening. Read [PLAN.md](PLAN.md) first (decisions, steps, how the training command works, what step 4 showed), then [PROGRESS.md](PROGRESS.md) (what was reported to the owner). This file holds the rest.
+State on 28 December 2026, evening. Read [PLAN.md](docs/PLAN.md) first (decisions, steps, how the training command works, what step 4 showed), then [PROGRESS.md](docs/PROGRESS.md) (what was reported to the owner). This file holds the rest.
 
 **Steps 1 to 5 are done and reported. Version 4, with both dolphins, is stored and is the default** (the owner's decision). No job is running. Everything is committed, nothing is pushed.
 
 ## What to do next
 
-All five steps are done. The manual is [README.md](README.md): keep it right when a command, a column or a message changes. After a new model is stored, run `trials/spread.py`, and change the numbers in section 1 of the manual.
+All five steps are done. The manual is [MANUAL.md](docs/MANUAL.md), its short form [README.md](README.md): keep both right when a command, a column or a message changes. After a new model is stored, run `trials/spread.py`, and change the numbers in section 1 of the manual and in the README.
 
 Ideas that wait for the owner: one or two more trips with marked Irrawaddy whistles (would help most), other species, one by one.
 
@@ -59,4 +59,4 @@ uv run tests/compare.py A B        # do two results folders hold the same?
 - Commit only own files, by explicit path. Never push, the owner does that. End messages with the attribution lines of the session.
 - Another session works in `sync_xdevice/` and `src/sync_rigs.jl`. The owner allowed all cores on 28 December in the evening. All programs together stay below 70 GB of memory.
 - No recording with sounds of June or Perlis-Kedah may teach. No new annotation, no rating round.
-- Reports for the owner go into PROGRESS.md, newest first, in plain words. No names of people in documents.
+- Reports for the owner go into docs/PROGRESS.md, newest first, in plain words. No names of people in documents.

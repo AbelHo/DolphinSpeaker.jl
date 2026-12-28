@@ -15,7 +15,7 @@ import torch.nn.functional as F
 SR = 48000
 WIN, HOP = 1024, 256
 DF, FRAME = SR / WIN, HOP / SR                                       # Hz per bin, seconds per frame
-B0, BINS = 12, int(os.environ.get("MARINE_SOUND_BINS", 288))         # 562 Hz to 14.0 kHz. 480 bins reach 23 kHz: a trial, see PLAN.md. A multiple of 16
+B0, BINS = 12, int(os.environ.get("MARINE_SOUND_BINS", 288))         # 562 Hz to 14.0 kHz. 480 bins reach 23 kHz: a trial, see docs/PLAN.md. A multiple of 16
 LOOK = WIN / 6                                                       # power of a unit-amplitude tone in one Hann look, in noise units
 LN2 = math.log(2)
 

@@ -4,7 +4,7 @@ Newest entry first. The steps are those of [PLAN.md](PLAN.md).
 
 ## 29 December 2026: step 5 is done, the manual
 
-**The manual is [README.md](README.md)**, for a person who has never seen the code: installing, the first run, what the tables and the report mean, teaching a new trip or species, and what to do when something goes wrong.
+**The manual is [MANUAL.md](MANUAL.md)**, for a person who has never seen the code: installing, the first run, what the tables and the report mean, teaching a new trip or species, and what to do when something goes wrong.
 
 It was followed in a fresh copy that holds only what git holds, on Linux, with one recording of the dugong site and one of an Irrawaddy trip. Installing, `check`, `run` with all settings, `report`, `best` and going back to version 3 work as written. Teaching stops with a clear message if the marks in `local/` are missing.
 
@@ -95,7 +95,7 @@ With 23 kHz, 80% instead of 63% of the marked humpback whistles get the right na
 
 ## 28 December 2026: step 3 is done, one command teaches the tool
 
-**`uv run marine-sound train` listens to new places and trips, teaches a model, tests it, and stores it only if it is as good as the one in use.** No LLM is needed. What it learns from stands in one file, [sources.toml](sources.toml): a new place, trip or species is a few lines there. It takes about ten minutes on 16 cores, plus the time to listen to what is new.
+**`uv run marine-sound train` listens to new places and trips, teaches a model, tests it, and stores it only if it is as good as the one in use.** No LLM is needed. What it learns from stands in one file, [sources.toml](../sources.toml): a new place, trip or species is a few lines there. It takes about ten minutes on 16 cores, plus the time to listen to what is new.
 
 ### Does it give version 3 again?
 
@@ -128,7 +128,7 @@ The checks are those of the plan, and one more that comes by itself with every n
 
 ## 28 December 2026: step 2 is done, the training data is here
 
-**Teaching again needs no recording and nothing from the old folders any more.** `local/old/` holds 70 MB: what was heard in April, June and 138 other recordings, the calls added for the checks, your marks and your ratings. June is only for the exam. Git ignores the folder. What each file is stands in `local/old/WHAT.md`, and [copy_old_data.py](trials/copy_old_data.py) made the copies. The originals are where they were.
+**Teaching again needs no recording and nothing from the old folders any more.** `local/old/` holds 70 MB: what was heard in April, June and 138 other recordings, the calls added for the checks, your marks and your ratings. June is only for the exam. Git ignores the folder. What each file is stands in `local/old/WHAT.md`, and [copy_old_data.py](../trials/copy_old_data.py) made the copies. The originals are where they were.
 
 Two things are different from what you were told:
 
@@ -152,7 +152,7 @@ uv run marine-sound report "MY_RECORDINGS" "MY_RESULTS"
 uv run marine-sound best "MY_RECORDINGS" "MY_RESULTS"
 ```
 
-The first command also fetches Python and all packages, about 3 GB. That took a little over a minute here. Until step 5 the [old manual](../dugong_reviews/20261212_signal_machine/USAGE.md) explains the results.
+The first command also fetches Python and all packages, about 3 GB. That took a little over a minute here. Until step 5 the [old manual](../../dugong_reviews/20261212_signal_machine/USAGE.md) explains the results.
 
 ### Compared with the old tool
 
@@ -182,7 +182,7 @@ The first command also fetches Python and all packages, about 3 GB. That took a 
 - **A full graphics card no longer costs a recording.** The tool goes on with less at a time, and if there is no room at all, on the processor. With 3.5 GB of graphics memory three recordings gave the same tables, with 1.8 GB one of their 137 entries was another one.
 - **There is nothing to set.** `--batch` is gone, and `--minutes` is only there for trials.
 
-[whole_computer.py](tests/whole_computer.py) checks all of this, also with a card that fills up on the way.
+[whole_computer.py](../tests/whole_computer.py) checks all of this, also with a card that fills up on the way.
 
 ### Different from the old tool
 
