@@ -294,6 +294,18 @@ end
     @test median(errs_b) < 4.0
     @test any(contains("blocks"), CC.read_json(joinpath(outb.res_dir2, "calibration_used.json"))["warnings"])
 
+    # 2026-12-28: a block border inside a click train (15.5 to 15.635 s): the trains are those of the uncut run
+    res_t = joinpath(SCRATCH, "results_blocks_train"); rm(res_t; recursive=true, force=true)
+    outt = run_contiguous_folders_multitdoa_2(FOLDER3; res_dir=res_t, chunk_s=15.56, chunk_overlap_s=2.0, methods=["Impulse1_minmax", "Impulse5g_gccPhatGuided-gated"])
+    stt = read_csv(joinpath(outt.res_dir2, "Impulse1_minmax_status.csv")); impt = stt[stt.kind .== "impulsive", :]
+    @test outt.results[1].blocks == 3 && CC.nrow(impt) == CC.nrow(imp) && maximum(abs.(impt.time_s .- imp.time_s)) < 1e-4
+    @test impt.train_id == imp.train_id && impt.train_size == imp.train_size
+    @test length(unique(impt.train_id[15.4 .< impt.time_s .< 15.8])) == 1
+    gated = read_csv(joinpath(outt.res_dir2, "Impulse5g_gccPhatGuided-gated_status.csv")); gated = gated[gated.kind .== "impulsive", :]
+    @test issubset(Set(zip(gated.time_s, gated.train_id, gated.train_size)), Set(zip(impt.time_s, impt.train_id, impt.train_size)))
+    train_labels(d) = CSV.read(joinpath(d, "combined_impulsetrain__audacity.txt"), DataFrame; header=false, delim='\t')
+    @test maximum(abs.(Matrix(train_labels(outt.res_dir2)[:, 1:2]) .- Matrix(train_labels(d)[:, 1:2]))) < 0.01
+
     # 2026-12-23: one bad recorder file (a truncated, unreadable one) is skipped, it does not fail the whole folder
     bad_dir = joinpath(SCRATCH, "fixture", "rec_badfile")
     cp(FOLDER3, bad_dir; force=true)

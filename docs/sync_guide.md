@@ -179,7 +179,7 @@ approximate value kept for old scripts. For a `.mat` recording `recorder_file` i
 | `status` | `ok`, `outside_image`, or why there is no pixel: `outside_image_circle`, `invalid_distortion`, `impossible_tdoa`, `behind_camera`, ... |
 | `train_id`, `train_size` | detector's click group (simple rule; for real trains use `clicktrains/`) |
 | `closure_ok`, `closure_samples` | do the three hydrophone delays agree? `false` = less reliable direction |
-| `snr_db`, `level_db` | loudness over the background, and absolute |
+| `snr_db`, `level_db` | loudness over the background, and absolute. The background is that of the 3-minute block, so `snr_db` can jump by several dB at a block border; `level_db` cannot |
 | `uncertainty_px` | estimated direction uncertainty in pixels |
 
 Clicks come first, then whistles; the rows are **not** sorted by time. Quality columns are empty for whistles.
@@ -199,8 +199,9 @@ Tab-separated `start, end, label`, without a header. Clicks have start = end.
 | File | Time axis |
 |---|---|
 | `combined_impulse__audacity.txt`, `combined_tonal__audacity.txt`, `combined_impulsetrain__audacity.txt` | joined recorder time |
-| the same with `__audacity_video.txt` | joined video time, filmed parts only |
-| the same with `__audacity_rendered.txt` (`--render`) | time in the rendered video |
+| `<recorder file>__blocks_impulse.txt`, `__blocks_tonal.txt`, `__blocks_impulse_train-only.txt` | time in **that recorder file**. `blocks`: worked through in 3-minute blocks to save memory, and merged again |
+| the `combined_` files with `__audacity_video.txt` | joined video time, filmed parts only |
+| the `combined_` files with `__audacity_rendered.txt` (`--render`) | time in the rendered video |
 | `clicktrains/clicktrains__audacity.txt`, `clicktrains/impulses_relabeled__audacity.txt` (`--click-trains`) | joined recorder time |
 | `clicktrains/<file>__clicktrains__raven.txt`, ... | time in that recorder file, for Raven |
 

@@ -319,8 +319,9 @@ end
 # ---- long recordings in blocks -----------------------------------------------------------------------------------
 # The detection pipeline holds the whole recording (measured: about 1.35 GB per minute of 5-channel 192 kHz audio
 # above a 2 GB base). In blocks, only one block is held at a time. The click threshold is computed once over the
-# whole file (as detect_impulse does); the tonal detector's noise level adapts per block, so tonal sounds can
-# differ slightly from a whole-file run.
+# whole file (as detect_impulse does), so the clicks are those of a whole-file run. The tonal detector's noise level
+# and threshold are each block's own, so its sensitivity changes from block to block and the tonal sounds differ from a
+# whole-file run (16 Dec 2026, rig A, 12 min: 558 instead of 452). snr_db also uses the block's own background.
 
 """Estimated peak memory (GB) of the detection pipeline for `seconds` of a recording."""
 _mt2_estimated_gb(seconds, channels, fs) = 2.0 + 1.35 * seconds / 60 * (channels / 5) * (fs / 192000)
@@ -433,9 +434,22 @@ function _mt2_safe_length(n, fs)
     return n > 2nfft ? (n ÷ nfft) * nfft - 1 : n
 end
 
+"""The rows of all blocks. A block without detections has no colour columns, so it is left out."""
+function _mt2_join_rows(parts)
+    some = filter(p -> size(p, 1) > 0, parts)
+    return isempty(some) ? first(parts) : reduce(vcat, some)
+end
+
+"""The click trains among the clicks (samples of the whole recording) that the blocks found, as an uncut run groups them."""
+function _mt2_trains_of_recording(samples, peaks, w, name)
+    res = (; pind_good=samples, pind_good_inS=(samples .- 1) ./ w.fs, ppeak=peaks, len_data=w.samples, outfname=name)
+    return Base.CoreLogging.with_logger(() -> detect_impulsetrain(res, nothing), Base.CoreLogging.NullLogger())
+end
+
 """
 `process_detections_multitdoa_2` on consecutive blocks of one WAV or `.mat` recording, merged by time: a detection belongs to
-the block whose core holds its time (tonal segments: its start), so the overlaps are not counted twice.
+the block whose core holds its time (tonal segments: its start), so the overlaps are not counted twice. The clicks are
+grouped into trains once, over the whole recording: a train across a block border stays one train.
 """
 function _mt2_process_chunked(aufname, vidfname; res_dir, chunk_s, overlap_s, methods, closure_max, flag_shape, kwargs...)
     w = _mt2_layout_2(aufname)
@@ -445,7 +459,7 @@ function _mt2_process_chunked(aufname, vidfname; res_dir, chunk_s, overlap_s, me
     fps = get_fps(vidfname)
     click_s = Float64[]; tonal_s = Float64[]; imp_rows = Any[]; ton_rows = Any[]; imp_status = Any[]; ton_status = Any[]
     variants = nothing; labels = Dict(:impulse => Matrix{Float64}(undef, 0, 2), :train => Matrix{Float64}(undef, 0, 2), :tonal => Matrix{Float64}(undef, 0, 2))
-    train_offset = 0
+    all_clicks = Int[]; all_peaks = Float64[]; click_samples = Int[]    # samples of the whole recording
     old_threshold = threshold_impulsive
     if old_threshold === nothing
         thr = _mt2_file_threshold(aufname, blocks)
@@ -465,6 +479,9 @@ function _mt2_process_chunked(aufname, vidfname; res_dir, chunk_s, overlap_s, me
         t0 = ra / w.fs; lo = a / w.fs; hi = k == length(blocks) ? Inf : b / w.fs
         inside(t) = lo <= t < hi
         clicks = inside.(r.click_s .+ t0)
+        found = r.res.res_impulse; mine = inside.(found.pind_good_inS .+ t0)
+        append!(all_clicks, found.pind_good[mine] .+ ra); append!(all_peaks, found.ppeak[mine])
+        append!(click_samples, r.res.res_impulsetrain.pind_good[clicks] .+ ra)
         seg = r.res.res_tonalsegment
         starts = t0 .+ seg.train_start ./ w.fs      # the segment table has no fs of its own
         tonal = if size(r.pixel_related_tonal[2], 1) == 0
@@ -482,17 +499,13 @@ function _mt2_process_chunked(aufname, vidfname; res_dir, chunk_s, overlap_s, me
         parts = map(r.variants) do v
             rows = clicks[v.keep]
             q = v.quality
-            q = merge(q, (; train_id=q.train_id .+ train_offset))
             (; v.key, keep=v.keep[clicks], rows=v.rows[rows, :], flagged=v.flagged[rows], status=v.status[rows], quality=map(x -> x[rows], q))
         end
-        train_offset += maximum(r.variants[1].quality.train_id; init=0)
-        variants = variants === nothing ? parts : [(; x.key, keep=vcat(x.keep, y.keep), rows=vcat(x.rows, y.rows), flagged=vcat(x.flagged, y.flagged),
+        variants = variants === nothing ? parts : [(; x.key, keep=vcat(x.keep, y.keep), rows=_mt2_join_rows([x.rows, y.rows]), flagged=vcat(x.flagged, y.flagged),
             status=vcat(x.status, y.status), quality=map(vcat, x.quality, y.quality)) for (x, y) in zip(variants, parts)]
         labels[:impulse] = vcat(labels[:impulse], [r.click_s[clicks] r.click_s[clicks]] .+ t0)
-        for (name, trains) in ((:train, r.res.res_impulsetrain), (:tonal, seg))
-            s = t0 .+ trains.train_start ./ w.fs; e = t0 .+ trains.train_end ./ w.fs
-            labels[name] = vcat(labels[name], [s[inside.(s)] e[inside.(s)]])
-        end
+        ends = t0 .+ seg.train_end ./ w.fs
+        labels[:tonal] = vcat(labels[:tonal], [starts[inside.(starts)] ends[inside.(starts)]])
         r = nothing
         release_memory!()
         rm(dir; recursive=true, force=true)
@@ -503,6 +516,10 @@ function _mt2_process_chunked(aufname, vidfname; res_dir, chunk_s, overlap_s, me
     rm(joinpath(res_dir, "chunks", stem); recursive=true, force=true)
     isempty(readdir(joinpath(res_dir, "chunks"))) && rm(joinpath(res_dir, "chunks"))
     imp = stem * "__blocks_impulse"; ton = stem * "__blocks_tonal"
+    trains = _mt2_trains_of_recording(all_clicks, all_peaks, w, imp)
+    labels[:train] = [trains.train_start trains.train_end] ./ w.fs
+    train_id, train_size = _mt2_trains(trains, click_samples)
+    variants = [merge(v, (; quality=merge(v.quality, (; train_id=train_id[v.keep], train_size=train_size[v.keep])))) for v in variants]
     for (file, L) in ((imp * ".txt", labels[:impulse]), (imp * "_train-only.txt", labels[:train]), (ton * ".txt", labels[:tonal]))
         open(joinpath(res_dir, file), "w") do io
             for i in axes(L, 1)
@@ -510,7 +527,7 @@ function _mt2_process_chunked(aufname, vidfname; res_dir, chunk_s, overlap_s, me
             end
         end
     end
-    rows_i = reduce(vcat, imp_rows); rows_t = reduce(vcat, ton_rows)
+    rows_i = _mt2_join_rows(imp_rows); rows_t = _mt2_join_rows(ton_rows)
     return (; pixel_related_impulsive=[round.(Int, click_s .* fps) .+ 1, rows_i], pixel_related_tonal=[round.(Int, tonal_s .* fps) .+ 1, rows_t],
         res=(; res_impulsetrain=(; outfname=imp), res_tonalsegment=(; outfname=ton), fs=w.fs), variants, click_s, tonal_s,
         impulse_status=imp_status, tonal_status=ton_status, blocks=length(blocks))
@@ -1290,7 +1307,7 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         blocks = [_mt2_chunk_for(audwork[i], durations[i], chunk_s, margin) for i in eachindex(audlist)]
         record["block_s"] = blocks; record["block_overlap_s"] = any(!isnothing, blocks) ? chunk_overlap_s : nothing
         any(!isnothing, blocks) && push!(warnings, "long recorder files were processed in blocks: the click threshold is the whole file's, " *
-            "the tonal noise level adapts per block, so the detections can differ slightly from a whole-file run (chunk_s=nothing)")
+            "the clicks are those of a whole-file run (chunk_s=nothing); the tonal noise level and the background of snr_db are each block's own, so the tonal sounds differ from it")
         # 2026-12-10: dot colour bands: the runner keywords for this run, else the globals (config.jl, setters)
         bands = something(rgb_bands_kw, rgb_bands)
         bands_tonal = rgb_bands_tonal_kw !== nothing ? rgb_bands_tonal_kw : something(rgb_bands_tonal, bands)
