@@ -12,6 +12,8 @@ All five steps are done. The manual is [MANUAL.md](docs/MANUAL.md), its short fo
 
 Other ideas that wait for the owner: one or two more trips with marked Irrawaddy whistles (would help most), other species, one by one.
 
+**The model card** is made again by `uv run trials/model_card_all.py`: all numbers, figures and sounds, byte for byte the same (tried on 29 December 2026). Its text is written by hand.
+
 ## What is in `local/` (ignored by git, never use `git clean -x`)
 
 | Folder | What | Can it be made again? |
