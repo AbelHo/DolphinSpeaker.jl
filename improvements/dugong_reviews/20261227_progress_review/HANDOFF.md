@@ -1,10 +1,10 @@
 # Handoff: where the dugong work stands
 
-State on 28 December 2026, 08:30. Read [PROGRESS.md](PROGRESS.md) and [PLAN.md](PLAN.md) first, [REVIEW.md](REVIEW.md) for the evidence, and the [map](../../../docs/dugong_research_map.md) for files.
+State on 28 December 2026, 08:45. Read [PROGRESS.md](PROGRESS.md) and [PLAN.md](PLAN.md) first, [REVIEW.md](REVIEW.md) for the evidence, and the [map](../../../docs/dugong_research_map.md) for files.
 
 ## Done
 
-- **All steps of the plan.** Step 7, one page per deployment without listening, is built and tried on all 22 deployments and trips on the drive. Step 8, training the hearing on each new place, is dropped with reasons ([PLAN.md](PLAN.md#step-8-is-not-needed)). Two small checks are left, see [below](#what-is-left).
+- **All steps of the plan.** Step 7, one page per deployment without listening, is built and tried on all 22 deployments and trips on the drive. Step 8, training the hearing on each new place, is dropped with reasons ([PLAN.md](PLAN.md#step-8-is-not-needed)). One last test is running, see [below](#what-is-left).
 - **Version 3 of the tool is accepted** and is the default of `../20261212_signal_machine/find_calls2.py` (`weights/names_v3.npz`). Version 2 is still there with `--names weights/names_v2.npz`: taught again with today's code it is the same to the last digit, and its acceptance test passes. Only its "dolphin or dugong?" entries are fewer, because the rule for them became stricter.
 - **Everything on the drive without dugongs is heard**: 138 recordings, 110 hours, in `artifacts/more/` (`scripts/more_places.py`). One pinger recording is stored twice on the drive and counts once. One humpback recording is a cut-out of another and was taught twice in version 3. `scripts/copies.py` finds such copies. Leave it out next time.
 - **Most false dugongs are people talking, then fish** (pictures of random entries, `data/more_places.tsv`).
@@ -70,16 +70,16 @@ X6e finds 768 + 216 April marks in 2,623 entries (86% real) and 115 + 60 June ma
 
 **What the rebuild from an empty copy showed**
 
-A fresh clone of commit 9e63381, without `data/` and `figures/`, my results on the drive hidden, and all but four of the 138 recordings linked:
+A fresh clone of commit 9e63381, without `data/` and `figures/`, my results on the drive hidden, and what was heard in all but four of the 138 recordings linked. `rebuild.py` ran to its end, and the acceptance test passes:
 
 - **Identical to the last digit**: what is heard, versions 1 and 2, the added calls, and the call lists of the tool's own runs.
+- **16 of the 23 tables and five of the six figures are the same file.** The other tables rest on version 3 taught again, see the next point. In the calling diary some numbers differ by one to three.
 - **Version 3 taught again gives the same results, but is not the same file.** `beside` in `artifacts/more/` had been joined from a first pass that kept spectra in half precision, up to 0.005 dB off. April 770 and 220 marks found instead of 772 and 220, June 115 and 61 as before, 1,362 instead of 1,320 false dugongs in places never heard. 1 to 6% of the entries change sides, all of them borderline. So `versions.py make 3` says "DIFFERENT" after a rebuild, and that is expected. The model in git is the reference.
 - **`versions.py accept` now compares with the model that was made in the same folder**, and checks the tool's own tables with the tool's model. In this folder both are the same file.
 
 ### What is left
 
-1. **The end of the rebuild test**, job `rebuild_test2` (`python job.py list` in the tool's folder, log in `artifacts/jobs/`). It runs in `/tmp/claude-1000/s/005935580512/scratchpad/clone`. The first attempt stopped at `versions.py make`, because I had copied a newer `versions.py` into the clone without its helper in `common.py`. Nothing in `rebuild.py` was wrong. When it has ended, read `versions_make_2`, `versions_make_3` and `versions_accept_3` in the clone's `artifacts/logs/`, compare the tables with `git diff --stat` there, and look at the figures. Expected: "the same file" for version 2, "DIFFERENT" for version 3, ACCEPTED. Then replace this point by the result.
-2. **Memory of the self-test on a small graphics card.** The manual says that `--minutes 10 --batch 1` needs under 2 GB. That is measured for `run`, not for `report`. `/tmp/claude-1000/s/005935580512/scratchpad/s7/small_card.py 1` (and `4`) prints it. Run it when the card is free, and correct the manual if needed.
+**The same rebuild with the newest scripts**, job `rebuild_test3` (`python job.py list` in the tool's folder, log in `artifacts/jobs/`), in `/tmp/claude-1000/s/005935580512/scratchpad/clone` at commit 58616b4. Tables and figures are deleted there, and my results on the drive hidden. It adds what was written after the first test: the pages of all 22 deployments, the two ears, the search for copies, and the table that the page compares with. When it has ended, compare tables and figures with `s7/same_figures.py CLONE_FOLDER OUT` in the same scratch folder, look whether all 22 answers are the same, and replace this point by the result.
 
 After that nothing is left to do without Abel. What could follow is in [PLAN.md](PLAN.md#what-helps-next), and it starts with recordings that only he can make.
 
@@ -120,7 +120,7 @@ After that nothing is left to do without Abel. What could follow is in [PLAN.md]
 
 Measure the surroundings of a sound on the whole recording, before any minutes are cut. Otherwise the numbers differ from the tool's (the acceptance test caught this once).
 
-Whole recordings of 50 minutes take 8 GB of GPU memory each. Run at most two of them side by side, or three scripts that work on 13-minute pieces. A self-test takes up to 5.4 GB. If the card is full, the tool skips a recording and says so, and `rebuild.py` goes on: read `artifacts/logs/` for `FAILED`.
+Whole recordings of 50 minutes take 8 GB of GPU memory each. Run at most two of them side by side, or three scripts that work on 13-minute pieces. A self-test takes up to 5.5 GB. With `--minutes 5 --batch 1` the whole tool gets by with 1.7 GB. `--minutes 10 --batch 1`, as the manual said until 28 December, takes 2.3 GB and fails on a card of 2 GB. If the card is full, the tool skips a recording and says so, and `rebuild.py` goes on: read `artifacts/logs/` for `FAILED`.
 
 **To teach with a new place without dugongs**, about an hour of computing: add its folder to `MORE` in `more_places.py`, its name to one of the `GROUPS` in `teach.py`, and also to `NO_TRIPS` there unless dolphins were followed. Then run `more_places.py heard 0/1 NAME`, `teach.py run version3`, `fixes.py`, `scorecard.py` and `versions.py make 3`, compare with the tables in `data/`, and store it as a new version, not over version 3.
 

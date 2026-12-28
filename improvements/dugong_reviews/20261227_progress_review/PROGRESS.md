@@ -2,6 +2,14 @@
 
 Newest entry first. The steps are those of [PLAN.md](PLAN.md), the evidence is in [REVIEW.md](REVIEW.md).
 
+## 28 December, 08:45: the last two checks
+
+- **The rebuild from an empty copy ran to its end.** The acceptance test passes. 16 of 23 tables and five of six figures come out as the same file. The others rest on version 3, which differs a little when it is taught again, as written below. In the calling diary some numbers change by one to three.
+- **A small graphics card needs other settings than the manual said.** `--minutes 10 --batch 1` fails on a card with 2 GB. The manual now says `--minutes 5 --batch 1`. That works with 1.7 GB, also for your busiest recordings. In the 57 recordings with marked calls it finds as many of them as the normal settings, and 1 to 2% of the entries are different ones.
+- **A dead end is gone.** If memory ran out for every recording, `report` stopped, and stopped again after you had followed the manual. Now it listens again. It never replaces tables that hold anything.
+
+**Decision:** I run the same rebuild once more with the newest scripts, because the pages of all deployments and the test of the hearing were written after the first one had started. It takes about an hour and needs nobody.
+
 ## 28 December, 08:30: the page passes all tests, and the plan is finished
 
 **All steps of the plan are done.** For any new deployment, `python find_calls2.py report "MY_RECORDINGS" "MY_RESULTS"` writes one page that says whether dugongs called, without anybody listening.
