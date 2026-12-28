@@ -11,6 +11,7 @@ dependencies = [
     "numba==0.65.0",
     "torch==2.11.0",
     "matplotlib==3.10.6",
+    "psutil==7.1.3",                     # how much memory is free
     "scikit-learn==1.9.1",               # to teach new names, not to use them
 ]
 

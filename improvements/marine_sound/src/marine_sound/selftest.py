@@ -7,12 +7,13 @@ destroyed: what is still listed there, noise alone can do.
 
 Used by report.py. What was heard is kept in RESULTS/selftest.npz, so another naming model or setting takes seconds.
 """
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
-from scipy.signal import resample_poly
 import soundfile as sf
 import torch
 
-from . import WEIGHTS, around, beside, calls, describe, ear, hear, name as N, near, one_call
+from . import WEIGHTS, around, beside, computer, describe, ear, hear, name as N, near, one_call
 from .sound import HOP, LOOK, SR, scramble
 
 OWN = len(describe.NAMES)
@@ -54,13 +55,11 @@ def along(ev, call):
     return out
 
 
-def sound(path, a, n, channel=1):
+def sound(path, a, n, channel=1, pool=None):
     """n seconds from second a at 48 kHz."""
     with sf.SoundFile(path) as f:
-        f.seek(round(a * f.samplerate))
-        v = f.read(round(n * f.samplerate), dtype="float32", always_2d=True)[:, channel - 1]
-        g = int(np.gcd(f.samplerate, SR))
-        return v if f.samplerate == SR else resample_poly(v, SR // g, f.samplerate // g).astype(np.float32)
+        first, sr, total = round(a * f.samplerate), f.samplerate, f.frames
+    return hear.read(path, first, min(round(n * sr), total - first), channel, pool)
 
 
 def known():
@@ -86,76 +85,68 @@ def spread(seconds):
     return out
 
 
-def listen(net, front, w, batch=4):
-    """Heard sounds with their own measurements, and what sounds beside them at the end."""
-    ev = calls.group(hear.hear(net, front, w, batch=batch))
-    own = np.stack([describe.features(e, v) for e, v in zip(ev, describe.ride(w, ev))]) if ev else np.zeros((0, OWN), np.float32)
-    return ev, np.concatenate((own, beside.measure(w, ev)), 1)
-
-
 def among(h, ev, x):
-    """All measurements of these sounds as if they had been heard in this recording. h: what was heard in it. x: from `listen`."""
+    """All measurements of these sounds as if they had been heard in this recording. h: what was heard in it. x: from `hear.voices`."""
     start, end = (np.r_[h[k], [e[k] for e in ev]] for k in ("start", "end"))
     every, side, new = np.concatenate((h["x"], x[:, :OWN])), np.r_[h["beside"][:, 0], x[:, OWN]], np.arange(len(h["start"]), len(start))
     return np.concatenate((x[:, :OWN], near.setting([dict(start=a, end=b) for a, b in zip(start, end)], every, new), around.surroundings(every, start, end, new),
                            x[:, OWN:], beside.company(side, start, end, new)), 1).astype(np.float32)
 
 
-def mixed(files, pieces, channel=1):
-    """Each piece with some of June's calls to add: recording, first second, length, whitened sound, what to add, and what that is: [(dB, [(kind, call)])]."""
+def mixed(files, pieces, channel=1, pool=None):
+    """Each piece with some of June's calls to add: recording, first second, length, sound, what to add once it is whitened, and what that is: [(dB, [(kind, call)])]."""
     rng, sequences, turn = np.random.default_rng(20261228), known(), 0
     todo = [(i, db) for i in range(len(sequences)) for db in FAINTER]
     rng.shuffle(todo)
     for i, first, long in pieces:
-        w = ear.whitened(sound(files[i], first, long, channel))
-        add, added, at = np.zeros(len(w), np.float32), [], 3.0
+        x = sound(files[i], first, long, channel, pool)
+        add, added, at = np.zeros(len(x), np.float32), [], 3.0
         while True:
             which, db = todo[turn % len(todo)]
             q = sequences[which]
-            if at + max(c[1] + len(c[4]) / SR for c in q) > len(w) / SR - 3:
+            if at + max(c[1] + len(c[4]) / SR for c in q) > len(x) / SR - 3:
                 break
             added.append((db, [(c[0], put(add, at + c[1], c[4], c[2] + db, c[3])) for c in q]))
             at = max(c[1][1] for c in added[-1][1]) + rng.uniform(*PAUSE)
             turn += 1
-        yield files[i], first, long, w, torch.as_tensor(add, device=w.device), added
+        yield files[i], first, long, x, add, added
 
 
 NOTHING = dict(start=np.zeros(0), end=np.zeros(0), x=np.zeros((0, OWN), np.float32), beside=np.zeros((0, len(beside.NAMES)), np.float32))
 level = lambda ev: one_call.flat(*(np.array([e[k] for e in ev]) for k in ("low", "high", "start", "end")))
 
 
-def run(files, heard, ear_file, channel=1, batch=4, say=print):
+def run(files, heard, ear_file, channel=1, say=print):
     """Hear everything. files: recordings. heard: a function that gives what was heard in each of them.
 
     Gives plain arrays. One row for each added call: kind, fainter (dB), piece. One row for each heard line: measurements, level tone or not, and the
     added call it belongs to, or -1 if it was heard after the tones had been destroyed.
     """
-    net, front, pieces = ear.load(ear_file), ear.Front(), spread([float(heard(p)["seconds"]) for p in files])
+    hearing, pieces = hear.Hearing(ear_file), spread([float(heard(p)["seconds"]) for p in files])
     kind, fainter, of, rows, flat, call, noise = [], [], [], [], [], [], 0.0
-    for n, (path, first, long, w, add, added) in enumerate(mixed(files, pieces, channel)):
-        h = heard(path)
-        ev, x = listen(net, front, w + add, batch)
-        for db, q in added:
-            on = [along(ev, c) for _, c in q]
-            use = sorted({j for v in on for j in v})
-            lines = [dict(ev[j], start=ev[j]["start"] + first, end=ev[j]["end"] + first) for j in use]
-            m = dict(zip(use, zip(among(h, lines, x[use]), level(lines)))) if use else {}
-            for (k, _), v in zip(q, on):
-                rows += [m[j][0] for j in v]
-                flat += [m[j][1] for j in v]
-                call += [len(kind)] * len(v)
-                kind.append(k)
-                fainter.append(db)
-                of.append(n)
-        ev, x = listen(net, front, scramble(w, SR, period=0.0007, seed=n), batch)
-        if ev:
-            rows += list(among(NOTHING, ev, x))
-            flat += list(level(ev))
-            call += [-1] * len(ev)
-        noise += long / 3600
-        del w, add
-        torch.cuda.empty_cache()
-        say(f"[{n + 1}/{len(pieces)}] {path.name}")
+    with ThreadPoolExecutor(computer.cores()) as pool:
+        for n, (path, first, long, s, add, added) in enumerate(computer.ahead(mixed(files, pieces, channel, pool))):
+            h = heard(path)
+            ev, x = hearing(lambda device: ear.whitened(s, device) + torch.as_tensor(add, device=device), len(s))
+            for db, q in added:
+                on = [along(ev, c) for _, c in q]
+                use = sorted({j for v in on for j in v})
+                lines = [dict(ev[j], start=ev[j]["start"] + first, end=ev[j]["end"] + first) for j in use]
+                m = dict(zip(use, zip(among(h, lines, x[use]), level(lines)))) if use else {}
+                for (k, _), v in zip(q, on):
+                    rows += [m[j][0] for j in v]
+                    flat += [m[j][1] for j in v]
+                    call += [len(kind)] * len(v)
+                    kind.append(k)
+                    fainter.append(db)
+                    of.append(n)
+            ev, x = hearing(lambda device: scramble(ear.whitened(s, device), SR, period=0.0007, seed=n), len(s))
+            if ev:
+                rows += list(among(NOTHING, ev, x))
+                flat += list(level(ev))
+                call += [-1] * len(ev)
+            noise += long / 3600
+            say(f"[{n + 1}/{len(pieces)}] {path.name}")
     return dict(kind=np.array(kind), fainter=np.array(fainter), piece=np.array(of), call=np.array(call, int), flat=np.array(flat, bool), noise_hours=noise,
                 rows=np.array(rows, np.float32).reshape(len(rows), len(N.FEATURES)))
 

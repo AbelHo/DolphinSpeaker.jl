@@ -4,10 +4,11 @@ from hashlib import sha256
 from pathlib import Path
 import sys
 import time
+from zipfile import BadZipFile
 
 import numpy as np
 
-from . import WEIGHTS, around, beside, describe, ear, hear, log_error, name as N, near, one_call
+from . import WEIGHTS, around, beside, describe, hear, log_error, name as N, near, one_call
 
 EAR, NAMES = WEIGHTS / "ear_april.pt", WEIGHTS / "names_v3.npz"
 SETTINGS = ("clean", "balanced", "complete")
@@ -126,38 +127,45 @@ def recordings(source):
     return files, source.parent if source.is_file() else source
 
 
-def find(source, out, setting="balanced", percent=None, ear_file=EAR, names_file=NAMES, channel=1, minutes=60, batch=4, again=False, label="Label"):
+def kept(path):
+    """What was heard in a recording, from the file in which it is kept."""
+    with np.load(path, allow_pickle=False) as f:
+        return {k: f[k] for k in f.files}
+
+
+def usable(path, tag):
+    """Is this file there, whole, and from this ear? Early versions of the dugong tool did not keep what sounds beside a line."""
+    try:
+        with np.load(path, allow_pickle=False) as f:
+            return str(f["ear"]) == tag and "beside" in f.files
+    except (OSError, ValueError, KeyError, EOFError, BadZipFile):
+        return False
+
+
+def find(source, out, setting="balanced", percent=None, ear_file=EAR, names_file=NAMES, channel=1, minutes=None, again=False, label="Label"):
     columns(label)
     files, base = recordings(source)
     out, names, tag = Path(out), N.load(names_file), sha256(Path(ear_file).read_bytes()).hexdigest()[:12]
     cut = float(names["cuts"][SETTINGS.index(setting)]) if percent is None else cut_for(names, percent)
-    net = front = None
+    place = {p: out / "heard" / p.relative_to(base).with_suffix(f".ch{channel}.npz") for p in files}
+    new = dict.fromkeys(p for p in files if again or not usable(place[p], tag))
+    heard = hear.recordings(list(new), ear_file, channel, minutes)
     every, summary, failed, odd, high, t0 = [], [], [], [], [], time.time()
     for n, p in enumerate(files, 1):
         rel = p.relative_to(base)
-        kept = out / "heard" / rel.with_suffix(f".ch{channel}.npz")
-        try:
-            h = None
-            if kept.exists() and not again:
-                with np.load(kept, allow_pickle=False) as f:
-                    h = {k: f[k] for k in f.files}
-                if str(h["ear"]) != tag or "beside" not in h:         # another ear, or kept by an early version of the dugong tool
-                    h = None
-            if h is None:
-                if net is None:
-                    net, front = ear.load(ear_file), ear.Front()
-                h = dict(hear.listen(net, front, p, channel, minutes, batch), ear=tag)
-                kept.parent.mkdir(parents=True, exist_ok=True)
-                tmp = kept.with_suffix(".tmp.npz")
-                np.savez_compressed(tmp, **h)
-                tmp.replace(kept)
-        except Exception as e:                                        # one bad file must not stop a long run
-            if "no readable sound" not in str(e):                    # an empty recording is no fault of the program
-                log_error(f"find {p}")
-            failed.append((rel, e))
+        h = next(heard) if p in new else kept(place[p])
+        if isinstance(h, Exception):                                  # one bad file must not stop a long run
+            if "no readable sound" not in str(h):                    # an empty recording is no fault of the program
+                log_error(f"find {p}", h)
+            failed.append((rel, h))
             summary.append([str(rel), "0.000", 0, 0, "", "0.0", "0.0", 0, 0, 0, "could not be read"])
-            print(f"[{n}/{len(files)}] {rel}: FAILED, {type(e).__name__}: {str(e).splitlines()[0] if str(e) else ''}", flush=True)
+            print(f"[{n}/{len(files)}] {rel}: FAILED, {type(h).__name__}: {str(h).splitlines()[0] if str(h) else ''}", flush=True)
             continue
+        if p in new:
+            place[p].parent.mkdir(parents=True, exist_ok=True)
+            tmp = place[p].with_suffix(".tmp.npz")
+            np.savez_compressed(tmp, **h, ear=tag)
+            tmp.replace(place[p])
         found, lonely = whole(names, h, cut)
         write_table(out / rel.with_suffix(".Table.1.selections.txt"), p.name, channel, found, label)
         every += [[str(rel), f"{c['start']:.3f}", f"{c['end']:.3f}", f"{c['low']:.0f}", f"{c['high']:.0f}", c["type"], in_percent(c), f"{c['score']:.2f}", len(c["lines"])] for c in found]

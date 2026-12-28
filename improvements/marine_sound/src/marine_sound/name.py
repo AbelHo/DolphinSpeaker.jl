@@ -5,7 +5,7 @@ and the curves that turn a score into a chance in percent. A sound is one row of
 """
 from numba import njit
 import numpy as np
-from scipy.stats import norm
+from scipy.special import ndtri
 
 from . import around, beside, describe, near
 
@@ -59,7 +59,7 @@ def score(model, x, p):
         u = 0.5 * (np.interp(v, q[:, c], r) - np.interp(-v, -q[::-1, c], -r[::-1]))
         u[v + np.float32(1e-7) > q[-1, c]] = 1                        # single precision, as when the rule was learned
         u[v - np.float32(1e-7) < q[0, c]] = 0
-        z[:, c] = norm.ppf(u).clip(norm.ppf(1e-7), norm.ppf(1 - 1e-7))
+        z[:, c] = ndtri(u).clip(ndtri(1e-7), ndtri(1 - 1e-7))
     return odds(p[:, 1]), z @ model["kind_weight"] + model["kind_offset"] > 0
 
 

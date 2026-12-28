@@ -55,8 +55,7 @@ def main():
         p.add_argument("--channel", type=int, default=1)
         p.add_argument("--label-column", default="Label", metavar="NAME", help="name of the column of the Raven tables that holds chirp, trill or dolphin. Default: Label")
     for p in (a, r):
-        p.add_argument("--minutes", type=float, default=60, help="sound handled at once. Lower it if memory runs out")
-        p.add_argument("--batch", type=int, default=4, help="lower it to 1 if GPU memory runs out")
+        p.add_argument("--minutes", type=float, help="minutes of sound to work on at once. Without it the tool looks at the free memory: an hour, or as much as there is room for")
         p.add_argument("--ear", default=find.EAR, metavar="FILE", help="another hearing model")
         p.add_argument("--names", default=find.NAMES, metavar="FILE", help="another naming model")
     for p in (ch, a, r):
@@ -73,10 +72,10 @@ def main():
     if args.what == "check":
         check()
     elif args.what == "report":
-        report.write(args.recordings, args.results, args.channel, args.ear, args.names, args.batch, args.minutes, args.label_column)
+        report.write(args.recordings, args.results, args.channel, args.ear, args.names, args.minutes, args.label_column)
     elif args.what == "best":
         best.write(args.recordings, args.results, args.channel, args.without, args.label_column)
     else:
-        _, failed = find.find(args.recordings, args.results, args.setting, args.chance, args.ear, args.names, args.channel, args.minutes, args.batch, args.again, args.label_column)
+        _, failed = find.find(args.recordings, args.results, args.setting, args.chance, args.ear, args.names, args.channel, args.minutes, args.again, args.label_column)
         return 1 if failed else 0
     return 0

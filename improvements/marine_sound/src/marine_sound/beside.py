@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 from . import describe
-from .sound import HOP, SR, instantaneous_level
+from .sound import HOP, SR
 
 NAMES, COMPANY = ("comb", "beside"), ("comb60",)                     # of the line itself, and of what is heard within a minute
 WINDOW, FRAMES = 3072, 60                                            # 64 ms tell lines 100 Hz apart. At most so many looks at one line
@@ -19,29 +19,36 @@ MANY, STACKS = 10, 2.0                                               # sounds in
 
 
 @torch.no_grad()
-def spectrum(w, events):
-    """Mean power beside each heard line, in units of the noise: one row per line, one column per distance in AWAY.
+def spectrum(w, level, events, some=64):
+    """Mean power beside each heard line, in units of the noise: one row per line, one column per distance in AWAY. level: `instantaneous_level` of w.
 
-    The distance grows and shrinks with the pitch of the line, as it does between harmonics.
+    The distance grows and shrinks with the pitch of the line, as it does between harmonics. `some` lines go together, so that a graphics card is not left waiting.
     """
-    g = instantaneous_level(w, SR)
-    y, inv = w / g, 1 / g
-    hann, away = torch.hann_window(WINDOW, device=w.device), torch.as_tensor(AWAY, device=w.device, dtype=torch.float32)
-    out = np.zeros((len(events), len(AWAY)), np.float32)
-    for i, e in enumerate(events):
-        f, c = describe.contour(e)
-        if len(f) > FRAMES:
-            q = np.linspace(0, len(f) - 1, FRAMES).round().astype(int)
-            f, c = f[q], c[q]
-        at = torch.as_tensor(f * HOP - WINDOW // 2, device=w.device)[:, None] + torch.arange(WINDOW, device=w.device)
+    hann, away, window = torch.hann_window(WINDOW, device=w.device), torch.as_tensor(AWAY, device=w.device, dtype=torch.float32), torch.arange(WINDOW, device=w.device)
+    out = []
+    for first in range(0, len(events), some):
+        looks = []
+        for e in events[first:first + some]:
+            f, c = describe.contour(e)
+            if len(f) > FRAMES:
+                q = np.linspace(0, len(f) - 1, FRAMES).round().astype(int)
+                f, c = f[q], c[q]
+            looks.append((f, c))
+        at = torch.as_tensor(np.concatenate([f for f, _ in looks]) * HOP - WINDOW // 2, device=w.device)[:, None] + window
+        pitch = torch.as_tensor(np.concatenate([c for _, c in looks]), device=w.device, dtype=torch.float32)[:, None]
         inside = (at >= 0) & (at < len(w))
         at = at.clamp(0, len(w) - 1)
-        p = torch.fft.rfft(y[at] * inside * hann, 2 * WINDOW).abs().square() / (inv[at] * hann).square().sum(1, keepdim=True)
-        k = torch.as_tensor(c, device=w.device, dtype=torch.float32)[:, None] * (1 + away / float(c.mean())) * 2 * WINDOW / SR
-        lo = k.floor().long().clamp(0, p.shape[1] - 2)
-        u = (k - lo).clamp(0, 1)
-        out[i] = (torch.gather(p, 1, lo) * (1 - u) + torch.gather(p, 1, lo + 1) * u).mean(0).cpu().numpy()
-    return out
+        g = level[at]
+        power, noise = torch.fft.rfft(w[at] / g * inside * hann, 2 * WINDOW).abs().square(), (1 / g * hann).square()
+        b = 0
+        for f, c in looks:                                           # line by line: a card adds up a large table in another order, and late digits would change
+            a, b = b, b + len(f)
+            p = power[a:b] / noise[a:b].sum(1, keepdim=True)
+            k = pitch[a:b] * (1 + away / float(c.mean())) * 2 * WINDOW / SR
+            lo = k.floor().long().clamp(0, p.shape[1] - 2)
+            u = (k - lo).clamp(0, 1)
+            out.append((torch.gather(p, 1, lo) * (1 - u) + torch.gather(p, 1, lo + 1) * u).mean(0))
+    return torch.stack(out).cpu().numpy()
 
 
 def measures(p):
@@ -53,9 +60,9 @@ def measures(p):
     return np.stack((np.max(comb, 0), 10 * np.log10(np.median(p[:, np.abs(AWAY) >= 400], 1) + 1e-3)), 1).astype(np.float32)
 
 
-def measure(w, events):
+def measure(w, level, events):
     """Both numbers for every line heard in the whitened sound w, one row per line."""
-    return measures(spectrum(w, events)) if events else np.zeros((0, len(NAMES)), np.float32)
+    return measures(spectrum(w, level, events)) if events else np.zeros((0, len(NAMES)), np.float32)
 
 
 def company(comb, start, end, only=None):

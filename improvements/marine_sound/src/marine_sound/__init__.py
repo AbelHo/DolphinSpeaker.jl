@@ -9,11 +9,11 @@ WEIGHTS = HOME / "weights"
 LOCAL = HOME / "local"                                               # private and large files, ignored by git
 
 
-def log_error(what):
-    """Append the active exception to local/error.log."""
+def log_error(what, error):
+    """Append an exception to local/error.log."""
     try:
         LOCAL.mkdir(exist_ok=True)
         with (LOCAL / "error.log").open("a") as f:
-            f.write(f"\n[{datetime.datetime.now().astimezone().isoformat()}] pid={os.getpid()} {what}\n{traceback.format_exc()}")
+            f.write(f"\n[{datetime.datetime.now().astimezone().isoformat()}] pid={os.getpid()} {what}\n{''.join(traceback.format_exception(error))}")
     except OSError:
         pass

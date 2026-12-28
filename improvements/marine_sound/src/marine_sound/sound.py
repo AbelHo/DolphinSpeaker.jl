@@ -19,32 +19,58 @@ LOOK = WIN / 6                                                       # power of 
 LN2 = math.log(2)
 
 
-def whiten(x, sr, nfft=2048, block=20.0, highpass=0.0):
-    """Divide by a slowly varying median spectrum. White noise leaves with unit variance."""
-    hop = nfft // 2
-    w = torch.hann_window(nfft, device=x.device).sqrt()
-    z = torch.stft(x, nfft, hop, window=w, return_complex=True, center=True)
-    n = max(1, round(z.shape[1] * hop / sr / block))
-    med = torch.stack([torch.view_as_real(q).square().sum(-1).median(dim=1).values for q in torch.tensor_split(z, n, dim=1)], 1)
-    gain = F.interpolate(med[None], size=z.shape[1], mode="linear", align_corners=False)[0]
+def whiten(x, sr, nfft=2048, block=20.0, highpass=0.0, some=16):
+    """Divide by a slowly varying median spectrum. White noise leaves with unit variance.
+
+    At least `some` blocks are in the works at a time. The result is the same as for the whole sound at once, with a third of the memory. NVIDIA's library
+    computes a few spectra in another way than thousands, so no part may be small.
+    """
+    hop, w = nfft // 2, torch.hann_window(nfft, device=x.device).sqrt()
+    frames = len(x) // hop + 1
+    n = max(1, round(frames * hop / sr / block))
+    edges = [i * (frames // n) + min(i, frames % n) for i in range(n + 1)]                            # of the blocks
+    many = max(1, n // some)
+    parts = [edges[i * n // many:(i + 1) * n // many + 1] for i in range(many)]
+
+    def spectra(a, b):
+        """Frames a to b. Frame i is centred on sample i * hop, and the ends of the sound are mirrored."""
+        lo, hi = (a - 1) * hop, b * hop
+        s = F.pad(x[max(0, lo):hi][None], (max(0, -lo), max(0, hi - len(x))), mode="reflect")[0]
+        return torch.stft(s, nfft, hop, window=w, return_complex=True, center=False)
+
+    med = []
+    for e in parts:
+        p = torch.view_as_real(spectra(e[0], e[-1])).square().sum(-1)
+        med += [p[:, a - e[0]:b - e[0]].median(dim=1).values for a, b in zip(e[:-1], e[1:])]
+    gain = F.interpolate(torch.stack(med, 1)[None], size=frames, mode="linear", align_corners=False)[0]
     gain = gain.div_(LN2 * w.square().sum()).add_(1e-20).rsqrt_()
     gain[:math.ceil(highpass * nfft / sr)] = 0
-    return torch.istft(z.mul_(gain), nfft, hop, window=w, length=len(x), center=True)
+    y = torch.zeros(frames + 1, hop, device=x.device)                # row i holds the samples before the centre of frame i. Two frames overlap in each
+    for a, *_, b in parts:
+        s = torch.fft.irfft(spectra(a, b).mul_(gain[:, a:b]).T, nfft) * w
+        y[a:b] += s[:, :hop]
+        y[a + 1:b + 1] += s[:, hop:]
+    y[1:frames] /= w[:hop].square() + w[hop:].square()
+    y[frames] /= w[hop:].square()
+    return y.view(-1)[hop:hop + len(x)]
 
 
-def instantaneous_level(x, sr, win=96, hop=24, low=1500.0, high=20000.0):
-    """Noise power against time from the median across sub-bands, at the audio rate."""
+def instantaneous_level(x, sr, win=96, hop=24, low=1500.0, high=20000.0, some=400000):
+    """Noise power against time from the median across sub-bands, at the audio rate. `some` frames (200 s) are in the works at a time."""
     w = torch.hann_window(win, device=x.device)
-    f = torch.arange(win // 2 + 1, device=x.device) * sr / win
-    band = (f >= low) & (f <= high)
-    pad = F.pad(x[None], (win // 2, win // 2), mode="reflect")[0]
-    frames, some = len(x) // hop + 1, 400000                         # 200 s at a time
+    band = slice(math.ceil(low * win / sr), math.floor(high * win / sr) + 1)                          # no mask: for that the processor would have to wait for the card
+    frames, half = len(x) // hop + 1, win // 2
+    edges = [*range(0, max(1, frames - win), some), frames]          # the last part is never just a few frames, its end has to be mirrored
     g = []
-    for i in range(0, frames, some):
-        z = torch.stft(pad[i * hop:(min(i + some, frames) - 1) * hop + win], win, hop, window=w, return_complex=True, center=False)
+    for a, b in zip(edges[:-1], edges[1:]):
+        lo, hi = a * hop - half, (b - 1) * hop + half
+        s = F.pad(x[max(0, lo):hi][None], (max(0, -lo), max(0, hi - len(x))), mode="reflect")[0]
+        z = torch.stft(s, win, hop, window=w, return_complex=True, center=False)
         g.append(torch.view_as_real(z[band]).square().sum(-1).median(dim=0).values)
-    g = torch.cat(g) / LN2 / w.square().sum()
-    return F.interpolate(g[None, None].clamp_min(0.25), size=len(x), mode="linear", align_corners=False)[0, 0]
+    g = (torch.cat(g) / LN2 / w.square().sum()).clamp_min(0.25)
+    out = F.interpolate(g[None, None], size=len(x), mode="linear", align_corners=False)[0, 0]
+    out[-(hop // 2):] = g[-1]                                        # in long sounds PyTorch reads beyond the end of g here
+    return out
 
 
 def scramble(x, sr, period=0.0015, seed=0):

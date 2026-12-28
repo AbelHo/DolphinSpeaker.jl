@@ -6,8 +6,10 @@ event score is the sum of log-odds along its path.
 """
 from numba import njit
 import numpy as np
+import torch
+import torch.nn.functional as F
 
-from .sound import B0, DF, FRAME
+from .sound import B0, BINS, DF, FRAME
 
 TOP = 6.0                                                            # a single cell counts at most this much
 
@@ -105,46 +107,51 @@ def _grow(t, k, v, s, first, end, way, claimed, most=60):
     return out
 
 
-def decode(logit, slope, order, floor=6.0, cell=-1.0, faint=-3.0, prior=1.6, reach=10, gap_cost=1.0, off_cost=1.0, drop=12.0):
-    """Events from maps [frames, BINS] (numpy). `prior` undoes the training weight on voice cells.
+def ridges(logit, slope, order, faint=-3.0, prior=1.6, some=2 ** 16):
+    """The few cells that matter, from maps [frames, BINS] on any device: above `faint`, and no weaker than their two neighbours in frequency.
+
+    Gives plain arrays in order of time: frame, bin, log-odds, slope, harmonic. `prior` undoes the training weight on voice cells.
+    """
+    out = []
+    for a in range(0, len(logit), some):
+        v = logit[a:a + some].float() - prior
+        w = F.pad(v, (1, 1), value=-99.0)
+        t, k = torch.nonzero((v > faint) & (v >= w[:, :-2]) & (v >= w[:, 2:]), as_tuple=True)
+        out.append((t + a, k, v[t, k], slope[a:a + some][t, k].float(), order[a:a + some][t, k]))
+    return [torch.cat(q).cpu().numpy() for q in zip(*out)]
+
+
+def decode(cells, frames, floor=6.0, cell=-1.0, reach=10, gap_cost=1.0, off_cost=1.0, drop=12.0):
+    """Events from the cells of `ridges`.
 
     Cells above `cell` decide whether there is an event. Its ends are then
-    followed outward through cells above `faint`.
+    followed outward through the fainter ones.
     """
-    whole = logit.astype(np.float32) - prior
-    # keep ridge tops: cells no weaker than their two neighbours in frequency
-    w = np.pad(whole, ((0, 0), (1, 1)), constant_values=-99)
-    ridge = (whole >= w[:, :-2]) & (whole >= w[:, 2:])
-    v = whole
-    t, k = np.nonzero(ridge & (v > cell))
-    if not len(t):
+    tf, kf, vf, sf, order = cells
+    sf = sf * 50000.0 * FRAME / DF                                    # bins per frame
+    strong = np.flatnonzero(vf > cell)
+    if not len(strong):
         return []
-    val = np.minimum(v[t, k], TOP)
-    step = slope[t, k].astype(np.float32) * 50000.0 * FRAME / DF          # bins per frame
-    first = np.searchsorted(t, np.arange(len(v) + 1))
-    score, prev = _link(t, k, val, step, first, reach, gap_cost, off_cost, drop)
-    a, n, s, cells = _harvest(t, k, score, prev, floor, len(v), v.shape[1], 3)
-    tf, kf = np.nonzero(ridge & (v > faint))
-    vf, sf = v[tf, kf], slope[tf, kf].astype(np.float32) * 50000.0 * FRAME / DF
-    ff = np.searchsorted(tf, np.arange(len(v) + 1))
-    where = {(x, y): j for j, (x, y) in enumerate(zip(tf.tolist(), kf.tolist()))}
-    claimed = np.zeros(v.shape, bool)
+    t, k = tf[strong], kf[strong]
+    first = np.searchsorted(t, np.arange(frames + 1))
+    score, prev = _link(t, k, np.minimum(vf[strong], TOP), sf[strong], first, reach, gap_cost, off_cost, drop)
+    a, n, s, linked = _harvest(t, k, score, prev, floor, frames, BINS, 3)
+    ff = np.searchsorted(tf, np.arange(frames + 1))
+    claimed = np.zeros((frames, BINS), bool)
     for i in range(len(s)):
-        c = cells[a[i]:a[i] + n[i]]
+        c = linked[a[i]:a[i] + n[i]]
         claimed[t[c], k[c]] = True
     out = []
     for i in range(len(s)):
-        c = cells[a[i]:a[i] + n[i]][::-1]
-        c = np.array([where[x, y] for x, y in zip(t[c].tolist(), k[c].tolist())])
+        c = strong[linked[a[i]:a[i] + n[i]][::-1]]
         before = _grow(tf, kf, vf, sf, ff, c[0], -1, claimed)
         after = _grow(tf, kf, vf, sf, ff, c[-1], 1, claimed)
         core = len(before), len(before) + len(c)                      # what the detector itself linked
         c = np.concatenate((np.array(before[::-1], np.int64), c, np.array(after, np.int64)))
         tt, kk = tf[c], kf[c]
         f = (kk + B0) * DF
-        o = np.bincount(order[tt, kk], minlength=6)[1:6]
-        out.append(dict(score=float(s[i]), frame=tt.astype(np.int32), freq=f.astype(np.float32), odds=v[tt, kk],
-                        slope=(sf[c] * DF / FRAME).astype(np.float32), order=o, core=core,
+        out.append(dict(score=float(s[i]), frame=tt.astype(np.int32), freq=f.astype(np.float32), odds=vf[c],
+                        slope=(sf[c] * DF / FRAME).astype(np.float32), order=np.bincount(order[c], minlength=6)[1:6], core=core,
                         start=float((tt[0] - 0.5) * FRAME), end=float((tt[-1] + 0.5) * FRAME),
                         low=float(f.min()), high=float(f.max())))
     return sorted(out, key=lambda e: e["start"])

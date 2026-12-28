@@ -9,7 +9,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from .sound import FRAME, HOP, SR, instantaneous_level
+from .sound import FRAME, HOP, SR
 
 RIDES = (1.0, 2.0, 3.0, 0.5, 1.5, 1.23, 0.81)                        # the last two are decoys
 SHAPE = 6                                                            # Legendre terms of the log-frequency curve
@@ -31,11 +31,9 @@ def precise(dev):
 
 
 @torch.no_grad()
-def ride(w, events, batch_seconds=200.0):
-    """Complex envelopes per event: array [frames, len(RIDES)], in units where noise has unit mean power."""
+def ride(w, level, events, batch_seconds=200.0):
+    """Complex envelopes per event: array [frames, len(RIDES)], in units where noise has unit mean power. level: `instantaneous_level` of w."""
     dev = w.device
-    g = instantaneous_level(w, SR)
-    y, inv = w / g, 1 / g
     hann = torch.hann_window(1024, device=dev)
     out = [None] * len(events)
     span = [int(e["frame"][-1] - e["frame"][0] + 1) for e in events]
@@ -68,7 +66,8 @@ def ride(w, events, batch_seconds=200.0):
         at = torch.as_tensor(begin, device=dev)[:, None] + torch.arange(samples, device=dev)
         inside = (at >= 0) & (at < len(w))
         at = at.clamp(0, len(w) - 1)
-        s, v = y[at] * inside, inv[at] * inside + (~inside)
+        g = level[at]
+        s, v = w[at] / g * inside, 1 / g * inside + (~inside)
         norm = v.unfold(1, 1024, HOP) @ hann.square()
         env = []
         for m in RIDES:

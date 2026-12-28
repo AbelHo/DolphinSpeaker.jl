@@ -4,17 +4,20 @@ Input: log power of short windows matched to several chirp rates, on whitened
 audio weighted against snaps. Output per time-frequency cell: log-odds that a
 voice passes through it, the local slope, and which harmonic it is.
 """
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import torch
 from torch import nn
 import torch.nn.functional as F
 
+from . import computer
 from .sound import B0, BINS, HOP, SR, WIN, instantaneous_level, whiten
 
 RATES = (-40000.0, -20000.0, 0.0, 20000.0, 40000.0)
 CHANNELS = len(RATES) + 3
 CHUNK = 1872 * HOP                                                   # 9.984 s, the stretch the network hears at once
+PIECE = 0.85                                                         # GB of memory that one such stretch takes on a processor
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 
@@ -30,9 +33,7 @@ def use(name):
 class Front:
     """Waveform [batch, samples] to features [batch, CHANNELS, BINS, frames]. Frame i is centred on sample i * HOP."""
 
-    def __init__(self, device=None):
-        device = device or DEVICE
-
+    def __init__(self, device):
         def window(n):
             return np.hanning(n + 1)[:-1]
         t = (np.arange(WIN) - WIN / 2) / SR
@@ -105,38 +106,59 @@ class Ear(nn.Module):
         return self.head(x)
 
 
-@torch.no_grad()
-def listen(net, front, x, margin=1.0, batch=12):
-    """Voice log-odds [frames, BINS], slope and harmonic order for one whitened recording."""
+def listen(net, front, x, batch=4, margin=1.0):
+    """Voice log-odds [frames, BINS], slope and harmonic order for one whitened recording.
+
+    The network hears 10 s at a time. On a graphics card `batch` such pieces go together: that changes the memory it takes, not the speed. On a processor
+    one piece per core is more than twice as fast as all cores on the same pieces.
+    """
     core = CHUNK // HOP
     side = int(round(margin * SR / HOP / 16)) * 16
-    frames = len(x) // HOP + 1
-    span = core + 2 * side
-    pad = F.pad(x, (side * HOP, (span + side) * HOP))
+    frames, span = len(x) // HOP + 1, core + 2 * side
     logit = torch.empty(frames, BINS, dtype=torch.float16, device=x.device)
     slope = torch.empty_like(logit)
     order = torch.empty(frames, BINS, dtype=torch.uint8, device=x.device)
-    starts = list(range(0, frames, core))
-    for a in range(0, len(starts), batch):
-        group = starts[a:a + batch]
-        chunk = torch.stack([pad[s * HOP:(s + span) * HOP] for s in group])
+
+    def cut(s):
+        """The sound around the frames from s on, with silence beyond the ends."""
+        a, b = (s - side) * HOP, (s - side + span) * HOP
+        return F.pad(x[max(0, a):b], (max(0, -a), max(0, b - len(x))))
+
+    @torch.no_grad()                                                 # here, because every thread has its own switch
+    def hear(group):
         with torch.autocast(x.device.type, torch.float16, enabled=x.device.type == "cuda"):
-            y = net(front(chunk)[..., :span].float())
+            y = net(front(torch.stack([cut(s) for s in group]))[..., :span].float())
         y = y[..., side:side + core].float()
         for i, s in enumerate(group):
             n = min(core, frames - s)
             logit[s:s + n] = y[i, 0, :, :n].T
             slope[s:s + n] = y[i, 1, :, :n].T
             order[s:s + n] = y[i, 2:, :, :n].argmax(0).T.to(torch.uint8) + 1
+
+    starts = list(range(0, frames, core))
+    if x.device.type != "cpu":
+        for a in range(0, len(starts), batch):
+            hear(starts[a:a + batch])
+        return logit, slope, order
+    workers, before = computer.workers(PIECE), torch.get_num_threads()
+    full = len(starts) // workers * workers
+    try:
+        for some in (starts[:full], starts[full:]):                  # the few that are left over in the end share all threads
+            if some:
+                n = min(workers, len(some))
+                torch.set_num_threads(max(1, min(before, computer.cores() // n)))         # for each of them
+                with ThreadPoolExecutor(n) as pool:
+                    list(pool.map(hear, [[s] for s in some]))
+    finally:
+        torch.set_num_threads(before)
     return logit, slope, order
 
 
-def whitened(x, device=None):
-    return whiten(torch.as_tensor(np.ascontiguousarray(x), device=device or DEVICE, dtype=torch.float32), SR, highpass=300.0)
+def whitened(x, device):
+    return whiten(torch.as_tensor(np.ascontiguousarray(x), device=device, dtype=torch.float32), SR, highpass=300.0)
 
 
-def load(path, device=None):
-    device = device or DEVICE
+def load(path, device):
     state = torch.load(path, map_location=device, weights_only=True)
     net = Ear(width=tuple(state["args"].get("width", (32, 48, 80, 128, 160)))).to(device)
     net.load_state_dict(state["ema"])

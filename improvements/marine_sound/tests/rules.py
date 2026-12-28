@@ -9,7 +9,7 @@ import numpy as np
 import torch
 
 from marine_sound import around, beside, describe, find, name as N, one_call as O, report, selftest
-from marine_sound.sound import FRAME, SR
+from marine_sound.sound import FRAME, SR, instantaneous_level
 
 
 def line(start, seconds, pitch):
@@ -88,7 +88,8 @@ def drawn(parts, seconds=0.4, pitch=3000, noise=1.0):
     on = (t > 1) & (t < 1 + seconds)
     x = noise * rng.normal(size=len(t)) + sum(a * on * np.sin(2 * np.pi * np.cumsum(k * glide) / SR) for k, a in parts)
     f = np.arange(round(1 / FRAME) + 1, round((1 + seconds) / FRAME))
-    return beside.measure(torch.as_tensor(x, dtype=torch.float32), [dict(frame=f, freq=np.interp(f * FRAME, t, glide))])[0]
+    w = torch.as_tensor(x, dtype=torch.float32)
+    return beside.measure(w, instantaneous_level(w, SR), [dict(frame=f, freq=np.interp(f * FRAME, t, glide))])[0]
 
 
 # comb: contrast of lines 90 to 660 Hz beside this one. Marked calls have about 1 dB, 95% of them less than 2.5

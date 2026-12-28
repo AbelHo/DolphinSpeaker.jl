@@ -232,12 +232,12 @@ def nothing_read(table):
     return not table.exists() or all(r.endswith("could not be read") for r in table.read_text().splitlines()[1:])
 
 
-def write(recordings, results, channel=1, ear_file=find.EAR, names_file=find.NAMES, batch=4, minutes=60, label="Label"):
+def write(recordings, results, channel=1, ear_file=find.EAR, names_file=find.NAMES, minutes=None, label="Label"):
     """Everything that is needed is heard if it has not been, then the page is written."""
     results, (files, base) = Path(results), find.recordings(recordings)
     listen = nothing_read(results / "summary.csv")
     if listen:
-        find.find(recordings, results, ear_file=ear_file, names_file=names_file, channel=channel, minutes=minutes, batch=batch, label=label)
+        find.find(recordings, results, ear_file=ear_file, names_file=names_file, channel=channel, minutes=minutes, label=label)
     kept, names, site = lambda p: results / "heard" / p.relative_to(base).with_suffix(f".ch{channel}.npz"), N.load(names_file), json.loads(COMPARED.read_text())
     lost, files = [p for p in files if not kept(p).exists()], [p for p in files if kept(p).exists()]
     if not files:
@@ -257,7 +257,7 @@ def write(recordings, results, channel=1, ear_file=find.EAR, names_file=find.NAM
         if not selftest.spread([float(heard(p)["seconds"]) for p in files]):
             raise SystemExit("all recordings are shorter than a minute. That is too short for the report. The tables of marine-sound run are complete.")
         print("adding known dugong calls to pieces of the recordings, and destroying the tones in them:")
-        z = dict(selftest.run(files, heard, ear_file, channel, batch), made_with=tag, recordings=np.array([str(p.relative_to(base)) for p in files]))
+        z = dict(selftest.run(files, heard, ear_file, channel), made_with=tag, recordings=np.array([str(p.relative_to(base)) for p in files]))
         np.savez_compressed(test, **z)
     listed, noise = shares(z, names)
     rows = gather(files, base, heard, names)
@@ -265,7 +265,7 @@ def write(recordings, results, channel=1, ear_file=find.EAR, names_file=find.NAM
     (results / "report.html").write_text(page, encoding="utf-8")
     print(f"report: {results / 'report.html'}")
     if lost:
-        print(f"{len(lost)} recording(s) could not be listened to and are missing there. If memory ran out, repeat marine-sound run with --minutes 5 --batch 1, and then this command.")
+        print(f"{len(lost)} recording(s) could not be listened to and are missing there, see the messages of marine-sound run.")
     return rows, listed, noise
 
 
