@@ -1,8 +1,10 @@
-"""Step 3 of the plan: put what the old tool heard, Abel's marks and his ratings where the training command looks for them. Once, before the first training.
+"""Step 3 of the plan: put what the tool heard at the dugong site, all marks and the ratings where the training command looks for them. Once, before the first training.
 
-    uv run trials/old_data_as_sources.py                 # needs local/old/ (copy_old_data.py) and the drive, to see which recording each file is about
+    uv run trials/old_data_as_sources.py                 # needs local/old/ (copy_old_data.py) and the drive, for the Raven tables of the trips
 
-  local/training/NAME/heard/   what was heard in the recordings of each source, as `marine-sound run` keeps it
+  local/training/NAME/heard/   what was heard in April and June, as `marine-sound run` keeps it. The other places are heard by the training command itself, in
+                               about an hour. What version 3 had heard there (local/old/other_places) is not used: it took pieces of ten minutes, the tool
+                               takes a whole hour, and that changes what is measured beside a line by up to 0.2 dB
   local/marks/NAME/            the Raven tables of each source
   local/ratings/               which heard sounds Abel called real, one row for each sound: april_2026.tsv, june_2026.tsv
   local/checks/                known calls that were added to recordings, and scrambled sound: what the old tool heard then
@@ -55,7 +57,7 @@ def equal(path, h):
         return set(z.files) == set(h) and all(np.array_equal(z[k], h[k]) for k in h)
 
 
-def heard():
+def site_and_marks():
     for source, folders in (("April 2026", ("D1_080426", "D1_120426")), ("June 2026", ("D1_180626",))):
         for f in folders:
             for p in sorted((OLD / "tool" / f).glob("*.npz")):
@@ -63,17 +65,12 @@ def heard():
             for p in sorted((OLD / "marks").glob(f"{f}_*.txt")):
                 copy(p, MARKS / source / p.name)
     for source, (old, folder) in PLACES.items():
-        names, tables = {f"{old}__{'_'.join(p.relative_to(DRIVE / folder).with_suffix('').parts)}.npz": p.relative_to(DRIVE / folder) for p in sorted((DRIVE / folder).rglob("*")) if p.suffix.lower() in (".wav", ".flac") and not p.name.startswith("sel.")}, 0
-        files = sorted((OLD / "other_places").glob(f"{old}__*.npz"))
-        for p in files:
-            with np.load(p) as z:
-                h = dict({k: z[k] for k in z.files}, ear=np.array(EAR))
-            keep(TRAINING / source / "heard" / names[p.name].with_suffix(".ch1.npz"), lambda t: np.savez_compressed(t, **h), lambda t: equal(t, h))
+        tables = 0
         for p in sorted((DRIVE / folder).rglob("*.txt")):
             if not p.name.startswith("sel.") and "Begin File" in p.open(encoding="utf-8-sig", errors="replace").readline():
                 tables += 1
                 copy(p, MARKS / source / "_".join(p.relative_to(DRIVE / folder).parts))
-        print(f"{source}: {len(files)} recordings, {tables} Raven tables")
+        print(f"{source}: {tables} Raven tables")
 
 
 def table(month):
@@ -150,7 +147,7 @@ def checks():
 
 
 if __name__ == "__main__":
-    heard()
+    site_and_marks()
     ratings()
     checks()
     sys.exit(f"{len(bad)} files are not what they should be" if bad else 0)

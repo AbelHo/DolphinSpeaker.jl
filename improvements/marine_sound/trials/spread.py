@@ -1,4 +1,4 @@
-"""How much do the checks of the gate change by chance? Version 3 is taught several times with other random numbers, and every time all checks are run.
+"""How much do the checks of the gate change by chance? Version 3 is taught several times with other examples drawn at random, and every time all checks are run.
 
     uv run trials/spread.py [8]           # half an hour with 14 cores. Writes spread.tsv, which the training command uses
 
@@ -11,9 +11,9 @@ import time
 
 import numpy as np
 
-from marine_sound import HOME, LOCAL, computer, find, gate, sources, teach, train
+from marine_sound import HOME, computer, find, gate, sources, teach, train
 
-folder = lambda seed: LOCAL / "models" / ("names_v3" if seed == 0 else f"names_v3_again_{seed}")
+folder = lambda seed: train.MODELS / ("names_v3" if seed == 0 else f"names_v3_again_{seed}")
 quiet = lambda *a: None
 
 

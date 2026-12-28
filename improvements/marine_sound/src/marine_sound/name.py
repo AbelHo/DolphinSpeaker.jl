@@ -11,6 +11,7 @@ import numpy as np
 from scipy.special import ndtri
 
 from . import around, beside, describe, near
+from .sound import BINS
 
 NEITHER, DUGONG, DOLPHIN, OR_DUGONG = "neither", "dugong", "dolphin", " or dugong?"
 KINDS = ("chirp", "trill")                                           # of dugong calls
@@ -88,5 +89,7 @@ def load(path):
         model = {k: f[k] for k in f.files}
     if list(model.get("features", ())) != FEATURES:
         raise SystemExit(f"{path} is no naming model, or was taught with other measurements than this version of the tool makes")
+    if int(model.get("bins", 288)) != BINS:
+        raise SystemExit(f"{path} was taught with sounds that were heard with another upper limit")
     model.setdefault("species", np.array([NEITHER, DUGONG, DOLPHIN]))  # version 3 did not write them down
     return model

@@ -9,7 +9,7 @@ Only a part of it comes from marks:
   single sounds     a few whistles laid over recordings of dugongs are still dolphins, and a few voices and fish are nothing
 
 So the model cannot go by company alone: a run of high calls need not be dolphins, dolphins do not always come in a crowd, and a dugong may call among
-them. With one kind of dolphin this is the recipe of version 3 of the dugong tool, to the last digit.
+them. With one kind of dolphin and DRAWS = 1 this is the recipe of version 3 of the dugong tool, to the last digit.
 
 A recording is a dict: x (one row of name.FEATURES for each sound), start, end, seconds, word (what each sound is marked as, "" if it is not marked),
 home (do dugongs live there?), species (the animal that was followed there, or ""), source, group and id. `lesson` makes it from what sources.py gives.
@@ -21,9 +21,11 @@ import multiprocessing
 import numpy as np
 
 from . import around, beside, computer, describe, name as N, near
+from .sound import BINS
 
 OCTAVE_UP, AMONG_DOLPHINS, AMONG_OTHERS = 0.2, 0.3, 0.1              # weight of these copies of the marked dugong calls, as a share of the marked calls
 WHISTLES, VOICES, VISITS = 200, 200, 80                              # weight of all single whistles, and of all single voices and fish. Over how many recordings each are laid
+DRAWS = 5                                                            # so many times more examples are drawn, with the same weight in all. With 1 it is luck how the model does where people talk
 PLACES, MORE_OTHERS, MOST = 1200, 6, 800                             # weight of all places without dugongs, and of all trips. How much more a sound counts there that is no whistle. Sounds from one recording
 MANY, SHARE, LOW = 10, 0.4, np.log2(4000)                            # a whistling stretch: so many sounds within a minute, and this share of them above 7 kHz
 CROWD = 100                                                          # sounds that are no whistles, for a recording to serve as company of fish or people
@@ -64,12 +66,12 @@ def in_company(guests, hosts, only):
 
 
 def with_others(home, marked, hosts, rng):
-    """Marked calls with others around them: every recording with marks laid over one of the hosts, twice. Returns the rows, and which marked call each is.
+    """Marked calls with others around them: every recording with marks laid over one of the hosts, twice for each of DRAWS. Returns the rows, and which marked call each is.
 
     hosts: recordings, each with which of its sounds are the company. It is moved in time and repeated end to end.
     """
     rows, which = [], []
-    for _ in range(2):
+    for _ in range(2 * DRAWS):
         for r in np.unique(home["rec"][marked]):
             i = np.flatnonzero(home["rec"] == r)
             h, those = hosts[rng.integers(len(hosts))]
@@ -84,7 +86,7 @@ def with_others(home, marked, hosts, rng):
 def singly(home, use, hosts, rng, total):
     """A few of the hosts' sounds, 0.3 to 15%, laid over a recording from where dugongs live, where they have no company of their kind. Returns the rows, which host each is from, and their weight."""
     rows, of, load, recs = [], [], [], np.unique(home["rec"][use])
-    for _ in range(VISITS):
+    for _ in range(VISITS * DRAWS):
         n = rng.integers(len(hosts))
         h, those = hosts[n]
         z = np.flatnonzero(those)
@@ -154,6 +156,8 @@ def lesson(r):
 def teach(recordings, seed=0):
     """A naming model from these recordings, as plain arrays. Its cuts and the curve for the chance in percent are still missing."""
     home, away = ([r for r in recordings if r["home"] == at and len(r["x"])] for at in (True, False))
+    if seed:                                                         # which examples are drawn depends on the order of the places, too
+        away = [away[i] for i in np.random.default_rng(seed).permutation(len(away))]
     trip = [N.family(r["species"]) == N.DOLPHIN for r in away]
     stretch = [whistling(r["x"], t) & (r["word"] == "") for r, t in zip(away, trip)]
     sure = {str(w) for r in away for w in np.unique(r["word"])} | {r["species"] if t else N.DOLPHIN for r, q, t in zip(away, stretch, trip) if q.any()}      # what was heard for certain
@@ -203,7 +207,7 @@ def teach(recordings, seed=0):
 
     def copies(marked):
         up, up_w = octave_up(x[marked], w[marked], seed + 1)
-        return (up, 1, up_w * OCTAVE_UP), *((rows[q], 1, w[which[q]] / 2 * share) for rows, which, share in company for q in [marked[which]]), *single
+        return (up, 1, up_w * OCTAVE_UP), *((rows[q], 1, w[which[q]] / (2 * DRAWS) * share) for rows, which, share in company for q in [marked[which]]), *single
 
     def chance(models, rows):
         """Mean chance of each class. One that a model was not taught has none."""
@@ -232,7 +236,7 @@ def teach(recordings, seed=0):
     rate = np.median(p[marked])                                      # how often a call gets marked
     share = np.clip((1 - rate) / rate * p / (1 - p + 1e-9), 0, 1)[free]
     models = fit(BAGS, [(x[marked], 1, w[marked]), (x[free], 1, share), (x[free], 0, 1 - share), *others, *copies(marked)], seed)
-    return dict(pack(models, chirp_or_trill(x[marked], home["word"][marked] == "trill"), classes), marks=int(marked.sum()), heard=np.array([r["id"] for r in recordings]))
+    return dict(pack(models, chirp_or_trill(x[marked], home["word"][marked] == "trill"), classes), bins=BINS, marks=int(marked.sum()), heard=np.array([r["id"] for r in recordings]))
 
 
 def one(job):

@@ -14,8 +14,9 @@ import time
 import numpy as np
 
 from . import HOME, LOCAL, WEIGHTS, computer, find, gate, name as N, sources, teach
+from .sound import BINS
 
-MODELS, SPREAD = LOCAL / "models", HOME / "spread.tsv"
+MODELS, SPREAD = LOCAL / ("models" if BINS == 288 else f"models_{BINS}"), HOME / "spread.tsv"
 VERSION_3 = HOME / "trials" / "version3.toml"                        # version 3 was made before models kept their sources file
 
 
@@ -38,7 +39,7 @@ def in_use(names_file, ear_file, progress):
     if not (folder / "names.npz").exists():
         print(f"\nThe models that test {folder.name} are not here, so they are taught again.")
         folder.mkdir(parents=True, exist_ok=True)
-        text = str(N.load(names_file).get("sources", "")) or VERSION_3.read_text(encoding="utf-8")
+        text = str(find.kept(names_file).get("sources", "")) or VERSION_3.read_text(encoding="utf-8")
         (folder / "sources.toml").write_text(text, encoding="utf-8")
         keep(folder, teach.with_tests(sources.material(*sources.read(folder / "sources.toml"), ear_file, lambda t: None), say=progress)[0])
     return kept(folder)
