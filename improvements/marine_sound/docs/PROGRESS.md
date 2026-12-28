@@ -2,6 +2,21 @@
 
 Newest entry first. The steps are those of [PLAN.md](PLAN.md).
 
+## 29 December 2026: a model card for version 4, and a correction
+
+**The card is `docs/MODEL_CARD_v4.md`**, private and not in git, with its figures and sounds in `docs/model_card/`. The scripts `trials/model_card*.py` make all numbers, figures and sounds again. All four versions were run on the same recordings, each with models that never heard them.
+
+**Correction: telling the two dolphins apart is not solved.** I had written that it was easy, 98 to 100% right. That holds for whole trips. But the model goes by what surrounds a whistle: a single whistle is always called Irrawaddy dolphin. The whistle alone would be enough for 93%.
+
+**Also new**
+
+- **At the dugong site itself nothing has improved since version 2**: real calls against other sounds, AUC 0.86 in versions 2, 3 and 4. The progress was made at places without dugongs, from 80 false calls per hour to 1.3.
+- **Company also hurts with Irrawaddy whistles.** Judged by the sound alone, a small model recognises 66 instead of 45% of them, at the same price in dugong calls.
+- **299 of the 306 "humpback dolphins" of Langkawi 2021 are one level tone at 11.7 kHz**, probably the recorder.
+- **Whistles steeper than 40 kHz per second are often not heard**, even loud ones.
+
+**What I would do next:** teach the names by the sound itself. It needs no new data and no annotation.
+
 ## 29 December 2026: step 5 is done, the manual
 
 **The manual is [MANUAL.md](MANUAL.md)**, for a person who has never seen the code: installing, the first run, what the tables and the report mean, teaching a new trip or species, and what to do when something goes wrong.

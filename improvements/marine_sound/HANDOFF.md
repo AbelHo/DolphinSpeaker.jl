@@ -8,7 +8,9 @@ State on 28 December 2026, evening. Read [PLAN.md](docs/PLAN.md) first (decision
 
 All five steps are done. The manual is [MANUAL.md](docs/MANUAL.md), its short form [README.md](README.md): keep both right when a command, a column or a message changes. After a new model is stored, run `trials/spread.py`, and change the numbers in section 1 of the manual and in the README.
 
-Ideas that wait for the owner: one or two more trips with marked Irrawaddy whistles (would help most), other species, one by one.
+**The best next step** is in the model card, `docs/MODEL_CARD_v4.md` (private, only on the owner's computer, section 10): teach the species, and dugong against dolphin, by the sound itself and not by its company. Not started, the owner decides.
+
+Other ideas that wait for the owner: one or two more trips with marked Irrawaddy whistles (would help most), other species, one by one.
 
 ## What is in `local/` (ignored by git, never use `git clean -x`)
 
