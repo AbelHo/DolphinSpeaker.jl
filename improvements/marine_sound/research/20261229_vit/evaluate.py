@@ -186,6 +186,7 @@ def main():
     for m in list(scores):
         if m.startswith(tuple(NAMES.values())):
             scores[f"ours and {m}"] = together(scores[OURS], scores[m])
+    np.savez_compressed(ARTIFACTS / "scores.npz", **{f"{m}|{lesson}": v.astype(np.float32) for m, s in scores.items() for lesson, v in s.items()})             # of every sound, for the examples in the notebook
     count = lambda q: int(q.sum())
     out = dict(sounds=dict(call=count(call), irrawaddy=count(irrawaddy), humpback=count(humpback), place=count(place), unmarked=count(unmarked), judged_april=count(judged & april), judged_june=count(judged & june), background=count(background), moved=count(within | into)),
                recordings=len(np.unique(rec)), methods=report(scores), chosen=chosen, tried=tried)
