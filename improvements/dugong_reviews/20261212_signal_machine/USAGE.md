@@ -13,7 +13,9 @@ pip install -r requirements.txt
 python find_calls2.py check
 ```
 
-`check` draws twenty calls with the computer, looks for them, and should end with `OK. Everything works.` An NVIDIA graphics card is used if there is one. A 50-minute recording then takes about 6 seconds. Without one it takes about 8 minutes.
+`check` draws twenty calls with the computer, looks for them, and should end with `OK. Everything works.` An NVIDIA graphics card is used if there is one. A 50-minute recording then takes about 6 seconds. Without one it takes about 8 minutes. `--device cpu` or `--device cuda` chooses for you.
+
+**On a Mac** the tool uses the processor. Apple's graphics chips are prepared but nobody has tested them yet. To try, run `python find_calls2.py check --device mps`. If that ends with `OK`, run one real recording with `--device mps --minutes 10` and once with `--device cpu`, into two results folders. Use `mps` only if both lists are nearly the same.
 
 ## Find calls
 
@@ -133,6 +135,8 @@ It prints the share of real calls with its uncertainty. Do not open the key in t
 3. Use a Hann window of 1024 samples with a hop of 256 at 48 kHz. For faint or steep chirps switch to 512, for trills to 2048. Faint calls are often clear in only one of them.
 
 The `Notes` column is empty for your own remarks.
+
+The column `Type` can have another name: add `--label-column Label` to `run`, `report` or `best`. With `--label-column Notes` the type goes into `Notes`, and there is no empty column. On a results folder that you already have, `run` writes the tables again in seconds, so save tables with remarks of your own somewhere else first.
 
 ## How calls are counted
 

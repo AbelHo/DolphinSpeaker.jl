@@ -236,12 +236,12 @@ def nothing_read(table):
     return not table.exists() or all(r.endswith("could not be read") for r in table.read_text().splitlines()[1:])
 
 
-def write(recordings, results, channel=1, ear_file=F.EAR, names_file=F2.NAMES, batch=4, minutes=60):
+def write(recordings, results, channel=1, ear_file=F.EAR, names_file=F2.NAMES, batch=4, minutes=60, label="Type"):
     """Everything that is needed is heard if it has not been, then the page is written."""
     results, (files, base) = Path(results), F2.recordings(recordings)
     listen = nothing_read(results / "summary.csv")
     if listen:
-        F2.find(recordings, results, ear_file=ear_file, names_file=names_file, channel=channel, minutes=minutes, batch=batch)
+        F2.find(recordings, results, ear_file=ear_file, names_file=names_file, channel=channel, minutes=minutes, batch=batch, label=label)
     kept, names, site = lambda p: results / "heard" / p.relative_to(base).with_suffix(f".ch{channel}.npz"), N.load(names_file), json.loads(COMPARED.read_text())
     lost, files = [p for p in files if not kept(p).exists()], [p for p in files if kept(p).exists()]
     if not files or not F2.wants(names):

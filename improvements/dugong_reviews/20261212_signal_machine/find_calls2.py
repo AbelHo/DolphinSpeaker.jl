@@ -22,9 +22,12 @@ Version 2 is still there: --names weights/names_v2.npz
 import argparse
 import csv
 from hashlib import sha256
+import os
 from pathlib import Path
 import sys
 import time
+
+os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")             # before torch: what Apple's chips cannot do is done by the processor
 
 import numpy as np
 
@@ -136,14 +139,21 @@ def in_percent(c):
     return "" if c["chance"] is None else f"{c['chance']:.0f}"
 
 
-def write_table(path, file, channel, calls):
+def columns(label):
+    """Head of a Raven table with the type under this name. If that is Notes, there is no empty Notes column."""
+    if label != "Notes" and label in COLUMNS and label != "Type" or not label.strip() or set(label) & set("\t\r\n"):
+        sys.exit(f"--label-column {label!r}: choose a name that no other column has")
+    return [label if c == "Type" else c for c in COLUMNS if label != "Notes" or c != "Notes"]
+
+
+def write_table(path, file, channel, calls, label="Type"):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="") as f:
         w = csv.writer(f, delimiter="\t", lineterminator="\n")
-        w.writerow(COLUMNS)
+        w.writerow(columns(label))
         for n, c in enumerate(calls, 1):
             w.writerow([n, "Spectrogram 1", channel, f"{max(0, c['start'] - 0.01):.4f}", f"{c['end'] + 0.01:.4f}", f"{max(0, c['low'] - 150):.0f}", f"{c['high'] + 150:.0f}",
-                        file, c["type"], in_percent(c), ""])
+                        file, c["type"], in_percent(c), *[""] * (label != "Notes")])
 
 
 def recordings(source):
@@ -155,7 +165,8 @@ def recordings(source):
     return files, source.parent if source.is_file() else source
 
 
-def find(source, out, setting="balanced", percent=None, ear_file=F.EAR, names_file=NAMES, channel=1, minutes=60, batch=4, again=False):
+def find(source, out, setting="balanced", percent=None, ear_file=F.EAR, names_file=NAMES, channel=1, minutes=60, batch=4, again=False, label="Type"):
+    columns(label)
     files, base = recordings(source)
     out, names, tag = Path(out), N.load(names_file), sha256(Path(ear_file).read_bytes()).hexdigest()[:12]
     cut = float(names["cuts"][SETTINGS.index(setting)]) if percent is None else cut_for(names, percent)
@@ -187,7 +198,7 @@ def find(source, out, setting="balanced", percent=None, ear_file=F.EAR, names_fi
             print(f"[{n}/{len(files)}] {rel}: FAILED, {type(e).__name__}: {str(e).splitlines()[0] if str(e) else ''}", flush=True)
             continue
         found, lonely = whole(names, h, cut)
-        write_table(out / rel.with_suffix(".Table.1.selections.txt"), p.name, channel, found)
+        write_table(out / rel.with_suffix(".Table.1.selections.txt"), p.name, channel, found, label)
         every += [[str(rel), f"{c['start']:.3f}", f"{c['end']:.3f}", f"{c['low']:.0f}", f"{c['high']:.0f}", c["type"], in_percent(c), f"{c['score']:.2f}", len(c["lines"])] for c in found]
         dugong, hours = [c for c in found if c["type"] in DUGONG], float(h["seconds"]) / 3600
         n_of = {k: sum(c["type"] == k for c in found) for k in (*DUGONG, DOLPHIN, EITHER)}
@@ -229,7 +240,7 @@ def check():
         want, name = line.split()
         if sha256((F.WEIGHTS / name).read_bytes()).hexdigest() != want:
             sys.exit(f"weights/{name} is damaged. Fetch it again, for example with: git checkout -- weights/{name}")
-    print("device: " + (f"cuda ({ear.torch.cuda.get_device_name()})" if ear.DEVICE == "cuda" else "cpu (no NVIDIA GPU found, this will be slow but works)"))
+    print("device: " + (f"cuda ({ear.torch.cuda.get_device_name()})" if ear.DEVICE == "cuda" else "mps (Apple graphics, not tested yet)" if ear.DEVICE == "mps" else "cpu (slow but works)" if ear.torch.cuda.is_available() else "cpu (no NVIDIA GPU found, this will be slow but works)"))
     with tempfile.TemporaryDirectory() as d:
         truth = example.write(Path(d) / "drawn.wav")
         got, failed = find(Path(d) / "drawn.wav", Path(d) / "out")
@@ -246,7 +257,7 @@ def check():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="what", required=True)
-    sub.add_parser("check", help="test the installation on calls drawn by the computer")
+    check_ = sub.add_parser("check", help="test the installation on calls drawn by the computer")
     a = sub.add_parser("run", help="find calls in a folder or a file")
     a.add_argument("recordings")
     a.add_argument("results")
@@ -272,27 +283,36 @@ def main():
         b.add_argument("results")
         b.add_argument("--channel", type=int, default=1)
         if what == "best":
+            named = b
             b.add_argument("--without", nargs="*", default=(), metavar="NAME", help="leave out recordings with this in their name, for example the one in which people put the recorder into the water")
     c = sub.add_parser("count", help="how many of the listed calls are real, by your answers")
     c.add_argument("results")
     c.add_argument("table", nargs="?", help="your table, if you saved it under another name")
+    for p in (check_, a, r):
+        p.add_argument("--device", choices=("auto", "cpu", "cuda", "mps"), default="auto", help="auto: an NVIDIA card if there is one, else the processor. mps: Apple graphics, not tested yet")
+    for p in (a, r, named):
+        p.add_argument("--label-column", default="Type", metavar="NAME", help="name of the column of the Raven tables that holds chirp, trill or dolphin, for example Label or Notes. Default: Type")
     args = ap.parse_args()
+    if args.what in ("check", "run", "report"):
+        ear.use(args.device)
+    if "label_column" in args:
+        columns(args.label_column)                                    # stops at a name that cannot be used
     if args.what == "check":
         return check()
     if args.what == "report":
         import report
-        report.write(args.recordings, args.results, args.channel, args.ear, args.names, args.batch, args.minutes)
+        report.write(args.recordings, args.results, args.channel, args.ear, args.names, args.batch, args.minutes, args.label_column)
         return 0
     if args.what in ("best", "test", "count"):
         import rate
         if args.what == "count":
             rate.count(args.results, args.table)
         elif args.what == "best":
-            rate.best(args.recordings, args.results, args.channel, args.without)
+            rate.best(args.recordings, args.results, args.channel, args.without, args.label_column)
         else:
             rate.draw(args.recordings, args.results, args.channel)
         return 0
-    _, failed = find(args.recordings, args.results, args.setting, args.chance, args.ear, args.names, args.channel, args.minutes, args.batch, args.again)
+    _, failed = find(args.recordings, args.results, args.setting, args.chance, args.ear, args.names, args.channel, args.minutes, args.batch, args.again, args.label_column)
     return 1 if failed else 0
 
 

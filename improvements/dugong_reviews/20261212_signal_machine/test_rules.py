@@ -186,6 +186,13 @@ if __name__ == "__main__":
             got = report.nothing_read(table)
             bad += got != want
             print("ok  " if got == want else "BAD ", f"{what}: the report {'listens and makes the tables' if got else 'leaves the tables alone'}")
+    for name, want in (("Type", F2.COLUMNS), ("Label", [*F2.COLUMNS[:8], "Label", "Chance (%)", "Notes"]), ("Notes", [*F2.COLUMNS[:8], "Notes", "Chance (%)"]), ("Begin File", None), ("", None)):
+        try:
+            got = F2.columns(name)
+        except SystemExit:
+            got = None
+        bad += got != want
+        print("ok  " if got == want else "BAD ", f"the type in a column called {name!r}: {'refused' if got is None else ', '.join(got[8:])}")
     seconds = [3000, 0, 40, 3000, 600]
     pieces = selftest.spread(seconds)
     fine = len(pieces) == 6600 // selftest.SECONDS and all(0 <= a and a + n <= seconds[i] for i, a, n in pieces) and {i for i, *_ in pieces} == {0, 3, 4}
