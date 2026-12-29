@@ -13,10 +13,9 @@ agent; now the main session's own work list). How it behaves for users: [docs/se
 | 3 sync: unfilmed sound, damaged middle file, `no_sync/` | done; real-data checks passed (below) | 9dcc1c0, 4d643cd |
 | 4 camera identity and summary plot in Julia | done; the same records as Python for all 59 local recordings | see `git log` |
 | 5 Python for `--click-trains` | done; the regression gives identical label files | see `git log` |
-| final checks, then one review by a fresh agent | not started | |
+| final checks, then one review by a fresh agent | done | f238129, 18ddb94 |
 
-Full suite on step 3 (9dcc1c0, in a clone): 86 of 89 files passed. The two that failed are fixed and pass now: 463fc56 (a test that
-needs a local file) and 4d643cd (a real mistake in a message). The whole suite has not been run again since.
+**All steps are done** (29 Dec 2026). Full suite on f238129: 90 of 91 files passed, 1 skipped.
 
 Real data, 29 Dec:
 
@@ -26,8 +25,16 @@ Real data, 29 Dec:
 | 16 Dec, rig A with only two videos | `completed`, exit 0, warning for the 3rd sound file. The same detections as the reference; sync within 0.2 ms |
 | rig A (1 file) and the old device's 98 s file through `run_batch.jl --sync-rigs` | both `completed`; `error.md` says the old-device file cannot be placed on the clock (it was recorded half an hour later: right) |
 
-Still to do at the end: the whole 16 Dec rig A and old device against `results/20261216_runner_sync_rigs`, a batch with faults on
-purpose, and a run without Python. Compare with `scripts/compare_results.jl`.
+Final checks, 29 Dec:
+
+| Check | Result |
+|---|---|
+| 16 Dec, rig A and old device, `--sync-rigs --click-trains` | exit 0, no `error.md`; all detections in all 8 methods and `session_sync.csv` equal the reference; only the train columns differ (fixed on 28 Dec) |
+| 31 Aug session again with the final code, over its earlier results | the same detections and the same files as before |
+| batch with faults on purpose, no Python on the PATH | locked folder, damaged file, video without sound: each in `error.md`, the other recordings complete, exit 1 |
+| the same with `--click-trains --skip-done`, no `.venv` | uv installed the packages by itself; only what was lacking ran |
+
+Click trains take long for a recording with many clicks: 15 min for rig A (164,000 clicks), 9 min for the old device (64,000), on one core.
 
 ## How it is built (what the code does not say in one place)
 
@@ -97,7 +104,7 @@ It found nothing that crashes, hangs or loops. Fixed:
 
 - **Keep** `/media/spin/anas2/data/calf/upload/tmp_31_08_2026_test` (23 GB, the copy of the 31 Aug session): the user decided on
   29 Dec that it stays, unlike the plan said.
-- Scratch folder of the session: clones `wt`, `wt3`, outputs `out31`, `out_two`, `small_out`.
+- The scratch folders of the session are deleted.
 
 ## Practical
 

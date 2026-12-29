@@ -108,6 +108,8 @@ what is missing into the folder `.venv` of this repository. When that does not w
 says why and what to do, and all recordings run without the click trains. Run the same command with `--skip-done` later to
 add them. More: [python_environment.md](python_environment.md).
 
+They take long when a recording has many clicks: about 15 minutes for 164,000 clicks.
+
 ## If Julia itself dies
 
 Rare: the computer has no memory left, or Julia crashes. Then nothing can be logged, and the recordings after it do not
