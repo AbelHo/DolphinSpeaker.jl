@@ -12,6 +12,7 @@
 # plan: reviews/plans/calibrate-rig-multitdoa-spotcheck-2026-11-30.md
 using CSV, DataFrames, DelimitedFiles, Statistics, LinearAlgebra, Printf, Dates, FFMPEG, WAV, DSP
 
+isdefined(@__MODULE__, :attempt) || include(joinpath(@__DIR__, "problem_log.jl"))
 isdefined(@__MODULE__, :process_detections_multitdoa) || include("run_multitdoa.jl")
 isdefined(@__MODULE__, :run_contiguous_folders_2) || include("run_example_2.jl")
 isdefined(@__MODULE__, :clicktrains_for_results_2) || include(joinpath(@__DIR__, "clicktrain_runner.jl"))   # 2026-12-11
@@ -216,7 +217,7 @@ function process_detections_multitdoa_2(aufname, vidfname; res_dir=nothing, meth
         # 2026-12-08: process_detections (pre-2026-11-16, untouched) cannot colour a file without any click train
         # (extract_clips on an empty index list). Such a file is processed without colours; its rows get a neutral one.
         _mt2_no_click_crash_2(err) || rethrow()
-        @warn "$(basename(aufname)): no click train was found; processed without the frequency colours (neutral colour)"
+        @info "$(basename(aufname)): no click train was found; processed without the frequency colours (neutral colour)"
         o = process_detections(aufname, vidfname; res_dir=res_dir, flag_return=true, flag_color=false, kwargs...)
         merge(o, NamedTuple(k => [getfield(o, k)[1], _mt2_neutral_colours_2(getfield(o, k)[2], occursin("tonal", string(k)) ? "square" : "circle")]
             for k in keys(o) if startswith(string(k), "pixel_related_")))
@@ -1180,6 +1181,8 @@ calibration_used.json `render`. `uncalibrated=true` allows a run without a
 rig calibration. A file that cannot be used (a damaged recorder file, an old-device video without its sound file) is
 left out and the others are analysed: its name and the reason go to calibration_used.json `file_errors`
 (`_rs21_session_files_2`). The recordings are only read; everything is written to `res_dir`.
+What went wrong is written to `error.md` (something is missing) and `warning.md` (worth a look) in `res_dir`, or in the
+folder of the batch when src/runners.jl calls this; neither is made when there is nothing to say (src/problem_log.jl).
 `rgb_bands` / `rgb_bands_tonal`: dot colour bands for this run only (default: the globals that config.jl, the device setters and set_rig_calibration! set; recorded in calibration_used.json `colour_bands`).
 
 Optional click-train steps (2026-12-11, off by default; src/clicktrain_runner.jl, a failure there keeps the rest):
@@ -1230,11 +1233,11 @@ function run_contiguous_folders_multitdoa_2(folder::AbstractString; res_dir, met
     N = length(get_relevant_channels(rx_vect))
     N == 3 || !any(_mt2_isgated, methods) || error(_mt2_gate_refusal(N))
     _ensure_clicker_module(); _c21_ensure_t17()
-    return Base.invokelatest(_run_multitdoa_2, String(rstrip(folder, ['/', '\\'])), res_dir, collect(String, methods), render,
+    return with_problem_log(() -> Base.invokelatest(_run_multitdoa_2, String(rstrip(folder, ['/', '\\'])), res_dir, collect(String, methods), render,
         render_method, closure_max, flag_shape, detection_types, max_parallel_files, adaptive_memory, memory_margin_gb,
         memory_safety, sync_refit, sync_spec, allow_constant_fallback, overlay_radius, chunk_s, chunk_overlap_s, video_lag_s,
         rgb_bands, rgb_bands_tonal, (; click_features=click_features || click_trains, click_trains, clicktrain_preset,
-        clicktrain_params, click_features_kw, clicktrain_python))
+        clicktrain_params, click_features_kw, clicktrain_python)), res_dir)
 end
 
 function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closure_max, flag_shape, detection_types,
@@ -1248,8 +1251,7 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
     results_dir = joinpath(res_dir, basename(folder))
     _clicker_call(:assert_output_outside_sources_2, results_dir, [folder])   # T28/I18: never write into the recordings
     mkpath(results_dir)
-    # 2026-12-10: error.txt (colour-band problems) describes THIS run: start it afresh and say each problem again
-    rm(joinpath(results_dir, "error.txt"); force=true)
+    rm(joinpath(results_dir, "error.txt"); force=true)       # colour-band problems of an earlier run; now in warning.md
     isdefined(@__MODULE__, :RGB_BANDS_REPORTED) && filter!(x -> x[1] != abspath(results_dir), RGB_BANDS_REPORTED)
     used_path = joinpath(results_dir, "calibration_used.json")
     record = state === nothing ? Dict{String,Any}("schema" => "calibrate_rig/calibration_used/2.1",
@@ -1261,11 +1263,18 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         "methods" => methods, "closure_max" => closure_max, "tools" => _c21_tool_versions(), "git_commit" => _clicker_call(:_v2_git_commit),
         "started_utc" => string(_clicker_call(:_v2_now_utc))))
     write_used() = _clicker_call(:write_json, used_path, record)
+    # `warnings` go to calibration_used.json and to warning.md; `noted` ones only to the first: routine, or in error.md already
+    noted = Set{String}([RS21_DATE_FROM_NAME_2])
+    note!(text) = (push!(noted, text); push!(warnings, text))
+    say_warnings() = for w in setdiff(warnings, noted); push!(noted, w); log_warning(w); end
     try
+        write_used()             # "started" from the first moment on: src/runners.jl --skip-crashed looks for it
         # T29/I21: the recorder files by content (ffprobe), any accepted format; non-WAV files are decoded below
         rig = cal === nothing ? nothing : cal.rig
         vidlist, audlist, errors = _rs21_session_files_2(folder, rig)
-        isempty(errors) || push!(warnings, "left out: " * join(("$name ($(errors[name]))" for name in sort!(collect(keys(errors)))), "; "))
+        names = sort!(collect(keys(errors)))
+        foreach(name -> log_error("reading the files", errors[name]; file=name, skipped="this file"), names)
+        isempty(errors) || note!("left out: " * join(("$name ($(errors[name]))" for name in names), "; "))
         record["n_videos"] = length(vidlist); record["n_audio"] = length(audlist)
         if state !== nothing
             check = _rs21_check_folder(state, vidlist, audlist)
@@ -1279,7 +1288,7 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
             rig_path = joinpath(results_dir, "rig.json"); _clicker_call(:write_json, rig_path, rig)
             record["rig_sha256"] = _clicker_call(:sha256_file, rig_path)
         end
-        foreach(w -> @warn(w), warnings)
+        say_warnings()
         write_used()
 
         unsynced = Dict{String,String}()
@@ -1287,7 +1296,9 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
             warnings, left_out=unsynced)
         if !isempty(unsynced)
             merge!(errors, unsynced)
-            push!(warnings, "left out, no sync: " * join(sort!(collect(keys(unsynced))), ", ") * " (reasons in file_errors)")
+            names = sort!(collect(keys(unsynced)))
+            foreach(name -> log_error("lining up sound and video", unsynced[name]; file=name, skipped="this sound file and its video"), names)
+            note!("left out, no sync: " * join(names, ", ") * " (reasons in file_errors)")
             record["n_videos"] = length(vidlist); record["n_audio"] = length(audlist)
         end
         lag, lag_record = _mt2_video_lag_2(cal === nothing ? nothing : cal.profile, rig, video_lag_s, warnings)   # T29 v4
@@ -1312,7 +1323,7 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         margin = isnothing(memory_margin_gb) ? default_memory_margin_bytes() : round(Int, memory_margin_gb * 2^30)
         blocks = [_mt2_chunk_for(audwork[i], durations[i], chunk_s, margin) for i in eachindex(audlist)]
         record["block_s"] = blocks; record["block_overlap_s"] = any(!isnothing, blocks) ? chunk_overlap_s : nothing
-        any(!isnothing, blocks) && push!(warnings, "long recorder files were processed in blocks: the click threshold is the whole file's, " *
+        any(!isnothing, blocks) && note!("long recorder files were processed in blocks: the click threshold is the whole file's, " *
             "the clicks are those of a whole-file run (chunk_s=nothing); the tonal noise level and the background of snr_db are each block's own, so the tonal sounds differ from it")
         # 2026-12-10: dot colour bands: the runner keywords for this run, else the globals (config.jl, setters)
         bands = something(rgb_bands_kw, rgb_bands)
@@ -1325,19 +1336,22 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
             "problems" => vcat(last(check_rgb_bands(bands, fs1; clip_len=100, kind="clicks")),
                                last(check_rgb_bands(bands_tonal, fs1; kind="whistles"))))
         colour = (; rgb_bands=bands, rgb_bands_tonal=bands_tonal)
+        stopped = nothing             # Ctrl-C, or the drive is gone: run_memory_adaptive would swallow it and start the next file
         process_one(i) = try
-            results[i] = blocks[i] === nothing ?
-                process_detections_multitdoa_2(audwork[i], vidlist[1]; res_dir=results_dir, methods, closure_max, flag_shape, colour...) :
-                _mt2_process_chunked(audwork[i], vidlist[1]; res_dir=results_dir, chunk_s=blocks[i], overlap_s=chunk_overlap_s,
-                    methods, closure_max, flag_shape, colour...)
+            stopped === nothing && (results[i] = attempt("finding clicks and tones"; file=audlist[i], skipped="this sound file",
+                    failed=reason -> errors[basename(audlist[i])] = reason) do
+                blocks[i] === nothing ?
+                    process_detections_multitdoa_2(audwork[i], vidlist[1]; res_dir=results_dir, methods, closure_max, flag_shape, colour...) :
+                    _mt2_process_chunked(audwork[i], vidlist[1]; res_dir=results_dir, chunk_s=blocks[i], overlap_s=chunk_overlap_s,
+                        methods, closure_max, flag_shape, colour...)
+            end)
         catch err
-            @error "process_detections_multitdoa_2 failed for $(audlist[i])" exception=(err, catch_backtrace())
-            errors[basename(audlist[i])] = first(sprint(showerror, err), 2000)
-            results[i] = nothing
+            stopped = err
         end
         run_memory_adaptive(process_one, length(audlist); weights=[blocks[i] === nothing ? durations[i] : blocks[i] for i in eachindex(durations)],
             max_parallel=any(!isnothing, blocks) ? 1 : max_parallel_files,   # a block run sets a global click threshold
             adaptive=adaptive_memory, margin_bytes=margin, safety=memory_safety)
+        stopped === nothing || throw(stopped)
         isempty(errors) || (record["file_errors"] = errors)
         # the click-train step reads the audio again: decoded files stay until it has run
         want_ct || (isdir(decoded_dir) && rm(decoded_dir; recursive=true, force=true))
@@ -1352,17 +1366,14 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         _mt2_audacity(results_dir, results, audlist, starts)
         clicktrain_failed = false
         if want_ct    # 2026-12-11: optional click features and click trains; a failure here keeps the other results
-            try
+            attempt(ct.click_trains ? "finding the click trains" : "making the click feature table"; skipped=ct.click_trains ? "the click trains" :
+                    "the click feature table", failed=reason -> (clicktrain_failed = true; record["click_trains_error"] = reason)) do
                 record["click_trains"] = clicktrains_for_results_2(results_dir, audwork, starts; click_trains=ct.click_trains,
                     preset=ct.clicktrain_preset, params=ct.clicktrain_params, features_kw=ct.click_features_kw,
                     python=ct.clicktrain_python)
                 record["click_trains"]["recorder_files"] = basename.(audlist)
-            catch err
-                @error "click features / click trains failed" exception=(err, catch_backtrace())
-                clicktrain_failed = true
-                record["click_trains_error"] = first(sprint(showerror, err), 2000)
-                push!(warnings, "the click features or click trains could not be made (click_trains_error); the other results are complete")
             end
+            clicktrain_failed && note!("the click features or click trains could not be made (click_trains_error); the other results are complete")
             isdir(decoded_dir) && rm(decoded_dir; recursive=true, force=true)
             write_used()
         end
@@ -1372,28 +1383,29 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         record["audacity_video"] = _mt2_audacity_video_2(results_dir, sync_model, fps, pts, total_frames)
         render_failed = false
         if render     # 2026-12-09: _mt2_render_2 (sound placed like the CSV frames); a failure here keeps the CSV results
-            try
+            attempt("making the video with the detections drawn on it"; skipped="the rendered video",
+                    failed=reason -> (render_failed = true; record["rendered_video"] = nothing; record["render_error"] = reason)) do
                 r = _mt2_render_2(results_dir, vidlist, audlist, starts, durations, sync_model, pts, rows_by_method, render_method;
                     overlay_radius, warnings)
                 record["rendered_video"] = r["final_video"]; record["render"] = r
-            catch err
-                @error "render failed" exception=(err, catch_backtrace())
-                render_failed = true
-                record["rendered_video"] = nothing; record["render_error"] = first(sprint(showerror, err), 2000)
-                push!(warnings, "the rendered video could not be made (render_error); the CSV results are complete")
             end
+            render_failed && note!("the rendered video could not be made (render_error); the CSV results are complete")
         end
         record["status"] = isempty(errors) && !render_failed && !clicktrain_failed ? "completed" : "completed_with_errors"
         record["peak_rss_gb"] = round(peak_rss_bytes() / 2^30; digits=2)
         record["finished_utc"] = string(_clicker_call(:_v2_now_utc)); record["elapsed_s"] = time() - T0
         write_used()
         show(stdout, MIME("text/plain"), summary); println()
-        foreach(w -> @info("Warning recorded in calibration_used.json: $w"), warnings)
+        say_warnings()
         return (; results, res_dir2=results_dir, summary, calibration_used=record, sync_model, vidlist, audlist)
     catch err
         record["status"] = "failed"; record["error"] = first(sprint(showerror, err), 2000)
         record["finished_utc"] = string(_clicker_call(:_v2_now_utc)); record["elapsed_s"] = time() - T0
-        write_used()
+        try
+            write_used()
+        catch                 # the results drive may be gone; `err` is what matters
+        end
+        say_warnings()
         rethrow()
     end
 end
@@ -1445,11 +1457,9 @@ function _mt2_write(res_dir2, results, audlist, before, methods, detection_types
             out_path=joinpath(res_dir2, "detection_pixels_valid.csv"), status_path=joinpath(res_dir2, "detection_pixels_status.csv"),
             imsize=imsize, kinds=kinds)
         record["status_counts"] = valid.counts
-        try
+        attempt("drawing the summary plot"; skipped="the summary plot", failed=reason -> record["summary_plot_error"] = reason) do
             _clicker_call(:validity_summary_2, joinpath(res_dir2, "detection_pixels_status.csv"); fps=fps,
                 title="$(something(get(record, "rig_id", nothing), "uncalibrated")) $(basename(res_dir2))")
-        catch err
-            push!(warnings, "validity summary not written: " * first(sprint(showerror, err), 300))
         end
     end
 
@@ -1508,7 +1518,7 @@ function _mt2_write(res_dir2, results, audlist, before, methods, detection_types
     end
     CSV.write(joinpath(res_dir2, "multitdoa_summary.csv"), summary)
     record["rows_outside_filmed_time"] = not_filmed
-    not_filmed > 0 && @warn "$not_filmed rows of detection_pixels.csv are from times the camera was not filming (the recorder ran longer); " *
+    not_filmed > 0 && @info "$not_filmed rows of detection_pixels.csv are from times the camera was not filming (the recorder ran longer); " *
         "they carry the nearest frame number, no pixel in the drawable CSVs, and in_video=false in the status files"
     return summary, rows_by_method
 end

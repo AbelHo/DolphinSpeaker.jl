@@ -33,8 +33,11 @@ Options:
   --skip-list=FILE  Names of folders and files to leave out (default: config/skip_recordings.txt).
   -h, --help        Show this help.
 
-Exit status: 0 = every recording is ok or check, or there is only one rig; 1 = at least one failed; 2 = wrong arguments
-or nothing to line up.
+A recording that could not be lined up is written to error.md in the results folder, one that should be checked to
+warning.md. Neither file is made when there is nothing to say.
+
+Exit status: 0 = every recording is ok or check, or there is only one rig; 1 = at least one failed (error.md); 2 = wrong
+arguments or nothing to line up.
 """
 
 # ---- settings, chosen on known sessions and then confirmed on others: do not tune them on one session
@@ -1093,7 +1096,7 @@ function listen_or_error(take, sound, slots, cache)
         return result
     catch err
         err isa InterruptException && rethrow()
-        @error "Failed: $(take.files[1])" exception=(err, catch_backtrace())
+        @error "Failed: $(take.files[1])" exception=(err, catch_backtrace()) _group=:problem_log          # the caller logs it
         return plain_error(err)
     end
 end
@@ -1173,17 +1176,34 @@ function sync_main(args)
 
     Threads.nthreads() == 1 && Sys.CPU_THREADS > 1 && println("\nThis runs on one core. Start Julia with --threads=auto to use all of them.")
     println(); flush(stdout)                                               # in a log file the plan stands before the rest
-    ClickerCalibration.CALIBRATION_ERROR_LOG[] = joinpath(output, "error.log")
+    ClickerCalibration.FAILURE_HOOK[] = note_handled
     try
-        return "failed" in sync_takes(takes, input, output, left_out) ? 1 : 0
+        mkpath(output)
     catch err
-        err isa ArgumentError || rethrow()
-        println(stderr, "Error: ", err.msg)
+        println(stderr, "Error: the results folder cannot be made: ", plain_error(err))
         return 2
+    end
+    return with_problem_log(output; command="src/sync_rigs.jl " * join(Base.shell_escape.(args), ' ')) do
+        nothing_readable = false
+        try
+            attempt("lining up the rigs"; session=input, skipped="session_sync.csv", needs=[input, output]) do
+                try
+                    sync_takes(takes, input, output, left_out)
+                catch err
+                    nothing_readable = err isa ArgumentError
+                    rethrow()
+                end
+            end
+        catch err
+            err isa DriveGone || rethrow()                                 # it is in error.md already
+        end
+        print_problems(stdout)
+        return nothing_readable ? 2 : isempty(PROBLEMS.errors) ? 0 : 1
     end
 end
 
-"""Line up `takes` (from at least two rigs), write the two files to `output`, print the table and return the verdicts."""
+"""Line up `takes` (from at least two rigs), write the two files to `output`, print the table and return the verdicts.
+What is not ok goes to error.md or warning.md (problem_log.jl)."""
 function sync_takes(takes, session, output, left_out)
     threads = FFTW.get_num_threads()
     result = try
@@ -1200,7 +1220,13 @@ function sync_takes(takes, session, output, left_out)
     for (rig, number, file, _, _, start, drift, _, verdict, _, _, evidence) in (row for rec in result.rows for row in file_rows(rec...))
         println(rpad(rig, 5), rpad(number, 4), rpad(file, 32), lpad(start, 12), lpad(drift, 9), "  ", rpad(verdict, 8), strip(evidence, '"'))
     end
-    foreach(warning -> println("\nWarning: ", warning), result.warnings)
+    foreach(warning -> log_warning(warning; session), result.warnings)
+    for (take, _, placed) in result.rows
+        placed.verdict == "failed" && log_error("lining up a recording", placed.evidence; session, file=take.files[1],
+            skipped="where this recording lies on the common clock")
+        placed.verdict == "check" && log_warning("Not sure where this recording lies on the common clock, please check: $(placed.evidence)";
+            session, file=take.files[1])
+    end
     println("\nWritten: ", joinpath(output, "session_sync.csv"))
     return [p.verdict for (_, _, p) in result.rows]
 end

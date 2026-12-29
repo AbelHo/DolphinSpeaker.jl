@@ -251,6 +251,10 @@ quietly(f) = redirect_stdout(f, devnull)
         @test info["reference"] == Dict("rig" => "A", "recording" => 1, "rig_folder" => "New_device/A") && endswith(info["created_utc"], "Z")
         @test isempty(info["left_out"]) && isempty(info["warnings"])
 
+        problems = read(joinpath(results, "error.md"), String); doubts = read(joinpath(results, "warning.md"), String)
+        @test count("### ", problems) == 2 && occursin("damaged.flac holds no sound", problems) && occursin("other.flac", problems)
+        @test count("### ", doubts) == 1 && occursin("NO sound match", doubts) && occursin(old_name(143) * "flac", doubts)
+
         # the cache: used for the same files, not for changed ones; damaging it changes nothing
         files = readdir(joinpath(results, "sync_rigs_cache"); join=true); stamps = mtime.(files)
         changed = joinpath(old, "other.flac"); run(`touch -d 2020-01-01 $changed`); write(files[1], "damaged")

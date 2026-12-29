@@ -187,6 +187,9 @@ end
 
 const RS21_NAME_TIME_RE_2 = r"(?<!\d)((?:19|20)\d{2})[-_]?(\d{2})[-_]?(\d{2})[_ T-](\d{2})[.:_-]?(\d{2})[.:_-]?(\d{2})(?!\d)"
 
+# always so for the old device, so the runner does not count it as a warning
+const RS21_DATE_FROM_NAME_2 = "the recording date comes from the file name (no creation_time tag)"
+
 """
 The recording date and, when it is not the creation_time tag, a warning (T29 phase 2): the tag, else the date-time in
 the file name (e.g. 20251006_14.27.56_log.mkv; the driver's discovery reads it the same way), else the file time.
@@ -197,7 +200,7 @@ function _rs21_date_2(ident, video)
     m = match(RS21_NAME_TIME_RE_2, basename(string(video)))
     if m !== nothing
         d = tryparse(Dates.Date, "$(m.captures[1])-$(m.captures[2])-$(m.captures[3])")
-        d === nothing || return d, "the recording date comes from the file name (no creation_time tag)"
+        d === nothing || return d, RS21_DATE_FROM_NAME_2
     end
     return _clicker_call(:_v2_recording_date, video; creation_time=nothing),
         "the recording date comes from the file time (no creation_time tag); it may not be the recording date"
@@ -528,7 +531,8 @@ function _rs21_set(rigsrc, calibration_path, recording, c_m_s, setting_id, force
                   (calibration_path === :auto ? "chosen automatically" * (recording === nothing ? "" : " for $(abspath(String(recording)))") :
                    startswith(chosen_how, "set_rig_calibration!(setting=") ? "the newest installed one for this setting" : "the file you gave") *
                   (chosen_how == _RS21_PER_FOLDER ? " (for this folder only)." : ". Active until clear_rig_calibration!() or another set_device__ call."))
-        foreach(w -> @warn("Rig calibration: $w"), choice.warnings)
+        # chosen for one folder: the runner warns about it itself (they are in `info`)
+        chosen_how == _RS21_PER_FOLDER || foreach(w -> @warn("Rig calibration: $w"), choice.warnings)
     end
     return state
 end
