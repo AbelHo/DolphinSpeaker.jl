@@ -2,6 +2,8 @@
 
 State: 29 December 2026, 08:55. The report is [vit_trial.ipynb](vit_trial.ipynb) (text and code, in git) and `vit_trial_real.ipynb` (the same with results, real pictures and sounds, ignored by git). Everything is committed up to `f402946` and this file, nothing is pushed.
 
+**How every run was made: [REPRODUCE.md](REPRODUCE.md).** Mention it in section 18 of the notebook. As a last test run `uv run run.py --again` once (four hours), if the owner agrees.
+
 ## What is running
 
 The service `vit-repeats` (`systemctl --user status vit-repeats`) teaches what is missing and then runs `evaluate.py`:
@@ -12,7 +14,7 @@ If it has died: `uv run run.py` goes on where it stopped (finished networks are 
 
 ## What is left to do
 
-1. Check `artifacts/tune_repeats.log` (`exit 0`) and `artifacts/evaluate.log`. `.venv/bin/python artifacts/builder/show.py` prints the numbers for swapped water.
+1. Check `artifacts/tune_repeats.log` (`exit 0`) and `artifacts/evaluate.log`. `.venv/bin/python extra/show.py` prints the numbers for swapped water.
 2. `.venv/bin/python figures.py` draws the figures again.
 3. Put the new results into the text of `vit_trial.ipynb`. **Edit that notebook directly** (with nbformat, no output in it). `artifacts/builder/` holds the scripts that first made it, their paths point to a temporary folder. Places that say "still running" or depend on it:
    - the top: the line in italics, and "84 and 81%", "five recordings", if the repetitions change that
@@ -47,7 +49,7 @@ The lead of ViT-S for the whistles goes from -5 to +30 points (five recordings).
 
 - **The large ViT gives only invalid numbers in float16.** bfloat16 works, `embed.py` stops otherwise.
 - **One job at a time on the graphics card.** Two at once ran out of memory once, and make `evaluate.py` four times slower.
-- `evaluate.py` takes a quarter of an hour, nearly all of it for the trees and the regressions. `artifacts/builder/quick.py` takes the unchanged scores from `artifacts/scores.npz` and needs half a minute. It is only for a first look: the official numbers come from `evaluate.py`.
+- `evaluate.py` takes a quarter of an hour, nearly all of it for the trees and the regressions. `extra/quick_evaluate.py` takes the unchanged scores from `artifacts/scores.npz` and needs half a minute. It is only for a first look: the official numbers come from `evaluate.py`.
 - For the networks that were taught, the last stage counts, not the best of three (changed on the way, see 2d).
 - **Pictures, sounds and tables made from recordings do not go into git.** `results/views.png` shows artificial sounds.
 - No names of people in documents. Outside facts need their source, see the end of the notebook.
