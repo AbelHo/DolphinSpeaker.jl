@@ -9,6 +9,23 @@ julia --project=. --threads=auto src/runners.jl "<session or parent folder>" "<r
 ```
 
 Start with `--dry-run`: it lists what would run, where the results go and what is left out. `--help` lists all options.
+Run it in the repository's folder. `--threads=auto` uses all cores.
+
+**On Windows** the command is the same in PowerShell and in cmd; put paths in double quotes, without a `\` at the end:
+
+```powershell
+julia --project=. --threads=auto src/runners.jl "D:\data\04. 23_12_2026" "D:\results\23_12"
+```
+
+Needed once: Julia 1.12 and ffmpeg.
+
+| | Linux | Mac | Windows (PowerShell) |
+|---|---|---|---|
+| Julia | `curl -fsSL https://install.julialang.org \| sh` | the same | `winget install julia -s msstore` |
+| ffmpeg | `sudo apt install ffmpeg` | `brew install ffmpeg` | `winget install ffmpeg` |
+| the Julia packages | `julia --project=. -e 'using Pkg; Pkg.instantiate()'` | the same | `julia --project=. -e "using Pkg; Pkg.instantiate()"` |
+
+The Windows commands and the Windows parts of the code have not been tried on a Windows computer yet.
 
 | Option | Effect |
 |---|---|
@@ -18,6 +35,8 @@ Start with `--dry-run`: it lists what would run, where the results go and what i
 | `--methods=M1,M2` | only these methods, e.g. `Impulse1_minmax,Impulse6_srpPhat` |
 | `--chunk-s=600` | block length for long sound files, in seconds; `Inf` = no blocks (below) |
 | `--skip-done` | skip the recordings that are already finished, e.g. to resume a stopped batch (below) |
+| `--redo-errors` | the same, but recordings that finished with a part missing run again |
+| `--skip-crashed` | the same as `--skip-done`, and skip recordings in which the last run broke off (below) |
 | `--force-calibration` | use the nearest calibration when none is valid for the recording date |
 | `--render` | also make the video with the detections drawn on it |
 | `--sync-refit` | fit the video/sound sync again |
@@ -31,6 +50,52 @@ include("src/runners.jl")
 load_pipeline()
 run_recordings(plan_runs(input, output)...; render=true, sync_rigs=true)
 ```
+
+## When something goes wrong: error.md and warning.md
+
+What fails is skipped and written down, and the rest goes on. At the end the runner lists what was skipped. Two files in
+the results folder hold the details. **Neither is made when there is nothing to say.**
+
+| File | Means | Examples |
+|---|---|---|
+| `error.md` | something is **missing** from the results | a recording without a valid calibration, a damaged sound file, a folder that cannot be read, a video that could not be drawn |
+| `warning.md` | the results are complete, but **worth a look** | a device folder without sound, a provisional calibration, an uncertain place on the common clock |
+
+- Each error says what was skipped, the reason, the step, the file, the recording and the time. *Technical details* are folded in below it.
+- The same warning for several recordings is listed once, with the recordings.
+- Every run adds a part with its date and command; the newest is at the end. Delete the files whenever you like.
+- The exit status is 0 when nothing is missing, 1 when there is an error, and 2 when nothing could run.
+
+What is skipped:
+
+| Fails | Skipped |
+|---|---|
+| finding clicks and tones in a sound file | this sound file; the others of the recording are analysed (status `completed_with_errors`) |
+| the summary plot, `--render`, `--click-features`, `--click-trains` | only that |
+| `--sync-rigs` for a session | `session_sync.csv` of that session |
+| anything else in a recording | the recording |
+| reading a folder while searching for recordings | the folder and everything below it |
+
+**A drive that disappears.** When the data or the results folder cannot be read any more, the runner looks again after
+10 s, 20 s, 40 s and so on. When the drive is back, the recording starts again from the beginning. After one hour the run ends.
+
+**Results of an earlier run** in the same place are replaced; the runner never asks.
+
+## If Julia itself dies
+
+Rare: the computer has no memory left, or Julia crashes. Then nothing can be logged, and the recordings after it do not
+run. For a long batch there is a helper that starts the runner again:
+
+```
+julia scripts/run_batch.jl "<session or parent folder>" "<results folder>" [options]
+```
+
+It takes the same options and always works with `--skip-done`. After Julia died it goes on without the recording in which
+that happened, at most 5 times. Everything on the screen is also kept in the results folder: `run_1.log`, `run_2.log`, ...
+You do not need it for normal runs: ordinary errors are skipped anyway.
+
+To find the cause: `error.md` names the recording, and the end of `run_1.log` shows the last step. `signal 9` usually means
+that no memory was left: close other programs, or use a smaller `--chunk-s`. Then run the recording again with `--skip-done`.
 
 ## Which folders are processed
 
@@ -54,7 +119,7 @@ test can still be run by giving its own folder as input.
 | `--mirror` (`Coop`) | `<results>/TT-shape/7males/04. 23_12_2026/Acoustics/Old_device` |
 
 Give each single session its own results folder: two sessions written to the same one overwrite each other.
-`error.log` in the results folder has the technical errors. `calibration_used.json` in each device folder records the
+`calibration_used.json` in each device folder records the
 calibration, the sync, the warnings and, under `file_errors`, the files that were not analysed and why.
 
 ## Lining up the rigs of a session
@@ -64,8 +129,8 @@ Julia; off by default). It writes `session_sync.csv` next to the rigs' result fo
 
 - With several sessions, each one is finished completely before the next starts: its rigs, then lining them up.
 - It needs only the sound, not the results of the rigs. So it also runs when a rig failed, and includes the rigs left out by `--only` or `--skip-done`.
-- Sessions with one rig are passed over. If lining up fails, the error goes to `error.log`, the next session starts, and the exit status is 1.
-  Recordings that could not be placed are `failed` in the table; that is a warning, not an error.
+- Sessions with one rig are passed over. If lining up fails, the next session starts.
+- Recordings that are `failed` in the table are also in `error.md`, those to `check` in `warning.md`.
 - With `--skip-done`, a session with nothing left to run is lined up only if it has no `session_sync.csv` yet.
 
 For one session, without the detections:
@@ -94,9 +159,9 @@ wins over the file. The plan (`--dry-run`) shows the value in use.
 
 Give the same command again with `--skip-done`; `--dry-run --skip-done` lists what would be skipped and why the rest
 runs. A recording counts as finished when `calibration_used.json` in its results folder says `completed` or
-`completed_with_errors`. It runs again when:
+`completed_with_errors` (a part is missing; `--redo-errors` runs these again). It runs again when:
 
-- the last run was interrupted (`started`) or `failed`, or the file is missing or unreadable;
+- the last run was interrupted (`started`; `--skip-crashed` skips these) or `failed`, or the file is missing or unreadable;
 - the finished run lacks something asked for now: a method in `--methods` (default all), `--render`, `--click-features`
   or `--click-trains` (also when that step failed);
 - the results there are of another recording (the last five folder names differ, so another mount point is fine). They
@@ -118,8 +183,7 @@ after one of these changed (e.g. with `--sync-refit`), run without `--skip-done`
 - **Before 2023-10-06 no calibration is valid.** Those recordings fail unless `--force-calibration` is given; the directions
   can then be wrong, and the results record that it was forced.
 
-**No sound for a device.** A device folder with videos but no recorder files is not analysed: the runner shows a warning,
-writes it to `error.log` in the results folder and goes on with the other recordings. This does not count as a failure.
+**No sound for a device.** A device folder with videos but no recorder files is not analysed. That is only a warning.
 
 GoPro recorder files follow each other without a gap, so there a damaged file between two good ones stops that recording:
 leaving it out would put all later sound on the wrong video frames.
@@ -127,6 +191,5 @@ leaving it out would put all later sound on the wrong video frames.
 ## Tests
 
 ```
-julia --project=. --startup-file=no test/test_recording_folders.jl
-julia --project=. --startup-file=no test/calibrate_rig/runtime/test_mat_recordings.jl
+julia --project=. test/runtests.jl problem_log recording_folders run_batch mat_recordings
 ```

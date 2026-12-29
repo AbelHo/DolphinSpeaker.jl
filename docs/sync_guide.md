@@ -213,7 +213,7 @@ Tab-separated `start, end, label`, without a header. Clicks have start = end.
 - `detection_pixels.csv`, `detection_pixels_valid.csv`, `detection_pixels_status.csv`: method 1 only, older format.
 - `validity_summary.csv`: share of usable directions per 10 s.
 - `combined__..._overlaid.mkv_DYnormalized-audio.mp4` (`--render`): one finished video with dots and recorder sound, already in sync.
-- `error.log` (next to the device folders): technical errors.
+- `error.md`, `warning.md` (next to the device folders, only when there is something to say): what is missing and why, and what is worth a look ([session_runner.md](session_runner.md)).
 
 ## 7. Building the viewer
 
