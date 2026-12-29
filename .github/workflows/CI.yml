@@ -1,10 +1,10 @@
 name: CI
-# Run on master, tags, or any pull request
+# Run on dev2 (the main branch), tags, or any pull request
 on:
   schedule:
     - cron: '0 2 * * *'  # Daily at 2 AM UTC (8 PM CST)
   push:
-    branches: [master]
+    branches: [dev2]
     tags: ["*"]
   pull_request:
 concurrency:
@@ -65,6 +65,7 @@ jobs:
 
   docs:
     name: Documentation
+    if: false        # builds the pages of PkgTemplates, which this repository was started from; it can only fail here
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
