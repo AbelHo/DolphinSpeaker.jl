@@ -64,6 +64,7 @@ Known rigs: **A** and **B** (GoPro with a 3-hydrophone recorder) and the **old d
 | [notebooks/](notebooks) | worked examples about clocks and sync |
 | [reviews/](reviews) | plans, reviews and hand-offs of the development |
 | [test/](test/README.md) | the tests |
+| [.agents/skills/](.agents/skills) | instructions for AI agents: [run the analysis](.agents/skills/run-dolphin-analysis/SKILL.md) |
 
 ## Documents
 
