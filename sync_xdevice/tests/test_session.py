@@ -171,5 +171,19 @@ def test_one_rig(solved, tmp_path):
         sync_session(only, str(tmp_path))
 
 
+def test_nothing_old_is_left_when_it_fails(tmp_path):
+    root, out = tmp_path / "session", tmp_path / "out"
+    out.mkdir()
+    tables = [out / "session_sync.csv", out / "session_sync.json"]
+    for rig in "AB":
+        (root / rig).mkdir(parents=True)
+        (root / rig / "261216_001_0001.WAV").write_text("not a recording")
+        touch(root / rig / "GH01.MP4")
+    for path in tables:
+        path.write_text("of an earlier run")
+    assert cli.main([str(root), str(out), "--dry-run"]) == 0 and all(p.exists() for p in tables)
+    assert cli.main([str(root), str(out)]) == 2 and not any(p.exists() for p in tables)
+
+
 def test_version():
     assert sync_xdevice.__version__

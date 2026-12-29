@@ -50,6 +50,7 @@ def sync_session(session, results, skip_list=None, say=lambda text: None):
     found = plan(session, results, skip_list)
     session, results = os.path.realpath(session), os.path.realpath(results)
     _need_two_rigs(found.recordings)
+    _table.remove_earlier(results)
     measured = measure_all(found.recordings, os.path.join(results, CACHE), say)
     warnings, usable = [], []
     for i, recording in enumerate(found.recordings):

@@ -58,6 +58,14 @@ def info(table, session, left_out, warnings, version):
                 verdict=worst(table), left_out=[dict(path=p, reason=r) for p, r in left_out], warnings=list(warnings))
 
 
+def remove_earlier(folder):
+    """Before lining up again: when that fails now, nothing old is taken for new."""
+    for name in ("session_sync.csv", "session_sync.json"):
+        path = os.path.join(folder, name)
+        if os.path.isfile(path):
+            os.remove(path)
+
+
 def write(folder, table, facts):
     os.makedirs(folder, exist_ok=True)
     _replace(os.path.join(folder, "session_sync.csv"), csv_text(table))
