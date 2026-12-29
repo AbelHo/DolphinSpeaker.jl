@@ -1,4 +1,4 @@
-"""Networks taught end to end with our sounds.    uv run tune.py            # an hour and a half on a graphics card. Writes artifacts/tuned_*.npz. What is there is kept
+"""Networks taught end to end with our sounds.    uv run tune.py            # three hours on a graphics card. Writes artifacts/tuned_*.npz. What is there is kept
                                                 uv run tune.py --again    # everything anew
 
 The vision transformers DINOv3 S and Bird-MAE (B), and for comparison the convolutional DINOv3 ConvNeXt (C). See embed.py.
@@ -31,8 +31,8 @@ PARTS = 2                                                            # in which 
 RATE, NEW, SLOWER, DECAY = 5e-5, 1e-3, 0.8, 0.05                     # learning rates of the ViT and of the last layer, how much slower each deeper layer learns, weight decay
 TIME, PITCH, MIXED = 24, 8, 0.6                                      # points by which a batch is moved at most, share of the crops with a second background
 HARMONICS = (0.5, 1, 2, 3)                                            # times the pitch of a line: what is taken with it if the water is swapped
-JOBS = (("S", "mixed"), ("C", "mixed"), ("B", "mixed"), ("S", "swapped"), ("B", "swapped"))
-file = lambda size, way: ARTIFACTS / f"tuned_{size}_{way}.npz"
+JOBS = (("S", "mixed", 1), ("C", "mixed", 1), ("B", "mixed", 1), ("S", "swapped", 1), ("B", "swapped", 1), ("C", "swapped", 1), ("S", "swapped", 2), ("S", "swapped", 3))      # network, way, draw: the same once more with other random numbers
+file = lambda size, way, draw=1: ARTIFACTS / f"tuned_{size}_{way}{f'_{draw}' if draw > 1 else ''}.npz"
 SPEED = "slowed down"                                                 # of the sounds for Bird-MAE, see bird.py
 
 
@@ -76,10 +76,11 @@ def judge(net, rows, crops, water=None):
     return np.concatenate(out)
 
 
-def teach(size, way, fold, rows, crops, kind, folds_of, t):
+def teach(size, way, draw, fold, rows, crops, kind, folds_of, t):
     """(scores at every stage, scores in neutral water, loss of every step) of the model that never hears this group."""
-    torch.manual_seed(fold)
-    rng, net = np.random.default_rng(fold), Judge(size).cuda().train()
+    seed = fold + 10 * (draw - 1)
+    torch.manual_seed(seed)
+    rng, net = np.random.default_rng(seed), Judge(size).cuda().train()
     may = (folds_of >= 0) & (folds_of != fold)
     by, others = [np.flatnonzero(may & (kind == k)) for k in range(len(KINDS))], np.flatnonzero(may & (kind == -1))
     learn = torch.optim.AdamW(net.rates(), weight_decay=DECAY)
@@ -111,24 +112,24 @@ def teach(size, way, fold, rows, crops, kind, folds_of, t):
         if step + 1 in STAGES:
             said.append(judge(net, rows, crops))
         if step % 250 == 0:
-            print(f"  {size}, {way}, model {fold + 1} of 4, step {step} of {STEPS}, loss {loss:.2f}, {time.time() - t:.0f} s", flush=True)
+            print(f"  {size}, {way}, draw {draw}, model {fold + 1} of 4, step {step} of {STEPS}, loss {loss:.2f}, {time.time() - t:.0f} s", flush=True)
     return np.stack(said), judge(net, rows, crops, others) if way == "swapped" else np.zeros(0), np.array(losses, np.float32)
 
 
 def main():
     (rows, crops), t = data(), time.time()
     crops, kind = torch.as_tensor(np.array(crops)), np.array([next((k for k, name in enumerate(KINDS) if name in r["roles"]), -1 if "background" in r["roles"] else -2) for r in rows])
-    for size, way in JOBS:
-        if file(size, way).exists() and "--again" not in sys.argv:
-            print(f"{size}, {way}: is there already")
+    for size, way, draw in JOBS:
+        if file(size, way, draw).exists() and "--again" not in sys.argv:
+            print(f"{size}, {way}, draw {draw}: is there already")
             continue
         began, got = time.time(), []
         for fold in range(4):
-            got.append(teach(size, way, fold, rows, crops, kind, folds(rows), t))
+            got.append(teach(size, way, draw, fold, rows, crops, kind, folds(rows), t))
             torch.cuda.empty_cache()
         scores, neutral, loss = zip(*got)                            # scores: [stages, models, crops, classes], neutral: [models, crops, classes]
-        np.savez_compressed(file(size, way), scores=np.stack(scores, 1), neutral=np.stack(neutral), loss=np.stack(loss), stages=STAGES, minutes=(time.time() - began) / 60)
-        print(f"{size}, {way} done, {time.time() - t:.0f} s", flush=True)
+        np.savez_compressed(file(size, way, draw), scores=np.stack(scores, 1), neutral=np.stack(neutral), loss=np.stack(loss), stages=STAGES, minutes=(time.time() - began) / 60)
+        print(f"{size}, {way}, draw {draw} done, {time.time() - t:.0f} s", flush=True)
 
 
 if __name__ == "__main__":

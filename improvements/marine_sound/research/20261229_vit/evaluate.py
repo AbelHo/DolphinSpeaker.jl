@@ -3,8 +3,8 @@
 Every method is taught with the same sounds, and June only serves as an exam. The number for each question is the area under the ROC curve (AUC): the chance that a
 sound of the first kind gets a higher score than one of the second. 0.5 is guessing, 1 is perfect. Intervals are 95%, from drawing whole recordings again.
 
-The frozen networks are read by a logistic regression. Of their layers and three strengths the combination that does best IN THIS EXAM is taken, and of those that were
-taught end to end the best of three stages. That favours the networks. All tries are written down.
+The frozen networks are read by a logistic regression. Of their layers and three strengths the combination that does best IN THIS EXAM is taken, which favours them. Those
+that were taught end to end count as they are after the last step. All tries are written down.
 """
 import json
 import time
@@ -123,7 +123,7 @@ def straight(x, strength):
     return fit
 
 
-def tuned(size, way):
+def tuned(size, way, draw=1):
     """({steps of teaching: scores}, scores in neutral water) of a network that was taught end to end, from what it says of the kinds."""
     k = {name: n for n, name in enumerate(KINDS)}
 
@@ -131,7 +131,7 @@ def tuned(size, way):
         s = np.where((fold >= 0)[:, None], s[fold.clip(0), np.arange(len(rows))], s.mean(0))
         return {"irrawaddy": s[:, k["call"]] - s[:, k["irrawaddy"]], "species": s[:, k["humpback"]] - s[:, k["irrawaddy"]], "site": s[:, k["call"]] - s[:, k["unmarked"]],
                 "elsewhere": s[:, k["call"]] - np.logaddexp.reduce(s[:, [k["place"], k["irrawaddy"], k["humpback"]]], 1)}
-    with np.load(tuned_file(size, way)) as f:
+    with np.load(tuned_file(size, way, draw)) as f:
         return {f"{n} steps": answers(s) for n, s in zip(f["stages"], f["scores"].astype(float))}, answers(f["neutral"].astype(float)) if way == "swapped" else None
 
 
@@ -146,6 +146,14 @@ def together(a, b):
     """Both opinions, half and half."""
     even = lambda s: np.where(real, (s - s[real].mean()) / s[real].std(), 0)
     return {k: even(a[k]) + even(b[k]) for k in a if k in b}
+
+
+def removed(s, good, wrong, lost=0.1):
+    """Share of the wrong sounds in percent that go if the list is cut where this share of the good ones is lost. good, wrong: weight of each row."""
+    j = np.flatnonzero(good > 0)
+    j = j[np.argsort(s[j])]
+    border = s[j][np.searchsorted(np.cumsum(good[j]) / good[j].sum(), lost)]
+    return 100 * float(wrong[s < border].sum() / wrong.sum())
 
 
 def report(scores):
@@ -166,6 +174,9 @@ def report(scores):
         out[m]["in use"] = {"Irrawaddy whistles recognised if 2% of the dugong calls may be lost, %": 100 * float((a[irrawaddy] < limit).mean()),
                             "the same, only 19 August 2023, %": 100 * float((a[irrawaddy & (source == "Irrawaddy 2023-08-19")] < limit).mean()),
                             "sounds from places without dugongs taken for one if 95% of the calls are kept, %": 100 * float((s["elsewhere"][place] >= np.quantile(s["elsewhere"][call], 0.05)).mean())}
+        for month in ("April", "June"):
+            _, good, wrong = QUESTIONS[f"At the dugong site in {month}: real or wrong?"]
+            out[m]["in use"][f"wrong sounds of {month} that go if 10% of the real ones may be lost, %"] = removed(s["site"], good, wrong)
     return out
 
 
@@ -213,18 +224,19 @@ def second_opinion(scores):
         alone = look(scores[VERSION_4]["site"])
         for m, s in scores.items():
             if m != VERSION_4 and not m.startswith("ours and"):
-                v = look(together(scores[VERSION_4], s)["site"])
-                out.setdefault(m, {})[question] = dict(auc=v[0], lead=[v[0] - alone[0], *np.nanpercentile(v[1:] - alone[1:], (2.5, 97.5)).tolist()])
+                both = together(scores[VERSION_4], s)["site"]
+                v = look(both)
+                out.setdefault(m, {})[question] = dict(auc=v[0], removed=removed(both, first, second), lead=[v[0] - alone[0], *np.nanpercentile(v[1:] - alone[1:], (2.5, 97.5)).tolist()])
     return out
 
 
 def main():
     t, scores, tried, chosen = time.time(), {}, {}, {}
 
-    def take(name, tries):
-        """Of all tries the one with the best mean over the questions. All are written down."""
+    def take(name, tries, last=False):
+        """Of all tries the one with the best mean over the questions, or simply the last. All are written down."""
         every = {k: {q: auc(s[l], a, b) for q, (l, a, b) in QUESTIONS.items() if l in s} for k, s in tries.items()}
-        best = max(every, key=lambda k: np.mean(list(every[k].values())))
+        best = list(every)[-1] if last else max(every, key=lambda k: np.mean(list(every[k].values())))
         scores[name], tried[name], chosen[name] = tries[best], every, best
         print(f"{name}: {best}, {time.time() - t:.0f} s", flush=True)
 
@@ -239,11 +251,20 @@ def main():
                 z = torch.as_tensor(x[:, k], device="cuda").float()
                 tries |= {f"layer {layer}, strength {c:g}": held_out(straight(z, c)) for c in STRENGTHS}
             take(f"{NAMES[size]}, frozen, {view}", tries)
-    for size, way in JOBS:
-        stages, neutral = tuned(size, way)
-        take(f"{NAMES[size]}, taught end to end" if way == "mixed" else f"{NAMES[size]}, taught with swapped water", stages)
-        if neutral:
-            take(f"{NAMES[size]}, taught with swapped water, judged in neutral water", {"1000 steps": neutral})
+    draws = {}
+    for size, way, draw in JOBS:
+        if not tuned_file(size, way, draw).exists():
+            print(f"{size}, {way}, draw {draw} is missing")
+            continue
+        stages, neutral = tuned(size, way, draw)
+        name = f"{NAMES[size]}, taught end to end" if way == "mixed" else f"{NAMES[size]}, taught with swapped water"
+        take(name + (f", draw {draw}" if draw > 1 else ""), stages, last=True)
+        if draw == 1 and neutral:
+            take(f"{name}, judged in neutral water", {"1000 steps": neutral})
+        draws.setdefault(name, []).append(list(stages.values())[-1])
+    for name, some in draws.items():
+        if len(some) > 1:                                            # the opinions of all draws together
+            take(f"{name}, {len(some)} draws together", {"1000 steps": {k: np.mean([s[k] for s in some], 0) for k in some[0]}})
     for m in list(scores):
         if m.startswith(tuple(NAMES.values())):
             scores[f"ours and {m}"] = together(scores[OURS], scores[m])
@@ -268,7 +289,7 @@ def main():
         print(f"  {m:75}", *(f"{n:6.1f}" for n in v.values()))
     print("\na second opinion for version 4, April and June")
     for m, v in out["second_opinion"].items():
-        print(f"  {m:75}", *(f"{e['auc']:.3f} {e['lead'][0]:+.3f} ({e['lead'][1]:+.2f} to {e['lead'][2]:+.2f})  " for e in v.values()))
+        print(f"  {m:75}", *(f"{e['auc']:.3f} {e['lead'][0]:+.3f} ({e['lead'][1]:+.2f} to {e['lead'][2]:+.2f}) {e['removed']:3.0f}%  " for e in v.values()))
     print(f"{time.time() - t:.0f} s")
 
 

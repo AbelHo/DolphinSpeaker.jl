@@ -123,3 +123,28 @@ def compare(ours, other, lesson, first, second):
     for j in a:
         out.setdefault((a[j], b[j]), []).append(j)
     return out
+
+
+def fooled(method, kind, n=4, seed=0):
+    """Sounds that a method names rightly as they were recorded, and wrongly in the water of the other place: (rows, notes) with the two of each sound side by side. Also how many there are, of all that it had right.
+
+    kind: "call" or "irrawaddy". The border between the two names is where 2% of the dugong calls are lost.
+    """
+    rows, s = everything()[0], scores()[f"{method}|irrawaddy"]
+    border = np.quantile(s[[j for j, r in enumerate(rows) if "call" in r["roles"]]], 0.02)
+    dugong = lambda j: bool(s[j] >= border)
+    pairs = [(r["sound"], j) for j, r in enumerate(rows) if "moved into other water" in r["roles"] and kind in r["of"] and dugong(r["sound"]) == (kind == "call")]
+    wrong = [p for p in pairs if dugong(p[1]) != (kind == "call")]
+    some = [wrong[k] for k in np.random.default_rng(seed).permutation(len(wrong))[:n]]
+    js = [int(j) for p in some for j in p]
+    return js, [f"It says: {'dugong call' if dugong(j) else 'Irrawaddy whistle'}" for j in js], (len(wrong), len(pairs))
+
+
+def opinions(ours, other, lesson, month, n=4, seed=0):
+    """Judged sounds of the dugong site, sorted by who is right: {"both", "only " + ours, ...: (rows, how many)}"""
+    rows = everything()[0]
+    side = lambda v: [j for j, r in enumerate(rows) if "judged" in r["roles"] and r["source"] == month and r["verdict"] == v]
+    out, rng = {}, np.random.default_rng(seed)
+    for (a, b), js in sorted(compare(ours, other, lesson, side(1.0), side(0.0)).items(), reverse=True):
+        out["both right" if a and b else "only our tool right" if a else "only the ViT right" if b else "both wrong"] = [int(j) for j in rng.permutation(js)[:n]], len(js)
+    return out
