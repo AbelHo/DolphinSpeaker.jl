@@ -161,6 +161,7 @@ Julia; off by default). It writes `session_sync.csv` next to the rigs' result fo
 - It needs only the sound, not the results of the rigs. So it also runs when a rig failed, and includes the rigs left out by `--only` or `--skip-done`.
 - Sessions with one rig are passed over. If lining up fails, the next session starts.
 - Recordings that are `failed` in the table are also in `error.md`, those to `check` in `warning.md`.
+- The `session_sync.csv` of an earlier run is removed first. When lining up fails, there is none, and `error.md` says why.
 - With `--skip-done`, a session with nothing left to run is lined up only if it has no `session_sync.csv` yet.
 
 For one session, without the detections:

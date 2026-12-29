@@ -1149,6 +1149,9 @@ function write_sync(output, session, (; rows, reference, warnings), left_out)
     end
 end
 
+"""Remove the table of an earlier run before lining up again: when that fails now, nothing old is taken for new."""
+remove_earlier_sync(output) = foreach(name -> rm(joinpath(output, name); force=true), ("session_sync.csv", "session_sync.json"))
+
 function sync_main(args)
     any(in(("-h", "--help")), args) && (print(SYNC_USAGE); return 0)
     local takes, left_out, input, output, options
@@ -1192,6 +1195,7 @@ function sync_main(args)
             attempt("lining up the rigs"; session=input, skipped="session_sync.csv", needs=[input, output]) do
                 nothing_readable = false                                   # it may be the second try, after the drive came back
                 try
+                    remove_earlier_sync(output)
                     sync_takes(takes, input, output, left_out)
                 catch err
                     nothing_readable = err isa ArgumentError
@@ -1241,6 +1245,7 @@ end
 Line up the recordings (`folder => device`) of the session in `folder`; what the runner calls after each session.
 """
 function sync_session(folder, output, recordings, left_out=Pair{String,String}[])
+    remove_earlier_sync(output)
     takes = session_takes([Recording(path, device) for (path, device) in recordings], folder)
     length(unique(take.rig for take in takes)) < 2 && return nothing
     GC.gc()                                                                # the work is sized to the memory that is free

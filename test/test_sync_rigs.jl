@@ -287,7 +287,13 @@ quietly(f) = redirect_stdout(f, devnull)
         for path in ("New_device/A/261216_001_0001.WAV", "New_device/A/GH010001.MP4", "Old_device/20261214_15.33.43_log.flac", "Old_device/20261214_15.33.43_log.mkv")
             mkpath(dirname(joinpath(broken, path))); write(joinpath(broken, path), "not a recording")
         end
-        @test quietly(() -> wrong(broken, joinpath(root, "nothing"))) == 2 && !isfile(joinpath(root, "nothing", "session_sync.csv"))
+        nothing_there = mkdir(joinpath(root, "nothing")); tables = joinpath.(nothing_there, ["session_sync.csv", "session_sync.json"])
+        foreach(path -> write(path, "of an earlier run"), tables)
+        @test quietly(() -> wrong(broken, nothing_there, "--dry-run")) == 0 && all(isfile, tables)
+        @test quietly(() -> wrong(broken, nothing_there)) == 2 && !any(isfile, tables)
+        foreach(path -> write(path, "of an earlier run"), tables)                             # as the runner calls it
+        @test_throws ArgumentError quietly(() -> sync_session(broken, nothing_there, [joinpath(broken, "New_device/A") => :A, joinpath(broken, "Old_device") => :Old]))
+        @test !any(isfile, tables)
     end
 
     @testset "a drive that is gone is no damaged recording: attempt has to wait for it" begin

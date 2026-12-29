@@ -89,6 +89,7 @@ It found nothing that crashes, hangs or loops. Fixed:
 - A rerun first removes what the earlier run wrote (`_mt2_remove_earlier`), so that nothing old is taken for new when the new run
   has no sync, no tones or no click trains. `sync_affine.json` stays (it is used again), and so do click trains and the video
   when they are not asked for again.
+- The same for `session_sync.csv` (`remove_earlier_sync`).
 - A drive that goes away while the rigs are lined up, or during the sync, is waited for (`throw_if_drive_gone`) and no longer
   logged as damaged recordings. ffmpeg gives no error in that case, only less sound: checked after reading too.
 - A FLAC file that ends in the middle was analysed as far as it went without a word. Now `error.md` says how much is missing.
@@ -97,14 +98,14 @@ It found nothing that crashes, hangs or loops. Fixed:
 
 ## Open points found on the way
 
-- `sync_rigs`: when lining up fails, a `session_sync.csv` of an earlier run stays.
 - Nothing was tried on Windows.
 
 ## To clean up at the end
 
 - **Keep** `/media/spin/anas2/data/calf/upload/tmp_31_08_2026_test` (23 GB, the copy of the 31 Aug session): the user decided on
   29 Dec that it stays, unlike the plan said.
-- The scratch folders of the session are deleted, except the results of the two real runs (`out16`, `out31`), which the user may want.
+- The scratch folders of the session are deleted, except the results of the 31 Aug run (`out31`). Those of 16 Dec are in
+  `~/Documents/data/20261216_runner_sync_rigs_clicktrains`; they were meant for `anas2`, which had disk errors on 29 Dec.
 
 ## Practical
 
