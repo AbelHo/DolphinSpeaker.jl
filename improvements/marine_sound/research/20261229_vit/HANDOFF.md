@@ -4,6 +4,8 @@ State: 29 December 2026, 08:55. The report is [vit_trial.ipynb](vit_trial.ipynb)
 
 **How every run was made: [REPRODUCE.md](REPRODUCE.md).** Mention it in section 18 of the notebook. As a last test run `uv run run.py --again` once (four hours), if the owner agrees.
 
+**What could come next: [IDEAS.md](IDEAS.md)**, four ideas without new recordings or annotation, none tested. No. 1 first. Nothing is started before the owner says so. Mention the file in section 16 of the notebook.
+
 ## What is running
 
 The service `vit-repeats` (`systemctl --user status vit-repeats`) teaches what is missing and then runs `evaluate.py`:
