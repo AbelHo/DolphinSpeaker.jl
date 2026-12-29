@@ -70,8 +70,8 @@ All weights learn. The runs are in `JOBS`, a file that exists is kept:
 |---|---|---:|---:|
 | ViT-S, ConvNeXt, Bird-MAE | mixed | 1 | 25, 22, 8 |
 | ViT-S, Bird-MAE | swapped | 1 | 29, 10 |
-| ConvNeXt | swapped | 1 | about 25 |
-| ViT-S | swapped | 2 and 3 | about 29 each |
+| ConvNeXt | swapped | 1 | 25 |
+| ViT-S | swapped | 2 and 3 | 26 each |
 
 - **Settings:** 1,000 steps of 48 crops (25% calls, 15% Irrawaddy, 15% humpback, 20% unmarked, 25% elsewhere), AdamW, learning rate 5e-5 for the last layer of the network and 0.8 times less for each layer before it, 1e-3 for the new head, weight decay 0.05, 100 steps of warm-up, then a cosine to zero, label smoothing 0.05, gradients cut at 1. Crops are moved by up to 24 points in time and 8 in pitch.
 - **mixed:** in 60% of the crops the background of another place is added, 0.2 to 1 times as strong.
@@ -107,7 +107,8 @@ To repeat an early one, take the code of its commit: `git worktree add /tmp/vit_
 | 08:15 | `extra/how_solid.py` | whistles recognised if 1, 2 or 5% of the calls are lost, for every stage, with intervals of the lead | section 2d |
 | 08:16 | `b4afd9e` | from here on the last stage counts | |
 | 08:26 | `extra/quick_evaluate.py` | the same as `evaluate.py`, but with the old scores of what had not changed | the numbers in the notebook of `f402946` |
-| 08:44 to about 10:30 | `b4afd9e` | service `vit-repeats`: `tune.py` for ConvNeXt `swapped` and ViT-S draws 2 and 3, then `evaluate.py` | see [HANDOFF.md](HANDOFF.md) |
+| 08:44 to 10:08 | `b4afd9e` | service `vit-repeats`: `tune.py` for ConvNeXt `swapped` and ViT-S draws 2 and 3, then `evaluate.py` | the final numbers, section 11 |
+| 10:10 | `extra/by_recording.py` | whistles recognised in each of the five recordings | the lead is in one of them, section 11 |
 
 The service was started like this:
 
@@ -122,7 +123,7 @@ Kept as they were run, for the record. Start them in this folder with `.venv/bin
 
 | Script | Works with today's files? |
 |---|---|
-| `in_use.py`, `how_solid.py`, `show.py` | yes, after `evaluate.py` |
+| `in_use.py`, `how_solid.py`, `by_recording.py`, `show.py` | yes, after `evaluate.py` |
 | `quick_evaluate.py` | yes. **It overwrites `results/answers.json` and `artifacts/scores.npz`** |
 | `first_look.py` | only with the code of `cd2147a` |
 | `abandoned_crops.py` | no, only to see what was given up |
@@ -131,6 +132,6 @@ Kept as they were run, for the record. Start them in this folder with `.venv/bin
 
 Without draws of chance (should fit to about 0.002): our 34 measurements 0.972, 0.994, 0.983, 0.824, 0.609 for the first five questions, version 4 0.950, 0.998, 0.993, 0.861, 0.661, ViT-L as it is with the whole crop 0.994 for Irrawaddy whistles and 0.15 with swapped water.
 
-Taught networks differ from draw to draw. By how much is what the repetitions will show. What must come out again: taught with `mixed` they lose most dugong calls in other water, with `swapped` they do not.
+Taught networks differ from draw to draw. Three draws of ViT-S `swapped` gave 84.5, 83.4 and 84.7% of the Irrawaddy whistles, 84, 82 and 82% of the dugong calls in other water, 0.855, 0.849 and 0.867 for April, 0.666, 0.707 and 0.674 for June. What must come out again: taught with `mixed` they lose about half to four fifths of the dugong calls in other water, with `swapped` they keep more than 80%.
 
 This file was written from the record of the session. The complete way from an empty `artifacts/` with the final code has not been run in one go yet: crops and ready-made networks were made at 05:52, the later steps with later commits. `uv run run.py --again` would be that test.

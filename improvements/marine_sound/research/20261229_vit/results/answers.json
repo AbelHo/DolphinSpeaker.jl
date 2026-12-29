@@ -2742,6 +2742,616 @@
     "wrong sounds of June that go if 10% of the real ones may be lost, %": 22.921266874550664
    }
   },
+  "DINOv3 ConvNeXt, taught with swapped water": {
+   "Dugong call or Irrawaddy whistle?": {
+    "auc": 0.9722149988128483,
+    "between": [
+     0.9595945143900662,
+     0.9963900441433019
+    ],
+    "better than ours by": [
+     0.0006546293260371039,
+     -0.007328853751922673,
+     0.03324776428273188
+    ],
+    "better than version 4 by": [
+     0.021858288014291127,
+     0.0032611788048602236,
+     0.04324801142788276
+    ]
+   },
+   "Humpback or Irrawaddy dolphin?": {
+    "auc": 0.9916604223433242,
+    "between": [
+     0.9392331708255488,
+     0.9991138929058591
+    ],
+    "better than ours by": [
+     -0.0026651907356949334,
+     -0.018246979129747085,
+     0.018477056303139103
+    ],
+    "better than version 4 by": [
+     -0.006479904632152644,
+     -0.05778583402480322,
+     0.0013608727912662738
+    ]
+   },
+   "Dugong call or a sound from a place without dugongs?": {
+    "auc": 0.978669943949802,
+    "between": [
+     0.9682678873190815,
+     0.9851623904251299
+    ],
+    "better than ours by": [
+     -0.004487432841702943,
+     -0.01130880248231608,
+     0.0010899277211093015
+    ],
+    "better than version 4 by": [
+     -0.014315865247168769,
+     -0.02161945019710373,
+     -0.009197679172547104
+    ]
+   },
+   "At the dugong site in April: real or wrong?": {
+    "auc": 0.8306846194602909,
+    "between": [
+     0.7549550745675789,
+     0.8787054027796096
+    ],
+    "better than ours by": [
+     0.006329025902561458,
+     -0.025055216351903328,
+     0.035994873176554996
+    ],
+    "better than version 4 by": [
+     -0.030161825494482875,
+     -0.07810824034779251,
+     0.010165547439744984
+    ]
+   },
+   "At the dugong site in June: real or wrong?": {
+    "auc": 0.6327532588674949,
+    "between": [
+     0.4819475599210242,
+     0.8164576803928196
+    ],
+    "better than ours by": [
+     0.024116383316162615,
+     -0.06299011068074814,
+     0.14249987057863114
+    ],
+    "better than version 4 by": [
+     -0.028280678047553298,
+     -0.1402669228992338,
+     0.12874220495645622
+    ]
+   },
+   "Only background: is it the dugong site or another place?": {
+    "auc": 0.514141061023321,
+    "between": [
+     0.46538754999525744,
+     0.5530869917206077
+    ]
+   },
+   "Only background: is it the dugong site or an Irrawaddy trip?": {
+    "auc": 0.3688582681425217,
+    "between": [
+     0.3049947253437032,
+     0.5271535289513946
+    ]
+   },
+   "Dugong call or Irrawaddy whistle, both moved within their water?": {
+    "auc": 0.9561557674841055,
+    "between": [
+     0.938511604418687,
+     0.9950053367942554
+    ]
+   },
+   "Dugong call or Irrawaddy whistle, each moved into the other's water?": {
+    "auc": 0.9536534968210718,
+    "between": [
+     0.9356315448835419,
+     0.9962020323527272
+    ]
+   },
+   "in use": {
+    "Irrawaddy whistles recognised if 2% of the dugong calls may be lost, %": 82.56130790190736,
+    "the same, only 19 August 2023, %": 78.54545454545455,
+    "sounds from places without dugongs taken for one if 95% of the calls are kept, %": 11.254460609387868,
+    "wrong sounds of April that go if 10% of the real ones may be lost, %": 53.30899522668824,
+    "wrong sounds of June that go if 10% of the real ones may be lost, %": 37.594501222627095
+   }
+  },
+  "DINOv3 ConvNeXt, taught with swapped water, judged in neutral water": {
+   "Dugong call or Irrawaddy whistle?": {
+    "auc": 0.9550521781405814,
+    "between": [
+     0.9364797025681691,
+     0.989308207310414
+    ],
+    "better than ours by": [
+     -0.016508191346229828,
+     -0.027752140587320936,
+     0.009167116848665474
+    ],
+    "better than version 4 by": [
+     0.0046954673420241955,
+     -0.032055256593975026,
+     0.02579820260950376
+    ]
+   },
+   "Humpback or Irrawaddy dolphin?": {
+    "auc": 0.9856386239782017,
+    "between": [
+     0.9246315550254899,
+     0.9967558321781576
+    ],
+    "better than ours by": [
+     -0.008686989100817444,
+     -0.03116218996527971,
+     0.006357127091759576
+    ],
+    "better than version 4 by": [
+     -0.012501702997275155,
+     -0.0752323123510832,
+     -0.0024467054263565546
+    ]
+   },
+   "Dugong call or a sound from a place without dugongs?": {
+    "auc": 0.9784717579214615,
+    "between": [
+     0.9685158100052761,
+     0.985602167557541
+    ],
+    "better than ours by": [
+     -0.004685618870043484,
+     -0.010873610479193158,
+     -0.0005282936716333743
+    ],
+    "better than version 4 by": [
+     -0.01451405127550931,
+     -0.022247647363161323,
+     -0.008598198259250936
+    ]
+   },
+   "At the dugong site in April: real or wrong?": {
+    "auc": 0.8087118781619365,
+    "between": [
+     0.759266251995927,
+     0.8578666971499563
+    ],
+    "better than ours by": [
+     -0.015643715395793012,
+     -0.06107321678853108,
+     0.04240556268380972
+    ],
+    "better than version 4 by": [
+     -0.052134566792837345,
+     -0.09013556193522,
+     -0.004564950503652812
+    ]
+   },
+   "At the dugong site in June: real or wrong?": {
+    "auc": 0.6457949954702727,
+    "between": [
+     0.5001554745566146,
+     0.8042022844486294
+    ],
+    "better than ours by": [
+     0.03715811991894047,
+     -0.048659471336797634,
+     0.12645326192482323
+    ],
+    "better than version 4 by": [
+     -0.015238941444775445,
+     -0.12023341098691727,
+     0.11042478804609705
+    ]
+   },
+   "Only background: is it the dugong site or another place?": {
+    "auc": 0.7562484358321176,
+    "between": [
+     0.7179828189880635,
+     0.7850798063296327
+    ]
+   },
+   "Only background: is it the dugong site or an Irrawaddy trip?": {
+    "auc": 0.48635997230066763,
+    "between": [
+     0.4140546566428505,
+     0.6407047342665386
+    ]
+   },
+   "Dugong call or Irrawaddy whistle, both moved within their water?": {
+    "auc": 0.9522683923705723,
+    "between": [
+     0.9306380835394146,
+     0.9922261137832513
+    ]
+   },
+   "Dugong call or Irrawaddy whistle, each moved into the other's water?": {
+    "auc": 0.9339464123524068,
+    "between": [
+     0.905158210272311,
+     0.9930111994282731
+    ]
+   },
+   "in use": {
+    "Irrawaddy whistles recognised if 2% of the dugong calls may be lost, %": 76.83923705722071,
+    "the same, only 19 August 2023, %": 71.63636363636363,
+    "sounds from places without dugongs taken for one if 95% of the calls are kept, %": 9.580016469942356,
+    "wrong sounds of April that go if 10% of the real ones may be lost, %": 33.16281972792135,
+    "wrong sounds of June that go if 10% of the real ones may be lost, %": 33.31103334155896
+   }
+  },
+  "DINOv3 ViT-S, taught with swapped water, draw 2": {
+   "Dugong call or Irrawaddy whistle?": {
+    "auc": 0.9801101224462107,
+    "between": [
+     0.9710272385234542,
+     0.994370053238435
+    ],
+    "better than ours by": [
+     0.008549752959399415,
+     -0.0013814142891087622,
+     0.02766306171337314
+    ],
+    "better than version 4 by": [
+     0.02975341164765344,
+     0.0012175512942476374,
+     0.05559910836856838
+    ]
+   },
+   "Humpback or Irrawaddy dolphin?": {
+    "auc": 0.9975034059945505,
+    "between": [
+     0.9847253412195184,
+     0.9994613655200959
+    ],
+    "better than ours by": [
+     0.00317779291553133,
+     -0.0011598327444963807,
+     0.051274075133485794
+    ],
+    "better than version 4 by": [
+     -0.0006369209809263809,
+     -0.013641794069212995,
+     0.0038024158425241927
+    ]
+   },
+   "Dugong call or a sound from a place without dugongs?": {
+    "auc": 0.9799984737397817,
+    "between": [
+     0.9722347765391709,
+     0.9857711101601871
+    ],
+    "better than ours by": [
+     -0.003158903051723283,
+     -0.009751639947671214,
+     0.0056879694482162005
+    ],
+    "better than version 4 by": [
+     -0.012987335457189109,
+     -0.018799114410976137,
+     -0.007634657368738981
+    ]
+   },
+   "At the dugong site in April: real or wrong?": {
+    "auc": 0.8492686783688113,
+    "between": [
+     0.7508105176291576,
+     0.9117188531947592
+    ],
+    "better than ours by": [
+     0.024913084811081787,
+     -0.02593746961280071,
+     0.08936841936631974
+    ],
+    "better than version 4 by": [
+     -0.011577766585962546,
+     -0.08755779200791153,
+     0.04836135834446016
+    ]
+   },
+   "At the dugong site in June: real or wrong?": {
+    "auc": 0.707284079354813,
+    "between": [
+     0.5691320129683936,
+     0.8690576706901548
+    ],
+    "better than ours by": [
+     0.09864720380348069,
+     -0.0021950608378677313,
+     0.21478878804985224
+    ],
+    "better than version 4 by": [
+     0.046250142439764774,
+     -0.06945861409188245,
+     0.18811459369809633
+    ]
+   },
+   "Only background: is it the dugong site or another place?": {
+    "auc": 0.4545291172463368,
+    "between": [
+     0.4016211643403159,
+     0.5157552353684871
+    ]
+   },
+   "Only background: is it the dugong site or an Irrawaddy trip?": {
+    "auc": 0.5817360231981908,
+    "between": [
+     0.40081274095674596,
+     0.6480098228885466
+    ]
+   },
+   "Dugong call or Irrawaddy whistle, both moved within their water?": {
+    "auc": 0.9746503178928246,
+    "between": [
+     0.9562216881450487,
+     0.9954803416469533
+    ]
+   },
+   "Dugong call or Irrawaddy whistle, each moved into the other's water?": {
+    "auc": 0.9709014532243415,
+    "between": [
+     0.9561570371397572,
+     0.9946582212344223
+    ]
+   },
+   "in use": {
+    "Irrawaddy whistles recognised if 2% of the dugong calls may be lost, %": 83.37874659400545,
+    "the same, only 19 August 2023, %": 81.81818181818183,
+    "sounds from places without dugongs taken for one if 95% of the calls are kept, %": 8.20752127367554,
+    "wrong sounds of April that go if 10% of the real ones may be lost, %": 49.855713785265515,
+    "wrong sounds of June that go if 10% of the real ones may be lost, %": 37.913404458289136
+   }
+  },
+  "DINOv3 ViT-S, taught with swapped water, draw 3": {
+   "Dugong call or Irrawaddy whistle?": {
+    "auc": 0.9827874320214365,
+    "between": [
+     0.9730457623429134,
+     0.9974862494133714
+    ],
+    "better than ours by": [
+     0.011227062534625243,
+     0.0013339445133081773,
+     0.030187481750910822
+    ],
+    "better than version 4 by": [
+     0.032430721222879266,
+     0.0037578395344556315,
+     0.057761809944767165
+    ]
+   },
+   "Humpback or Irrawaddy dolphin?": {
+    "auc": 0.9971781335149864,
+    "between": [
+     0.9851494527857231,
+     0.9994631062420478
+    ],
+    "better than ours by": [
+     0.0028525204359672873,
+     -0.0009949057220834112,
+     0.05123479412979903
+    ],
+    "better than version 4 by": [
+     -0.0009621934604904236,
+     -0.013681406117032557,
+     0.0033219782452025143
+    ]
+   },
+   "Dugong call or a sound from a place without dugongs?": {
+    "auc": 0.9797324033017337,
+    "between": [
+     0.9703093822385593,
+     0.9857174259065185
+    ],
+    "better than ours by": [
+     -0.0034249734897712214,
+     -0.010403407572966263,
+     0.005110183909862538
+    ],
+    "better than version 4 by": [
+     -0.013253405895237047,
+     -0.01988246160527797,
+     -0.007574152606979228
+    ]
+   },
+   "At the dugong site in April: real or wrong?": {
+    "auc": 0.86666328257494,
+    "between": [
+     0.7767464366493272,
+     0.9191312524510524
+    ],
+    "better than ours by": [
+     0.04230768901721049,
+     -0.012850989186446338,
+     0.10124958261696583
+    ],
+    "better than version 4 by": [
+     0.00581683762016616,
+     -0.059441040923758466,
+     0.0617310265741277
+    ]
+   },
+   "At the dugong site in June: real or wrong?": {
+    "auc": 0.6740563740843324,
+    "between": [
+     0.5308397312718838,
+     0.8468746164869186
+    ],
+    "better than ours by": [
+     0.06541949853300011,
+     -0.027071607249335255,
+     0.1891632986622557
+    ],
+    "better than version 4 by": [
+     0.013022437169284196,
+     -0.10117444028674516,
+     0.16202728833105373
+    ]
+   },
+   "Only background: is it the dugong site or another place?": {
+    "auc": 0.416795610643766,
+    "between": [
+     0.3763575000936317,
+     0.46336550978931856
+    ]
+   },
+   "Only background: is it the dugong site or an Irrawaddy trip?": {
+    "auc": 0.49269376007617316,
+    "between": [
+     0.39425958772256986,
+     0.6635155130837047
+    ]
+   },
+   "Dugong call or Irrawaddy whistle, both moved within their water?": {
+    "auc": 0.9718460490463215,
+    "between": [
+     0.95404982477915,
+     0.9956677809147747
+    ]
+   },
+   "Dugong call or Irrawaddy whistle, each moved into the other's water?": {
+    "auc": 0.964636693914623,
+    "between": [
+     0.947145523723564,
+     0.9949781264804678
+    ]
+   },
+   "in use": {
+    "Irrawaddy whistles recognised if 2% of the dugong calls may be lost, %": 84.74114441416893,
+    "the same, only 19 August 2023, %": 82.18181818181817,
+    "sounds from places without dugongs taken for one if 95% of the calls are kept, %": 10.979961570134504,
+    "wrong sounds of April that go if 10% of the real ones may be lost, %": 52.40980683416091,
+    "wrong sounds of June that go if 10% of the real ones may be lost, %": 37.913404458289136
+   }
+  },
+  "DINOv3 ViT-S, taught with swapped water, 3 draws together": {
+   "Dugong call or Irrawaddy whistle?": {
+    "auc": 0.9841984465272988,
+    "between": [
+     0.9752847260081737,
+     0.9968721143751249
+    ],
+    "better than ours by": [
+     0.012638077040487583,
+     0.0011267678342143095,
+     0.0316198753629551
+    ],
+    "better than version 4 by": [
+     0.033841735728741607,
+     0.003580790619384433,
+     0.05877362348371236
+    ]
+   },
+   "Humpback or Irrawaddy dolphin?": {
+    "auc": 0.9974625340599456,
+    "between": [
+     0.9854837898574648,
+     0.9994724609743445
+    ],
+    "better than ours by": [
+     0.0031369209809264387,
+     -0.000676325888180368,
+     0.050882026548859996
+    ],
+    "better than version 4 by": [
+     -0.0006777929155312723,
+     -0.013617114667511532,
+     0.0036817375586540163
+    ]
+   },
+   "Dugong call or a sound from a place without dugongs?": {
+    "auc": 0.981892175410581,
+    "between": [
+     0.9740338513646394,
+     0.9873875025507795
+    ],
+    "better than ours by": [
+     -0.0012652013809238971,
+     -0.008105785903549243,
+     0.0070546082559518495
+    ],
+    "better than version 4 by": [
+     -0.011093633786389723,
+     -0.016997769048859582,
+     -0.006158655960036849
+    ]
+   },
+   "At the dugong site in April: real or wrong?": {
+    "auc": 0.8586419599282609,
+    "between": [
+     0.7609035391788641,
+     0.915915724089465
+    ],
+    "better than ours by": [
+     0.034286366370531396,
+     -0.020963435877523445,
+     0.09789313687551146
+    ],
+    "better than version 4 by": [
+     -0.0022044850265129368,
+     -0.07263852024250764,
+     0.056958428379035676
+    ]
+   },
+   "At the dugong site in June: real or wrong?": {
+    "auc": 0.6848239593495677,
+    "between": [
+     0.5428941128185734,
+     0.8583993307252117
+    ],
+    "better than ours by": [
+     0.07618708379823547,
+     -0.01983949912953508,
+     0.20230772974079156
+    ],
+    "better than version 4 by": [
+     0.023790022434519553,
+     -0.09261470079214885,
+     0.18348923407179732
+    ]
+   },
+   "Only background: is it the dugong site or another place?": {
+    "auc": 0.45061900484259004,
+    "between": [
+     0.4121810786091561,
+     0.4986396755032114
+    ]
+   },
+   "Only background: is it the dugong site or an Irrawaddy trip?": {
+    "auc": 0.5537283193213663,
+    "between": [
+     0.4313404226161653,
+     0.6423169764896581
+    ]
+   },
+   "Dugong call or Irrawaddy whistle, both moved within their water?": {
+    "auc": 0.9766780199818347,
+    "between": [
+     0.9598529551988169,
+     0.9961844822795098
+    ]
+   },
+   "Dugong call or Irrawaddy whistle, each moved into the other's water?": {
+    "auc": 0.9726566757493187,
+    "between": [
+     0.9581606505954802,
+     0.9956115003401663
+    ]
+   },
+   "in use": {
+    "Irrawaddy whistles recognised if 2% of the dugong calls may be lost, %": 86.10354223433242,
+    "the same, only 19 August 2023, %": 84.0,
+    "sounds from places without dugongs taken for one if 95% of the calls are kept, %": 8.427120505078232,
+    "wrong sounds of April that go if 10% of the real ones may be lost, %": 47.65330484871612,
+    "wrong sounds of June that go if 10% of the real ones may be lost, %": 37.913404458289136
+   }
+  },
   "ours and DINOv3 ViT-S, frozen, whole crop": {
    "Dugong call or Irrawaddy whistle?": {
     "auc": 0.9882551132316528,
@@ -4697,6 +5307,476 @@
     "wrong sounds of April that go if 10% of the real ones may be lost, %": 49.18631397027062,
     "wrong sounds of June that go if 10% of the real ones may be lost, %": 25.06300081508473
    }
+  },
+  "ours and DINOv3 ConvNeXt, taught with swapped water": {
+   "Dugong call or Irrawaddy whistle?": {
+    "auc": 0.9848135041324182,
+    "between": [
+     0.9721246607283063,
+     0.9970386367558435
+    ],
+    "better than ours by": [
+     0.013253134645606957,
+     0.0028966162038950166,
+     0.025089977620482984
+    ],
+    "better than version 4 by": [
+     0.03445679333386098,
+     0.004308248768007283,
+     0.05649269623059261
+    ]
+   },
+   "Humpback or Irrawaddy dolphin?": {
+    "auc": 0.9954734332425068,
+    "between": [
+     0.9536202566274237,
+     0.9993916410385545
+    ],
+    "better than ours by": [
+     0.0011478201634876894,
+     -0.001991067225326701,
+     0.018190266457946205
+    ],
+    "better than version 4 by": [
+     -0.0026668937329700215,
+     -0.045448096974224916,
+     0.003279291954897942
+    ]
+   },
+   "Dugong call or a sound from a place without dugongs?": {
+    "auc": 0.9874568746063331,
+    "between": [
+     0.979626193258474,
+     0.9922868606850888
+    ],
+    "better than ours by": [
+     0.00429949781482819,
+     0.0012614867920167194,
+     0.008136397071812471
+    ],
+    "better than version 4 by": [
+     -0.005528934590637635,
+     -0.011412234048072706,
+     -0.0005103535317318688
+    ]
+   },
+   "At the dugong site in April: real or wrong?": {
+    "auc": 0.8404549940812093,
+    "between": [
+     0.7652712136247316,
+     0.8933959563444447
+    ],
+    "better than ours by": [
+     0.0160994005234798,
+     9.5791811388191e-05,
+     0.03742473749267558
+    ],
+    "better than version 4 by": [
+     -0.02039145087356453,
+     -0.06778654401666993,
+     0.020417522774580903
+    ]
+   },
+   "At the dugong site in June: real or wrong?": {
+    "auc": 0.6274071738786845,
+    "between": [
+     0.49270198142720345,
+     0.7962558162773032
+    ],
+    "better than ours by": [
+     0.01877029832735222,
+     -0.03925518860664887,
+     0.09474292717158321
+    ],
+    "better than version 4 by": [
+     -0.033626763036363694,
+     -0.1366110141879677,
+     0.10471606750650432
+    ]
+   },
+   "in use": {
+    "Irrawaddy whistles recognised if 2% of the dugong calls may be lost, %": 81.47138964577657,
+    "the same, only 19 August 2023, %": 76.72727272727272,
+    "sounds from places without dugongs taken for one if 95% of the calls are kept, %": 6.697776557782048,
+    "wrong sounds of April that go if 10% of the real ones may be lost, %": 53.642905701346,
+    "wrong sounds of June that go if 10% of the real ones may be lost, %": 31.16929940102489
+   }
+  },
+  "ours and DINOv3 ConvNeXt, taught with swapped water, judged in neutral water": {
+   "Dugong call or Irrawaddy whistle?": {
+    "auc": 0.9762049589019413,
+    "between": [
+     0.9616552870826244,
+     0.9947570535868542
+    ],
+    "better than ours by": [
+     0.004644589415130018,
+     -0.0031824342164837732,
+     0.01708733395261998
+    ],
+    "better than version 4 by": [
+     0.02584824810338404,
+     -0.0074354325757793605,
+     0.047303525186290926
+    ]
+   },
+   "Humpback or Irrawaddy dolphin?": {
+    "auc": 0.9931982288828338,
+    "between": [
+     0.9362460953659609,
+     0.9987252865916106
+    ],
+    "better than ours by": [
+     -0.0011273841961852993,
+     -0.004603132766245993,
+     0.004386220410424704
+    ],
+    "better than version 4 by": [
+     -0.00494209809264301,
+     -0.061358460700006695,
+     0.0013010751772052354
+    ]
+   },
+   "Dugong call or a sound from a place without dugongs?": {
+    "auc": 0.9874154150004044,
+    "between": [
+     0.9791909397750694,
+     0.9920144603985569
+    ],
+    "better than ours by": [
+     0.004258038208899473,
+     0.0020009195417810158,
+     0.006956308102292326
+    ],
+    "better than version 4 by": [
+     -0.005570394196566353,
+     -0.01080388895568251,
+     -0.0008096837624128493
+    ]
+   },
+   "At the dugong site in April: real or wrong?": {
+    "auc": 0.8286691857411456,
+    "between": [
+     0.7589966362601035,
+     0.8780809093830905
+    ],
+    "better than ours by": [
+     0.004313592183416093,
+     -0.015485723456366576,
+     0.0269463536377107
+    ],
+    "better than version 4 by": [
+     -0.03217725921362824,
+     -0.07210807147834515,
+     0.008899612591600537
+    ]
+   },
+   "At the dugong site in June: real or wrong?": {
+    "auc": 0.6371302461830255,
+    "between": [
+     0.5065089836326894,
+     0.8000167854601965
+    ],
+    "better than ours by": [
+     0.028493370631693216,
+     -0.022530431460991606,
+     0.09404444501525812
+    ],
+    "better than version 4 by": [
+     -0.023903690732022698,
+     -0.12125008117548162,
+     0.10899244629760653
+    ]
+   },
+   "in use": {
+    "Irrawaddy whistles recognised if 2% of the dugong calls may be lost, %": 77.11171662125341,
+    "the same, only 19 August 2023, %": 71.27272727272728,
+    "sounds from places without dugongs taken for one if 95% of the calls are kept, %": 6.286027998902004,
+    "wrong sounds of April that go if 10% of the real ones may be lost, %": 47.13244936118368,
+    "wrong sounds of June that go if 10% of the real ones may be lost, %": 33.31103334155896
+   }
+  },
+  "ours and DINOv3 ViT-S, taught with swapped water, draw 2": {
+   "Dugong call or Irrawaddy whistle?": {
+    "auc": 0.9863149682860922,
+    "between": [
+     0.9718611855056672,
+     0.9974607672900863
+    ],
+    "better than ours by": [
+     0.014754598799280982,
+     0.002687922795936229,
+     0.024068489846052574
+    ],
+    "better than version 4 by": [
+     0.035958257487535006,
+     0.00365985571414168,
+     0.06043086699735577
+    ]
+   },
+   "Humpback or Irrawaddy dolphin?": {
+    "auc": 0.9976805177111717,
+    "between": [
+     0.9775042125779091,
+     0.9997344069047301
+    ],
+    "better than ours by": [
+     0.0033549046321526,
+     -0.00021958525802241724,
+     0.04383346178701582
+    ],
+    "better than version 4 by": [
+     -0.00045980926430511104,
+     -0.020867364022903095,
+     0.004205432774118292
+    ]
+   },
+   "Dugong call or a sound from a place without dugongs?": {
+    "auc": 0.9896633457218584,
+    "between": [
+     0.9843145035545368,
+     0.9934053034906444
+    ],
+    "better than ours by": [
+     0.0065059689303534896,
+     0.0028847001301940123,
+     0.012773430803757162
+    ],
+    "better than version 4 by": [
+     -0.003322463475112336,
+     -0.007792438626308509,
+     0.0018234985579791134
+    ]
+   },
+   "At the dugong site in April: real or wrong?": {
+    "auc": 0.8524101873100977,
+    "between": [
+     0.7688430470169908,
+     0.9093594550353996
+    ],
+    "better than ours by": [
+     0.028054593752368184,
+     -0.0015751303156520448,
+     0.060373956264507124
+    ],
+    "better than version 4 by": [
+     -0.008436257644676148,
+     -0.07182370724767458,
+     0.034237524415366156
+    ]
+   },
+   "At the dugong site in June: real or wrong?": {
+    "auc": 0.6659036653686794,
+    "between": [
+     0.5514129328167965,
+     0.8150554776843271
+    ],
+    "better than ours by": [
+     0.05726678981734712,
+     0.01128172335424473,
+     0.1352398387462825
+    ],
+    "better than version 4 by": [
+     0.004869728453631206,
+     -0.08250151541602666,
+     0.12994766654057704
+    ]
+   },
+   "in use": {
+    "Irrawaddy whistles recognised if 2% of the dugong calls may be lost, %": 82.56130790190736,
+    "the same, only 19 August 2023, %": 78.54545454545455,
+    "sounds from places without dugongs taken for one if 95% of the calls are kept, %": 6.011528959648641,
+    "wrong sounds of April that go if 10% of the real ones may be lost, %": 60.172929266366914,
+    "wrong sounds of June that go if 10% of the real ones may be lost, %": 33.31103334155896
+   }
+  },
+  "ours and DINOv3 ViT-S, taught with swapped water, draw 3": {
+   "Dugong call or Irrawaddy whistle?": {
+    "auc": 0.9870001243682658,
+    "between": [
+     0.9730054852005945,
+     0.9983263434728681
+    ],
+    "better than ours by": [
+     0.015439754881454548,
+     0.0032359849684646946,
+     0.02610449414087679
+    ],
+    "better than version 4 by": [
+     0.03664341356970857,
+     0.004980413977550779,
+     0.06094901143669079
+    ]
+   },
+   "Humpback or Irrawaddy dolphin?": {
+    "auc": 0.9975238419618528,
+    "between": [
+     0.9763748561092057,
+     0.9996744591653866
+    ],
+    "better than ours by": [
+     0.00319822888283372,
+     -8.769444750306166e-05,
+     0.04270357513162844
+    ],
+    "better than version 4 by": [
+     -0.0006164850136239908,
+     -0.02102868689775035,
+     0.004073763656165019
+    ]
+   },
+   "Dugong call or a sound from a place without dugongs?": {
+    "auc": 0.9892938540690212,
+    "between": [
+     0.9831257000302314,
+     0.9934502328189422
+    ],
+    "better than ours by": [
+     0.006136477277516206,
+     0.0026714813480819945,
+     0.01193047136152977
+    ],
+    "better than version 4 by": [
+     -0.00369195512794962,
+     -0.008421099687747466,
+     0.001103575515005397
+    ]
+   },
+   "At the dugong site in April: real or wrong?": {
+    "auc": 0.861514440669041,
+    "between": [
+     0.7794448494954341,
+     0.9118997554931402
+    ],
+    "better than ours by": [
+     0.037158847111311566,
+     0.009294022750535313,
+     0.06679687183862854
+    ],
+    "better than version 4 by": [
+     0.0006679957142672333,
+     -0.058655235781862915,
+     0.0431647683104251
+    ]
+   },
+   "At the dugong site in June: real or wrong?": {
+    "auc": 0.6434325149256949,
+    "between": [
+     0.5140948590981365,
+     0.8001173919440101
+    ],
+    "better than ours by": [
+     0.034795639374362586,
+     -0.014998037606787726,
+     0.1041020795123857
+    ],
+    "better than version 4 by": [
+     -0.017601421989353327,
+     -0.11842483443387718,
+     0.11958240286287031
+    ]
+   },
+   "in use": {
+    "Irrawaddy whistles recognised if 2% of the dugong calls may be lost, %": 83.37874659400545,
+    "the same, only 19 August 2023, %": 79.63636363636364,
+    "sounds from places without dugongs taken for one if 95% of the calls are kept, %": 6.31347790282734,
+    "wrong sounds of April that go if 10% of the real ones may be lost, %": 60.45517032782273,
+    "wrong sounds of June that go if 10% of the real ones may be lost, %": 33.31103334155896
+   }
+  },
+  "ours and DINOv3 ViT-S, taught with swapped water, 3 draws together": {
+   "Dugong call or Irrawaddy whistle?": {
+    "auc": 0.9874546338485194,
+    "between": [
+     0.9729962476586715,
+     0.9980631673165805
+    ],
+    "better than ours by": [
+     0.015894264361708155,
+     0.0031981824406384363,
+     0.025345090957799812
+    ],
+    "better than version 4 by": [
+     0.03709792304996218,
+     0.004385282474621624,
+     0.06188734908816569
+    ]
+   },
+   "Humpback or Irrawaddy dolphin?": {
+    "auc": 0.9975613079019074,
+    "between": [
+     0.9759966136729702,
+     0.9997130023360593
+    ],
+    "better than ours by": [
+     0.0032356948228883242,
+     -0.0001513991575006618,
+     0.04190522887992548
+    ],
+    "better than version 4 by": [
+     -0.0005790190735693868,
+     -0.021612986989228297,
+     0.004160498984477484
+    ]
+   },
+   "Dugong call or a sound from a place without dugongs?": {
+    "auc": 0.9899171149581475,
+    "between": [
+     0.9842584095255682,
+     0.9937087922581714
+    ],
+    "better than ours by": [
+     0.006759738166642548,
+     0.003229710755274762,
+     0.012677338667970769
+    ],
+    "better than version 4 by": [
+     -0.0030686942388232774,
+     -0.007620254805141419,
+     0.0018904278645701445
+    ]
+   },
+   "At the dugong site in April: real or wrong?": {
+    "auc": 0.8564004589586182,
+    "between": [
+     0.7737711082115335,
+     0.9101157546488136
+    ],
+    "better than ours by": [
+     0.03204486540088869,
+     0.0035426806545669604,
+     0.061387789559164026
+    ],
+    "better than version 4 by": [
+     -0.004445985996155644,
+     -0.06251474159750685,
+     0.038043718219645514
+    ]
+   },
+   "At the dugong site in June: real or wrong?": {
+    "auc": 0.6440641355232386,
+    "between": [
+     0.5186660432090912,
+     0.7998978857999754
+    ],
+    "better than ours by": [
+     0.03542725997190632,
+     -0.01157506823096925,
+     0.10154624474583855
+    ],
+    "better than version 4 by": [
+     -0.01696980139180959,
+     -0.11534375511687779,
+     0.11810309566627854
+    ]
+   },
+   "in use": {
+    "Irrawaddy whistles recognised if 2% of the dugong calls may be lost, %": 83.92370572207084,
+    "the same, only 19 August 2023, %": 80.36363636363636,
+    "sounds from places without dugongs taken for one if 95% of the calls are kept, %": 6.121328575349986,
+    "wrong sounds of April that go if 10% of the real ones may be lost, %": 59.84999291551624,
+    "wrong sounds of June that go if 10% of the real ones may be lost, %": 33.31103334155896
+   }
   }
  },
  "chosen": {
@@ -4717,7 +5797,12 @@
   "DINOv3 ViT-S, taught with swapped water": "1000 steps",
   "DINOv3 ViT-S, taught with swapped water, judged in neutral water": "1000 steps",
   "Bird-MAE ViT-B, taught with swapped water": "1000 steps",
-  "Bird-MAE ViT-B, taught with swapped water, judged in neutral water": "1000 steps"
+  "Bird-MAE ViT-B, taught with swapped water, judged in neutral water": "1000 steps",
+  "DINOv3 ConvNeXt, taught with swapped water": "1000 steps",
+  "DINOv3 ConvNeXt, taught with swapped water, judged in neutral water": "1000 steps",
+  "DINOv3 ViT-S, taught with swapped water, draw 2": "1000 steps",
+  "DINOv3 ViT-S, taught with swapped water, draw 3": "1000 steps",
+  "DINOv3 ViT-S, taught with swapped water, 3 draws together": "1000 steps"
  },
  "tried": {
   "DINOv3 ViT-S, frozen, whole crop": {
@@ -6116,6 +7201,93 @@
     "At the dugong site in April: real or wrong?": 0.8258551999024081,
     "At the dugong site in June: real or wrong?": 0.6105832718251804
    }
+  },
+  "DINOv3 ConvNeXt, taught with swapped water": {
+   "250 steps": {
+    "Dugong call or Irrawaddy whistle?": 0.9670005766165048,
+    "Humpback or Irrawaddy dolphin?": 0.9924369891008175,
+    "Dugong call or a sound from a place without dugongs?": 0.9664666962047376,
+    "At the dugong site in April: real or wrong?": 0.7948140729713358,
+    "At the dugong site in June: real or wrong?": 0.6768116489614421
+   },
+   "500 steps": {
+    "Dugong call or Irrawaddy whistle?": 0.9783463543138828,
+    "Humpback or Irrawaddy dolphin?": 0.9909383514986376,
+    "Dugong call or a sound from a place without dugongs?": 0.9701802923357818,
+    "At the dugong site in April: real or wrong?": 0.8215260261962548,
+    "At the dugong site in June: real or wrong?": 0.6321932318135007
+   },
+   "1000 steps": {
+    "Dugong call or Irrawaddy whistle?": 0.9722149988128483,
+    "Humpback or Irrawaddy dolphin?": 0.9916604223433242,
+    "Dugong call or a sound from a place without dugongs?": 0.978669943949802,
+    "At the dugong site in April: real or wrong?": 0.8306846194602909,
+    "At the dugong site in June: real or wrong?": 0.6327532588674949
+   }
+  },
+  "DINOv3 ConvNeXt, taught with swapped water, judged in neutral water": {
+   "1000 steps": {
+    "Dugong call or Irrawaddy whistle?": 0.9550521781405814,
+    "Humpback or Irrawaddy dolphin?": 0.9856386239782017,
+    "Dugong call or a sound from a place without dugongs?": 0.9784717579214615,
+    "At the dugong site in April: real or wrong?": 0.8087118781619365,
+    "At the dugong site in June: real or wrong?": 0.6457949954702727
+   }
+  },
+  "DINOv3 ViT-S, taught with swapped water, draw 2": {
+   "250 steps": {
+    "Dugong call or Irrawaddy whistle?": 0.9563964860311824,
+    "Humpback or Irrawaddy dolphin?": 0.9965173705722071,
+    "Dugong call or a sound from a place without dugongs?": 0.9547716703323488,
+    "At the dugong site in April: real or wrong?": 0.8382825586198042,
+    "At the dugong site in June: real or wrong?": 0.7117465721061008
+   },
+   "500 steps": {
+    "Dugong call or Irrawaddy whistle?": 0.9782366841159112,
+    "Humpback or Irrawaddy dolphin?": 0.9972070844686649,
+    "Dugong call or a sound from a place without dugongs?": 0.9725881386801039,
+    "At the dugong site in April: real or wrong?": 0.8522114473705089,
+    "At the dugong site in June: real or wrong?": 0.7065037947387184
+   },
+   "1000 steps": {
+    "Dugong call or Irrawaddy whistle?": 0.9801101224462107,
+    "Humpback or Irrawaddy dolphin?": 0.9975034059945505,
+    "Dugong call or a sound from a place without dugongs?": 0.9799984737397817,
+    "At the dugong site in April: real or wrong?": 0.8492686783688113,
+    "At the dugong site in June: real or wrong?": 0.707284079354813
+   }
+  },
+  "DINOv3 ViT-S, taught with swapped water, draw 3": {
+   "250 steps": {
+    "Dugong call or Irrawaddy whistle?": 0.9871380600811785,
+    "Humpback or Irrawaddy dolphin?": 0.9955858310626703,
+    "Dugong call or a sound from a place without dugongs?": 0.9699411023015777,
+    "At the dugong site in April: real or wrong?": 0.853628221553529,
+    "At the dugong site in June: real or wrong?": 0.6922871713843316
+   },
+   "500 steps": {
+    "Dugong call or Irrawaddy whistle?": 0.9908996348095469,
+    "Humpback or Irrawaddy dolphin?": 0.9976975476839236,
+    "Dugong call or a sound from a place without dugongs?": 0.978740789759933,
+    "At the dugong site in April: real or wrong?": 0.8583990585447457,
+    "At the dugong site in June: real or wrong?": 0.708793915948456
+   },
+   "1000 steps": {
+    "Dugong call or Irrawaddy whistle?": 0.9827874320214365,
+    "Humpback or Irrawaddy dolphin?": 0.9971781335149864,
+    "Dugong call or a sound from a place without dugongs?": 0.9797324033017337,
+    "At the dugong site in April: real or wrong?": 0.86666328257494,
+    "At the dugong site in June: real or wrong?": 0.6740563740843324
+   }
+  },
+  "DINOv3 ViT-S, taught with swapped water, 3 draws together": {
+   "1000 steps": {
+    "Dugong call or Irrawaddy whistle?": 0.9841984465272988,
+    "Humpback or Irrawaddy dolphin?": 0.9974625340599456,
+    "Dugong call or a sound from a place without dugongs?": 0.981892175410581,
+    "At the dugong site in April: real or wrong?": 0.8586419599282609,
+    "At the dugong site in June: real or wrong?": 0.6848239593495677
+   }
   }
  },
  "new_water": {
@@ -6226,6 +7398,36 @@
    "calls recognised, in the water of Irrawaddy trips, %": 90.5,
    "whistles taken for dugongs, as recorded, %": 28.610354223433244,
    "whistles taken for dugongs, in the water of the dugong site, %": 29.972752043596728
+  },
+  "DINOv3 ConvNeXt, taught with swapped water": {
+   "calls recognised, moved within their water, %": 88.83333333333333,
+   "calls recognised, in the water of Irrawaddy trips, %": 88.33333333333333,
+   "whistles taken for dugongs, as recorded, %": 17.43869209809264,
+   "whistles taken for dugongs, in the water of the dugong site, %": 20.708446866485016
+  },
+  "DINOv3 ConvNeXt, taught with swapped water, judged in neutral water": {
+   "calls recognised, moved within their water, %": 93.5,
+   "calls recognised, in the water of Irrawaddy trips, %": 83.0,
+   "whistles taken for dugongs, as recorded, %": 23.160762942779293,
+   "whistles taken for dugongs, in the water of the dugong site, %": 22.3433242506812
+  },
+  "DINOv3 ViT-S, taught with swapped water, draw 2": {
+   "calls recognised, moved within their water, %": 84.66666666666667,
+   "calls recognised, in the water of Irrawaddy trips, %": 82.0,
+   "whistles taken for dugongs, as recorded, %": 16.62125340599455,
+   "whistles taken for dugongs, in the water of the dugong site, %": 12.534059945504087
+  },
+  "DINOv3 ViT-S, taught with swapped water, draw 3": {
+   "calls recognised, moved within their water, %": 85.33333333333334,
+   "calls recognised, in the water of Irrawaddy trips, %": 82.5,
+   "whistles taken for dugongs, as recorded, %": 15.258855585831062,
+   "whistles taken for dugongs, in the water of the dugong site, %": 14.168937329700274
+  },
+  "DINOv3 ViT-S, taught with swapped water, 3 draws together": {
+   "calls recognised, moved within their water, %": 85.66666666666667,
+   "calls recognised, in the water of Irrawaddy trips, %": 82.5,
+   "whistles taken for dugongs, as recorded, %": 13.896457765667575,
+   "whistles taken for dugongs, in the water of the dugong site, %": 10.899182561307901
   },
   "our 34 measurements of the sound itself": {
    "calls recognised, moved within their water, %": 96.90553745928338,
@@ -6634,6 +7836,106 @@
      -0.02415215883075783,
      -0.0909151654270772,
      0.07471301052199325
+    ]
+   }
+  },
+  "DINOv3 ConvNeXt, taught with swapped water": {
+   "At the dugong site in April: real or wrong?": {
+    "auc": 0.8603357219491947,
+    "removed": 55.14521972304374,
+    "lead": [
+     -0.0005107230055790835,
+     -0.028781007893343466,
+     0.024529897518937433
+    ]
+   },
+   "At the dugong site in June: real or wrong?": {
+    "auc": 0.6663577770011474,
+    "removed": 35.452767282093035,
+    "lead": [
+     0.0053238400860992074,
+     -0.0728832154589832,
+     0.10925898044019741
+    ]
+   }
+  },
+  "DINOv3 ConvNeXt, taught with swapped water, judged in neutral water": {
+   "At the dugong site in April: real or wrong?": {
+    "auc": 0.8514264740036627,
+    "removed": 41.419971776052904,
+    "lead": [
+     -0.009419970951111134,
+     -0.03323222670203647,
+     0.022037844906393746
+    ]
+   },
+   "At the dugong site in June: real or wrong?": {
+    "auc": 0.6486673296577845,
+    "removed": 31.16929940102489,
+    "lead": [
+     -0.012366607257263684,
+     -0.075395222945774,
+     0.07440540589919437
+    ]
+   }
+  },
+  "DINOv3 ViT-S, taught with swapped water, draw 2": {
+   "At the dugong site in April: real or wrong?": {
+    "auc": 0.8751060660762048,
+    "removed": 57.735142631401274,
+    "lead": [
+     0.014259621121430976,
+     -0.024412790386283068,
+     0.04275860754761366
+    ]
+   },
+   "At the dugong site in June: real or wrong?": {
+    "auc": 0.6809300860101875,
+    "removed": 37.91340445828914,
+    "lead": [
+     0.01989614909513926,
+     -0.05126343299824609,
+     0.09629419345645882
+    ]
+   }
+  },
+  "DINOv3 ViT-S, taught with swapped water, draw 3": {
+   "At the dugong site in April: real or wrong?": {
+    "auc": 0.8862758523119705,
+    "removed": 60.57446693733062,
+    "lead": [
+     0.025429407357196676,
+     -0.009590697982254676,
+     0.05959190423578831
+    ]
+   },
+   "At the dugong site in June: real or wrong?": {
+    "auc": 0.6676877481131667,
+    "removed": 35.77167051775507,
+    "lead": [
+     0.0066538111981184755,
+     -0.07612508655583444,
+     0.09052356841218946
+    ]
+   }
+  },
+  "DINOv3 ViT-S, taught with swapped water, 3 draws together": {
+   "At the dugong site in April: real or wrong?": {
+    "auc": 0.8826588404837318,
+    "removed": 57.83314523112183,
+    "lead": [
+     0.021812395528957973,
+     -0.015053227811943817,
+     0.0553039348439832
+    ]
+   },
+   "At the dugong site in June: real or wrong?": {
+    "auc": 0.6745753597787902,
+    "removed": 37.913404458289136,
+    "lead": [
+     0.013541422863742048,
+     -0.06562413423066964,
+     0.09589962129072634
     ]
    }
   }
