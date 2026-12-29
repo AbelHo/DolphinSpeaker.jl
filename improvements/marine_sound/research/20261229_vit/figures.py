@@ -199,9 +199,10 @@ def new_water():
         a.plot([d[k][other], d[k][own]], [y, y], color=c, lw=2, alpha=0.35)
         a.plot(d[k][own], y, "o", ms=7, mfc="white", mec=c, mew=1.6)
         a.plot(d[k][other], y, "o", ms=8, color=c, mec="white")
-        a.text(d[k][other] - 1.8, y, f"{d[k][other]:.0f}", ha="right", va="center", fontsize=8.5)
+        right = d[k][other] > d[k][own]
+        a.text(d[k][other] + (1.8 if right else -1.8), y, f"{d[k][other]:.0f}", ha="left" if right else "right", va="center", fontsize=8.5)
     a.set_yticks(range(len(names)), names, fontsize=9)
-    a.set(xlim=(-4, 102), xlabel="dugong calls still taken for one, %", title="Full: in the water of Irrawaddy trips. Empty: moved within their own water")
+    a.set(xlim=(-4, 104), xlabel="dugong calls still taken for one, %", title="Full: in the water of Irrawaddy trips. Empty: moved within their own water")
     a.tick_params(axis="y", length=0)
     a.spines["left"].set_visible(False)
     a.grid(axis="x", color="#eeeeee")

@@ -4,6 +4,6 @@ Questions about the tool that are answered by a trial, each in a folder of its o
 
 | Folder | Question | Answer |
 |---|---|---|
-| [20261229_vit](20261229_vit/vit_trial.ipynb) | Would a vision transformer (ViT) do much better than our own model? | running |
+| [20261229_vit](20261229_vit/vit_trial.ipynb) | Would a vision transformer (ViT) do much better than our own model? | No, not much better. Networks that see the whole picture recognise the water, not the animal. Taught without it they are as good as our measurements, and perhaps better for Irrawaddy whistles (being repeated) |
 
 Every folder has one command that makes its results again. Large files and everything made from recordings stay in `artifacts/`, which git ignores.
