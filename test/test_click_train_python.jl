@@ -48,6 +48,7 @@ const NOWHERE = ("CLICKER_PYTHON" => nothing, "HOME" => joinpath(DIR, "home"))
                     @test occursin("install them there", text) && !isfile(calls)
                 end
                 @test click_train_python(program(other, ready); root) == other
+                cd(() -> (@test click_train_python(joinpath("other", "python"); root) == realpath(other)), realpath(DIR))      # used from another folder later
             end
             # no uv
             rm(joinpath(bin, "uv")); program(own, not_ready)

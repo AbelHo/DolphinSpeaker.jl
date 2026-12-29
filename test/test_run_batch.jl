@@ -8,6 +8,7 @@ out = ARGS[2]; option(name) = name in ARGS
 option("--bad") && exit(2)
 option("--dry-run") && (println("the plan"); exit(0))
 write(joinpath(out, "arguments"), join(ARGS, " "))
+abs(parse(Float64, ENV["DOLPHIN_BATCH_START"]) - time()) < 300 || exit(1)
 option("--error") && exit(1)
 for k in 1:4
     place = joinpath(out, "recording$k")

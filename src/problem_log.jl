@@ -309,6 +309,16 @@ function missing_folder(folders)
 end
 
 """
+For code inside `attempt` that deals with an error itself: when a needed folder cannot be read now, that is the reason. The
+`DriveGone` thrown here lets `attempt` wait for the drive and start again.
+"""
+function throw_if_drive_gone()
+    gone = missing_folder(PLACE[].needs)
+    gone === nothing || throw(DriveGone(gone, false))
+    return nothing
+end
+
+"""
     attempt(f, what; skipped, needs=[], failed=nothing, session="", recording="", file="")
 
 `f()`, or `nothing` when it fails: the error is then in `error.md`, with `what` was being done (e.g. "drawing the video")

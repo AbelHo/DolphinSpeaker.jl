@@ -170,6 +170,7 @@ function plain_path(path)
     path = rstrip(abspath(path), '/')
     isempty(path) && return "/"
     ispath(path) && return realpath(path)
+    dirname(path) == path && return path                # a Windows drive that is not connected
     return joinpath(plain_path(dirname(path)), basename(path))
 end
 
@@ -196,7 +197,13 @@ end
 """Whether Julia ended in the middle of the last run of the recording (a crash, no memory left, the computer went off)."""
 function broke_off(folder, results_dir)
     used = last_run(folder, results_dir)
-    return used isa AbstractDict && get(used, "status", "") == "started"
+    return used isa AbstractDict && get(used, "status", "") == "started" && in_this_batch(joinpath(results_dir, "calibration_used.json"))
+end
+
+"""False for a file from before scripts/run_batch.jl started: a run that was stopped earlier says nothing about this batch."""
+function in_this_batch(path)
+    start = tryparse(Float64, get(ENV, "DOLPHIN_BATCH_START", ""))
+    return start === nothing || mtime(path) >= start
 end
 
 """
@@ -261,7 +268,8 @@ function load_rig_sync()
     Core.eval(@__MODULE__, :(module RigSync
         import ..JSON, ..ClickerCalibration, ..plan_runs, ..parse_runner_args, ..plain_path, ..SKIP_LIST, ..Recording,
             ..recording_files, ..session_folder, ..named_folder, ..device_of, ..is_video, ..is_recorder_file, ..plain_name,
-            ..attempt, ..log_error, ..log_warning, ..with_problem_log, ..print_problems, ..note_handled, ..DriveGone, ..PROBLEMS
+            ..attempt, ..log_error, ..log_warning, ..with_problem_log, ..print_problems, ..note_handled, ..DriveGone, ..PROBLEMS,
+            ..throw_if_drive_gone
         include($path)
     end))
     return nothing
@@ -349,7 +357,7 @@ end
 """Put the rigs of a finished session on one clock. Returns the error, or `nothing`; the next session runs in any case."""
 function sync_after(session, left_out; needs=String[], skip_crashed=false)
     running = sync_marker(session)
-    if skip_crashed && isfile(running)
+    if skip_crashed && isfile(running) && in_this_batch(running)
         reason = "Julia ended in the middle of it in the last run"
         log_error("lining up the rigs", reason; skipped="session_sync.csv of the session", session=session.folder)
         return reason

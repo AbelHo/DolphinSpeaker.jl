@@ -156,10 +156,17 @@ function clicktrain_features_2(res_dir2, audlist, starts; labels_file=CLICKTRAIN
     return df
 end
 
-"The label file of a recording without click trains: empty. The list of all clicks of an earlier run goes away."
+"Remove what an earlier run wrote into the folder with the click trains."
+function clicktrains_remove_earlier(out_dir)
+    isdir(out_dir) || return nothing
+    for name in readdir(out_dir)
+        occursin(r"^(notes\.md|review|reading_.*|.*__(audacity|raven)\.txt)$", name) && rm(joinpath(out_dir, name); recursive=true)
+    end
+end
+
+"The label file of a recording without click trains: empty."
 function _ct_no_trains(out_dir)
-    mkpath(out_dir)
-    rm(joinpath(out_dir, "impulses_relabeled__audacity.txt"); force=true)
+    clicktrains_remove_earlier(out_dir); mkpath(out_dir)
     write(joinpath(out_dir, "clicktrains__audacity.txt"), "")
 end
 

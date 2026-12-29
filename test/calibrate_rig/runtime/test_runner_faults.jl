@@ -21,7 +21,7 @@ include(joinpath(@__DIR__, "synthetic_session.jl"))
     ff_run("-i", whole, "-t", "18", "-c", "copy", parts[1]); ff_run("-ss", "18", "-i", whole, "-c", "copy", parts[2]); rm(whole)
     rig3 = joinpath(SCRATCH, "rig3.json"); CC.write_json(rig3, rig_of("synthetic_tri", P3))
     registry = joinpath(SCRATCH, "registry3"); install_profile(registry, CC.validate_rig(rig_of("synthetic_tri", P3)))
-    go(res; kw...) = (rm(res; recursive=true, force=true); set_rig_calibration!(rig3; registry_location=registry);
+    go(res; fresh=true, kw...) = (fresh && rm(res; recursive=true, force=true); set_rig_calibration!(rig3; registry_location=registry);
         run_contiguous_folders_multitdoa_2(folder; res_dir=res, methods=["Impulse1_minmax"], chunk_s=nothing, kw...))
     log_of(res, file) = (p = joinpath(res, file); isfile(p) ? read(p, String) : "")
     function replace_with(name, f; mod=Main)
@@ -46,7 +46,7 @@ include(joinpath(@__DIR__, "synthetic_session.jl"))
         run_clicktrains_2(joinpath(out.res_dir2, "again", "params.toml"); python=wrapped)
         @test read(joinpath(out.res_dir2, "again", "impulses_relabeled__audacity.txt")) == labels
         few = @test_logs (:warn, r"fewer than 200 clicks") match_mode=:any clicktrains_for_results_2(out.res_dir2, parts, [0.0, 18.0]; python)
-        @test few["trains"] == 0 && few["detections"] > 100 && !isfile(joinpath(dir, "impulses_relabeled__audacity.txt"))
+        @test few["trains"] == 0 && !any(endswith("raven.txt"), readdir(dir)) && few["detections"] > 100 && !isfile(joinpath(dir, "impulses_relabeled__audacity.txt"))
         quiet = mkpath(joinpath(SCRATCH, "quiet"))
         made = clicktrains_for_results_2(quiet, parts, [0.0, 18.0]; python)
         @test made["trains"] == 0 && isfile(made["features_csv"]) && filesize(joinpath(quiet, "clicktrains", "clicktrains__audacity.txt")) == 0
@@ -64,7 +64,8 @@ include(joinpath(@__DIR__, "synthetic_session.jl"))
     with_sync = read_csv(joinpath(SCRATCH, "faults_none", basename(folder), "Impulse1_minmax_status.csv"))
     video = joinpath(folder, "cam_0001.mp4"); kept = joinpath(SCRATCH, "kept.mp4"); mv(video, kept)
     ff_run("-i", kept, "-f", "lavfi", "-i", "anoisesrc=r=48000:a=0.05", "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-shortest", "-movflags", "use_metadata_tags", "-map_metadata", "0", video)
-    res = joinpath(SCRATCH, "no_sync"); used = go(res; render=true).calibration_used; text = log_of(res, "error.md")
+    res = joinpath(SCRATCH, "no_sync"); cp(joinpath(SCRATCH, "faults_none"), res)                     # over an earlier, complete result
+    write(joinpath(res, basename(folder), "overlay_x_DYnormalized-audio.mp4"), "old"); used = go(res; fresh=false, render=true).calibration_used; text = log_of(res, "error.md")
     @test used["status"] == "completed_with_errors" && sort(collect(keys(used["file_errors"]))) == ["part_0001.wav", "part_0002.wav"]
     @test count("### ", text) == 1 && occursin("The clicks and tones are in no_sync", text) && occursin("match in only", text)
     dir = joinpath(res, basename(folder)); alone = joinpath(dir, "no_sync"); st = read_csv(joinpath(alone, "Impulse1_minmax_status.csv"))
@@ -72,7 +73,7 @@ include(joinpath(@__DIR__, "synthetic_session.jl"))
     @test names(st) == names(with_sync) && all(c -> all(ismissing, st[!, c]), ["frame", "t_video_s", "in_video", "chapter", "frame_pts_s"])
     @test isapprox(clicks(st).time_s, clicks(with_sync).time_s; atol=1e-3) && isequal(clicks(st).px, clicks(with_sync).px)     # time and direction as with the video
     @test isfile(joinpath(alone, "combined_impulse__audacity.txt")) && !any(n -> occursin("webui", n) || occursin("video", n) || occursin("detection_pixels", n), readdir(alone))
-    @test !any(endswith(".csv"), readdir(dir))                                        # nothing that looks like a full result
+    @test sort(readdir(dir)) == ["calibration_used.json", "no_sync", "rig.json", "sync_affine.json"]                       # nothing that looks like a full result
     mv(kept, video; force=true)
     @test go(joinpath(SCRATCH, "no_sync")).calibration_used["status"] == "completed" && !isdir(alone)
 

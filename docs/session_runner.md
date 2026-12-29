@@ -71,6 +71,7 @@ What is skipped:
 | Fails | Skipped |
 |---|---|
 | finding clicks and tones in a sound file | this sound file; the others of the recording are analysed (status `completed_with_errors`) |
+| reading a FLAC or other compressed sound file to its end (damaged) | the part that cannot be read; the rest of the file is analysed |
 | the summary plot, `--render`, `--click-features`, `--click-trains` | only that |
 | `--sync-rigs` for a session | `session_sync.csv` of that session |
 | lining up sound and video | everything that needs the video; the clicks and tones are saved without it (below) |
@@ -89,7 +90,9 @@ their detections have no picture. A file that was filmed for 8 s or more must ma
 **A drive that disappears.** When the data or the results folder cannot be read any more, the runner looks again after
 10 s, 20 s, 40 s and so on. When the drive is back, the recording starts again from the beginning. After one hour the run ends.
 
-**Results of an earlier run** in the same place are replaced; the runner never asks.
+**Results of an earlier run** in the same place are replaced; the runner never asks. This also holds when the new run has less,
+for example no sync. Only the fitted sync is used again (`--sync-refit` makes a new one). Click trains and the video with the
+detections stay when they are not asked for again; they then belong to the earlier run.
 
 ## Click trains need Python
 
@@ -116,7 +119,8 @@ julia scripts/run_batch.jl "<session or parent folder>" "<results folder>" [opti
 
 It takes the same options and always works with `--skip-done`. After Julia died it goes on without the recording in which
 that happened, at most 5 times. Everything on the screen is also kept in the results folder: `run_1.log`, `run_2.log`, ...
-You do not need it for normal runs: ordinary errors are skipped anyway.
+You do not need it for normal runs: ordinary errors are skipped anyway. When you start it with `systemd-run` and a memory limit,
+add `-p OOMPolicy=continue`; otherwise systemd ends the helper together with the Julia that used too much.
 
 To find the cause: `error.md` names the recording, and the end of `run_1.log` shows the last step. `signal 9` usually means
 that no memory was left: close other programs, or use a smaller `--chunk-s`. Then run the recording again with `--skip-done`.

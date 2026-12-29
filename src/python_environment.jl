@@ -82,6 +82,7 @@ function click_train_python(python=nothing; root=PYTHON_PROJECT)
     find_bash() === nothing && error("The click trains need the program bash. What to do: " *
         (Sys.iswindows() ? "install Git for Windows (winget install Git.Git)." : "install bash."))
     exe = String(something(python, default_python(root)))
+    isempty(dirname(exe)) || (exe = abspath(exe))              # the scripts start in another folder
     exe in PYTHON_CHECKED && return exe
     ours = python === nothing && isempty(get(ENV, "CLICKER_PYTHON", "")) || abspath(exe) == abspath(project_python(root))
     lacks = python_lacks(exe); failed = nothing

@@ -169,6 +169,12 @@ function _rs21_runtime_audio_2(path, dir)
     codec = something(get(info, "bits", nothing), 32) <= 16 || occursin(r"16", string(get(info, "codec", ""))) ? "pcm_s16le" : "pcm_s32le"
     tmp = out * ".tmp.wav"
     run(Cmd([_clicker_call(:pg_ffmpeg), "-v", "error", "-nostdin", "-y", "-i", path, "-map", "0:a:0", "-c:a", codec, tmp]))
+    missing_s = info["samples"] / info["fs"] - filesize(tmp) / (codec == "pcm_s16le" ? 2 : 4) / info["channels"] / info["fs"]
+    if missing_s > 1                       # ffmpeg stops at a damaged place, or when the drive is gone, without an error
+        throw_if_drive_gone()
+        log_error("reading a sound file", "$(round(missing_s; digits=1)) s of $(basename(path)) cannot be read; the file seems damaged";
+            file=basename(path), skipped="the sound that cannot be read. The rest of the file is analysed")
+    end
     mv(tmp, out; force=true)
     return out
 end

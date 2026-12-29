@@ -3,6 +3,7 @@
 # real data is not needed; about a minute, most of it compiling:
 #   julia --project=. --startup-file=no --threads=auto test/test_sync_rigs.jl
 using Test, Random
+ENV["CLICKER_ERROR_LOG"] = joinpath(mktempdir(), "error.log")      # not the one in docs/
 include(joinpath(@__DIR__, "..", "src", "sync_rigs.jl"))
 
 const NOISE = MersenneTwister(1)
@@ -287,6 +288,16 @@ quietly(f) = redirect_stdout(f, devnull)
             mkpath(dirname(joinpath(broken, path))); write(joinpath(broken, path), "not a recording")
         end
         @test quietly(() -> wrong(broken, joinpath(root, "nothing"))) == 2 && !isfile(joinpath(root, "nothing", "session_sync.csv"))
+    end
+
+    @testset "a drive that is gone is no damaged recording: attempt has to wait for it" begin
+        drive = mkdir(joinpath(root, "drive")); path = joinpath(drive, "a.flac"); write_flac(path, record(events, 0.0, 12, 96000, 1), 96000)
+        sound = open_sound([path]); take = Take("A", "A", 1, [path]); slots = Channel{Slot}(1); put!(slots, Slot(ceil(Int, 10.02 * 96000) + 1, 3)); rm(drive; recursive=true)
+        Base.ScopedValues.with(PLACE => place_with(; needs=[drive])) do
+            @test_throws DriveGone quietly(() -> line_up([take]))
+            @test_throws DriveGone quietly(() -> listen_or_error(take, sound, slots, nothing))
+        end
+        @test occursin("cannot be read", only(quietly(() -> line_up([take])).rows)[3].evidence)
     end
 
     @testset "the data folder is only read" begin

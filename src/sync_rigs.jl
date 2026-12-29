@@ -1024,6 +1024,7 @@ function line_up(takes; cache=nothing)
             sounds[take] = open_sound(take.files)
         catch err
             err isa InterruptException && rethrow()
+            throw_if_drive_gone()
             placed[take] = not_placed("cannot be read: $(plain_error(err))")
         end
     end
@@ -1089,6 +1090,7 @@ function listen_or_error(take, sound, slots, cache)
     print("  reading $label\n"); flush(stdout)                              # in one go: others print at the same time
     try
         result = listen(sound, slots; lighter=is_gopro(take))
+        throw_if_drive_gone()                                              # ffmpeg gives less sound then, and no error
         if cache !== nothing
             mkpath(cache)
             serialize(path * ".part", (; stamp, result)); mv(path * ".part", path; force=true)
@@ -1096,6 +1098,7 @@ function listen_or_error(take, sound, slots, cache)
         return result
     catch err
         err isa InterruptException && rethrow()
+        throw_if_drive_gone()
         @error "Failed: $(take.files[1])" exception=(err, catch_backtrace()) _group=:problem_log          # the caller logs it
         return plain_error(err)
     end
@@ -1187,6 +1190,7 @@ function sync_main(args)
         nothing_readable = false
         try
             attempt("lining up the rigs"; session=input, skipped="session_sync.csv", needs=[input, output]) do
+                nothing_readable = false                                   # it may be the second try, after the drive came back
                 try
                     sync_takes(takes, input, output, left_out)
                 catch err

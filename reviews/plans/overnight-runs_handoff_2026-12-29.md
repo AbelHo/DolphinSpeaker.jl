@@ -76,6 +76,18 @@ purpose, and a run without Python. Compare with `scripts/compare_results.jl`.
 - Windows: Python prints carriage returns there, which `run_pipeline.sh` would read as part of its settings. The scripts must stay
   as they are, so `python_without_carriage_returns` puts a small script in between (tested here on Linux: same label files).
 
+## After the review (one fresh agent, 29 Dec)
+
+It found nothing that crashes, hangs or loops. Fixed:
+- A rerun first removes what the earlier run wrote (`_mt2_remove_earlier`), so that nothing old is taken for new when the new run
+  has no sync, no tones or no click trains. `sync_affine.json` stays (it is used again), and so do click trains and the video
+  when they are not asked for again.
+- A drive that goes away while the rigs are lined up, or during the sync, is waited for (`throw_if_drive_gone`) and no longer
+  logged as damaged recordings. ffmpeg gives no error in that case, only less sound: checked after reading too.
+- A FLAC file that ends in the middle was analysed as far as it went without a word. Now `error.md` says how much is missing.
+- `run_batch.jl` leaves out only recordings that broke off in the same batch (`DOLPHIN_BATCH_START`).
+- A summary plot that failed gives `completed_with_errors`, so `--redo-errors` sees it. `CLICKER_PYTHON` may be a relative path.
+
 ## Open points found on the way
 
 - `sync_rigs`: when lining up fails, a `session_sync.csv` of an earlier run stays.

@@ -120,6 +120,9 @@ const GOPRO = ["GH012176.MP4", "GH022176.MP4", "261223_001_0001.WAV"]
         used(status="completed_with_errors"); @test why() === nothing && occursin("part is missing", why(redo_errors=true))
         used(); @test why(redo_errors=true) === nothing && !broke_off(folder, dir)
         used(status="started"); @test broke_off(folder, dir) && !broke_off(folder * "x", dir)
+        for (batch, left_out) in ((time() - 100, true), (time() + 100, false))            # stopped in this batch of scripts/run_batch.jl, or before it
+            withenv(() -> (@test broke_off(folder, dir) == left_out), "DOLPHIN_BATCH_START" => string(batch))
+        end
         for status in ("started", "failed")
             used(; status); @test occursin("status: $status", why())
         end

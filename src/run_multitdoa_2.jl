@@ -871,6 +871,25 @@ end
 
 const _MT2_AUDACITY_FILES = ("combined_impulse__audacity.txt", "combined_tonal__audacity.txt", "combined_impulsetrain__audacity.txt")
 
+# what a run writes into its results folder; sync_affine.json is not listed, because the next run uses it again
+const _MT2_OUTPUTS = (r"^(sync_delay\.csv|frame_map\.json|multitdoa_summary\.csv|validity_summary\.(csv|png))$", r"^detection_pixels.*\.csv$",
+    r"^Impulse\d.*_status\.csv$", r"^combined_(impulse|tonal|impulsetrain)__audacity(_video|_rendered)?\.txt$",
+    r"(___(tonal_)?t[\d.]+_|__blocks_(impulse|tonal)|__tonal-ridge-).*\.txt$",
+    r"^counts\.csv$", r"_(Impulse\d?|Tonal|Tonal-short)_t[\d.]+.*\.csv$", r"__cps[\d.]+(_angles)?\.jld2$")
+
+"""
+Remove the results of an earlier run, so that none is taken for new when this run has nothing of that kind (no sync, no
+tones, ...). The click trains and the video with the detections only when this run makes them again.
+"""
+function _mt2_remove_earlier(results_dir; render=false, click_features=false)
+    outputs = [_MT2_OUTPUTS...; render ? [r"_DYnormalized-audio\.mp4$"] : []; click_features ? [r"^combined_impulse__audacity__features\.csv$"] : []]
+    for name in readdir(results_dir)
+        any(pattern -> occursin(pattern, name), outputs) && isfile(joinpath(results_dir, name)) && rm(joinpath(results_dir, name))
+    end
+    click_features && clicktrains_remove_earlier(joinpath(results_dir, "clicktrains"))
+    rm(joinpath(results_dir, "no_sync"); recursive=true, force=true)
+end
+
 """Read an Audacity label file (start, end, label; tab-separated) or `nothing`."""
 _mt2_read_labels(path) = isfile(path) && filesize(path) > 0 ? CSV.read(path, DataFrame; header=false, delim='\t') : nothing
 
@@ -1318,16 +1337,19 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         write_used()
 
         # sound files without a sync (`apart`) are analysed too, but without the video, in a folder of their own
-        no_sync_dir = joinpath(results_dir, "no_sync"); rm(no_sync_dir; recursive=true, force=true)      # of an earlier run
+        no_sync_dir = joinpath(results_dir, "no_sync")
         all_audio = copy(audlist); unsynced = Dict{String,String}()
         info, sync_model, _ = try
             _mt2_sync(vidlist, audlist, results_dir, rig; refit=sync_refit, sync_spec, allow_constant_fallback, warnings, left_out=unsynced)
         catch err
             err isa NoSync || rethrow()
+            throw_if_drive_gone()          # then that is why, and the recording starts again when the drive is back
             merge!(unsynced, Dict(basename(a) => err.msg for a in audlist))
             log_error("lining up sound and video", err.msg; skipped="everything that needs the video. The clicks and tones are in no_sync")
             (Dict{String,Any}("status" => "no_sync"), nothing, 0.0)
         end
+        isempty(unsynced) || throw_if_drive_gone()
+        _mt2_remove_earlier(results_dir; render, click_features=want_ct)
         synced = sync_model !== nothing
         apart = synced ? setdiff(all_audio, audlist) : all_audio
         synced || empty!(audlist)
@@ -1452,7 +1474,7 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
             end
             render_failed && note!("the rendered video could not be made (render_error); the CSV results are complete")
         end
-        record["status"] = isempty(errors) && !render_failed && !clicktrain_failed ? "completed" : "completed_with_errors"
+        record["status"] = isempty(errors) && !render_failed && !clicktrain_failed && !haskey(record, "summary_plot_error") ? "completed" : "completed_with_errors"
         record["peak_rss_gb"] = round(peak_rss_bytes() / 2^30; digits=2)
         record["finished_utc"] = string(_clicker_call(:_v2_now_utc)); record["elapsed_s"] = time() - T0
         write_used()
