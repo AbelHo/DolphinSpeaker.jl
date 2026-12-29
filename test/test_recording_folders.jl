@@ -229,13 +229,14 @@ const GOPRO = ["GH012176.MP4", "GH022176.MP4", "261223_001_0001.WAV"]
 end
 
 # Stand-ins for the analysis and for src/sync_rigs.jl, to test in which order the runner calls them.
-const CHUNKS = Any[]; const CALLS = Tuple{String,String}[]; const BROKEN = String[]
+const CHUNKS = Any[]; const TRAINS = Any[]; const CALLS = Tuple{String,String}[]; const BROKEN = String[]
 when_called = () -> nothing
 note_call(what, path) = (push!(CALLS, (what, path)); when_called(); any(b -> endswith(path, "/" * b), BROKEN) && error("broken on purpose"); nothing)
 set_rig_calibration!(rig; force) = nothing
 clear_rig_calibration!() = nothing
-function run_contiguous_folders_multitdoa_2(folder; res_dir, methods=RUNNER_METHODS, chunk_s=:missing, kwargs...)
-    push!(CHUNKS, chunk_s); note_call("run", folder)
+function run_contiguous_folders_multitdoa_2(folder; res_dir, methods=RUNNER_METHODS, chunk_s=:missing, click_trains=false,
+        click_features=false, clicktrain_python=nothing, kwargs...)
+    push!(CHUNKS, chunk_s); push!(TRAINS, (click_trains, click_features, clicktrain_python)); note_call("run", folder)
     used = Dict("status" => "completed", "folder" => folder, "methods" => methods, "calibration_path" => "c", "setting_id" => "s",
         "fit_status" => "f", "valid_from" => "2020-01-01", "valid_until" => nothing)
     target = mkpath(joinpath(res_dir, basename(folder)))
@@ -300,6 +301,21 @@ end
     finally
         RUNNER_SETTINGS[] = shipped
     end
+end
+
+const PYTHON_IS_READY = Ref(true)                           # stand-in for src/python_environment.jl
+click_train_python(python) = PYTHON_IS_READY[] ? "/ready/python" : error("numba is missing. What to do: install uv.")
+
+@testset "--click-trains looks at Python once, before the first recording" begin
+    root = make_files(mktempdir(), (joinpath(s, "Old_device", f) for s in ("s1", "s2") for f in OLD)...); out = joinpath(mktempdir(), "out")
+    go(args...) = (empty!(TRAINS); redirect_stdio(() -> with_logger(() -> main([root, out, args...]), NullLogger()); stdout=devnull, stderr=devnull))
+    @test go("--click-trains") == 0 && TRAINS == [(true, false, "/ready/python") for _ in 1:2] && !isfile(joinpath(out, "error.md"))
+    PYTHON_IS_READY[] = false
+    @test go() == 0 && TRAINS == [(false, false, nothing) for _ in 1:2]           # not asked for: Python does not matter
+    @test go("--click-trains") == 1 && TRAINS == [(false, true, nothing) for _ in 1:2]      # everything else is made
+    text = read(joinpath(out, "error.md"), String)
+    @test count("### ", text) == 1 && occursin("Skipped: the click trains of all recordings", text) && occursin("install uv", text)
+    PYTHON_IS_READY[] = true
 end
 
 @testset "a run whose Julia ended in the middle of a recording" begin

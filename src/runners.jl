@@ -46,7 +46,8 @@ Options:
   --render              Also make the video with the detections drawn on it.
   --sync-refit          Fit the video/sound sync again instead of reusing the one in the results folder.
   --click-features      Also write the click feature table.
-  --click-trains        Also write the click trains (includes --click-features).
+  --click-trains        Also write the click trains (includes --click-features). The only step that needs Python; packages
+                        that are missing are installed with uv (docs/python_environment.md).
   --sync-rigs           After each session, put all its rigs on one clock, by the sound they share: session_sync.csv
                         (docs/session_sync_format.md) next to the device folders. Rigs left out by --only or --skip-done
                         are included. Sessions with one rig are passed over.
@@ -323,6 +324,11 @@ function run_recordings(recordings, results, left_out=Pair{String,String}[], ses
     with_problem_log(output) do
         sync_rigs && load_rig_sync()
         todo = findall(!in(done), recordings); count = 0
+        if get(kwargs, :click_trains, false) && !isempty(todo)       # looked at once, before the first recording
+            python = attempt(() -> click_train_python(get(kwargs, :clicktrain_python, nothing)), "getting Python ready for the click trains";
+                skipped="the click trains of all recordings; everything else is made")
+            kwargs = (; kwargs..., (python === nothing ? (click_trains=false, click_features=true) : (; clicktrain_python=python))...)
+        end
         # without sessions: all in one go, as given
         groups = isempty(sessions) ? [nothing => todo] : [s => filter(k -> recordings[k] in s.recordings, todo) for s in sessions]
         for (session, mine) in groups

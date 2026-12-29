@@ -12,7 +12,7 @@ agent; now the main session's own work list). How it behaves for users: [docs/se
 | 2 `error.md`, `warning.md`, skip and continue, `run_batch.jl` | done; full suite passed | c110793, 03523bd, 5cf9402 |
 | 3 sync: unfilmed sound, damaged middle file, `no_sync/` | done; real-data checks passed (below) | 9dcc1c0, 4d643cd |
 | 4 camera identity and summary plot in Julia | done; the same records as Python for all 59 local recordings | see `git log` |
-| 5 Python for `--click-trains` | **not started** | |
+| 5 Python for `--click-trains` | done; the regression gives identical label files | see `git log` |
 | final checks, then one review by a fresh agent | not started | |
 
 Full suite on step 3 (9dcc1c0, in a clone): 86 of 89 files passed. The two that failed are fixed and pass now: 463fc56 (a test that
@@ -62,10 +62,19 @@ purpose, and a run without Python. Compare with `scripts/compare_results.jl`.
 - Checked: records and rig matches equal to Python's for 59 recordings under `TT-shape/` and the 31 Aug copy, and for the made-up
   files of `test_media_identity.py`; four plots compared by eye.
 
-## Next: step 5
+## Step 5, as built
 
-- As in the plan. Also: a recording without any click makes `--click-trains` fail (`clicktrain_features_2`: "has no labels").
-  That is no error: write 0 trains, with the keys `features_csv` and `trains`, which `why_not_done` looks for.
+- `src/python_environment.jl` (`click_train_python` and what it uses); called once by `run_recordings` before the first recording.
+  `_v2_default_python` is gone, nothing else used it.
+- The scripts also need `tabulate`, which their own text does not say. `numba` and `tabulate` are new in `pyproject.toml` and
+  `uv.lock`; no other version changed. Both are installed in this repository's `.venv` now.
+- Packages are installed only into the project's `.venv`, never into a Python that the user chose.
+- No Python: one entry in `error.md`, all recordings run, with the click feature table (Julia) but without trains. `--skip-done`
+  sees that the trains are lacking.
+- Fewer than 200 clicks (`inputs.min_detections` of the scripts): 0 trains and a warning, no error, because another run cannot
+  change it. No clicks at all: 0 trains, no warning.
+- Windows: Python prints carriage returns there, which `run_pipeline.sh` would read as part of its settings. The scripts must stay
+  as they are, so `python_without_carriage_returns` puts a small script in between (tested here on Linux: same label files).
 
 ## Open points found on the way
 

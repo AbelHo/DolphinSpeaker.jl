@@ -35,6 +35,25 @@ include(joinpath(@__DIR__, "synthetic_session.jl"))
     routine = filter(startswith("### "), split(log_of(res, "warning.md"), '\n'))
     @test all(l -> occursin(r"profile|calibration|lens", l), routine)                 # only about the made-up calibration
 
+    # click trains with the project's Python; a recording without clicks has 0 trains and that is no error
+    python = withenv(default_python, "CLICKER_PYTHON" => nothing)
+    if python_lacks(python) === nothing
+        res = joinpath(SCRATCH, "click_trains"); out = go(res; click_trains=true, clicktrain_python=python, clicktrain_params=(inputs=(min_detections=50,),))
+        made = out.calibration_used["click_trains"]; dir = joinpath(out.res_dir2, "clicktrains")
+        @test out.calibration_used["status"] == "completed" && made["trains"] > 0 && made["clicks_in_trains"] > 50 && !isfile(joinpath(res, "error.md"))
+        labels = read(joinpath(dir, "impulses_relabeled__audacity.txt")); cp(dir, joinpath(out.res_dir2, "again"))
+        wrapped = Sys.iswindows() ? python : python_without_carriage_returns(python, SCRATCH)      # as on Windows: the same labels
+        run_clicktrains_2(joinpath(out.res_dir2, "again", "params.toml"); python=wrapped)
+        @test read(joinpath(out.res_dir2, "again", "impulses_relabeled__audacity.txt")) == labels
+        few = @test_logs (:warn, r"fewer than 200 clicks") match_mode=:any clicktrains_for_results_2(out.res_dir2, parts, [0.0, 18.0]; python)
+        @test few["trains"] == 0 && few["detections"] > 100 && !isfile(joinpath(dir, "impulses_relabeled__audacity.txt"))
+        quiet = mkpath(joinpath(SCRATCH, "quiet"))
+        made = clicktrains_for_results_2(quiet, parts, [0.0, 18.0]; python)
+        @test made["trains"] == 0 && isfile(made["features_csv"]) && filesize(joinpath(quiet, "clicktrains", "clicktrains__audacity.txt")) == 0
+    else
+        @test_skip "Python with numpy, pandas, numba and tabulate (uv sync)"
+    end
+
     # a sound file that was not filmed: a warning, nothing is missing
     late = joinpath(folder, "part_0003.wav"); ff_run("-f", "lavfi", "-i", "anoisesrc=r=$FS:d=6:a=0.05", "-ac", "3", "-c:a", "pcm_s24le", late)
     res = joinpath(SCRATCH, "not_filmed")

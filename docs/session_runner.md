@@ -17,7 +17,7 @@ Run it in the repository's folder. `--threads=auto` uses all cores.
 julia --project=. --threads=auto src/runners.jl "D:\data\04. 23_12_2026" "D:\results\23_12"
 ```
 
-Needed once: Julia 1.12 and ffmpeg.
+Needed once: Julia 1.12 and ffmpeg. Python is needed only for `--click-trains` ([below](#click-trains-need-python)).
 
 | | Linux | Mac | Windows (PowerShell) |
 |---|---|---|---|
@@ -90,6 +90,20 @@ their detections have no picture. A file that was filmed for 8 s or more must ma
 10 s, 20 s, 40 s and so on. When the drive is back, the recording starts again from the beginning. After one hour the run ends.
 
 **Results of an earlier run** in the same place are replaced; the runner never asks.
+
+## Click trains need Python
+
+Everything but `--click-trains` runs without Python. For the click trains install [uv](https://docs.astral.sh/uv/) once:
+
+| | |
+|---|---|
+| Linux, Mac | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+| Windows (PowerShell) | `winget install astral-sh.uv` and, for the program `bash`, `winget install Git.Git` |
+
+The runner does the rest: before the first recording it looks for Python with the packages it needs, and lets uv download
+what is missing into the folder `.venv` of this repository. When that does not work, for example without a network, `error.md`
+says why and what to do, and all recordings run without the click trains. Run the same command with `--skip-done` later to
+add them. More: [python_environment.md](python_environment.md).
 
 ## If Julia itself dies
 

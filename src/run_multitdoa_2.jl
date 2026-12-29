@@ -1223,7 +1223,7 @@ Optional click-train steps (2026-12-11, off by default; src/clicktrain_runner.jl
 - `clicktrain_params`: overrides of the click-train parameter file, a Dict / NamedTuple of sections (e.g.
   `(decisions=(close_copies="echo",), species=(min_train_clicks=7,))`) or a params.toml path.
 - `click_features_kw`: keywords for extract_click_features (`channels`, `ref_channel`, `band_pass`, `max_tdoa_s`, ...).
-- `clicktrain_python`: the Python 3.11+ with numpy, pandas and numba (default `"python3"`).
+- `clicktrain_python`: the Python 3.11+ with numpy, pandas and numba (default: the project's own, see `click_train_python`).
 Returns `(; results, res_dir2, summary, calibration_used, sync_model, vidlist, audlist)`.
 """
 function run_contiguous_folders_multitdoa_2(folder::AbstractString; res_dir, methods=MULTITDOA_VARIANTS, render=false,
@@ -1232,7 +1232,7 @@ function run_contiguous_folders_multitdoa_2(folder::AbstractString; res_dir, met
         uncalibrated=false, sync_refit=false, sync_spec=nothing, allow_constant_fallback=false, overlay_radius=32,
         chunk_s=:auto, chunk_overlap_s=5.0, video_lag_s=nothing, rgb_bands=nothing, rgb_bands_tonal=nothing,
         click_features=false, click_trains=false, clicktrain_preset=:auto, clicktrain_params=nothing,
-        click_features_kw=(;), clicktrain_python="python3")
+        click_features_kw=(;), clicktrain_python=nothing)
     chunk_s === nothing || chunk_s === :auto || (chunk_s isa Real && chunk_s > 2chunk_overlap_s) ||
         throw(ArgumentError("chunk_s must be :auto, nothing (whole files) or a block length in seconds above $(2chunk_overlap_s)"))
     isempty(res_dir) && throw(ArgumentError("res_dir is required: give the folder where the results go."))

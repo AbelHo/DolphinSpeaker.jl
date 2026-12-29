@@ -238,13 +238,6 @@ end
 
 # ---- per-video checks used by run_contiguous_folders_calibrated -----------------------------------------------
 
-# CLICKER_PYTHON, else the repo uv environment (docs/python_environment.md) when it exists, else python3.
-function _v2_default_python()
-    haskey(ENV, "CLICKER_PYTHON") && return ENV["CLICKER_PYTHON"]
-    venv = abspath(joinpath(@__DIR__, "..", "..", ".venv", "bin", "python"))
-    return isfile(venv) ? venv : "python3"
-end
-
 """
     _v2_gpmf_lens_infos(videos) -> Vector{Union{Dict,Nothing}}
 
