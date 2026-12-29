@@ -261,10 +261,16 @@ also with the clicker (thumb against click). Negative = the picture shows a mome
 
 | Message or sign | Meaning | What to do |
 |---|---|---|
-| `insufficient_anchors` (A, B) | the camera sound could not be matched to the recorder | check that the camera has sound, and that the recorder files are from this session and this rig, not copied from the other one |
+| `Sound and video could not be lined up: ...` in `error.md` (A, B; status `insufficient_anchors` in `sync_affine.json`) | the reason follows: too few matching places, a filmed file without a match, or no steady clock | check that the camera has sound, and that the recorder files are from this session and this rig, not copied from the other one |
+| `... was not filmed` in `warning.md` | the recorder ran longer than the camera (or the other way round) | nothing: the rest is lined up as usual |
 | `start sync burst was not found` (old device) | the tone is missing on one side | nothing if the camera did not record it; otherwise mark a clap ([calibrate_rig_sync.md](calibrate_rig_sync.md)) |
-| `not lined up with ...` in `file_errors` | one old-device recording was left out | the others are fine |
+| `not lined up with ...` in `file_errors` | one old-device recording has no sync | the others are fine; its clicks and tones are in `no_sync/` |
 | old-device video and sound do not belong together | file names without a date and time are paired in order | give correct names to **copies**, never rename the originals |
+
+When nothing can be lined up, the clicks and tones are still saved, without the video, in `<device>/no_sync/`
+([session_runner.md](session_runner.md)). Rule for A and B (`prep_coverage` in `src/clicker_calibration/prepare.jl`): every
+sound file and every video needs 2 matching places. One is enough when the filmed part is too short for two (under 13.2 s), and none is needed
+when less than 8 s was filmed.
 
 ## 10. Code map
 

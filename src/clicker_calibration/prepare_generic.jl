@@ -668,6 +668,7 @@ function pg_synchronize(infos, videos, segment; ffmpeg=pg_ffmpeg(), sync_fs=2000
     abs(b-1) <= 0.01 || return Dict{String,Any}("status"=>"coarse_clock_scale_failed","coarse_anchors"=>coarse,"anchors"=>anchors)
     cache = Dict{Any,Any}(); history = Any[]; result = Dict{String,Any}(); applied = b
     finebp = digitalfilter(Bandpass(200,10000;fs=48000),Butterworth(3))
+    for pass in 1:2          # the second only when a file needs more windows, as in prep_synchronize
     for iteration in 1:2
         applied = b; anchors = Dict{String,Any}[]
         for t in sort(unique(starts))
@@ -698,6 +699,12 @@ function pg_synchronize(infos, videos, segment; ffmpeg=pg_ffmpeg(), sync_fs=2000
         haskey(result,"scale") || break
         a = result["offset_s"]; b = result["scale"]
         abs(b-1) <= 0.01 || break
+    end
+        pass == 1 && haskey(result,"scale") && abs(b-1) <= 0.01 || break
+        more = prep_more_starts(prep_coverage(infos, videos, anchors, a, b; video_durations=[v["decoded_audio_duration_s"] for v in videos],
+            window_s=anchor_window_s); window_s=anchor_window_s)
+        isempty(more) && break
+        append!(starts, more)
     end
     result["refinement_history"] = history
     if haskey(result,"scale")
@@ -1563,7 +1570,10 @@ function fit_folder_sync_affine_2(vidlist::AbstractVector{<:AbstractString}, aud
     result["generic_sync"] = Dict(k=>v for (k,v) in sync if !(k in ("anchors","approximate","coarse_anchors","inputs")))
     haskey(sync,"pieces") && (result["pieces"] = sync["pieces"]; result["mode"] = "per_recording")   # T29 item 10
     haskey(sync,"message") && (result["message"] = sync["message"])
-    result["attempts"] = [Dict("method"=>a["method"],"status"=>a["status"]) for a in attempts]
+    result["attempts"] = [Dict{String,Any}("method"=>a["method"],"status"=>a["status"]) for a in attempts]
+    for (out, a) in zip(result["attempts"], attempts)
+        a["status"] != "valid" && haskey(a,"result") && (out["reason"] = prep_sync_problem(a["result"]))
+    end
     d3_attempt === nothing || pushfirst!(result["attempts"], d3_attempt)
     out_path === nothing || write_json(string(out_path), result)
     result

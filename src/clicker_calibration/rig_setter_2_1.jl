@@ -88,8 +88,8 @@ the folder. Nothing in the folder is changed. `left_out` maps the names of the o
 - with a per-recording sync (the old device), an empty video, a video without its sound file or a sound file without
   its video. The pairs are found by the date and time in the file names; names without one are paired in order, as
   before.
-A recorder that runs through (rigs A and B) writes files that follow each other without a gap, so a bad file between
-two good ones is an error: leaving it out would move all later sound to the wrong video frames.
+A recorder that runs through (rigs A and B) writes files that follow each other without a gap. So after a bad file
+between two good ones the later ones are left out too: without it, their place in time is not known.
 """
 function _rs21_session_files_2(folder, rig)
     videos, _ = _rs21_files(folder)
@@ -119,9 +119,14 @@ function _rs21_session_files_2(folder, rig)
     else
         all_sound = sort!(vcat(audio, filter(p -> !(p in audio) && haskey(left_out, basename(p)), recording_files(folder))))
         kept = findall(in(audio), all_sound)
-        gap = setdiff(first(kept):last(kept), kept)
-        isempty(gap) || error("The recorder file $(basename(all_sound[first(gap)])) between two good ones cannot be used " *
-            "($(left_out[basename(all_sound[first(gap)])])). The sound after it could not be lined up with the video.")
+        gap = findfirst(!in(kept), first(kept):last(kept))
+        if gap !== nothing
+            bad = first(kept) + gap - 1
+            for p in all_sound[filter(>(bad), kept)]
+                left_out[basename(p)] = "it was recorded after $(basename(all_sound[bad])), which cannot be used, so its place in time is not known"
+            end
+            audio = all_sound[filter(<(bad), kept)]
+        end
     end
     return (; videos, audio, left_out)
 end

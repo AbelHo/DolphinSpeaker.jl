@@ -142,7 +142,7 @@ end
     @test occursin("empty", r.left_out[time_name(6) * ".mkv"])
     @test occursin("no video", r.left_out[time_name(3) * "..mat"]) && occursin("2 channel", r.left_out[time_name(5) * "..mat"])
 
-    # rigs A and B: files that follow each other; a gap in the middle is refused, a bad file at an end is left out
+    # rigs A and B: files that follow each other; a bad file is left out, and the good ones after it too
     g = mktempdir(); wav(name, ch=4) = run(`ffmpeg -v error -y -f lavfi -i anoisesrc=r=48000:d=1:a=0.1 -ac $ch $(joinpath(g, name))`)
     video(joinpath(g, "GH01.mp4")); foreach(k -> wav("261223_001_000$k.WAV"), 1:3)
     @test names(_rs21_session_files_2(g, rig("continuous")).audio) == "261223_001_000" .* ["1", "2", "3"] .* ".WAV"
@@ -150,7 +150,8 @@ end
     r = _rs21_session_files_2(g, rig("continuous"))
     @test length(r.audio) == 2 && haskey(r.left_out, "261223_001_0003.WAV")
     wav("261223_001_0003.WAV"); write(joinpath(g, "261223_001_0002.WAV"), "damaged")
-    @test_throws "between two good ones" _rs21_session_files_2(g, rig("continuous"))
+    r = _rs21_session_files_2(g, rig("continuous"))                    # the files before the damaged one are used
+    @test names(r.audio) == ["261223_001_0001.WAV"] && occursin("cannot be used", r.left_out["261223_001_0003.WAV"]) && occursin("unreadable", r.left_out["261223_001_0002.WAV"])
     @test length(_rs21_session_files_2(g, nothing).audio) == 2         # without a rig: only what can be read
     # no file has the rig's channel count: all are kept, so the calibration check names the wrong recorder
     @test length(_rs21_session_files_2(d, rig("per_recording"; channels=6)).audio) >= 2

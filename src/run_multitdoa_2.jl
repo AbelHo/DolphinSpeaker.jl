@@ -588,8 +588,34 @@ function _mt2_drop_unsynced_2!(vidlist, audlist, info, left_out)
     return true
 end
 
+"""The recorder and the camera cannot be lined up. The runner then saves clicks and tones without the video."""
+struct NoSync <: Exception
+    msg::String
+end
+Base.showerror(io::IO, err::NoSync) = print(io, err.msg)
+
+"""What to tell the user about a sync `info` that is not valid: what went wrong, and what to do."""
+function _mt2_no_sync_text(info)
+    attempts = something(get(info, "attempts", nothing), Any[])
+    message = get(info, "message", nothing)
+    why = isempty(attempts) ? _clicker_call(:prep_sync_problem, info) : get(last(attempts), "reason", nothing)
+    # the message of a sync that is not only from the camera's sound (sync tones, marks, no sound) says it better
+    message === nothing || why !== nothing && all(a -> a["method"] == "camera_audio", attempts) || return join(split(message), ' ')
+    return "Sound and video could not be lined up: $why. What to do: check that the video has sound, that the recorder ran " *
+        "while the camera was filming, and that the recorder files are this camera's own and not copied from the other rig."
+end
+
+"""Warnings about recorder files that were not filmed and videos without recorder sound, from the `coverage` of a valid sync."""
+function _mt2_not_filmed(info)
+    coverage = get(info, "coverage", nothing)
+    coverage isa AbstractDict || return String[]
+    s(c) = "$(round(Int, c["overlap_s"])) s"
+    return vcat(["$(basename(c["audio_file"])) was not filmed ($(s(c)) of it): its clicks and tones have no picture" for c in coverage["recorder_files"] if c["coverage"] == "not_filmed"],
+        ["the recorder did not run during the video $(basename(c["video_file"])) ($(s(c)) of it)" for c in coverage["videos"] if c["coverage"] == "no_recorder_overlap"])
+end
+
 """The sync of a folder (cached in `results_dir`). Removes the recordings of a per-recording session that cannot be synced
-from `vidlist` and `audlist` (`_mt2_drop_unsynced_2!`), unless the constant delay is allowed."""
+from `vidlist` and `audlist` (`_mt2_drop_unsynced_2!`), unless the constant delay is allowed. Throws `NoSync` when none can be."""
 function _mt2_sync(vidlist, audlist, results_dir, rig; refit, sync_spec, allow_constant_fallback, warnings, left_out=Dict{String,String}())
     out_path = joinpath(results_dir, "sync_affine.json")
     ff, fp = try
@@ -616,10 +642,8 @@ function _mt2_sync(vidlist, audlist, results_dir, rig; refit, sync_spec, allow_c
     end
     delays = 0.0
     if get(info, "status", "") != "valid"
-        msg = get(info, "message", "The recorder and the camera could not be lined up (sync status $(get(info, "status", "?")): $(get(info, "error", ""))). " *
-            "What to do: check that the video has sound, that the recorder ran while the camera was filming, and that the " *
-            "recorder files are this camera's own and not copied from the other rig.")
-        allow_constant_fallback || error(msg)
+        msg = _mt2_no_sync_text(info)
+        allow_constant_fallback || throw(NoSync(msg))
         push!(warnings, "sync failed; the constant delay is used as requested: " * msg)
         delays = first(find_vid_vs_audio_syncdiff_timesegment(vidlist[1], audlist[1]; flag_verbose=false, flag_return_conf=true,
             auto_segment_len=250, flag_norm_rms=true))
@@ -1178,7 +1202,8 @@ combined audacity labels, `calibration_used.json`, `sync_affine.json`, `frame_ma
 `render=true` also joins the videos, draws `render_method` on them and adds the recorder sound placed like the CSVs'
 frames (sync pieces, drift, picture lag): `<joined>_overlaid.mkv_DYnormalized-audio.mp4`, details in
 calibration_used.json `render`. `uncalibrated=true` allows a run without a
-rig calibration. A file that cannot be used (a damaged recorder file, an old-device video without its sound file) is
+rig calibration. When sound and video cannot be lined up, the clicks and tones are saved without the video in
+`<folder name>/no_sync`: the audacity labels and `<method>_status.csv`, with the recorder's time and empty video columns. A file that cannot be used (a damaged recorder file, an old-device video without its sound file) is
 left out and the others are analysed: its name and the reason go to calibration_used.json `file_errors`
 (`_rs21_session_files_2`). The recordings are only read; everything is written to `res_dir`.
 What went wrong is written to `error.md` (something is missing) and `warning.md` (worth a look) in `res_dir`, or in the
@@ -1291,44 +1316,63 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         say_warnings()
         write_used()
 
-        unsynced = Dict{String,String}()
-        info, sync_model, delays = _mt2_sync(vidlist, audlist, results_dir, rig; refit=sync_refit, sync_spec, allow_constant_fallback,
-            warnings, left_out=unsynced)
-        if !isempty(unsynced)
+        # sound files without a sync (`apart`) are analysed too, but without the video, in a folder of their own
+        no_sync_dir = joinpath(results_dir, "no_sync"); rm(no_sync_dir; recursive=true, force=true)      # of an earlier run
+        all_audio = copy(audlist); unsynced = Dict{String,String}()
+        info, sync_model, _ = try
+            _mt2_sync(vidlist, audlist, results_dir, rig; refit=sync_refit, sync_spec, allow_constant_fallback, warnings, left_out=unsynced)
+        catch err
+            err isa NoSync || rethrow()
+            merge!(unsynced, Dict(basename(a) => err.msg for a in audlist))
+            log_error("lining up sound and video", err.msg; skipped="everything that needs the video. The clicks and tones are in no_sync")
+            (Dict{String,Any}("status" => "no_sync"), nothing, 0.0)
+        end
+        synced = sync_model !== nothing
+        apart = synced ? setdiff(all_audio, audlist) : all_audio
+        synced || empty!(audlist)
+        if !isempty(apart)
             merge!(errors, unsynced)
             names = sort!(collect(keys(unsynced)))
-            foreach(name -> log_error("lining up sound and video", unsynced[name]; file=name, skipped="this sound file and its video"), names)
-            note!("left out, no sync: " * join(names, ", ") * " (reasons in file_errors)")
-            record["n_videos"] = length(vidlist); record["n_audio"] = length(audlist)
+            synced && foreach(name -> log_error("lining up sound and video", unsynced[name]; file=name, skipped="everything of " *
+                "this sound file that needs its video. The clicks and tones are in no_sync"), names)
+            note!("no sync, analysed without the video in no_sync: " * join(names, ", ") * " (reasons in file_errors)")
+            record["no_sync"] = Dict{String,Any}("folder" => no_sync_dir, "recorder_files" => basename.(apart))
+            record["n_videos"] = synced ? length(vidlist) : 0; record["n_audio"] = length(all_audio)
         end
+        append!(warnings, _mt2_not_filmed(info))
         lag, lag_record = _mt2_video_lag_2(cal === nothing ? nothing : cal.profile, rig, video_lag_s, warnings)   # T29 v4
         lag_record === nothing || (record["video_lag"] = lag_record)
-        sync_model = _mt2_with_lag_2(sync_model, lag)
+        synced && (sync_model = _mt2_with_lag_2(sync_model, lag))
         record["sync_fit"] = Dict("status" => get(info, "status", nothing), "method" => get(info, "method_id", nothing),
             "path_used" => get(info, "path_used", nothing), "scale" => get(info, "scale", nothing), "offset_s" => get(info, "offset_s", nothing),
-            "drift_ppm" => get(info, "drift_ppm", nothing), "mode" => string(sync_model.mode))
+            "drift_ppm" => get(info, "drift_ppm", nothing), "mode" => synced ? string(sync_model.mode) : "none")
         write_used()
         fps = get_fps(vidlist[1])
-        pts = _mt2_pts_tables(vidlist)                       # T28/I10: exact frame times per chapter
-        frame_map = _mt2_frame_map_2(info, vidlist, fps, pts)
-        _clicker_call(:write_json, joinpath(results_dir, "frame_map.json"), frame_map)
+        pts = synced ? _mt2_pts_tables(vidlist) : Vector{Float64}[]          # T28/I10: exact frame times per chapter
+        if synced
+            frame_map = _mt2_frame_map_2(info, vidlist, fps, pts)
+            _clicker_call(:write_json, joinpath(results_dir, "frame_map.json"), frame_map)
+        end
 
         # T29/I21: FLAC, AIFF, ... decoded once into WAV (blocks work on them too); removed after the run
+        files = vcat(audlist, apart); n_synced = length(audlist)
+        isempty(apart) || mkpath(no_sync_dir)
+        dir_of(i) = i <= n_synced ? results_dir : no_sync_dir
         decoded_dir = joinpath(results_dir, "decoded_audio")
-        audwork = [_rs21_runtime_audio_2(a, decoded_dir) for a in audlist]
-        any(audwork .!= audlist) && (record["decoded_audio"] = [basename(a) for (a, w) in zip(audlist, audwork) if a != w])
+        audwork = [_rs21_runtime_audio_2(a, decoded_dir) for a in files]
+        any(audwork .!= files) && (record["decoded_audio"] = [basename(a) for (a, w) in zip(files, audwork) if a != w])
         # per file, as many in parallel as the memory allows
-        results = Vector{Any}(undef, length(audlist))
+        results = Vector{Any}(nothing, length(files))
         durations = _mt2_file_duration_2.(audwork)
         margin = isnothing(memory_margin_gb) ? default_memory_margin_bytes() : round(Int, memory_margin_gb * 2^30)
-        blocks = [_mt2_chunk_for(audwork[i], durations[i], chunk_s, margin) for i in eachindex(audlist)]
+        blocks = [_mt2_chunk_for(audwork[i], durations[i], chunk_s, margin) for i in eachindex(files)]
         record["block_s"] = blocks; record["block_overlap_s"] = any(!isnothing, blocks) ? chunk_overlap_s : nothing
         any(!isnothing, blocks) && note!("long recorder files were processed in blocks: the click threshold is the whole file's, " *
             "the clicks are those of a whole-file run (chunk_s=nothing); the tonal noise level and the background of snr_db are each block's own, so the tonal sounds differ from it")
         # 2026-12-10: dot colour bands: the runner keywords for this run, else the globals (config.jl, setters)
         bands = something(rgb_bands_kw, rgb_bands)
         bands_tonal = rgb_bands_tonal_kw !== nothing ? rgb_bands_tonal_kw : something(rgb_bands_tonal, bands)
-        fs1 = _mt2_audio_rate_2(audlist[1])
+        fs1 = _mt2_audio_rate_2(files[1])
         record["colour_bands"] = Dict{String,Any}("clicks" => bands, "whistles" => bands_tonal,
             "from" => rgb_bands_kw === nothing ? "global rgb_bands (config.jl / device setter / set_rig_calibration! / yours)" : "runner keyword rgb_bands",
             "whistles_from" => rgb_bands_tonal_kw !== nothing ? "runner keyword rgb_bands_tonal" :
@@ -1338,17 +1382,17 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         colour = (; rgb_bands=bands, rgb_bands_tonal=bands_tonal)
         stopped = nothing             # Ctrl-C, or the drive is gone: run_memory_adaptive would swallow it and start the next file
         process_one(i) = try
-            stopped === nothing && (results[i] = attempt("finding clicks and tones"; file=audlist[i], skipped="this sound file",
-                    failed=reason -> errors[basename(audlist[i])] = reason) do
+            stopped === nothing && (results[i] = attempt("finding clicks and tones"; file=files[i], skipped="this sound file",
+                    failed=reason -> errors[basename(files[i])] = reason) do
                 blocks[i] === nothing ?
-                    process_detections_multitdoa_2(audwork[i], vidlist[1]; res_dir=results_dir, methods, closure_max, flag_shape, colour...) :
-                    _mt2_process_chunked(audwork[i], vidlist[1]; res_dir=results_dir, chunk_s=blocks[i], overlap_s=chunk_overlap_s,
+                    process_detections_multitdoa_2(audwork[i], vidlist[1]; res_dir=dir_of(i), methods, closure_max, flag_shape, colour...) :
+                    _mt2_process_chunked(audwork[i], vidlist[1]; res_dir=dir_of(i), chunk_s=blocks[i], overlap_s=chunk_overlap_s,
                         methods, closure_max, flag_shape, colour...)
             end)
         catch err
             stopped = err
         end
-        run_memory_adaptive(process_one, length(audlist); weights=[blocks[i] === nothing ? durations[i] : blocks[i] for i in eachindex(durations)],
+        run_memory_adaptive(process_one, length(files); weights=[blocks[i] === nothing ? durations[i] : blocks[i] for i in eachindex(durations)],
             max_parallel=any(!isnothing, blocks) ? 1 : max_parallel_files,   # a block run sets a global click threshold
             adaptive=adaptive_memory, margin_bytes=margin, safety=memory_safety)
         stopped === nothing || throw(stopped)
@@ -1358,31 +1402,46 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         all(isnothing, results) && error("No recorder file could be analysed. What to do: read the first error: " * first(values(errors)))
         cal === nothing || active_clicker_calibration() === cal || error("The rig calibration was switched off during the run (a device setter ran inside it).")
 
-        total_frames = sum(c -> c["n_frames"], frame_map["chapters"])
-        starts = _mt2_recorder_starts(info, audlist, durations, warnings)   # T28/I11: the sync's sample-based time base
-        record["recorder_file_starts_s"] = starts
-        summary, rows_by_method = _mt2_write(results_dir, results, audlist, starts, methods, detection_types, sync_model, fps, pts,
-            total_frames, cal, flag_shape, record, warnings)
-        _mt2_audacity(results_dir, results, audlist, starts)
+        # (folder, its files, where each starts on the recorder timeline): with the video, and apart from it
+        groups = Any[]; summary = DataFrame(); rows_by_method = Dict{String,Matrix{Any}}()
+        for (dir, mine) in ((results_dir, 1:n_synced), (no_sync_dir, n_synced+1:length(files)))
+            all(isnothing, results[mine]) && continue
+            with_video = dir == results_dir
+            starts = with_video ? _mt2_recorder_starts(info, audlist, durations[mine], warnings) :   # T28/I11: the sync's sample-based time base
+                cumsum([0.0; durations[mine[1:end-1]]])
+            with_video ? (record["recorder_file_starts_s"] = starts) : (record["no_sync"]["recorder_file_starts_s"] = starts)
+            table, rows = _mt2_write(dir, results[mine], files[mine], starts, methods, detection_types, with_video ? sync_model : nothing,
+                fps, pts, sum(length, pts; init=0), cal, flag_shape, record, warnings)
+            _mt2_audacity(dir, results[mine], files[mine], starts)
+            with_video && (rows_by_method = rows)
+            isempty(groups) && (summary = table)
+            push!(groups, (; dir, mine, starts))
+        end
         clicktrain_failed = false
         if want_ct    # 2026-12-11: optional click features and click trains; a failure here keeps the other results
-            attempt(ct.click_trains ? "finding the click trains" : "making the click feature table"; skipped=ct.click_trains ? "the click trains" :
-                    "the click feature table", failed=reason -> (clicktrain_failed = true; record["click_trains_error"] = reason)) do
-                record["click_trains"] = clicktrains_for_results_2(results_dir, audwork, starts; click_trains=ct.click_trains,
-                    preset=ct.clicktrain_preset, params=ct.clicktrain_params, features_kw=ct.click_features_kw,
-                    python=ct.clicktrain_python)
-                record["click_trains"]["recorder_files"] = basename.(audlist)
+            for (k, g) in enumerate(groups)
+                attempt(ct.click_trains ? "finding the click trains" : "making the click feature table"; skipped=ct.click_trains ? "the click trains" :
+                        "the click feature table", failed=reason -> (clicktrain_failed = true; record["click_trains_error"] = reason)) do
+                    made = clicktrains_for_results_2(g.dir, audwork[g.mine], g.starts; click_trains=ct.click_trains,
+                        preset=ct.clicktrain_preset, params=ct.clicktrain_params, features_kw=ct.click_features_kw,
+                        python=ct.clicktrain_python)
+                    made["recorder_files"] = basename.(files[g.mine])
+                    k == 1 ? (record["click_trains"] = made) : (record["no_sync"]["click_trains"] = made)
+                end
             end
             clicktrain_failed && note!("the click features or click trains could not be made (click_trains_error); the other results are complete")
             isdir(decoded_dir) && rm(decoded_dir; recursive=true, force=true)
             write_used()
         end
-        # 2026-12-10: the compact sync (as the old runner's sync_delay.csv) and the labels in video time
-        _mt2_sync_delay_csv_2(joinpath(results_dir, "sync_delay.csv"), folder, info, sync_model, audlist, vidlist, starts,
-            durations, pts, fps)
-        record["audacity_video"] = _mt2_audacity_video_2(results_dir, sync_model, fps, pts, total_frames)
+        with_video = !isempty(groups) && groups[1].dir == results_dir
+        if with_video    # 2026-12-10: the compact sync (as the old runner's sync_delay.csv) and the labels in video time
+            starts = groups[1].starts; durations = durations[1:n_synced]
+            _mt2_sync_delay_csv_2(joinpath(results_dir, "sync_delay.csv"), folder, info, sync_model, audlist, vidlist, starts,
+                durations, pts, fps)
+            record["audacity_video"] = _mt2_audacity_video_2(results_dir, sync_model, fps, pts, sum(length, pts))
+        end
         render_failed = false
-        if render     # 2026-12-09: _mt2_render_2 (sound placed like the CSV frames); a failure here keeps the CSV results
+        if render && with_video     # 2026-12-09: _mt2_render_2 (sound placed like the CSV frames); a failure here keeps the CSV results
             attempt("making the video with the detections drawn on it"; skipped="the rendered video",
                     failed=reason -> (render_failed = true; record["rendered_video"] = nothing; record["render_error"] = reason)) do
                 r = _mt2_render_2(results_dir, vidlist, audlist, starts, durations, sync_model, pts, rows_by_method, render_method;
@@ -1397,7 +1456,7 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
         write_used()
         show(stdout, MIME("text/plain"), summary); println()
         say_warnings()
-        return (; results, res_dir2=results_dir, summary, calibration_used=record, sync_model, vidlist, audlist)
+        return (; results, res_dir2=results_dir, summary, calibration_used=record, sync_model, vidlist, audlist=files)
     catch err
         record["status"] = "failed"; record["error"] = first(sprint(showerror, err), 2000)
         record["finished_utc"] = string(_clicker_call(:_v2_now_utc)); record["elapsed_s"] = time() - T0
@@ -1410,12 +1469,15 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
     end
 end
 
-"""All CSV outputs from the per-file results. Returns the summary table and the frame rows of every method."""
+"""All CSV outputs from the per-file results. Returns the summary table and the frame rows of every method.
+`sync_model=nothing`: only the status files, with empty video columns, and the summary."""
 function _mt2_write(res_dir2, results, audlist, before, methods, detection_types, sync_model, fps, pts, total_frames, cal, flag_shape, record, warnings)
+    synced = sync_model !== nothing
     # frames from the exact PTS; filmed = the camera was filming at that moment (otherwise only the nearest frame)
-    map_of(times, i) = _mt2_frames_2(sync_model, before[i] .+ times, fps, pts, total_frames)
+    map_of(times, i) = synced ? _mt2_frames_2(sync_model, before[i] .+ times, fps, pts, total_frames) :
+        (n = length(times); (frame=zeros(Int, n), chapter=zeros(Int, n), frame_pts_s=fill(NaN, n), filmed=trues(n)))
     not_filmed = 0
-    video_time(times) = _mt2_video_time(sync_model, times)
+    video_time(times) = synced ? _mt2_video_time(sync_model, times) : fill(NaN, length(times))
 
     # frames, rows, times and reasons of one detection type (1 impulsive, 2 tonal), as run_contiguous_folders_2
     function standard(dt)
@@ -1432,6 +1494,7 @@ function _mt2_write(res_dir2, results, audlist, before, methods, detection_types
         return parts
     end
 
+    if synced
     detection_pixels = joinpath(res_dir2, "detection_pixels.csv")
     all_reasons = Any[]; kinds = String[]
     open(detection_pixels, "w") do io
@@ -1461,6 +1524,7 @@ function _mt2_write(res_dir2, results, audlist, before, methods, detection_types
             _clicker_call(:validity_summary_2, joinpath(res_dir2, "detection_pixels_status.csv"); fps=fps,
                 title="$(something(get(record, "rig_id", nothing), "uncalibrated")) $(basename(res_dir2))")
         end
+    end
     end
 
     tonal = 2 in detection_types ? standard(2) : Any[]
@@ -1505,10 +1569,11 @@ function _mt2_write(res_dir2, results, audlist, before, methods, detection_types
         end
         mat = isempty(mats) ? Matrix{Any}(undef, 0, length(MULTITDOA_COLUMNS)) : reduce(vcat, mats)
         rows_by_method[key] = mat
-        csv = _write_webui_csv(joinpath(res_dir2, "detection_pixels__color255_webui__$(key).csv"), mat)
+        csv = _write_webui_csv(synced ? joinpath(res_dir2, "detection_pixels__color255_webui__$(key).csv") : devnull, mat)
         status = isempty(status_parts) ? DataFrame() : vcat(status_parts...; cols=:union)
         if nrow(status) > 0
             insertcols!(status, 1, :row => collect(1:nrow(status)))
+            synced || foreach(name -> status[!, name] = fill(missing, nrow(status)), ("frame", "t_video_s", "in_video", "chapter", "frame_pts_s"))
         end
         CSV.write(joinpath(res_dir2, "$(key)_status.csv"), status)
         imp = csv[1:n_impulse, :]
@@ -1517,7 +1582,7 @@ function _mt2_write(res_dir2, results, audlist, before, methods, detection_types
         push!(summary, (key, nrow(imp), count(==(flag_shape), imp.shape), inside, 100 * inside / max(nrow(imp), 1), nopix))
     end
     CSV.write(joinpath(res_dir2, "multitdoa_summary.csv"), summary)
-    record["rows_outside_filmed_time"] = not_filmed
+    synced && (record["rows_outside_filmed_time"] = not_filmed)
     not_filmed > 0 && @info "$not_filmed rows of detection_pixels.csv are from times the camera was not filming (the recorder ran longer); " *
         "they carry the nearest frame number, no pixel in the drawable CSVs, and in_video=false in the status files"
     return summary, rows_by_method

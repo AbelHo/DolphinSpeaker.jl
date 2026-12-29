@@ -73,8 +73,18 @@ What is skipped:
 | finding clicks and tones in a sound file | this sound file; the others of the recording are analysed (status `completed_with_errors`) |
 | the summary plot, `--render`, `--click-features`, `--click-trains` | only that |
 | `--sync-rigs` for a session | `session_sync.csv` of that session |
+| lining up sound and video | everything that needs the video; the clicks and tones are saved without it (below) |
+| a damaged GoPro sound file between two good ones | that file and the later ones: without it, their place in time is not known. The files before it are analysed |
 | anything else in a recording | the recording |
 | reading a folder while searching for recordings | the folder and everything below it |
+
+**Sound and video cannot be lined up.** `<device>/no_sync/` then holds what does not need the video: the Audacity labels
+(`combined_*__audacity.txt`) and `<method>_status.csv` with the recorder's time and the direction (`px`, `py`: the pixel
+where it would be in the picture). The video columns are empty, and there are no files for the web viewer. On the old
+device this is done only for the recordings without a sync; the others are processed as usual.
+
+**Sound that was not filmed** is no error. When the recorder ran longer than the camera, such files give a warning, and
+their detections have no picture. A file that was filmed for 8 s or more must match the camera's sound, else there is no sync.
 
 **A drive that disappears.** When the data or the results folder cannot be read any more, the runner looks again after
 10 s, 20 s, 40 s and so on. When the drive is back, the recording starts again from the beginning. After one hour the run ends.
@@ -179,14 +189,14 @@ after one of these changed (e.g. with `--sync-refit`), run without `--skip-done`
   sound or sound without a video, and recordings whose sync tone cannot be found.
 - **Sync tone.** Each recording is lined up by the tones at its start and end. The end tone alone is enough. In some
   sessions (18-21 May 2021, 2 June 2021, early May 2023, 15 March 2024) the camera did not record the tone at all, so they
-  cannot be synced and fail with a message. Details: `improvements/old_device_sync_tone/REPORT.md`.
+  cannot be synced: only the results without video are made (`no_sync/`). Details: `improvements/old_device_sync_tone/REPORT.md`.
 - **Before 2023-10-06 no calibration is valid.** Those recordings fail unless `--force-calibration` is given; the directions
   can then be wrong, and the results record that it was forced.
 
 **No sound for a device.** A device folder with videos but no recorder files is not analysed. That is only a warning.
 
-GoPro recorder files follow each other without a gap, so there a damaged file between two good ones stops that recording:
-leaving it out would put all later sound on the wrong video frames.
+GoPro recorder files follow each other without a gap. So after a damaged file the later ones are left out too: they would
+land on the wrong video frames.
 
 ## Tests
 
