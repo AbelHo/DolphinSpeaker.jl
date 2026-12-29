@@ -104,7 +104,7 @@ It found nothing that crashes, hangs or loops. Fixed:
 
 - **Keep** `/media/spin/anas2/data/calf/upload/tmp_31_08_2026_test` (23 GB, the copy of the 31 Aug session): the user decided on
   29 Dec that it stays, unlike the plan said.
-- The scratch folders of the session are deleted.
+- The scratch folders of the session are deleted, except the results of the two real runs (`out16`, `out31`), which the user may want.
 
 ## Practical
 
