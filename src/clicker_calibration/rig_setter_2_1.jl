@@ -174,9 +174,7 @@ function _rs21_runtime_audio_2(path, dir)
 end
 
 function _rs21_identify(videos; rig_path=nothing)
-    tool = _clicker_call(:_pg_media_tool)
-    args = rig_path === nothing ? ["identify", videos...] : ["identify", "--rig", rig_path, videos...]
-    return _clicker_call(:_pg_tool, tool, args...; operation="media identity $(basename(first(videos)))")
+    return _clicker_call(:identify_media, videos; rig=rig_path)
 end
 
 """T29/I06: media identity records with the rig's camera name in their camera_identity, so the canonical camera key
@@ -225,7 +223,7 @@ end
 """
 Reasons why this profile would give WRONG pixels on this recording, which `force` never overrides: video frame
 size, recorder sample rate, recorder channel count, a camera serial different from the profile's or the rig's.
-`idents` = media_identity records of the videos, `audio` = pg_audio_info of the recorder files (may be empty).
+`idents` = `identify_media` records of the videos, `audio` = pg_audio_info of the recorder files (may be empty).
 """
 function _rs21_hard_mismatches(rig, profile, idents, audio)
     out = String[]

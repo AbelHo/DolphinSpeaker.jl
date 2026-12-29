@@ -11,7 +11,7 @@ agent; now the main session's own work list). How it behaves for users: [docs/se
 | 1 test folder | done | before |
 | 2 `error.md`, `warning.md`, skip and continue, `run_batch.jl` | done; full suite passed | c110793, 03523bd, 5cf9402 |
 | 3 sync: unfilmed sound, damaged middle file, `no_sync/` | done; real-data checks passed (below) | 9dcc1c0, 4d643cd |
-| 4 camera identity and summary plot in Julia | **not started** | |
+| 4 camera identity and summary plot in Julia | done; the same records as Python for all 59 local recordings | see `git log` |
 | 5 Python for `--click-trains` | **not started** | |
 | final checks, then one review by a fresh agent | not started | |
 
@@ -51,15 +51,18 @@ purpose, and a run without Python. Compare with `scripts/compare_results.jl`.
 - `run_batch.jl` first runs `--dry-run`: it checks the arguments before anything is written.
 - `--click-trains` also runs on `no_sync/`.
 
-## Next: step 4
+## Step 4, as built
 
-- Read `tools/media_identity.py`, `tools/gpmf_lens_info.py`, `tools/plot_validity_summary_2.py`, and their callers `_rs21_identify`
-  (`rig_setter_2_1.jl`), `_v2_gpmf_lens_infos` (`calibration_v2.jl`), `validity_summary_2` (`pixel_status_2.jl`: calls Python and only
-  warns when it fails, so a computer without matplotlib gets a `warning.md` every time), `_mt2_write`, `preset_bridge_2_1.jl:530`.
-- The two identity tools are named with their hashes in frozen calibration records. Check that nothing compares them before adding even a comment.
-- Add the summary plot to the failing steps in `test/calibrate_rig/runtime/test_runner_faults.jl` (`summary_plot_error`).
+- `src/clicker_calibration/camera_identity.jl` (`identify_media`, `gopro_info`, `match_rig_media`) and `src/validity_plot.jl`
+  (`plot_validity_summary`, loaded on first use by `validity_summary_2`).
+- The Python tools stay and are not called when a recording is processed. The two identity tools got **no** comment pointing to
+  Julia: their hash is part of the prepared calibration sessions, so any change would make those steps run again.
+- The calibration app (`prepare_generic.jl`) still uses the Python tools, for the same reason.
+- A summary plot that cannot be drawn is now an entry in `error.md` (before: a warning).
+- Checked: records and rig matches equal to Python's for 59 recordings under `TT-shape/` and the 31 Aug copy, and for the made-up
+  files of `test_media_identity.py`; four plots compared by eye.
 
-## Then: step 5
+## Next: step 5
 
 - As in the plan. Also: a recording without any click makes `--click-trains` fail (`clicktrain_features_2`: "has no labels").
   That is no error: write 0 trains, with the keys `features_csv` and `trains`, which `why_not_done` looks for.

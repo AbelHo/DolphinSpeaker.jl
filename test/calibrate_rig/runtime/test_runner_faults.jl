@@ -6,6 +6,7 @@
 using Test
 const REPO = normpath(joinpath(@__DIR__, "..", "..", ".."))
 const SCRATCH = mktempdir()
+ENV["CLICKER_PYTHON"] = ENV["CLICKER_V2_PYTHON"] = joinpath(SCRATCH, "no_python")      # a normal run needs none
 cd(joinpath(REPO, "src"))
 include(joinpath(REPO, "src", "run_example.jl"))
 cd(REPO)
@@ -23,14 +24,14 @@ include(joinpath(@__DIR__, "synthetic_session.jl"))
     go(res; kw...) = (rm(res; recursive=true, force=true); set_rig_calibration!(rig3; registry_location=registry);
         run_contiguous_folders_multitdoa_2(folder; res_dir=res, methods=["Impulse1_minmax"], chunk_s=nothing, kw...))
     log_of(res, file) = (p = joinpath(res, file); isfile(p) ? read(p, String) : "")
-    function replace_with(name, f)
-        old = getfield(Main, name)
+    function replace_with(name, f; mod=Main)
+        old = getfield(mod, name)
         foreach(Base.delete_method, [collect(methods(old)); collect(methods(Core.kwcall, Tuple{Any,typeof(old),Vararg}))])
-        Core.eval(Main, :($name(args...; kwargs...) = $f(args...; kwargs...)))
+        Core.eval(mod, :($name(args...; kwargs...) = $f(args...; kwargs...)))
     end
 
     res = joinpath(SCRATCH, "faults_none")
-    @test go(res).calibration_used["status"] == "completed" && !isfile(joinpath(res, "error.md"))
+    @test go(res).calibration_used["status"] == "completed" && !isfile(joinpath(res, "error.md")) && filesize(joinpath(res, basename(folder), "validity_summary.png")) > 10_000
     routine = filter(startswith("### "), split(log_of(res, "warning.md"), '\n'))
     @test all(l -> occursin(r"profile|calibration|lens", l), routine)                 # only about the made-up calibration
 
@@ -56,15 +57,16 @@ include(joinpath(@__DIR__, "synthetic_session.jl"))
     mv(kept, video; force=true)
     @test go(joinpath(SCRATCH, "no_sync")).calibration_used["status"] == "completed" && !isdir(alone)
 
-    calls = Ref(0)                                                                    # the second sound file fails, and two extra steps
+    calls = Ref(0)                                                                    # the second sound file fails, and three extra steps
     replace_with(:_mt2_trains, (_, clicks) -> (calls[] += 1) == 2 ? error("odd sound") : (zeros(Int, length(clicks)), zeros(Int, length(clicks))))
     replace_with(:_mt2_render_2, (args...; kwargs...) -> error("no video today"))
+    replace_with(:plot_validity_summary, (args...; kwargs...) -> error("no plot today"); mod=CC)
     replace_with(:clicktrains_for_results_2, (args...; kwargs...) -> error("no trains today"))
     res = joinpath(SCRATCH, "faults_all")
     out = Base.invokelatest(go, res; render=true, click_trains=true); used = out.calibration_used; text = log_of(res, "error.md")
-    @test used["status"] == "completed_with_errors" && used["render_error"] == "no video today" && used["click_trains_error"] == "no trains today"
+    @test used["status"] == "completed_with_errors" && used["render_error"] == "no video today" && used["summary_plot_error"] == "no plot today" && used["click_trains_error"] == "no trains today"
     @test used["file_errors"] == Dict("part_0002.wav" => "odd sound") && CC.nrow(read_csv(joinpath(out.res_dir2, "Impulse1_minmax_status.csv"))) > 50
-    @test [m[1] for m in eachmatch(r"### \d\. Skipped: ([^\n]*)", text)] == ["this sound file", "the click trains", "the rendered video"]
+    @test [m[1] for m in eachmatch(r"### \d\. Skipped: ([^\n]*)", text)] == ["this sound file", "the summary plot", "the click trains", "the rendered video"]
     @test all(part -> occursin(part, text), ("odd sound", "part_0002.wav`", "no trains today", "no video today")) && filter(startswith("### "), split(log_of(res, "warning.md"), '\n')) == routine
 
     replace_with(:_mt2_trains, (args...) -> throw(InterruptException()))              # Ctrl-C ends it
