@@ -2,7 +2,7 @@
 
 29 December 2026. Every idea I have for the tool now, the most promising first. Nothing here has been started. Version 4 stays as it is until the owner decides.
 
-**How I ranked.** What does it bring, how sure am I, what does it cost? So that the order does not rest on a feeling, I tried twelve of the ideas today in a quick form, on recordings that the models had never heard. Most of these trials are one to three runs. Read their numbers as a direction, not as a promise.
+**How I ranked.** What does it bring, how sure am I, what does it cost? So that the order does not rest on a feeling, I tried twelve of the ideas today in a quick form, on recordings that the models had never heard. A thirteenth (no. 13) was tried thoroughly in a session of its own. Most of these trials are one to three runs. Read their numbers as a direction, not as a promise.
 
 ## In short
 
@@ -27,7 +27,7 @@
 | **10** | [A veto against Irrawaddy whistles](#10-a-veto-against-irrawaddy-whistles) | 24 to 29 instead of 33% listed as dugongs, but dugong trills are lost | **tried:** works, has a price | a decision |
 | **11** | [Say how many calls of a list are real](#11-say-how-many-calls-of-a-list-are-real) | An honest number for every deployment | first look done | nothing |
 | **12** | ["I don't know this animal"](#12-i-dont-know-this-animal) | No wrong name for a third species | not tried | nothing |
-| **13** | [A vision transformer for the names](#13-a-vision-transformer-for-the-names) | Open | **being tried** in another session | nothing |
+| **13** | [A vision transformer for the names](#13-a-vision-transformer-for-the-names) | Nothing at the dugong site. A new test that every naming model should pass | **tried:** no gain | nothing |
 | **14** | [Dugongs from other places](#14-dugongs-from-other-places) | The first test away from our own site | not tried | some mails |
 | **15** | [Judge the 59 sounds of June again](#15-judge-the-59-sounds-of-june-again) | Shows how high June's precision can get at all | not tried | about half an hour of listening |
 | **16** | [Clicks as a hint for dolphins](#16-clicks-as-a-hint-for-dolphins) | Fewer whistles taken for dugongs | not tried, I doubt it | nothing |
@@ -266,7 +266,20 @@ Each trip brings less than the one before. I expect 5 to 10 points from the next
 
 ### 13. A vision transformer for the names
 
-This is being tried [in its own folder](../research/20261229_vit/vit_trial.ipynb) by another session, with the hard questions of version 4. What it expects was written down before any result: not much better. I would wait for the answer. **If it is clearly better at the dugong site, it moves to the top,** because nothing else has been.
+**Tried on 29 December 2026 by another session, answer: not much better than version 4.** So it stays down here. The whole report is [in its own folder](../research/20261229_vit/vit_trial.ipynb), the short form in its [handoff](../research/20261229_vit/HANDOFF.md).
+
+| | Version 4 | Our 34 measurements of the sound itself | ViT-S, sees the place | ViT-S, taught with swapped water |
+|---|---:|---:|---:|---:|
+| Real or wrong, April and June (area under the curve) | 0.86, 0.66 | 0.82, 0.61 | 0.88, 0.67 | 0.86, 0.67 |
+| Dugong calls still recognised in the water of other places | 96% | 95% | 36% | 84% |
+| Irrawaddy whistles told from dugongs, at 2% of the calls lost | 41% | 69% | 98% | 84% |
+
+- **At the dugong site nothing is gained.** No lead there is surely above zero.
+- **A network that sees the whole picture learns the water, not the animal.** Leaving out dates does not show this, because all calls come from one site. Laying the calls into the water of other places does. **Every new naming model should pass this swap test,** version 5 too.
+- **The lead for Irrawaddy whistles comes from one recording** (19 August 2023, 263 of the 367 whistles). In the other four the network is as good as our 34 measurements. So a second judge can wait.
+- **From 41 to 69% needs no network,** only a judge that knows the sound itself. That is no. 10, not no. 3: no. 3 changes only the name of the dolphin. And the price of no. 10, lost dugong trills, still has to be looked at.
+
+The other session also wrote down [four new ideas](../research/20261229_vit/IDEAS.md), none tested and not ranked here. The first: make loud sounds as faint as those of June, and measure how well any method can tell them apart. That would show whether June can get better at all.
 
 ### 14. Dugongs from other places
 
