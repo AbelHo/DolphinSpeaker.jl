@@ -1,5 +1,7 @@
 # Overnight runs that finish: skip, log, continue
 
+**State (29 Dec): steps 1 to 3 done, 4 and 5 open. See [the handoff](overnight-runs_handoff_2026-12-29.md).**
+
 ## Context
 
 `src/runners.jl` processes many sessions overnight. On the Mac, one recording of 31 failed on 28 Dec 2026 because the recorder ran longer than the camera. Its reason never reached `error.log`. Checking the code showed more gaps: an unreadable folder stops the whole batch, an old "replace? [y/n]" question can halt it, and a dropped drive makes every remaining recording fail. A normal run also needs Python for two small steps, and `--click-trains` depends on whatever `python3` the computer has. The tests cannot be run as a whole: `test/runtests.jl` still tests PkgTemplates, the package this repo was started from.
