@@ -27,7 +27,8 @@
 0. Main session, **before the agent starts**: start copying the real 31 Aug session from the Mac in the background (23 GB at under 4 MB/s, about 2 hours or more), detached and resumable (`rsync --partial`), to a new folder on `/media/spin/anas2` (113 GB free). Copy this plan to `reviews/plans/`.
 1. **Step 1: a new Sonnet agent** (`/herdr-agent`: `hagent spawn claude test_folder --model sonnet --effort medium`). It gets this plan and only step 1. The main session reviews its commits and runs `Pkg.test()`.
 2. **STOP.** The main session reports what changed, which tests pass and which failed already before, and waits. Nothing from steps 2–5 starts until the user has checked step 1 and says go.
-3. **Steps 2–5: a new Opus agent** (`hagent spawn claude overnight_runs --model opus --effort high`), one step after the other. The main session reviews each step's commits.
+3. **Steps 2–5: the main session itself** (the user's decision of 29 Dec, after its context was compacted), one step after
+   the other, with a commit per finished feature. A fresh agent reviews all changes once at the end.
 4. Main session runs the final checks.
 
 Both agents commit each finished feature on `dev2` with its tests and docs, by explicit path. Never other agents' files, never a push. Before each spawn, check the active agents against the limits (2 Opus, 3 Sonnet). Close each agent once its work is reviewed.
@@ -46,7 +47,7 @@ Both agents commit each finished feature on `dev2` with its tests and docs, by e
 - `docs/testing.md`: how to run all, one group, one file; how to add a test. Update the test commands in other docs.
 - Run the whole suite once **before** the other steps and note failures that are already there.
 
-## Step 2. One helper, two log files (steps 2–5: Opus)
+## Step 2. One helper, two log files
 
 **New `src/problem_log.jl`** (Base only, so the runner can load it before the analysis code):
 
