@@ -598,9 +598,10 @@ Base.showerror(io::IO, err::NoSync) = print(io, err.msg)
 function _mt2_no_sync_text(info)
     attempts = something(get(info, "attempts", nothing), Any[])
     message = get(info, "message", nothing)
-    why = isempty(attempts) ? _clicker_call(:prep_sync_problem, info) : get(last(attempts), "reason", nothing)
-    # the message of a sync that is not only from the camera's sound (sync tones, marks, no sound) says it better
-    message === nothing || why !== nothing && all(a -> a["method"] == "camera_audio", attempts) || return join(split(message), ' ')
+    # only the camera's sound was tried: the reason is known. Else (sync tones, marks, no sound) `message` says it better
+    camera_only = !isempty(attempts) && all(a -> a["method"] == "camera_audio" && haskey(a, "reason"), attempts)
+    message === nothing || camera_only || return join(split(message), ' ')
+    why = camera_only ? last(attempts)["reason"] : _clicker_call(:prep_sync_problem, info)
     return "Sound and video could not be lined up: $why. What to do: check that the video has sound, that the recorder ran " *
         "while the camera was filming, and that the recorder files are this camera's own and not copied from the other rig."
 end
@@ -1340,6 +1341,7 @@ function _run_multitdoa_2(folder, res_dir, methods, render, render_method, closu
             record["n_videos"] = synced ? length(vidlist) : 0; record["n_audio"] = length(all_audio)
         end
         append!(warnings, _mt2_not_filmed(info))
+        say_warnings()
         lag, lag_record = _mt2_video_lag_2(cal === nothing ? nothing : cal.profile, rig, video_lag_s, warnings)   # T29 v4
         lag_record === nothing || (record["video_lag"] = lag_record)
         synced && (sync_model = _mt2_with_lag_2(sync_model, lag))
