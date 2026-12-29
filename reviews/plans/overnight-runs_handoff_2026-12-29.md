@@ -71,8 +71,8 @@ purpose, and a run without Python. Compare with `scripts/compare_results.jl`.
 
 ## To clean up at the end
 
-- `/media/spin/anas2/data/calf/upload/tmp_31_08_2026_test` (23 GB): my own copy of the 31 Aug session. Its check is done. Kept for a
-  last run after step 5, then delete it (agreed in the plan).
+- **Keep** `/media/spin/anas2/data/calf/upload/tmp_31_08_2026_test` (23 GB, the copy of the 31 Aug session): the user decided on
+  29 Dec that it stays, unlike the plan said.
 - Scratch folder of the session: clones `wt`, `wt3`, outputs `out31`, `out_two`, `small_out`.
 
 ## Practical

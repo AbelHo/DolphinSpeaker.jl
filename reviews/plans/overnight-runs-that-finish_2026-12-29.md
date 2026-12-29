@@ -129,7 +129,7 @@ The detection code gets no `try`. `main` catches anything else, logs it and retu
 3. 16 Dec rig A with only the first two videos (links): the unfilmed sound file gives a warning, not a failure.
 4. A small batch with faults on purpose (damaged file, no camera sound, unreadable folder): the rest finishes, `error.md` is readable.
 5. A run with no Python on the path completes.
-6. The real 31 Aug session from the copy: compare with the Mac's `-partial` results, then delete the copy.
+6. The real 31 Aug session from the copy: compare with the Mac's `-partial` results. The copy stays (the user's decision of 29 Dec).
 
 Data folders stay read-only (`bwrap --ro-bind`). Long runs go through `systemd-run` with a memory limit. **Windows cannot be tried here:** the Windows parts are written with care but only checked once someone runs them there, or by GitHub after a push.
 
