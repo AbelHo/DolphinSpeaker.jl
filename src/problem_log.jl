@@ -270,6 +270,9 @@ function note_handled(operation, message)
     return true
 end
 
+# warnings of packages that change nothing in the results: shown on the screen, but not in warning.md
+const ROUTINE_WARNINGS = ("Multithreaded parsing failed and fell back to single-threaded parsing",)      # CSV.jl: only slower
+
 """Passes every message on and copies warnings and errors to `warning.md`."""
 struct ProblemLogger <: Base.CoreLogging.AbstractLogger
     screen::Base.CoreLogging.AbstractLogger
@@ -284,6 +287,7 @@ function Base.CoreLogging.handle_message(l::ProblemLogger, level, message, _modu
     end
     level >= Base.CoreLogging.Warn && !(group in (:problem_log, :depwarn)) || return nothing
     text = message isa Exception ? plain_reason(message) : string(message)
+    any(routine -> startswith(text, routine), ROUTINE_WARNINGS) && return nothing
     for (name, value) in kwargs
         name === :maxlog && continue
         value isa Tuple && !isempty(value) && first(value) isa Exception && (value = first(value))

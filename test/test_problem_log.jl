@@ -62,6 +62,7 @@ logged(f, folder=mktempdir(); kw...) = (quietly(() -> with_problem_log(f, folder
             end
             @warn "no such colour" exception=(ErrorException("why"), backtrace()) colour="red" maxlog=1
             @warn ErrorException("only the error")
+            @warn ROUTINE_WARNINGS[1] * ". This can happen."                                    # says nothing about the results
             @error "from a package"
             for i in 1:1000; @warn "frame $i"; end                                          # a flood of one line of code
             for i in 1:30; @warn "file $("abcdefghijklmnopqrstuvwxyzABCD"[i]) is odd"; end   # the same, all different
